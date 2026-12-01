@@ -34,6 +34,11 @@ test-catalog: $(BUILD_DIR)/mathlib-catalog $(BUILD_DIR)/catalog-key-test $(BUILD
 	printf 'theorem\t%s\t%s/first\n' '«cacheStageSix»' "$$dir" cacheStageSix "$$dir" | cmp - out; \
 	"$$ltar" --term first cacheStageSix > proof; "$$catcli" term index cacheStageSix > out; cmp proof out; \
 	fail() { expect=$$1; shift; status=0; "$$catcli" "$$@" >out 2>err || status=$$?; test "$$status" -eq "$$expect"; }; \
+	status=0; "$$ltar" --terms first cacheStageSix absent cacheStageSix > direct || status=$$?; test "$$status" -eq 1; \
+	fail 2 terms index; \
+	fail 1 terms index cacheStageSix absent cacheStageSix; cmp direct out; \
+	{ printf 'theorem\tcacheStageSix\n'; cat proof; printf 'missing\tabsent\ntheorem\tcacheStageSix\n'; cat proof; } | cmp - out; \
+	status=0; "$$catcli" terms index cacheStageSix > /dev/full 2>err || status=$$?; test "$$status" -eq 2; \
 	fail 1 lookup index absent cacheStageSix absent; \
 	printf 'missing\tabsent\ntheorem\tcacheStageSix\t%s/first\nmissing\tabsent\n' "$$dir" | cmp - out; \
 	cp index original; fail 2 build index first missing-file; cmp original index; test -s err; \

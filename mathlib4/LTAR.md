@@ -14,6 +14,8 @@ build/mathlib4/mathlib-ltar --lookup SetDefs.ltar Set.ext Set
 build/mathlib4/mathlib-ltar --term SetDefs.ltar Set.ext
 ```
 
+已知归档路径时，可以用 `mathlib-ltar --terms Pairing.ltar Nat.unpair_pair Nat.pair_unpair` 在一次解码后依序导出两个定理。输出分组及退出状态与 [跨归档批量读取](CATALOG.md) 相同。
+
 `-k` 按归档顺序输出每条注释的 UTF-8 字节并追加换行。注释可以为空，也可以包含换行。对本次测试的 76 个 mathlib v4.19.0 缓存，其输出与官方 `leantar 0.1.15 -k` 逐字节相同。
 
 `--list` 每个成员输出一行四列 TSV，依次为编码、从文件开头起算的字节偏移、归档内存储字节数、路径。偏移指向内容本身，可直接用于读取对应字节区间。路径中的 ASCII 控制字符、DEL 和反斜杠按 `\xHH` 转义，其他 UTF-8 字节原样保留。目录中的压缩文件长度表示归档占用空间；解压后的文件可能更大。

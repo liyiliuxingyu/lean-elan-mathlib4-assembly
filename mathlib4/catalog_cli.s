@@ -6,8 +6,9 @@
 .Lbuild: .asciz "build"
 .Llookup: .asciz "lookup"
 .Lterm: .asciz "term"
+.Lterms: .asciz "terms"
 .Lstats: .asciz "stats"
-.Lusage: .asciz "usage: mathlib-catalog build INDEX ARCHIVE...\n       mathlib-catalog lookup INDEX NAME...\n       mathlib-catalog term INDEX THEOREM\n       mathlib-catalog stats INDEX\n"
+.Lusage: .asciz "usage: mathlib-catalog build INDEX ARCHIVE...\n       mathlib-catalog lookup INDEX NAME...\n       mathlib-catalog term INDEX THEOREM\n       mathlib-catalog terms INDEX THEOREM...\n       mathlib-catalog stats INDEX\n"
 .Lbuild_error: .asciz "mathlib-catalog: cannot create or replace index: "
 .Larchive_error: .asciz "mathlib-catalog: unreadable or invalid module archive: "
 .Lindex_error: .asciz "mathlib-catalog: invalid or unreadable index: "
@@ -44,6 +45,7 @@
 .Lpath: .skip 8
 .Lpathlen: .skip 8
 .Lhash: .skip 8
+.Lresident_path: .skip 8
 .Lmodule: .skip VIEW_BYTES
 .Lresult: .skip RESULT_BYTES
 .Lused: .skip 8
@@ -93,13 +95,19 @@ _start:
     call .Leq
     mov r15d, 1
     test eax, eax
-    jz .Ltrylookup
+    jz .Ltryterms
     cmp qword ptr [rbp], 4
     jne .Lbad_usage
     jmp .Lopen
-.Ltrylookup:
+.Ltryterms:
     cmp qword ptr [rbp], 4
     jb .Lbad_usage
+    mov rdi, [rbp+16]
+    lea rsi, [rip+.Lterms]
+    call .Leq
+    mov r15d, 3
+    test eax, eax
+    jnz .Lopen
     mov rdi, [rbp+16]
     lea rsi, [rip+.Llookup]
     call .Leq
@@ -191,6 +199,7 @@ _start:
     call .Lstring
 .Lrow_end:
     call .Lnewline
+.Ladvance:
     add r12, 8
     dec r13
     jnz .Lnext
@@ -200,6 +209,17 @@ _start:
 .Lread_term:
     cmp r8d, 2
     jne .Lbad_term_kind
+    # Each module record owns a stable path inside the mapped catalog.
+    mov rax, [rip+.Lresident_path]
+    cmp rax, [rip+.Lpath]
+    je .Lcheck_hash
+    test rax, rax
+    jz .Lload_module
+    mov rdi, [rip+.Lmodule+VIEW_MAPPING]
+    mov rsi, [rip+.Lmodule+VIEW_SIZE]
+    mov eax, 11                       # munmap the previous decoded image
+    syscall
+.Lload_module:
     mov rdi, [rip+.Lpath]
     lea rsi, [rip+.Lmodule]
     lea rdx, [rip+.Lsize]            # available after catalog validation
@@ -207,6 +227,9 @@ _start:
     mov rbx, [rip+.Lpath]
     test eax, eax
     jnz .Lopen_error
+    mov [rip+.Lresident_path], rbx
+.Lcheck_hash:
+    mov rbx, [rip+.Lpath]
     mov rax, [rip+.Lsize]
     cmp rax, [rip+.Lhash]
     jne .Lstale
@@ -218,12 +241,21 @@ _start:
     jne .Lbroken_term
     cmp qword ptr [rip+.Lresult+RESULT_KIND], 2
     jne .Lbroken_term
+    cmp r15d, 3
+    jne .Ldump
+    lea rdi, [rip+.Lthm]
+    call .Lstring
+    mov rdi, [r12]
+    call .Lstring
+    call .Lnewline
+    call .Lflush                      # graph writer sends rows directly
+.Ldump:
     lea rdi, [rip+.Lmodule]
     mov rsi, [rip+.Lresult+RESULT_TYPE]
     mov rdx, [rip+.Lresult+RESULT_PROOF]
     call mathlib_olean_dump_term
     test eax, eax
-    jz .Lsuccess
+    jz .Ladvance
     cmp eax, -2
     je .Loutput_error
 .Lbroken_term:

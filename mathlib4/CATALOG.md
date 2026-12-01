@@ -18,6 +18,9 @@ build/mathlib4/mathlib-catalog term mathlib.idx Set.ext > Set.ext.tsv
 | `stats INDEX` | 列出输入归档数、已索引声明记录数、超出查询名称语法的记录数。同名声明在记录数中分别计数。 |
 | `lookup INDEX NAME...` | 每个命中输出三列 TSV，依次为种类、输入名称、建索引时的绝对归档路径。缺失时输出两列 `missing` 和输入名称。结果按参数顺序排列，重复查询保留。同名声明取输入顺序靠前的归档及该模块内靠前的记录。 |
 | `term INDEX THEOREM` | 重新打开命中的归档，比较完整归档的 XXH64 与构建时的记录，核对当前模块中的名称、种类，再输出与 `mathlib-ltar --term` 同格式的类型与证明图。归档路径失效或内容已改变时返回错误。 |
+| `terms INDEX THEOREM...` | 按参数顺序输出。每个定理先输出 `theorem<TAB>名称`，随后是与单条命令逐字节相同的证明图。重复名称保留。缺失项输出 `missing<TAB>名称` 并继续，有缺失时返回 1。遇到非定理或读取错误时停止并返回 2，已输出的记录保留。 |
+
+批量命令在内存中保留最近一次解码的模块。首次载入时计算归档指纹，并与索引核对。同一模块后续查询使用这份快照；切换模块时释放旧映射。按来源模块排列查询可减少重复解码。
 
 `lookup` 的结果反映构建时的内容。源归档移走后仍能查到原路径。归档集合、内容或位置更新后可重跑 `build`。索引本身可放在其他目录。路径输出中的制表符、换行、反斜杠及其他 ASCII 控制字节以 `\xHH` 转义。`lookup` 和 `term` 成功返回 0，指定声明缺失返回 1，参数、I/O、格式错误和把非定理交给 `term` 时返回 2。
 
@@ -30,9 +33,10 @@ curl -fLsS https://lakecache.blob.core.windows.net/mathlib4/f/836f4072582cbc3e.l
 build/mathlib4/mathlib-catalog build "$cache/pairing.idx" "$cache/836f4072582cbc3e.ltar"
 build/mathlib4/mathlib-catalog lookup "$cache/pairing.idx" Nat.pair Nat.unpair_pair
 build/mathlib4/mathlib-catalog term "$cache/pairing.idx" Nat.unpair_pair > "$cache/unpair_pair.tsv"
+build/mathlib4/mathlib-catalog terms "$cache/pairing.idx" Nat.unpair_pair Nat.pair_unpair > "$cache/both.tsv"
 ```
 
-在该版本上，两个查询分别返回定义和定理，最后一条命令导出 761 行类型与证明记录。这个归档和所用上游生成代码的校验方式见[配对函数对照](PAIRING.md)。
+在该版本上，两个查询分别返回定义和定理，单独读取 `Nat.unpair_pair` 时导出 761 行类型与证明记录。这个归档和所用上游生成代码的校验方式见[配对函数对照](PAIRING.md)。
 
 ## 名称与文件格式
 
@@ -41,3 +45,9 @@ build/mathlib4/mathlib-catalog term "$cache/pairing.idx" Nat.unpair_pair > "$cac
 磁盘格式 `MLCAT001` 依次存放 64 字节文件头、模块记录、声明记录、哈希槽表和字节区。名称按从根到叶的顺序编码，每个分量区分字符串或数字，字符串保留字节长度。查询先用 XXH64 选择槽，再比较完整键。槽数为二的幂，表的装填率至多为一半。文件记录使用小端整数和相对偏移。读取器检查段长度，并在探查时检查记录和路径的边界。
 
 缓存兼容范围为本项目固定的 Lean 4.19.0 Linux x86-64 格式。另对固定版本 `Mathlib/Data/Nat/` 下全部 80 个模块逐条核对声明种类、来源和定理导出结果。[跨归档查询计时](CATALOG-CORPUS.md) · [自然数模块清单与复现命令](CATALOG-NAT-CORPUS.md)
+
+## 批量读取实测
+
+在清单固定的 80 个自然数模块上，按模块分组分别运行两个批量入口，再将全部 3,134 个定理交给一次跨归档查询。去掉新增的分组行后，共 709,180 行类型与证明记录，与第七阶段程序逐条读取的输出逐字节一致。测试覆盖缓存读取与图导出，未执行内核证明检查。
+
+在同一 Linux x86-64 环境，预热一轮后交替运行两种方式七轮，标准输出重定向到 `/dev/null`。读取 `Mathlib.Data.Nat.Pairing` 的全部 35 个定理时，第七阶段分别启动 35 个进程的中位耗时为 45.00 ms，第八阶段在一个进程内批量读取为 3.61 ms。计时包含进程启动、索引读取、归档解码和图输出，排除下载和建索引。

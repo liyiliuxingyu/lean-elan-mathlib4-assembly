@@ -7,6 +7,7 @@
 .equ MODE_CAT, 3
 .equ MODE_LOOKUP, 4
 .equ MODE_TERM, 5
+.equ MODE_TERMS, 6
 .equ OUT_CAP, 8192
 
 .section .rodata
@@ -15,10 +16,12 @@
 .Lflag_cat:      .asciz "--cat"
 .Lflag_lookup:   .asciz "--lookup"
 .Lflag_term:     .asciz "--term"
+.Lflag_terms:    .asciz "--terms"
 .Lusage:         .ascii "usage: mathlib-ltar {-k|--list} FILE.ltar\n"
                  .ascii "       mathlib-ltar --cat FILE.ltar MEMBER\n"
                  .ascii "       mathlib-ltar --lookup FILE.ltar NAME [NAME ...]\n"
                  .ascii "       mathlib-ltar --term FILE.ltar THEOREM\n"
+                 .ascii "       mathlib-ltar --terms FILE.ltar THEOREM...\n"
 .equ USAGE_LEN, . - .Lusage
 .Lbad_input:     .ascii "mathlib-ltar: invalid archive or unreadable input\n"
 .equ ERROR_LEN, . - .Lbad_input
@@ -73,6 +76,12 @@ _start:
     lea rsi, [rip + .Lflag_lookup]
     call .Lequal
     mov ecx, MODE_LOOKUP
+    test eax, eax
+    jnz .Lopen
+    mov rdi, [rsp + 16]
+    lea rsi, [rip + .Lflag_terms]
+    call .Lequal
+    mov ecx, MODE_TERMS
     test eax, eax
     jnz .Lopen
     cmp qword ptr [rsp], 4

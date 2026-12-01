@@ -46,11 +46,14 @@ test-catalog-nat-corpus: $(BUILD_DIR)/mathlib-catalog $(BUILD_DIR)/mathlib-olean
 	    status=0; "$$catalog" lookup "$$tmp/index" "$$@" Nat.StageSevenNatCorpusMissing > "$$tmp/out" || status=$$?; \
 	    test "$$status" -eq 1; cmp "$$tmp/want" "$$tmp/out"; batches=$$((batches + 1)); \
 	done; \
+	set --; \
 	while IFS="$$tab" read -r kind name file; do \
 	    "$$olean" --term "$$tmp/modules/$$file.olean" "$$name" > "$$tmp/want"; \
 	    "$$catalog" term "$$tmp/index" "$$name" > "$$tmp/out"; test -s "$$tmp/want"; \
 	    cmp "$$tmp/want" "$$tmp/out"; cat "$$tmp/out" >> "$$tmp/proofs"; \
+	    set -- "$$@" "$$name"; printf 'theorem\t%s\n' "$$name" >> "$$tmp/framed"; cat "$$tmp/want" >> "$$tmp/framed"; \
 	done < "$$tmp/samples"; \
+	"$$catalog" terms "$$tmp/index" "$$@" > "$$tmp/out"; cmp "$$tmp/framed" "$$tmp/out"; \
 	pairfile=$$(awk -F '\t' '$$1 == "Mathlib.Data.Nat.Pairing" {print $$2}' "$$manifest"); test -n "$$pairfile"; \
 	first="$$tmp/cache/$$pairfile"; copy="$$tmp/pairing-copy"; cp -- "$$first" "$$copy"; \
 	for priority in original copy; do \

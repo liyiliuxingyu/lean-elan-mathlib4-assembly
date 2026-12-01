@@ -155,15 +155,20 @@
     cmp rax, 7
     ja .Lcache_error
     cmp r15d, MODE_TERM
-    jne .Lquery_row
+    jb .Lquery_row
     cmp eax, 2
     jne .Lnot_theorem
+    cmp r15d, MODE_TERMS
+    jne .Ldump_term
+    call .Lemit_query_row
+    call .Lflush
+.Ldump_term:
     lea rdi, [rip+.Lview]
     mov rsi, [rip+.Lresult+RESULT_TYPE]
     mov rdx, [rip+.Lresult+RESULT_PROOF]
     call mathlib_olean_dump_term
     test eax, eax
-    jz .Lquery_done
+    jz .Ladvance_query
     cmp eax, -2
     je .Lwrite_error
     cmp eax, -3
@@ -174,14 +179,18 @@
 .Lquery_missing:
     mov r12d, 1
     mov eax, 8
-.Lquery_row:
+    jmp .Lquery_row
+.Lemit_query_row:
     lea rsi, [rip+.Lquery_names]
     movsxd rax, dword ptr [rsi+rax*4]
     add rsi, rax
     call .Lput_cstr
     mov rsi, [rbx]
     call .Lput_cstr
-    call .Lnewline
+    jmp .Lnewline
+.Lquery_row:
+    call .Lemit_query_row
+.Ladvance_query:
     add rbx, 8
     dec r13
     jnz .Lnext_query
@@ -227,6 +236,7 @@
     mov edx, QUERY_ERROR_BYTES
     jmp .Lerror
 .Lnot_theorem:
+    call .Lflush
     lea rsi, [rip+.Lterm_msg]
     mov edx, TERM_ERROR_BYTES
     jmp .Lerror

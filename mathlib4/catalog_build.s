@@ -82,7 +82,10 @@ catalog_build:
     mov [rbp+R_KEY], rax
     mov [rbp+R_LENGTH], r15
     mov [rbp+R_MODULE], r12
-    mov rax, [rip+.Lkind]
+    # A validated module has an eight-byte name pointer for each declaration.
+    # Its zero-based ordinal therefore fits in 61 bits.
+    lea rax, [r14*8]
+    or rax, [rip+.Lkind]
     mov [rbp+R_KIND], rax
     lea rdi, [rip+.Lpool]
     mov rsi, r15

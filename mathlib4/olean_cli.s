@@ -195,7 +195,8 @@ _start:
     mov rdx, [rsp+VIEW_BYTES+RESULT_PROOF]
     cmp byte ptr [rip+.Lterm_mode], 3
     jne .Ldecide
-    call mathlib_replay_classify
+    mov rcx, [rsp+VIEW_BYTES+RESULT_RECORD]
+    call mathlib_replay_classify_decl
     jmp .Lclassification
 .Ldecide:
     call mathlib_decide_classify

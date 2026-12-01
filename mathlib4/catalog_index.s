@@ -12,7 +12,11 @@ catalog_view:
     jb .Linvalid
     mov rax, CAT_MAGIC
     cmp [rdi], rax
+    je .Lmagic_ok
+    mov rax, CAT_MAGIC_V1
+    cmp [rdi], rax
     jne .Linvalid
+.Lmagic_ok:
     cmp [rdi+H_SIZE], rsi
     jne .Linvalid
     cmp qword ptr [rdi+56], 0
@@ -58,7 +62,8 @@ catalog_view:
 .hidden catalog_find
 .type catalog_find, @function
 # (view,key,keylen) -> 1 and (rdx=archive path,rcx=path length,r8=kind,
-# r9=archive fingerprint), 0 absent, -1 damaged selected data.
+# r9=archive fingerprint, r10=one-based v2 ordinal or zero for v1),
+# 0 absent, -1 damaged selected data.
 catalog_find:
     push rbp
     push rbx
@@ -105,8 +110,18 @@ catalog_find:
     repe cmpsb
     jne .Lnext
     mov r8, [rax+R_KIND]
+    xor r10d, r10d
+    cmp byte ptr [rbp+7], '2'        # magic was validated by catalog_view
+    jne .Llegacy_kind
+    mov r10, r8
+    shr r10, 3
+    inc r10                          # distinguish ordinal zero from legacy scan
+    and r8d, 7
+    jmp .Lmodule_record
+.Llegacy_kind:
     cmp r8, 7
     ja .Lbad
+.Lmodule_record:
     mov rax, [rax+R_MODULE]
     cmp rax, [rbp+H_MODULES]
     jae .Lbad

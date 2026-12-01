@@ -76,3 +76,11 @@ test-catalog-lru: $(BUILD_DIR)/mathlib-catalog $(BUILD_DIR)/mathlib-ltar $(BUILD
 	    suffix=$$((suffix + 1)); \
 	done; \
 	$(SHELL) test_catalog_lru.sh "$(abspath $(BUILD_DIR))" "$$dir"
+
+.PHONY: test-catalog-ordinal
+test-catalog: test-catalog-ordinal
+test-catalog-ordinal: $(BUILD_DIR)/mathlib-catalog
+	@set -eu; dir=$$(mktemp -d); trap 'rm -rf -- "$$dir"' EXIT; \
+	$(AS) --64 $(ASFLAGS) --defsym LTAR_FIXTURE_ORDINAL=1 -o "$$dir/ordinal.o" ltar_payload_fixture.s; \
+	$(OBJCOPY) -O binary -j .ltar_payload "$$dir/ordinal.o" "$$dir/input.ltar"; \
+	$(SHELL) catalog-ordinal-test.sh "$(abspath $(BUILD_DIR))/mathlib-catalog" "$$dir/input.ltar"

@@ -50,7 +50,11 @@ catalog_save:
     jne .Lreject
     mov rax, CAT_MAGIC
     cmp [rsp], rax
+    je .Lreplace_index
+    mov rax, CAT_MAGIC_V1
+    cmp [rsp], rax
     jne .Lreject
+.Lreplace_index:
     mov edi, ebx
     mov eax, 3
     syscall

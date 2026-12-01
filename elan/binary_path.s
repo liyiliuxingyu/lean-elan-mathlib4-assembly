@@ -96,6 +96,37 @@ elan_binary_file:
     pop rbx
 .Lreturn:
     ret
+/* Toolchain::exists also counts dangling symbolic links. */
+.globl elan_toolchain_exists
+elan_toolchain_exists:
+    sub rsp, 144
+    mov rsi, rsp
+    mov eax, 4
+    syscall
+    test rax, rax
+    js .Lis_link
+    mov eax, [rsi+24]
+    and eax, 0xf000
+    cmp eax, 0x4000
+    je .Lexists
+.Lis_link:
+    mov eax, 6
+    syscall
+    test rax, rax
+    js .Lmissing_root
+    mov eax, [rsi+24]
+    and eax, 0xf000
+    cmp eax, 0xa000
+    jne .Lmissing_root
+.Lexists:
+    mov eax, 1
+    jmp .Lchecked
+.Lmissing_root:
+    xor eax, eax
+.Lchecked:
+    add rsp, 144
+    ret
+
 .section .rodata
 .Ltoolchains: .asciz "toolchains"
 .Lbin: .asciz "bin"

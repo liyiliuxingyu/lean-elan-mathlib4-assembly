@@ -173,6 +173,7 @@ include ltar-payload-test.mk
 include ltar-corpus-test.mk
 
 include pairing.mk
+include fib-test.mk
 
 include catalog-corpus-test.mk
 

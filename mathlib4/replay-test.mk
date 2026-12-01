@@ -3,7 +3,10 @@ $(BUILD_DIR)/replay-test: $(BUILD_DIR)/replay_test.o $(BUILD_DIR)/replay.o $(BUI
         $(BUILD_DIR)/olean_term_data.o $(cache_reader)
 	$(LD) $(LDFLAGS) -o "$@" $^
 
-$(BUILD_DIR)/replay_test.o: olean_layout.inc
+$(BUILD_DIR)/replay.o: replay-rules11-logic.inc replay-rules11-eq.inc replay-rules11-iff-init.inc
+$(BUILD_DIR)/replay_test.o: olean_layout.inc replay-rules11-logic-fixture.inc replay-rules11-logic-cases.inc \
+        replay-rules11-eq-fixture.inc replay-rules11-eq-cases.inc statement11-fixture.inc statement11-cases.inc \
+        replay-rules11-iff-init-fixture.inc replay-rules11-iff-init-cases.inc
 
 .PHONY: test-replay
 test: test-replay
@@ -37,3 +40,7 @@ test-replay-cli: $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar $(BUILD_DI
 	    check "$$reader" "$$flag" "good.$$ext"; test -s err; \
 	done; \
 	printf '%s\n' 'three replay commands matched verified, missing, unverified and error cases'
+
+.PHONY: test-replay-rules11-oracle
+test-replay-rules11-oracle: $(BUILD_DIR)/mathlib-olean
+	@LEAN="$(LEAN)" $(SHELL) replay-rules11-oracle.sh "$(abspath $(BUILD_DIR))/mathlib-olean"

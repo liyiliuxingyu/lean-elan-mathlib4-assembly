@@ -44,7 +44,11 @@ raw_header (.Lpart2_end-.Lpart2)
 .byte 1, 4, 19, 0, 255
 .byte 0x0a                          # ModuleData (five object fields)
 .byte 0xff, 0, 0xd0                 # imports; save the empty array at slot 0
+.ifdef LTAR_FIXTURE_ORDINAL
+.byte 0, 0xd3                       # includes an unqueryable anonymous name
+.else
 .byte 0, 0xd1                       # declaration names
+.endif
 .byte 0xff, 0x80, 0, 0xd0, 0x30     # save Name.str at slot 1
 .ascii "cacheStage"                 # break inside the saved Name.str object
 .Lpart2_end:
@@ -55,14 +59,34 @@ raw_header (.Lpart3_end-.Lpart3)
 .else
 .asciz "Six"
 .endif
-.byte 0, 0xd1, 0x22, 0x06           # constants, thmInfo, theorem value
+.ifdef LTAR_FIXTURE_ORDINAL
+.byte 0xd0                          # anonymous name, ordinal 1
+.byte 0xff, 0x80, 0, 0, 0xd0, 0x30
+.asciz "Other"
+.byte 0x30
+.asciz "cacheStageSix"              # slot 2, same leaf as ordinal 0
+.byte 0, 0xd3                       # constants array
+.set TRUE_NAME_REF, 0xf3
+.else
+.byte 0, 0xd1
+.set TRUE_NAME_REF, 0xf2
+.endif
+.byte 0x22, 0x06                    # thmInfo, theorem value
 .byte 0x06, 0xf1, 0xd0              # ConstantVal name and levelParams
-.byte 0x80, 0x40, 0xff, 0, 0xd0, 0x30  # type Expr.const True; name saved at 2
+.byte 0x80, 0x40, 0xff, 0, 0xd0, 0x30  # type Expr.const True; save its name
 .asciz "True"
 .byte 0xd0                          # level list
-.byte 0x80, 0x40, 0, 0xf2, 0x30     # proof Expr.const True.intro
+.byte 0x80, 0x40, 0, TRUE_NAME_REF, 0x30     # proof Expr.const True.intro
 .asciz "intro"
 .byte 0xd0, 0xd0                    # level list and mutual declaration list
+.ifdef LTAR_FIXTURE_ORDINAL
+.byte 0x02, 0xd0                    # placeholder axiom for the anonymous name
+.byte 0x22, 0x06, 0x06, 0xf2, 0xd0  # independent TheoremVal, same statement
+.byte 0x80, 0x40, TRUE_NAME_REF, 0xd0
+.byte 0x80, 0x40, 0, TRUE_NAME_REF, 0x30
+.asciz "intro"
+.byte 0xd0, 0xd0
+.endif
 .ifdef LTAR_FIXTURE_PADDING
 # Put a long Name.str in extraConstNames. The real frame expands to tens of
 # MiB, while assembling and storing this test archive costs only a few KiB.

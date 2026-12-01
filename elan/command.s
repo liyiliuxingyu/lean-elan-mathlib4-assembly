@@ -72,24 +72,9 @@ elan_command_main:
     jne .Lbinary
 .Lcheck_root:
     lea rdi, [rip+.Lprogram]
-    lea rsi, [rip+.Lstat]
-    mov eax, 4                     /* stat */
-    syscall
-    test rax, rax
-    js .Lcheck_link
-    mov eax, [rsi+24]
-    and eax, 0xf000
-    cmp eax, 0x4000
-    je .Lbinary
-.Lcheck_link:
-    mov eax, 6                     /* lstat */
-    syscall
-    test rax, rax
-    js .Luninstalled
-    mov eax, [rsi+24]
-    and eax, 0xf000
-    cmp eax, 0xa000
-    jne .Luninstalled
+    call elan_toolchain_exists
+    test eax, eax
+    jz .Luninstalled
 .Lbinary:
     mov rdi, rbp
     lea rdx, [rip+.Lprogram+CAP]

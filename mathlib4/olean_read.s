@@ -9,7 +9,8 @@
 .equ NAME_COMPONENT_BYTES, 16
 .equ LOOKUP_INDEX, NAME_COMPONENT_LIMIT * NAME_COMPONENT_BYTES
 .equ LOOKUP_FIRST, LOOKUP_INDEX + 8
-.equ NAME_STACK_BYTES, LOOKUP_FIRST + 16
+.equ LOOKUP_ORDINAL, LOOKUP_FIRST + 8
+.equ NAME_STACK_BYTES, LOOKUP_ORDINAL + 8
 
 .section .rodata
 .Llean_commit:
@@ -312,12 +313,26 @@ mathlib_olean_lookup_index:
     jmp mathlib_olean_lookup_cached
 .size mathlib_olean_lookup_index, .-mathlib_olean_lookup_index
 
+.globl mathlib_olean_lookup_ordinal
+.hidden mathlib_olean_lookup_ordinal
+.type mathlib_olean_lookup_ordinal,@function
+# rcx = one-based module-local record number; zero preserves legacy scanning.
+# Match the selected record against every original name component.
+mathlib_olean_lookup_ordinal:
+    mov r9, rcx
+    xor ecx, ecx
+    xor r8d, r8d
+    jmp .Llookup_start
+.size mathlib_olean_lookup_ordinal, .-mathlib_olean_lookup_ordinal
+
 .globl mathlib_olean_lookup_cached
 .hidden mathlib_olean_lookup_cached
 .type mathlib_olean_lookup_cached,@function
 # r8 = nullable, initially zeroed QUERY_BYTES stable storage for this argv.
 # Components borrow the unchanged name text for subsequent module lookups.
 mathlib_olean_lookup_cached:
+    xor r9d, r9d
+.Llookup_start:
     push rbp
     push rbx
     push r12
@@ -325,6 +340,7 @@ mathlib_olean_lookup_cached:
     push r14
     push r15
     sub rsp, NAME_STACK_BYTES
+    mov [rsp + LOOKUP_ORDINAL], r9
     mov [rsp + LOOKUP_INDEX], rcx
     mov r12, rdi
     mov r13, rdx
@@ -355,7 +371,12 @@ mathlib_olean_lookup_cached:
     mov r14d, eax
     shl r14, 4
     lea r14, [rsi + r14 - NAME_COMPONENT_BYTES]  # Last component.
-    xor ebx, ebx
+    mov rbx, [rsp + LOOKUP_ORDINAL]
+    test rbx, rbx
+    jz .Lselect_scan
+    dec rbx
+    jmp .Lcandidate
+.Lselect_scan:
     mov r15, [rsp + LOOKUP_INDEX]
     test r15, r15
     jz .Lcandidate
@@ -441,6 +462,8 @@ mathlib_olean_lookup_cached:
     je .Lfound
 
 .Lnext_candidate:
+    cmp qword ptr [rsp + LOOKUP_ORDINAL], 0
+    jne .Lmissing                    # a v2 mismatch is never rescued by a scan
     mov rax, [rsp + LOOKUP_INDEX]
     test rax, rax
     jz .Lnext_linear

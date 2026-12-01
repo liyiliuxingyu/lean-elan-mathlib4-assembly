@@ -184,7 +184,8 @@
     mov rdx, [rip+.Lresult+RESULT_PROOF]
     cmp r15d, MODE_REPLAY
     jne .Ldecide
-    call mathlib_replay_classify
+    mov rcx, [rip+.Lresult+RESULT_RECORD]
+    call mathlib_replay_classify_decl
     jmp .Lclassification
 .Ldecide:
     call mathlib_decide_classify

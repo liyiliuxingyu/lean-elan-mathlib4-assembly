@@ -224,6 +224,8 @@ elan_override_apply:
 
 /* Rust Path::display emits U+FFFD once per ill-formed UTF-8 subsequence.
  * Source is a bounded kernel path; each raw byte needs at most three bytes. */
+.globl elan_display_path
+elan_display_path:
 .Ldisplay_path:
     push rbx
     push r12

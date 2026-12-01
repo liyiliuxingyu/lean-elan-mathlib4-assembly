@@ -391,4 +391,6 @@ mathlib_nat_unpair:
     pop r12
     ret
 .size mathlib_nat_unpair,.-mathlib_nat_unpair
+.include "fib.inc"
+
 .section .note.GNU-stack,"",@progbits

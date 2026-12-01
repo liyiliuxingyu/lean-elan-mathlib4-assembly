@@ -24,6 +24,9 @@ elan_parse_command_args:
     cmp byte ptr [rax], 'd'
     lea rdx, [rip+.Ldefault_text]
     cmove r15, rdx
+    cmp byte ptr [rax], 's'
+    lea rdx, [rip+.Lshow_text]
+    cmove r15, rdx
     xor r12d, r12d                 /* toolchain argument */
     xor r13d, r13d                 /* command argv */
     xor r14d, r14d                 /* bit 0 ends options, bit 1 = --install */
@@ -77,6 +80,8 @@ elan_parse_command_args:
     or r14d, 2
     jmp .Lnext
 .Lpositional:
+    cmp qword ptr [r15+16], 0
+    je .Lunexpected
     test ebp, ebp
     jz .Lcommand
     test r12, r12
@@ -91,8 +96,11 @@ elan_parse_command_args:
     jz .Lnext
     /* TrailingVarArg makes every later token a child argument. */
 .Ldone:
+    cmp qword ptr [r15+16], 0
+    je .Lparsed
     test r13, r13
     jz .Lmissing
+.Lparsed:
     mov rax, r13
     mov rdx, r12
     pop r15
@@ -165,9 +173,27 @@ elan_parse_command_args:
 .Lduplicated: .asciz "error: The argument '--install' was provided more than once, but cannot be used multiple times\n\nUSAGE:\n    elan run <toolchain> <command>... --install\n\nFor more information try --help\n"
 .Ldefault_usage: .asciz "\nUSAGE:\n    elan default <toolchain>\n\nFor more information try --help\n"
 .balign 8
+.Lshow_text: .quad .Lshow_help, .Lshow_usage, 0
 .Ldefault_text: .quad .Ldefault_help, .Ldefault_usage, .Ltoolchain_required
 .Lwhich_text: .quad .Lwhich_help, .Lwhich_usage, .Lcommand_required
 .Lrun_text: .quad .Lrun_help, .Lrun_usage, .Lcommands_required
+.Lshow_usage: .asciz "\nUSAGE:\n    elan show\n\nFor more information try --help\n"
+.Lshow_help:
+    .ascii "elan-show \n"
+    .ascii "Show the active and installed toolchains\n"
+    .ascii "\n"
+    .ascii "USAGE:\n"
+    .ascii "    elan show\n"
+    .ascii "\n"
+    .ascii "FLAGS:\n"
+    .ascii "    -h, --help    Prints help information\n"
+    .ascii "\n"
+    .ascii "DISCUSSION:\n"
+    .ascii "    Shows the name of the active toolchain and the version of `lean`.\n"
+    .ascii "\n"
+    .ascii "    If there are multiple toolchains installed then all installed\n"
+    .ascii "    toolchains are listed as well.\n"
+    .byte 0
 .Ldefault_help:
     .ascii "elan-default \n"
     .ascii "Set the default toolchain\n"

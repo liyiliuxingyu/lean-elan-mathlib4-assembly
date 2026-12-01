@@ -309,10 +309,15 @@ binder reverseGoal, 7, iffFT, falsehood
 binder reverseBadGoal, 7, iffFT, truth
 binder reverseTerm, 6, iffFT, reverseProof
 
+.include "replay-rules11-eq-fixture.inc"
+.include "replay-rules11-logic-fixture.inc"
+.include "replay-rules11-iff-init-fixture.inc"
+.include "statement11-fixture.inc"
+
 # Closed-proposition boundary and malformed inputs.
 binder trueImpliesTrue, 7, truth, truth
 binder badBound, 7, truth, b0       # proof of True is not itself a proposition
-binder badDomain, 7, type0, truth  # Type-valued binder outside the fragment
+binder badDomain, 7, type0, truth  # quantification over Type 0
 binder badBinderInfo, 7, truth, truth, 4
 app overAnd, tt, truth
 app cycle, andT, cycle
@@ -458,11 +463,15 @@ _start:
     call mathlib_replay
     result -1, "proof with overflowing root offset"
 
-    # Eq.refl was replayed, but its equality statement lies outside the
+    .include "replay-rules11-eq-cases.inc"
+    .include "replay-rules11-logic-cases.inc"
+    .include "replay-rules11-iff-init-cases.inc"
+    .include "statement11-cases.inc"
+    # Eq.refl was replayed, but equality of proofs lies outside the
     # closed propositional grammar. The CLI wrapper must preserve that label.
     lea rdi, [rip+.Lview]
-    mov esi, eqTT-.Limage
-    mov edx, rtt-.Limage
+    mov esi, eqProofTT-.Limage
+    mov edx, proofRfl-.Limage
     call mathlib_replay_classify
     result 1, "classification of Eq.refl"
     mov eax, ecx
@@ -489,10 +498,10 @@ _start:
     closed dependentGoal, 0
     closed b0, 0
     closed badBound, 0
-    closed badDomain, 0
+    closed badDomain, 1
     closed badBinderInfo, 0
     closed prop, 0
-    closed eqTT, 0
+    closed eqTT, 1
     closed andT, 0
     closed overAnd, 0
     closed ti, 0

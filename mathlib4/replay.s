@@ -7,10 +7,10 @@
 .equ FUEL, 8*BINDERS
 .equ BAD, FUEL+4
 # Each application spine stores the outermost argument first.
-.equ ARGC, 32
-.equ UNIV, 40
-.equ NAME, 48
-.equ SPINE, 72
+.equ ARGC, 48
+.equ UNIV, 56
+.equ NAME, 64
+.equ SPINE, 88
 .section .rodata
 .Lsizes: .byte 24,24,24,24,32,32,48,48,56,24,32,40
 .Lfields: .byte 1,1,1,1,2,2,3,3,4,1,2,3
@@ -136,6 +136,8 @@ mathlib_replay:
     mov rbx, [r15+24]
     jmp .Lcheck_outer
 .Lterminal:
+    cmp byte ptr [r15+7], 11
+    je .Lproject_goal
     cmp byte ptr [r15+7], 0            # exact bound hypothesis
     jne .Lapplications
     mov rcx, [r15+8]
@@ -154,7 +156,7 @@ mathlib_replay:
     call .Lshift_equal
     jmp .Lchecked_return
 .Lapplications:
-    # A local function applied to a local proof (atomic modus ponens).
+    # A local function applied to a local argument or conjunction projection.
     cmp byte ptr [r15+7], 5
     jne .Lconstant_rule
     mov rsi, [r15+8]
@@ -174,34 +176,31 @@ mathlib_replay:
     jne .Lunknown
     mov rbx, rax                     # function's forall type
     mov rsi, [r15+16]
-    call .Lexpr
+    mov edx, BINDERS
+    call .Llocal_type
     test rax, rax
     jz .Lunknown
-    cmp byte ptr [rax+7], 0
-    jne .Lunknown
-    mov rsi, [rax+8]
-    call .Lhyp_domain
-    jnc .Lunknown
+    mov rsi, rax                     # actual argument type
+    mov rdi, [rbx+16]                # function's domain
     mov edx, [rsp]
-    mov rdi, [rbx+16]                # input type of the function
-    call .Latom_equal
+    sub edx, ecx
+    jnc .Lapplication_domain
+    # Compare in the deeper of the two type-formation contexts.
+    neg edx
+    xchg rdi, rsi
+.Lapplication_domain:
+    xor ecx, ecx
+    call .Lshift_equal
     test eax, eax
     jz .Lunknown
-    mov rsi, [rbx+24]                # codomain under one formal argument
-    call .Lexpr
-    test rax, rax
-    jz .Lunknown
-    cmp byte ptr [rax+7], 0
-    jne .Lnondependent_atom
-    cmp qword ptr [rax+8], 1         # reject dependency on that argument
-    je .Lunknown
-.Lnondependent_atom:
     mov rdi, rbp
-    mov edx, r14d
     mov rsi, [rbx+24]
-    mov ecx, [rsp]
-    inc ecx
-    call .Latom_equal
+    mov edx, r14d
+    sub edx, [rsp]
+    dec edx
+    bts rdx, 63                      # reject dependency on the formal
+    xor ecx, ecx
+    call .Lshift_equal
     jmp .Lchecked_return
 .Lconstant_rule:
     mov rsi, rbx
@@ -210,7 +209,7 @@ mathlib_replay:
     test eax, eax
     jz .Lunknown
     cmp dword ptr [rsp+SPINE+ARGC], 4
-    jne .Ltry_false_elim
+    jne .Ltry_projection_or_id
     lea rdi, [rsp+SPINE+NAME]
     lea rsi, [rip+.Lmp]
     call .Lsame_name
@@ -321,9 +320,16 @@ mathlib_replay:
     jz .Lunknown
     # Match both heads, complete arities and universe lists.
     cmp dword ptr [rsp+ARGC], 3
-    je .Lequality
+    je .Ltry_propext
     cmp qword ptr [rsp+UNIV], 1
     jne .Lunknown
+    cmp dword ptr [rsp+ARGC], 2
+    jne .Lknown_mono
+    lea rdi, [rsp+NAME]
+    lea rsi, [rip+.Liff]
+    call .Lsame_name
+    je .Liff_goal11
+.Lknown_mono:
     cmp qword ptr [rsp+SPINE+UNIV], 1
     jne .Lunknown
     cmp dword ptr [rsp+ARGC], 0
@@ -334,27 +340,7 @@ mathlib_replay:
     je .Lconjunction
     cmp dword ptr [rsp+SPINE+ARGC], 3
     je .Ldisjunction
-    cmp dword ptr [rsp+SPINE+ARGC], 1
-    jne .Lunknown
-    lea rdi, [rsp+NAME]
-    lea rsi, [rip+.Liff]
-    call .Lsame_name
-    jnz .Lunknown
-    lea rdi, [rsp+SPINE+NAME]
-    lea rsi, [rip+.Liff_refl]
-    call .Lsame_name
-    jz .Liff_args
-    lea rdi, [rsp+SPINE+NAME]
-    lea rsi, [rip+.Liff_rfl]
-    call .Lsame_name
-    jnz .Lunknown
-.Liff_args:
-    mov rax, [rsp]
-    cmp rax, [rsp+8]
-    jne .Lunknown
-    cmp rax, [rsp+SPINE]
-    jne .Lunknown
-    jmp .Lverified
+    jmp .Lunknown
 .Ltruth:
     cmp dword ptr [rsp+SPINE+ARGC], 0
     jne .Lunknown
@@ -454,6 +440,10 @@ mathlib_replay:
     jne .Lunknown
     cmp rax, [rsp+SPINE]
     jne .Lunknown
+    jmp .Lverified
+.include "replay-rules11-logic.inc"
+.include "replay-rules11-eq.inc"
+.include "replay-rules11-iff-init.inc"
 .Lverified:
     mov eax, 1
     jmp .Lchecked_return
@@ -482,66 +472,6 @@ mathlib_replay:
     ret
 .Lnot_local:
     clc
-    ret
-
-# Equality of two atomic types formed in contexts of depths edx and ecx on
-# the same binder chain. Bound variables compare by absolute binder level.
-.Latom_equal:
-    push rbx
-    push rbp
-    push r14
-    push r15
-    sub rsp, 8
-    mov r14d, edx
-    mov r15d, ecx
-    mov rbp, rdi
-    call .Lexpr
-    test rax, rax
-    jz .Latoms_differ
-    mov rbx, rax
-    mov rsi, rbp
-    call .Lexpr
-    test rax, rax
-    jz .Latoms_differ
-    movzx edx, byte ptr [rax+7]
-    cmp dl, [rbx+7]
-    jne .Latoms_differ
-    test edx, edx
-    jz .Labsolute_levels
-    cmp edx, 4
-    jne .Latoms_differ
-    mov rdx, [rax+8]
-    cmp rdx, [rbx+8]
-    jne .Latoms_differ
-    mov rdx, [rax+16]
-    cmp rdx, [rbx+16]
-    jmp .Latoms_match
-.Labsolute_levels:
-    mov rdx, [rax+8]
-    mov rcx, [rbx+8]
-    test dl, 1
-    jz .Latoms_differ
-    test cl, 1
-    jz .Latoms_differ
-    shr rdx, 1
-    shr rcx, 1
-    sub r14, rdx
-    jbe .Latoms_differ
-    sub r15, rcx
-    jbe .Latoms_differ
-    cmp r14, r15
-.Latoms_match:
-    sete al
-    movzx eax, al
-    jmp .Latoms_done
-.Latoms_differ:
-    xor eax, eax
-.Latoms_done:
-    add rsp, 8
-    pop r15
-    pop r14
-    pop rbp
-    pop rbx
     ret
 
 # Compare goal with a lifted hypothesis domain. Shared open nodes must still
@@ -624,6 +554,13 @@ mathlib_replay:
     test al, 1
     jz .Ldifferent
     shr rax, 1
+    # With a domain formed under a function's own formal argument, its
+    # occurrence at this cutoff must be rejected (nondependent codomain).
+    btr r14, 63
+    jnc .Lindex_cutoff
+    cmp rax, r15
+    je .Ldifferent
+.Lindex_cutoff:
     cmp rax, r15
     jb .Lcompare_index
     add rax, r14
@@ -647,7 +584,7 @@ mathlib_replay:
     pop rbx
     ret
 
-# Collect at most four arguments and the exact escaped constant name.
+# Collect at most six arguments and the exact escaped constant name.
 .Lspine:
     push rbx
     push rbp
@@ -660,7 +597,7 @@ mathlib_replay:
     jz .Lspine_no
     cmp byte ptr [rax+7], 5
     jne .Lhead
-    cmp ebp, 4
+    cmp ebp, ARGC/8
     je .Lspine_no
     mov rcx, [rax+16]
     mov [rbx+rbp*8], rcx
@@ -712,15 +649,29 @@ mathlib_replay:
 # As for mathlib_replay. Additionally return the TSV prefix (rdx,ecx);
 # eax=2 when the statement has itself been checked in the closed fragment.
 mathlib_replay_classify:
+    xor ecx, ecx                        # file offset zero cannot be a declaration
+    jmp .Lclassify_record
+.globl mathlib_replay_classify_decl
+.type mathlib_replay_classify_decl,@function
+# (view, statement offset, proof offset, ConstantInfo record offset).
+mathlib_replay_classify_decl:
+.Lclassify_record:
     push rdi
     push rsi
-    sub rsp, 8
+    push rcx
     call mathlib_replay
     mov rdi, [rsp+16]
     mov rsi, [rsp+8]
     test eax, eax
     jle .Llabel_unknown
+    mov rdx, [rsp]
+    test rdx, rdx
+    jz .Lold_closed
+    call mathlib_replay_closed_decl
+    jmp .Lclosed_result
+.Lold_closed:
     call mathlib_replay_closed
+.Lclosed_result:
     test eax, eax
     jz .Llabel_relative
     lea rdx, [rip+.Lclosed_label]
@@ -738,6 +689,7 @@ mathlib_replay_classify:
 .Llabel_done:
     add rsp, 24
     ret
+.size mathlib_replay_classify_decl,.-mathlib_replay_classify_decl
 .size mathlib_replay_classify,.-mathlib_replay_classify
 
 .section .rodata

@@ -5,7 +5,9 @@
 .Lunpair: .asciz "unpair"
 .Lsqrt:   .asciz "sqrt"
 .Lsqrtrem: .asciz "sqrtrem"
-.Lhelp:   .ascii "usage: mathlib-pairing pair A B | unpair N | sqrt N | sqrtrem N\n"
+.Lfib: .asciz "fib"
+.Lfibpair: .asciz "fibpair"
+.Lhelp:   .ascii "usage: mathlib-pairing pair A B | unpair N | sqrt N | sqrtrem N | fib N | fibpair N\n"
 .equ HELP_LEN, .-.Lhelp
 .Lbad:    .ascii "mathlib-pairing: expected a nonempty unsigned decimal integer\n"
 .equ BAD_LEN, .-.Lbad
@@ -23,6 +25,12 @@ _start:
     je .Lpair_args
     cmp qword ptr [r12], 3
     jne .Lusage
+    lea rsi, [rip+.Lfib]
+    call .Lmode_equal
+    je .Lfib_command
+    lea rsi, [rip+.Lfibpair]
+    call .Lmode_equal
+    je .Lfib_command
     lea rsi, [rip+.Lunpair]
     call .Lmode_equal
     je .Lmode
@@ -108,6 +116,68 @@ _start:
     mov rdi, r14
 .Llast:
     lea rsi, [r15+rbx*4]
+    mov edx, 10
+    call .Lprint
+    xor edi, edi
+    jmp .Lexit
+
+# The result grows with the value of the index. Parse an addressable index,
+# then size the five natural buffers and one decimal output buffer together.
+.Lfib_command:
+    mov rbp, rsi
+    mov rsi, [r12+24]
+    mov rdi, rsi
+    call .Ldigits
+    xor eax, eax
+    mov r8d, 10
+.Lfib_digit:
+    movzx ecx, byte ptr [rsi]
+    test ecx, ecx
+    jz .Lfib_size
+    sub ecx, '0'
+    mul r8
+    test rdx, rdx
+    jnz .Lno_mem
+    add rax, rcx
+    jc .Lno_mem
+    inc rsi
+    jmp .Lfib_digit
+.Lfib_size:
+    mov r13, rax
+    xor edx, edx
+    mov ecx, 24
+    div rcx
+    lea rbx, [rax*8+40]           # header and extra limbs for unsimplified squares
+    imul rsi, rbx, 6
+    jo .Lno_mem
+    xor edi, edi
+    mov edx, 3
+    mov r10d, 0x22
+    mov r8, -1
+    xor r9d, r9d
+    mov eax, 9
+    syscall
+    cmp rax, -4095
+    jae .Lno_mem
+    mov r15, rax
+    mov rdi, r13
+    mov rsi, rax
+    mov rdx, rbx
+    call mathlib_nat_fibpair
+    mov r14, rdx                  # F(n+1) survives printing F(n)
+    lea r13, [r15+rbx*4]
+    add r13, rbx                  # sixth slot formats either value
+    lea rcx, [rip+.Lfib]
+    cmp rbp, rcx
+    je .Lfib_last
+    mov rdi, rax
+    mov rsi, r13
+    mov edx, ' '
+    call .Lprint
+    mov rax, r14
+.Lfib_last:
+    mov rdi, rax
+    mov rsi, r13
     mov edx, 10
     call .Lprint
     xor edi, edi

@@ -57,25 +57,13 @@ elan_select_installed:
     mov     rdi, r12
     call    .Lutf8_ok               /* Rust env::var ignores non-Unicode env values */
     test    eax, eax
-    jnz     .Llookup_valid
+    jz      .Lsettings
+    mov     byte ptr [rip+elan_selection_reason], 1
+    jmp     .Llookup_valid
 
 .Lsettings:
-    mov     rsi, r13
-    lea     r8, [rip+.Lsettings_file]
-    call    .Lscratch_path
-    jc      .Llength_error
-    lea     rdi, [rip+.Lscratch]
-    lea     rsi, [rip+.Lsettings_text]
-    call    .Lread_regular
-    xor     r15d, r15d              /* default if one exists */
-    test    eax, eax
-    js      .Lsettings_error
-    jnz     .Lparse_settings
-    mov     byte ptr [rip+elan_selection_missing_settings], 1
-    jmp     .Ltoolchains_identity
-.Lparse_settings:
-    lea     rdi, [rip+.Lsettings_text]
-    call    elan_settings_default
+    mov     rdi, r13
+    call    elan_load_default
     cmp     rax, -1
     je      .Lsettings_error
     mov     r15, rax
@@ -128,7 +116,7 @@ elan_select_installed:
     lea     rsi, [rip+.Lproject_text]
     call    .Lread_regular
     test    eax, eax
-    js      .Lproject_error
+    js      .Lproject_read_error
     jnz     .Lproject
     mov     rsi, r14
     lea     r8, [rip+.Lleanpkg_file]
@@ -147,6 +135,7 @@ elan_select_installed:
     test    rax, rax
     jz      .Ltry_installation
     mov     r12, rax
+    mov     byte ptr [rip+elan_selection_reason], 4
     /* v4.2.4 passes no base_dir for legacy [package].lean_version. */
     lea     r14, [rip+.Ldot]
     jmp     .Llookup_valid
@@ -202,12 +191,14 @@ elan_select_installed:
     mov     byte ptr [rbx], 0
     jmp     .Lancestor
 .Lfrom_override:
+    mov     byte ptr [rip+elan_selection_reason], 2
     mov     r12, [r8+8]             /* settings contain fully resolved descriptors */
     cmp     qword ptr [rip+.Lquiet], 0
     jne     .Lresolved
     call    .Loverride_notice
     jmp     .Lresolved
 .Linside_toolchain:
+    mov     byte ptr [rip+elan_selection_reason], 5
     mov     rdi, rbx               /* basename of the installation directory */
 .Lbasename:
     dec     rdi
@@ -236,12 +227,17 @@ elan_select_installed:
     mov     rax, r12
     jmp     .Lreturn
 .Lproject:
+    mov     byte ptr [rip+elan_selection_reason], 3
     mov     [rip+elan_selection_project_root], r14
     lea     rdi, [rip+.Lproject_text]
+    cmp     byte ptr [rdi], 0
+    je      .Lempty_project_error
     call    .Lfirst_line
+    test    rax, rax
+    jnz     .Lproject_name
+    lea     rax, [rip+.Lempty_name]
+.Lproject_name:
     mov     r12, rax
-    test    r12, r12
-    jz      .Lproject_error
     jmp     .Llookup_valid
 .Ldefault:
     test    r15, r15
@@ -419,8 +415,13 @@ elan_select_installed:
 .endm
 ERROR .Llength_error, .Ltoo_long
 ERROR .Lsettings_error, .Lbad_settings
-ERROR .Lproject_error, .Lbad_project
-ERROR .Lleanpkg_error, .Lbad_leanpkg
+ERROR .Lempty_project_error, .Lbad_project, 7
+.Lproject_read_error:
+    cmp byte ptr [rip+.Linvalid_text], 0
+    jne .Linvalid_project_bytes
+ERROR .Lproject_error, .Lbad_project, 4
+ERROR .Linvalid_project_bytes, .Lbad_project, 8
+ERROR .Lleanpkg_error, .Lbad_leanpkg, 5
 ERROR .Ldirectory_error, .Lbad_directory
 ERROR .Lmissing_error, .Lmissing, 3
 .Lname_error:
@@ -437,7 +438,7 @@ ERROR .Linvalid_name, .Lbad_name, 1
     lea     r8, [rip+.Lscratch]
     lea     r9, [rip+.Lproject_text]
 ERROR .Linvalid_path, .Lbad_path, 2
-ERROR .Lchannel_error, .Lfloating
+ERROR .Lchannel_error, .Lfloating, 6
 .Lreturn:
     pop     r15
     pop     r14
@@ -446,6 +447,42 @@ ERROR .Lchannel_error, .Lfloating
     pop     rbx
     ret
 .size elan_select_installed, .-elan_select_installed
+
+/* Cache the SettingsFile read for commands such as show that must consult
+ * the default even when ELAN_TOOLCHAIN selected a different active toolchain. */
+.globl elan_load_default
+elan_load_default:
+    cmp     byte ptr [rip+.Lloaded], 0
+    jne     .Lcached
+    mov     byte ptr [rip+.Lloaded], 1
+    mov     rsi, rdi
+    lea     r8, [rip+.Lsettings_file]
+    call    .Lscratch_path
+    jc      .Lload_error
+    lea     rdi, [rip+.Lscratch]
+    lea     rsi, [rip+.Lsettings_text]
+    call    .Lread_regular
+    test    eax, eax
+    jns     .Lload_read
+    mov     al, [rip+.Linvalid_text]
+    mov     [rip+elan_settings_utf8_error], al
+    jmp     .Lload_error
+.Lload_read:
+    jnz     .Lload_parse
+    mov     byte ptr [rip+elan_selection_missing_settings], 1
+    xor     eax, eax
+    jmp     .Lcache
+.Lload_parse:
+    lea     rdi, [rip+.Lsettings_text]
+    call    elan_settings_default
+    jmp     .Lcache
+.Lload_error:
+    mov     rax, -1
+.Lcache:
+    mov     [rip+.Ldefault_ptr], rax
+.Lcached:
+    mov     rax, [rip+.Ldefault_ptr]
+    ret
 
 /* Assemble root rsi and component r8 in Lscratch, preserving append conventions. */
 .Lscratch_path:
@@ -544,6 +581,7 @@ ERROR .Lchannel_error, .Lfloating
  * O_NONBLOCK and a second type check handle a file replaced during open.
  */
 .Lread_regular:
+    mov byte ptr [rip+.Linvalid_text], 0
     push    rbx
     push    r12
     push    r13
@@ -655,7 +693,10 @@ elan_read_utf8_fd:
     mov     rsi, rbx
     call    .Lutf8_ok
     test    eax, eax
-    jz      .Lread_error
+    jnz     .Lvalid_file
+    mov byte ptr [rip+.Linvalid_text], 1
+    jmp .Lread_error
+.Lvalid_file:
     mov     eax, 1
 .Lread_return:
     pop     r14
@@ -731,6 +772,7 @@ elan_read_utf8_fd:
     ret
 
 .section .rodata
+.Lempty_name:      .byte 0
 .Ldot:             .asciz "."
 .Ldotdot:          .asciz ".."
 .Ltoolchains:      .asciz "toolchains"
@@ -780,11 +822,21 @@ MESSAGE .Lfloating, "floating channel requires release metadata; specify a pinne
 .Ltc_ino:          .skip 8
 .Lparsed:          .skip 40
 .Lstat_buffer:     .skip 144
+.globl elan_selection_directory
+elan_selection_directory:
 .Ldirectory:       .skip PATH_CAP
 .Lscratch:         .skip PATH_CAP
 .Lsettings_text:   .skip FILE_CAP+1
 .Lproject_text:    .skip FILE_CAP+1
 .Lvalidate_only:   .skip 1
+.Linvalid_text:    .skip 1
+.globl elan_settings_utf8_error
+elan_settings_utf8_error: .skip 1
+.Lloaded:          .skip 1
+.globl elan_selection_reason
+elan_selection_reason: .skip 1
+.balign 8
+.Ldefault_ptr: .skip 8
 .Lmanager:         .skip 1
 .Ltc_present:      .skip 1
 .globl elan_selection_from_default

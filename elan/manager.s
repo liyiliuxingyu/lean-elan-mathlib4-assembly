@@ -24,6 +24,10 @@ _start:
     cmp r12, 2
     jb .Lusage
     mov rdi, [r13+8]
+    lea rsi, [rip+.Lshow]
+    call .Lmatches
+    je .Lparse_show
+    mov rdi, [r13+8]
     lea rsi, [rip+.Loverride]
     call .Lmatches
     je .Lparse_override
@@ -94,6 +98,9 @@ _start:
     mov [rip+.Loverride_mode], eax
     mov [rip+.Loverride_arg], rdx
     jmp .Lhome_path
+.Lparse_show:
+    mov byte ptr [rip+.Lshow_selected], 1
+    jmp .Lparse_command
 .Lparse_default:
     mov byte ptr [rip+.Lset_default], 1
 .Lparse_command:
@@ -140,6 +147,13 @@ _start:
     call .Lmkdir_all
     test eax, eax
     js .Lcannot_home
+    cmp byte ptr [rip+.Lshow_selected], 0
+    je .Lother_commands
+    lea rdi, [rip+.Lhome]
+    mov rsi, [rip+.Ltoolchain_env]
+    mov rdx, [rip+.Lenvp]
+    jmp elan_show
+.Lother_commands:
     mov edx, [rip+.Loverride_mode]
     test edx, edx
     jnz .Loverride_command
@@ -508,6 +522,7 @@ elan_manage_write:
 
 .section .rodata
 .Loverride: .asciz "override"
+.Lshow: .asciz "show"
 .Ldefault: .asciz "default"
 .Lrun: .asciz "run"
 .Lwhich: .asciz "which"
@@ -547,9 +562,10 @@ elan_manage_write:
 .Lpath_error: .asciz "error: toolchain path exceeds 4095 bytes\n"
 .Lhome_error: .asciz "error: could not resolve Elan home directory\n"
 .Lutf8_error: .asciz "error: command arguments must be UTF-8\n"
-.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain link [--] NAME PATH | elan override list/set/unset | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
+.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain link [--] NAME PATH | elan override list/set/unset | elan show | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
 .Lnot_found: .asciz "No such file or directory"
 .Lpermission: .asciz "Permission denied"
+.Linvalid_argument: .asciz "Invalid argument"
 .Lexec_format: .asciz "Exec format error"
 .Largs_long: .asciz "Argument list too long"
 .Ltext_busy: .asciz "Text file busy"
@@ -562,12 +578,13 @@ elan_manage_write:
 .Lother: .asciz "Filesystem error"
 .balign 8
 .Lerrors:
-    .quad 8,.Lexec_format, 7,.Largs_long, 26,.Ltext_busy, 2,.Lnot_found, 13,.Lpermission, 17,.Lexists, 20,.Lnot_directory
+    .quad 22,.Linvalid_argument, 8,.Lexec_format, 7,.Largs_long, 26,.Ltext_busy, 2,.Lnot_found, 13,.Lpermission, 17,.Lexists, 20,.Lnot_directory
     .quad 28,.Lfull, 30,.Lreadonly, 36,.Llong, 40,.Lloop, 0,.Lother
 .section .bss
 .balign 8
 .Loverride_arg: .skip 8
 .Loverride_mode: .skip 4
+.Lshow_selected: .skip 1
 .Lset_default: .skip 1
 .balign 8
 .Lenvp: .skip 8

@@ -15,7 +15,7 @@ sh mathlib4/replay-kernel-oracle.sh /path/to/lean-4.19.0-linux/bin/lean /tmp/rep
 
 该工具会实际检查缓存中保存的类型与证明。它为独立内核对照提供复现入口。被检测声明需要环境中存在它的依赖。只依赖 Init 的声明可以在本环境接受，引用 Mathlib 常量的声明会得到 `unknown-constant`，可在完整 Mathlib 环境另行检查。
 
-本次最终重放文件的 SHA-256 为 `e40b138864e6d78337b073bc4bde3adad13d95ec3cf9bfeade8b553d209ea769`。选中缓存的原始 SHA-256 已与固定完整清单的官方解包记录核对。最终 757 个模块的 3,314 项检查结果如下。
+第十阶段全库重放文件的 SHA-256 为 `e40b138864e6d78337b073bc4bde3adad13d95ec3cf9bfeade8b553d209ea769`。选中缓存的原始 SHA-256 已与固定完整清单的官方解包记录核对。最终 757 个模块的 3,314 项检查结果如下。
 
 | 汇编重放分类 | 选中数 | Init 环境接受 | 因未知非 Init 常量拒绝 |
 | --- | ---: | ---: | ---: |
@@ -23,3 +23,12 @@ sh mathlib4/replay-kernel-oracle.sh /path/to/lean-4.19.0-linux/bin/lean /tmp/rep
 | verified-relative | 3,312 | 126 | 3,186 |
 
 两项 `verified-closed` 均来自 `Mathlib.Logic.Equiv.Defs`，名称为 `Equiv.ofIff._proof_20` 和 `Equiv.ofIff._proof_22`。每个模块进程的三个正对照和十个负对照全部符合预期。另对新编译的三个案例模块检查了 475 个保存的定理类型与证明，分别为 ReplayExamples 的 11 项、Fixture 的 14 项和 Generated 的 450 项，全部接受。
+
+## 第十一阶段
+
+完整重放输出的 SHA-256 是 `82a60799884cbbc4cda3230ba2075759196d70ae354f5c26b4436846c07a3730`。在 1,236 个模块中，官方内核以新的定理名检查了 4,253 组原始宇宙参数、声明类型和证明。每个模块进程都运行上述正负对照。
+
+| 汇编重放分类 | 选中数 | 只导入 Init 时通过 | 缺少常量 |
+| --- | ---: | ---: | ---: |
+| verified-closed | 821 | 821 | 0 |
+| verified-relative | 3,432 | 129 | 3,303 |

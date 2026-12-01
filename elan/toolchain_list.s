@@ -24,6 +24,35 @@
 /* (rdi = toolchains path). Called once per process. */
 elan_list_toolchains:
     push rbx
+    call elan_collect_toolchains
+    mov rbx, rax
+    test rbx, rbx
+    jz .Lprint_none
+.Lprint:
+    mov edi, 1
+    mov rsi, [rbx+NAME]
+    call elan_manage_write
+    lea rsi, [rip+.Lnewline]
+    call elan_manage_write
+    mov rbx, [rbx+NEXT]
+    test rbx, rbx
+    jnz .Lprint
+    jmp .Lprinted
+.Lprint_none:
+    mov edi, 1
+    lea rsi, [rip+.Lnone]
+    call elan_manage_write
+.Lprinted:
+    pop rbx
+    ret
+.size elan_list_toolchains, .-elan_list_toolchains
+
+/* Collect once per process; RAX=head, zero for empty. Nodes carry the next
+ * pointer at offset 0 and a decoded NUL-terminated name pointer at offset 16. */
+.globl elan_collect_toolchains
+.type elan_collect_toolchains,@function
+elan_collect_toolchains:
+    push rbx
     push r12
     push r13
     push r14
@@ -131,23 +160,10 @@ elan_list_toolchains:
     add r13, 8
     cmp r13, r14
     jb .Lfold
-    test rbx, rbx
-    jz .Lempty
-.Lprint:
-    mov edi, 1
-    mov rsi, [rbx+NAME]
-    call elan_manage_write
-    mov edi, 1
-    lea rsi, [rip+.Lnewline]
-    call elan_manage_write
-    mov rbx, [rbx+NEXT]
-    test rbx, rbx
-    jnz .Lprint
+    mov rax, rbx
     jmp .Ldone
 .Lempty:
-    mov edi, 1
-    lea rsi, [rip+.Lnone]
-    call elan_manage_write
+    xor eax, eax
 .Ldone:
     pop r15
     pop r14
@@ -170,7 +186,7 @@ elan_list_toolchains:
     lea rsi, [rip+.Lno_memory]
     call elan_manage_write
     jmp elan_manage_fail
-.size elan_list_toolchains, .-elan_list_toolchains
+.size elan_collect_toolchains, .-elan_collect_toolchains
 
 /* Materialize a sort node in a growing arena. The directory entries and
  * temporary sort key may then be reused as soon as this function returns. */

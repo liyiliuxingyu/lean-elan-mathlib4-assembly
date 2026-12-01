@@ -1,11 +1,12 @@
 # Elan 本地工具链管理
 
-工程根目录运行 `make` 后，`build/elan/elan` 提供 Elan 4.2.4 的本地工具链链接、列举、默认设置、目录覆盖、命令定位和启动功能。程序由手写 GNU 汇编构建，直接使用 Linux x86-64 系统调用。
+工程根目录运行 `make` 后，`build/elan/elan` 提供 Elan 4.2.4 的本地工具链链接、列举、状态显示、默认设置、目录覆盖、命令定位和启动功能。程序由手写 GNU 汇编构建，直接使用 Linux x86-64 系统调用。
 
 ```sh
 build/elan/elan toolchain link my-build /opt/lean
 build/elan/elan toolchain list
 build/elan/elan default my-build
+build/elan/elan show
 ELAN_TOOLCHAIN=my-build build/elan/elan which lean
 build/elan/elan run my-build lean --version
 ```
@@ -23,6 +24,14 @@ build/elan/elan run my-build lean --version
 `toolchain list` 读取同一个安装目录。目录、符号链接（包括悬空链接）和其他特殊文件参与列举。普通文件和含无效 UTF-8 的目录名会被跳过。目录项类型未知时，通过已打开的目录描述符查询类型。任何参与列举的目录名无法解析时，命令报告该名称并退出，标准输出为空。
 
 显示名称来自本项目已有的目录名解码与描述符解析。排序依据上游的语义版本键，依次比较主、次、修订版本以及预发布标识。例如 `1.2.0` 在 `1.10.0` 之前。以 `stable`、`beta`、`nightly` 起首的名称和其他非版本名称分别按上游的四种特殊预发布键排序。输出一行一个名称，空目录、缺少安装目录或安装位置为普通文件时输出 `no installed toolchains`。链接和列举命令都不读取项目文件或全局默认设置。
+
+## 查看当前工具链
+
+`elan show` 显示当前工作目录使用的工具链、选择它的原因，以及执行该工具链的 `bin/lean --version` 得到的首行输出。例如，设置了 `ELAN_TOOLCHAIN=my-build` 时，第一行为 `my-build (environment override by ELAN_TOOLCHAIN)`。选择还可以来自目录覆盖、项目文件、工具链安装目录或全局默认设置。版本查询继承当前环境和工作目录，标准输入为空，十秒超时。工具链未安装、缺少编译器、版本命令失败和超时分别使用上游的提示。
+
+有两个及以上已安装条目时，输出分为 `installed toolchains` 和 `active toolchain` 两节。前一节按安装列表顺序显示链接目标和发行版默认标记。默认值使用简写时会显示原始拼写，例如 `leanprover/lean4:v4.19.0 (resolved from default '4.19.0')`。普通管道和文件输出使用纯文本，在受支持的终端上用 terminfo 的粗体与复原控制串显示节标题。
+
+首次查看可以创建默认设置文件，从 `lean-toolchain` 选中工具链时还会登记该项目。尚未安装的固定默认版本可显示为 `(toolchain will be installed on first use)`。覆盖项触发的缺失工具链安装、浮动频道所需的发行元数据仍待移植，这些情形会给出离线限制提示。自定义 terminfo 支持 65,536 字节以内的传统或 32 位数值记录以及常用的无参数属性串。4.2.4 的 `show` 没有 `active-toolchain` 子命令。
 
 ## 设置默认工具链
 
@@ -52,13 +61,15 @@ build/elan/elan run my-build lean --version
 
 ## 范围与验证
 
-设置 `ELAN_HOME` 时可使用绝对或相对目录，未设置时使用 `$HOME/.elan`。管理器会按需创建缺失的主目录，链接命令还可创建 `toolchains` 子目录。文件系统错误返回 1。路径缓冲区上限为 4095 字节。本阶段支持 `default`、`which`、`run` 及 `override` 系列的子命令帮助。其余管理器子命令、通用 Clap 接口和全局选项仍待实现。程序也不查询系统用户数据库来补全缺失的 `HOME`。浮动频道元数据、离线频道缓存和缺失工具链的远程安装都未实现。部分命令行、配置和系统错误使用简化的诊断。对于缺少默认工具链的 `which` 及无效 UTF-8 命令参数，保留官方程序的退出码 101，输出简短错误。
+设置 `ELAN_HOME` 时可使用绝对或相对目录，未设置时使用 `$HOME/.elan`。管理器会按需创建缺失的主目录，链接命令还可创建 `toolchains` 子目录。文件系统错误返回 1。路径缓冲区上限为 4095 字节。本阶段支持 `show`、`default`、`which`、`run` 及 `override` 系列的子命令帮助。其余管理器子命令、通用 Clap 接口和全局选项仍待实现。程序也不查询系统用户数据库来补全缺失的 `HOME`。浮动频道元数据、离线频道缓存和缺失工具链的远程安装都未实现。部分命令行、配置和系统错误使用简化的诊断。对于缺少默认工具链的 `which` 及无效 UTF-8 命令参数，保留官方程序的退出码 101，输出简短错误。
 
 `make -C elan test` 在临时目录中验证链接、列举和代理实际启动，覆盖并发竞争、文件类型、错误诊断、权限和语义版本排序。具有写保护特权的 root 运行测试时会跳过权限拒绝用例。另有可复跑的官方程序对照目标。参数指向名为 `elan` 的 4.2.4 官方程序。
 
 ```sh
-make -C elan test-manager-oracle test-commands-oracle test-default-oracle test-override-oracle ELAN_ORACLE=/absolute/path/to/elan
+make -C elan test-manager-oracle test-commands-oracle test-default-oracle test-override-oracle test-show-oracle test-show-terminal-oracle ELAN_ORACLE=/absolute/path/to/elan
 ```
+
+`test-show-oracle` 对照 32 个状态显示场景的退出码、输出、设置文件和项目登记。另一个可选目标 `test-show-terminal-oracle` 使用 util-linux 的 `script` 建立伪终端，并用 `tic` 编译终端描述，对照 8 个场景，包括自定义 terminfo、十六进制目录和重定向输出。另有 198 个离线组合与官方输出及退出码逐字节一致，覆盖选择优先级、项目错误、工具链标签、15 种终端名称和 CLI 参数。分别以休眠、写满标准输出和写满标准错误的编译器测试十秒时限，两边均如期给出超时提示。
 
 `test-override-oracle` 通过 22 个目录覆盖场景，核对退出状态、输出和设置文件内容。本地测试还覆盖多个目录与默认工具链同时更新，以及写保护。另有 330 个额外运行场景与官方 Elan 的输出、状态和设置字节逐项一致。
 

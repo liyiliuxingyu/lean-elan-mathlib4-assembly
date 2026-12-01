@@ -58,6 +58,7 @@
 .Lpath: .skip 8
 .Lpathlen: .skip 8
 .Lhash: .skip 8
+.Lordinal: .skip 8
 .Lresident: .skip CACHE_MAX_MODULES * CACHE_BYTES
 .Lcache_count: .skip 8
 .Limage_total: .skip 8
@@ -214,6 +215,7 @@ _start:
     mov [rip+.Lpath], rdx
     mov [rip+.Lpathlen], rcx
     mov [rip+.Lhash], r9
+    mov [rip+.Lordinal], r10
     test r15d, r15d
     jnz .Lread_term
     lea rdi, [rip+.Llabels]
@@ -257,7 +259,8 @@ _start:
     add rdi, CACHE_VIEW
     mov rsi, [r12]
     lea rdx, [rip+.Lresult]
-    call mathlib_olean_lookup
+    mov rcx, [rip+.Lordinal]
+    call mathlib_olean_lookup_ordinal
     cmp eax, 1
     jne .Lbroken_term
     cmp qword ptr [rip+.Lresult+RESULT_KIND], 2
@@ -290,7 +293,8 @@ _start:
     mov rdx, [rip+.Lresult+RESULT_PROOF]
     cmp r15d, 4
     jne .Ldecide_term
-    call mathlib_replay_classify
+    mov rcx, [rip+.Lresult+RESULT_RECORD]
+    call mathlib_replay_classify_decl
     jmp .Lclassification
 .Ldecide_term:
     call mathlib_decide_classify

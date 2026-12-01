@@ -112,3 +112,7 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 递归查询从后续查找中移除已命中的参数。最多为 8,192 个查询保留已解析的名称分量，包目录分桶记忆，仍按原 `LEAN_PATH` 优先级选中包根。已选择的包目录和缓存内容应在单次命令期间保持稳定。
 
 已有 `.ltar` 压缩包时，可用 `mathlib-ltar --list FILE.ltar` 列出成员，用 `--lookup FILE.ltar NAME...` 批量查询模块声明，用 `--term FILE.ltar THEOREM` 输出类型与证明。这两个查询均在内存中展开所需成员。[归档成员和注释格式](LTAR.md)
+
+跨归档索引现可读取 `MLCAT001` 与 `MLCAT002`，新建索引写入模块内声明序号。[索引兼容性与耗时](CATALOG-ORDINAL.md)
+
+`mathlib-pairing fib N` 和 `fibpair N` 使用独立多精度汇编计算斐波那契数。[用法与官方定义对照](FIB.md)

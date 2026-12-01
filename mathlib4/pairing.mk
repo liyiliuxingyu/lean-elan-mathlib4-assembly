@@ -100,3 +100,5 @@ test-pairing-published: $(BUILD_DIR)/pairing-answers.txt $(BUILD_DIR)/pairing_pu
 	        $$1 == "pair" { print $$2, $$3, $$4; next } $$1 == "unpair" { print $$3, $$4, $$2; next } \
 	        { exit 1 } END { if (NR != 924) exit 1 }' > "$$work/triples"; \
 	"$$work/published" < "$$work/triples"
+
+$(BUILD_DIR)/pairing_nat.o: fib.inc

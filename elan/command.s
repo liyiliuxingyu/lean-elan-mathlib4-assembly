@@ -121,6 +121,8 @@ elan_command_main:
     call elan_strlen
     mov rsi, rax
     jmp elan_manage_utf8
+.globl elan_command_bad_argument
+elan_command_bad_argument:
 .Lbad_arg:
     lea rsi, [rip+.Lbad_arg_text]
     jmp .Lpanic
@@ -138,6 +140,8 @@ elan_command_main:
 .Llength:
     lea rsi, [rip+.Llength_error]
     jmp .Lerror
+.globl elan_command_selection_error
+elan_command_selection_error:
 .Lselection_error:
     cmp ecx, 1
     je .Lname_error

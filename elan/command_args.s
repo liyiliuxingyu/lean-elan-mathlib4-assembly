@@ -3,7 +3,7 @@
 .intel_syntax noprefix
 .text
 /* rdi = argv beginning at subcommand. Return argv at child command in rax,
- * resolved-later toolchain argument or NULL in rdx. Help/errors terminate. */
+ * toolchain argument or NULL in rdx. For default, rax points to its name slot. Help/errors terminate. */
 .globl elan_parse_command_args
 elan_parse_command_args:
     push rbx
@@ -11,11 +11,19 @@ elan_parse_command_args:
     push r12
     push r13
     push r14
+    push r15
     mov rbx, rdi
     mov rax, [rbx]
     cmp byte ptr [rax], 'r'
     sete bpl
-    movzx ebp, bpl                 /* run rather than which */
+    movzx ebp, bpl                 /* only run consumes trailing arguments */
+    lea r15, [rip+.Lwhich_text]
+    lea rdx, [rip+.Lrun_text]
+    test ebp, ebp
+    cmovnz r15, rdx
+    cmp byte ptr [rax], 'd'
+    lea rdx, [rip+.Ldefault_text]
+    cmove r15, rdx
     xor r12d, r12d                 /* toolchain argument */
     xor r13d, r13d                 /* command argv */
     xor r14d, r14d                 /* bit 0 ends options, bit 1 = --install */
@@ -87,6 +95,7 @@ elan_parse_command_args:
     jz .Lmissing
     mov rax, r13
     mov rdx, r12
+    pop r15
     pop r14
     pop r13
     pop r12
@@ -103,10 +112,7 @@ elan_parse_command_args:
 .Lend:
     ret
 .Lhelp:
-    lea rsi, [rip+.Lwhich_help]
-    lea rax, [rip+.Lrun_help]
-    test ebp, ebp
-    cmovnz rsi, rax
+    mov rsi, [r15]
     mov edi, 1
     call elan_manage_write
     xor edi, edi
@@ -126,7 +132,7 @@ elan_parse_command_args:
     lea rsi, [rip+.Lcommands_required]
     jmp .Lusage
 .Lwhich_required:
-    lea rsi, [rip+.Lcommand_required]
+    mov rsi, [r15+16]
     jmp .Lusage
 .Lunexpected:
     mov edi, 2
@@ -137,10 +143,7 @@ elan_parse_command_args:
     lea rsi, [rip+.Lnot_expected]
 .Lusage:
     call elan_manage_write
-    lea rsi, [rip+.Lwhich_usage]
-    lea rax, [rip+.Lrun_usage]
-    test ebp, ebp
-    cmovnz rsi, rax
+    mov rsi, [r15+8]
     call elan_manage_write
     jmp elan_manage_fail
 .Lduplicate:
@@ -160,6 +163,28 @@ elan_parse_command_args:
 .Lwhich_usage: .asciz "\nUSAGE:\n    elan which <command>\n\nFor more information try --help\n"
 .Lrun_usage: .asciz "\nUSAGE:\n    elan run [FLAGS] <toolchain> <command>...\n\nFor more information try --help\n"
 .Lduplicated: .asciz "error: The argument '--install' was provided more than once, but cannot be used multiple times\n\nUSAGE:\n    elan run <toolchain> <command>... --install\n\nFor more information try --help\n"
+.Ldefault_usage: .asciz "\nUSAGE:\n    elan default <toolchain>\n\nFor more information try --help\n"
+.balign 8
+.Ldefault_text: .quad .Ldefault_help, .Ldefault_usage, .Ltoolchain_required
+.Lwhich_text: .quad .Lwhich_help, .Lwhich_usage, .Lcommand_required
+.Lrun_text: .quad .Lrun_help, .Lrun_usage, .Lcommands_required
+.Ldefault_help:
+    .ascii "elan-default \n"
+    .ascii "Set the default toolchain\n"
+    .ascii "\n"
+    .ascii "USAGE:\n"
+    .ascii "    elan default <toolchain>\n"
+    .ascii "\n"
+    .ascii "FLAGS:\n"
+    .ascii "    -h, --help    Prints help information\n"
+    .ascii "\n"
+    .ascii "ARGS:\n"
+    .ascii "    <toolchain>    Toolchain name, such as 'stable', 'beta', 'nightly', or '4.3.0'. For more information see `elan\n"
+    .ascii "                   help toolchain`\n"
+    .ascii "\n"
+    .ascii "DISCUSSION:\n"
+    .ascii "    Sets the default toolchain to the one specified.\n"
+    .byte 0
 .Lwhich_help:
     .ascii "elan-which \n"
     .ascii "Display which binary will be run for a given command\n"

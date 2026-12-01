@@ -31,6 +31,8 @@ elan_settings_default:
     xor r12d, r12d
     xor r13d, r13d
     mov qword ptr [rip+.Lcount], 0
+    mov byte ptr [rip+elan_settings_telemetry], 0
+    mov qword ptr [rip+elan_settings_version], 0
 .Lline:
     call .Lspace
     test al, al
@@ -81,6 +83,7 @@ elan_settings_default:
     mov r13, r11
     jmp .Ltail
 .Lcheck_version:
+    mov [rip+elan_settings_version], r11
     cmp byte ptr [r11], '1'
     jne .Lversion_two
     inc r11
@@ -91,6 +94,7 @@ elan_settings_default:
 .Lboolean:
     lea rsi, [rip+.Ltrue]
     cmp al, 't'
+    sete byte ptr [rip+elan_settings_telemetry]
     je .Lboolean_word
     lea rsi, [rip+.Lfalse]
 .Lboolean_word:
@@ -406,6 +410,10 @@ elan_toml_string:
 .Lfalse: .asciz "false"
 .Lescapes: .byte 'b', 8, 't', 9, 'n', 10, 'f', 12, 'r', 13, 0
 .section .bss
+.balign 8
+.globl elan_settings_version, elan_settings_telemetry
+elan_settings_version: .skip 8
+elan_settings_telemetry: .skip 1
 .balign 8
 .globl elan_override_count
 .type elan_override_count, @object

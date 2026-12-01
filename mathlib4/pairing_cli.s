@@ -3,7 +3,9 @@
 .section .rodata
 .Lpair:   .asciz "pair"
 .Lunpair: .asciz "unpair"
-.Lhelp:   .ascii "usage: mathlib-pairing pair A B | mathlib-pairing unpair N\n"
+.Lsqrt:   .asciz "sqrt"
+.Lsqrtrem: .asciz "sqrtrem"
+.Lhelp:   .ascii "usage: mathlib-pairing pair A B | unpair N | sqrt N | sqrtrem N\n"
 .equ HELP_LEN, .-.Lhelp
 .Lbad:    .ascii "mathlib-pairing: expected a nonempty unsigned decimal integer\n"
 .equ BAD_LEN, .-.Lbad
@@ -16,24 +18,26 @@
 .type _start,@function
 _start:
     mov r12, rsp
-    mov rax, [r12]
-    cmp rax, 4
+    mov rbp, [r12+16]
+    cmp qword ptr [r12], 4
     je .Lpair_args
-    cmp rax, 3
+    cmp qword ptr [r12], 3
     jne .Lusage
     lea rsi, [rip+.Lunpair]
-    jmp .Lmode
+    call .Lmode_equal
+    je .Lmode
+    lea rsi, [rip+.Lsqrt]
+    call .Lmode_equal
+    je .Lmode
+    lea rsi, [rip+.Lsqrtrem]
+    jmp .Lrequire_mode
 .Lpair_args:
     lea rsi, [rip+.Lpair]
-.Lmode:
-    mov rdi, [r12+16]
-.Lmatch:
-    lodsb
-    cmp al, [rdi]
+.Lrequire_mode:
+    call .Lmode_equal
     jne .Lusage
-    inc rdi
-    test al, al
-    jnz .Lmatch
+.Lmode:
+    mov rbp, rsi                  # selected command (address in rodata)
     mov rdi, [r12+24]
     call .Ldigits
     mov r13, rax
@@ -84,7 +88,18 @@ _start:
     lea rsi, [r15+rbx]
     lea rdx, [r15+rbx*2]
     lea rcx, [rdx+rbx]
+    lea rax, [rip+.Lunpair]
+    cmp rbp, rax
+    je .Lsplit_pair
+    call mathlib_nat_sqrtrem
+    mov rdi, rax
+    lea rcx, [rip+.Lsqrt]
+    cmp rbp, rcx
+    je .Llast
+    jmp .Ltwo_outputs
+.Lsplit_pair:
     call mathlib_nat_unpair
+.Ltwo_outputs:
     mov r14, rdx
     mov rdi, rax
     lea rsi, [r15+rbx*4]
@@ -97,6 +112,20 @@ _start:
     call .Lprint
     xor edi, edi
     jmp .Lexit
+
+# Compare argv[1] at rbp against the literal at rsi; return ZF, preserve rsi.
+.Lmode_equal:
+    mov rdi, rbp
+    xor ecx, ecx
+.Lmode_byte:
+    mov al, [rsi+rcx]
+    cmp al, [rdi+rcx]
+    jne .Lmode_done
+    inc rcx
+    test al, al
+    jnz .Lmode_byte
+.Lmode_done:
+    ret
 
 # Return validated string length. Linux execve limits bound all size arithmetic.
 .Ldigits:

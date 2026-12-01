@@ -54,13 +54,25 @@ _start:
     mov ecx, OFFSET FLAT:.Lterm_option_length
     repe cmpsb
     je .Lterm_arguments
+    mov rsi, [rsp + 16]
+    lea rdi, [rip + .Lterms_option]
+    mov ecx, OFFSET FLAT:.Lterms_option_length
+    repe cmpsb
+    je .Lterms_arguments
     mov rsi, [rsp + 16]     # Path.
     lea rbx, [rsp + 24]     # Next name argument.
     jmp .Lfile_arguments
 .Lterm_arguments:
     cmp r13, 2
     jne .Lterm_usage_error
-    mov r13, -1             # A single theorem query with expression output.
+    mov byte ptr [rip + .Lterm_mode], 1
+    mov r13d, 1             # A single theorem query with expression output.
+    jmp .Lterm_file_arguments
+.Lterms_arguments:
+    sub r13, 1
+    jbe .Lterms_usage_error
+    mov byte ptr [rip + .Lterm_mode], 2
+.Lterm_file_arguments:
     mov rsi, [rsp + 24]
     lea rbx, [rsp + 32]
 .Lfile_arguments:
@@ -119,27 +131,35 @@ _start:
     cmp eax, 1
     jne .Lcache_error
     mov qword ptr [rsp + single_index], 0
-    cmp r13, -1
-    jne .Lregular_mode
-    mov rdi, rsp
-    mov rsi, [rbx]
-    lea rdx, [rsp + VIEW_BYTES]
-    call mathlib_olean_lookup
-    cmp eax, 1
-    je .Lterm_found
-    test eax, eax
-    js .Lquery_result_error
-    mov r13d, 1
-    jmp .Lmissing
+    jmp .Lregular_mode
 .Lterm_found:
     cmp qword ptr [rsp + VIEW_BYTES + RESULT_KIND], 2
     jne .Lnot_theorem_error
+    cmp byte ptr [rip + .Lterm_mode], 2
+    jne .Ldump_term
+    lea rdi, [rip + .Ltheorem_prefix]
+    mov esi, OFFSET FLAT:.Ltheorem_prefix_len
+    mov rdx, [rbx]
+    xor ecx, ecx
+.Lterm_name_length:
+    cmp byte ptr [rdx + rcx], 0
+    je .Lterm_header_ready
+    inc rcx
+    jmp .Lterm_name_length
+.Lterm_header_ready:
+    call .Lwrite_record
+    test eax, eax
+    jnz .Loutput_error
+    call .Lflush_buffer
+    test eax, eax
+    jnz .Loutput_error
+.Ldump_term:
     mov rdi, rsp
     mov rsi, [rsp + VIEW_BYTES + RESULT_TYPE]
     mov rdx, [rsp + VIEW_BYTES + RESULT_PROOF]
     call mathlib_olean_dump_term
     test eax, eax
-    jz .Lfinish
+    jz .Ladvance_query
     cmp eax, -2
     je .Loutput_error
     cmp eax, -3
@@ -176,6 +196,8 @@ _start:
     jmp .Lcache_error
 
 .Lmatch:
+    cmp byte ptr [rip + .Lterm_mode], 0
+    jne .Lterm_found
     mov rdx, [rsp + VIEW_BYTES + RESULT_KIND]
 .Lrender_kind:
     cmp rdx, 7
@@ -203,6 +225,7 @@ _start:
     call .Lwrite_record
     test eax, eax
     jnz .Loutput_error
+.Ladvance_query:
     add rbx, 8
     dec r13
     jnz .Lquery
@@ -322,6 +345,10 @@ _start:
 .Lterm_usage_error:
     lea rsi, [rip + .Lterm_usage_message]
     mov edx, OFFSET FLAT:.Lterm_usage_message_len
+    jmp .Lreport_error
+.Lterms_usage_error:
+    lea rsi, [rip + .Lterms_usage_message]
+    mov edx, OFFSET FLAT:.Lterms_usage_message_len
     jmp .Lreport_error
 .Lnot_theorem_error:
     lea rsi, [rip + .Lnot_theorem_message]
@@ -557,6 +584,7 @@ _start:
 .balign 8
 .Lbuffer_used:     .skip 8
 .Lbuffered_output: .skip 1
+.Lterm_mode:       .skip 1
 .balign 16
 .Loutput_buffer:   .skip OUTPUT_CAPACITY
 
@@ -594,6 +622,9 @@ OLEAN_STRING .Limports_prefix, "imports\t"
 .Lterm_option:
     .asciz "--term"
 .equ .Lterm_option_length, . - .Lterm_option
+.Lterms_option:
+    .asciz "--terms"
+.equ .Lterms_option_length, . - .Lterms_option
 .Lrecursive_option:
     .asciz "--recursive"
 .equ .Lrecursive_option_length, . - .Lrecursive_option
@@ -603,6 +634,7 @@ OLEAN_STRING .Limports_prefix, "imports\t"
 
 OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n"
 OLEAN_STRING .Lterm_usage_message, "usage: mathlib-olean --term FILE.olean QUALIFIED_THEOREM\n"
+OLEAN_STRING .Lterms_usage_message, "usage: mathlib-olean --terms FILE.olean QUALIFIED_THEOREM [...]\n"
 OLEAN_STRING .Lnot_theorem_message, "mathlib-olean: --term requires a theorem declared in this file\n"
 OLEAN_STRING .Lterm_data_message, "mathlib-olean: invalid or unsupported cached term data\n"
 OLEAN_STRING .Lrecursive_usage_message, "usage: mathlib-olean --recursive FILE.olean QUALIFIED_NAME [...]\n"

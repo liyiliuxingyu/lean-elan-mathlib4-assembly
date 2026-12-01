@@ -24,6 +24,12 @@
  * -> rax = selected descriptor, edx = kind. On error rax = 0 and
  * (rsi, rdx) is a diagnostic byte span suitable for write(2).
  */
+.globl elan_validate_default
+/* rdi=raw name, rdx=home. Validate the unresolved descriptor only. The
+ * default setter must accept channels without resolving them over a network. */
+elan_validate_default:
+    mov     byte ptr [rip+.Lvalidate_only], 1
+    jmp     elan_select_for_command
 .globl elan_select_for_command
 elan_select_for_command:
     mov     byte ptr [rip+.Lmanager], 1
@@ -254,8 +260,6 @@ elan_select_installed:
     test    eax, eax
     jz      .Lname_error
 .Llookup_valid:
-    cmp     byte ptr [r12], 0
-    je      .Lname_error
     /* As upstream, a directory containing bin/lean wins even for a bare name.
      * For project files the base is the file's own absolute parent directory.
      * For other sources upstream uses "." and preserves the lexical spelling.
@@ -312,6 +316,11 @@ elan_select_installed:
     call    elan_parse_resolved
     test    eax, eax
     jz      .Lname_error
+    cmp     byte ptr [rip+.Lvalidate_only], 0
+    je      .Lresolve_name
+    mov     rax, r12
+    jmp     .Lreturn
+.Lresolve_name:
     mov     r15, [rip+.Lparsed+8]
     cmp     eax, 2
     jne     .Lcheck_link
@@ -575,44 +584,13 @@ ERROR .Lchannel_error, .Lfloating
     and     eax, 0xf000
     cmp     eax, REGULAR
     jne     .Lclose_error
-    xor     ebx, ebx
-.Lread_more:
     mov     rdi, r14
-    lea     rsi, [r13+rbx]
-    mov     edx, FILE_CAP+1
-    sub     rdx, rbx
-    mov     ecx, 4096
-    cmp     rdx, rcx
-    cmova   rdx, rcx               /* bounded chunks, with a final overflow probe */
-    mov     eax, SYS_READ
-    syscall
-    cmp     rax, -4
-    je      .Lread_more
-    test    rax, rax
-    js      .Lclose_error
-    jz      .Lread_end
-    add     rbx, rax
-    cmp     rbx, FILE_CAP
-    jbe     .Lread_more
+    mov     rsi, r13
+    call    elan_read_utf8_fd
+    mov     r15d, eax
+    jmp     .Lclose
 .Lclose_error:
     mov     r15d, -1
-    jmp     .Lclose
-.Lread_end:
-    mov     byte ptr [r13+rbx], 0
-    xor     eax, eax
-    mov     rdi, r13
-    mov     rcx, rbx
-    test    rcx, rcx
-    jz      .Lcheck_file_utf8
-    repne scasb
-    je      .Lclose_error
-.Lcheck_file_utf8:
-    mov     rdi, r13
-    mov     rsi, rbx
-    call    .Lutf8_ok
-    test    eax, eax
-    jz      .Lclose_error
-    mov     r15d, 1
 .Lclose:
     mov     rdi, r14
     mov     eax, SYS_CLOSE
@@ -629,6 +607,59 @@ ERROR .Lchannel_error, .Lfloating
     pop     r14
     pop     r13
     pop     r12
+    pop     rbx
+    ret
+
+/* Read a regular fd into a FILE_CAP+1 buffer. Return 1 for complete
+ * NUL-free UTF-8, -1 on errors. Caller retains ownership of the fd. */
+.globl elan_read_utf8_fd
+elan_read_utf8_fd:
+    push    rbx
+    push    r13
+    push    r14
+    mov     r14, rdi
+    mov     r13, rsi
+    xor     ebx, ebx
+.Lread_more:
+    mov     rdi, r14
+    lea     rsi, [r13+rbx]
+    mov     edx, FILE_CAP+1
+    sub     rdx, rbx
+    mov     ecx, 4096
+    cmp     rdx, rcx
+    cmova   rdx, rcx               /* bounded chunks, with a final overflow probe */
+    mov     eax, SYS_READ
+    syscall
+    cmp     rax, -4
+    je      .Lread_more
+    test    rax, rax
+    js      .Lread_error
+    jz      .Lread_end
+    add     rbx, rax
+    cmp     rbx, FILE_CAP
+    jbe     .Lread_more
+.Lread_error:
+    mov     eax, -1
+    jmp     .Lread_return
+.Lread_end:
+    mov     byte ptr [r13+rbx], 0
+    xor     eax, eax
+    mov     rdi, r13
+    mov     rcx, rbx
+    test    rcx, rcx
+    jz      .Lcheck_file_utf8
+    repne scasb
+    je      .Lread_error
+.Lcheck_file_utf8:
+    mov     rdi, r13
+    mov     rsi, rbx
+    call    .Lutf8_ok
+    test    eax, eax
+    jz      .Lread_error
+    mov     eax, 1
+.Lread_return:
+    pop     r14
+    pop     r13
     pop     rbx
     ret
 
@@ -753,6 +784,7 @@ MESSAGE .Lfloating, "floating channel requires release metadata; specify a pinne
 .Lscratch:         .skip PATH_CAP
 .Lsettings_text:   .skip FILE_CAP+1
 .Lproject_text:    .skip FILE_CAP+1
+.Lvalidate_only:   .skip 1
 .Lmanager:         .skip 1
 .Ltc_present:      .skip 1
 .globl elan_selection_from_default

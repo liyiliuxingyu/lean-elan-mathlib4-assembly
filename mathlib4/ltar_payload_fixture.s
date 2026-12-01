@@ -48,9 +48,13 @@ raw_header (.Lpart2_end-.Lpart2)
 .byte 0xff, 0x80, 0, 0xd0, 0x30     # save Name.str at slot 1
 .ascii "cacheStage"                 # break inside the saved Name.str object
 .Lpart2_end:
-raw_header (.Llgz_end-.Lpart3)
+raw_header (.Lpart3_end-.Lpart3)
 .Lpart3:
+.ifdef LTAR_FIXTURE_SUFFIX
+.byte LTAR_FIXTURE_SUFFIX, 0        # distinct names for cross-module tests
+.else
 .asciz "Six"
+.endif
 .byte 0, 0xd1, 0x22, 0x06           # constants, thmInfo, theorem value
 .byte 0x06, 0xf1, 0xd0              # ConstantVal name and levelParams
 .byte 0x80, 0x40, 0xff, 0, 0xd0, 0x30  # type Expr.const True; name saved at 2
@@ -59,7 +63,25 @@ raw_header (.Llgz_end-.Lpart3)
 .byte 0x80, 0x40, 0, 0xf2, 0x30     # proof Expr.const True.intro
 .asciz "intro"
 .byte 0xd0, 0xd0                    # level list and mutual declaration list
+.ifdef LTAR_FIXTURE_PADDING
+# Put a long Name.str in extraConstNames. The real frame expands to tens of
+# MiB, while assembling and storing this test archive costs only a few KiB.
+.byte 0x00, 0xd1, 0x80, 0x00, 0xd0, 0x30
+.Lpart3_end:
+.long 0xfd2fb528
+.byte 0xa0                          # single segment, four-byte content size
+.long LTAR_FIXTURE_PADDING
+.rept (LTAR_FIXTURE_PADDING - 1) / 131072
+.byte 2, 0, 16, 'x'                 # 128 KiB nonfinal RLE block
+.endr
+.set last_rle, 3 + 8 * (1 + (LTAR_FIXTURE_PADDING - 1) % 131072)
+.byte last_rle & 255, (last_rle >> 8) & 255, last_rle >> 16, 'x'
+raw_header 2
+.byte 0, 0xf0                       # string terminator and empty entries
+.else
 .byte 0xf0, 0xf0                    # extra constants and entries
+.Lpart3_end:
+.endif
 .Llgz_end:
 
 .asciz "concatenated.bin"

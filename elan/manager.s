@@ -24,6 +24,10 @@ _start:
     cmp r12, 2
     jb .Lusage
     mov rdi, [r13+8]
+    lea rsi, [rip+.Ldefault]
+    call .Lmatches
+    je .Lparse_default
+    mov rdi, [r13+8]
     lea rsi, [rip+.Lwhich]
     call .Lmatches
     je .Lparse_command
@@ -80,6 +84,8 @@ _start:
     test eax, eax
     jz .Lbad_utf8
     jmp .Lhome_path
+.Lparse_default:
+    mov byte ptr [rip+.Lset_default], 1
 .Lparse_command:
     lea rdi, [r13+8]                /* argv starting at subcommand */
     call elan_parse_command_args
@@ -125,6 +131,8 @@ _start:
     test eax, eax
     js .Lcannot_home
     mov rsi, [rip+.Lcommand_args]
+    cmp byte ptr [rip+.Lset_default], 0
+    jne .Ldefault_command
     test rsi, rsi
     jz .Lmanagement
     mov rdi, [rip+.Lexplicit]
@@ -132,6 +140,10 @@ _start:
     lea rcx, [rip+.Lhome]
     mov r8, [rip+.Ltoolchain_env]
     jmp elan_command_main
+.Ldefault_command:
+    mov rsi, [rsi]
+    lea rdi, [rip+.Lhome]
+    jmp elan_set_default
 .Lmanagement:
     lea rdi, [rip+.Ldestination]
     lea rsi, [rip+.Lhome]
@@ -478,6 +490,7 @@ elan_manage_write:
     ret
 
 .section .rodata
+.Ldefault: .asciz "default"
 .Lrun: .asciz "run"
 .Lwhich: .asciz "which"
 .Ltoolchain: .asciz "toolchain"
@@ -516,7 +529,7 @@ elan_manage_write:
 .Lpath_error: .asciz "error: toolchain path exceeds 4095 bytes\n"
 .Lhome_error: .asciz "error: could not resolve Elan home directory\n"
 .Lutf8_error: .asciz "error: command arguments must be UTF-8\n"
-.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain link [--] NAME PATH | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
+.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain link [--] NAME PATH | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
 .Lnot_found: .asciz "No such file or directory"
 .Lpermission: .asciz "Permission denied"
 .Lexec_format: .asciz "Exec format error"
@@ -534,6 +547,8 @@ elan_manage_write:
     .quad 8,.Lexec_format, 7,.Largs_long, 26,.Ltext_busy, 2,.Lnot_found, 13,.Lpermission, 17,.Lexists, 20,.Lnot_directory
     .quad 28,.Lfull, 30,.Lreadonly, 36,.Llong, 40,.Lloop, 0,.Lother
 .section .bss
+.balign 8
+.Lset_default: .skip 1
 .balign 8
 .Lenvp: .skip 8
 .Lcommand_args: .skip 8

@@ -177,3 +177,10 @@ include pairing.mk
 include catalog-corpus-test.mk
 
 include catalog-nat-corpus.mk
+
+.PHONY: test-catalog-full-corpus
+test-catalog-full-corpus: $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-catalog $(BUILD_DIR)/ltar_corpus_names.o
+	@CC="$(CC)" LEAN="$(LEAN)" LEANTAR="$(LEANTAR)" BIN_DIR="$(abspath $(BUILD_DIR))" \
+	  FULL_CORPUS="$(FULL_CORPUS)" FULL_JOBS="$(FULL_JOBS)" FULL_TERMS="$(FULL_TERMS)" bash full-corpus-test.sh
+
+include olean-terms.mk

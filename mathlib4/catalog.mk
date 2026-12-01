@@ -56,3 +56,23 @@ test-catalog: $(BUILD_DIR)/mathlib-catalog $(BUILD_DIR)/catalog-key-test $(BUILD
 	fail 2 lookup index 'bad..name'; test ! -s out; \
 	status=0; "$$catcli" lookup index cacheStageSix > /dev/full 2>err || status=$$?; test "$$status" -eq 2; \
 	printf '%s\n' 'catalog snapshot, precedence, atomic rebuild, stale proof and query tests passed'
+
+$(BUILD_DIR)/catalog-test-pipe: $(BUILD_DIR)/catalog_test_pipe.o
+	$(LD) $(LDFLAGS) -o "$@" $^
+
+.PHONY: test-catalog-lru
+test-catalog: test-catalog-lru
+test-catalog-lru: $(BUILD_DIR)/mathlib-catalog $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/catalog-test-pipe
+	@set -eu; dir=$$(mktemp -d); trap 'rm -rf -- "$$dir"' EXIT; suffix=65; \
+	for module in A B C D E F; do \
+	    set --; case "$$module" in \
+	        D) set -- --defsym LTAR_FIXTURE_PADDING=$$((64 * 1024 * 1024 - 6144));; \
+	        E) set -- --defsym LTAR_FIXTURE_PADDING=$$((64 * 1024 * 1024 - 3072));; \
+	        F) set -- --defsym LTAR_FIXTURE_PADDING=$$((64 * 1024 * 1024));; \
+	    esac; \
+	    $(AS) --64 $(ASFLAGS) --defsym LTAR_FIXTURE_SUFFIX=$$suffix "$$@" \
+	        -o "$$dir/fixture.o" ltar_payload_fixture.s; \
+	    $(OBJCOPY) -O binary -j .ltar_payload "$$dir/fixture.o" "$$dir/$$module"; \
+	    suffix=$$((suffix + 1)); \
+	done; \
+	$(SHELL) test_catalog_lru.sh "$(abspath $(BUILD_DIR))" "$$dir"

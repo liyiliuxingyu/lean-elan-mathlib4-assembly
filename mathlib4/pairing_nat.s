@@ -223,11 +223,12 @@ mathlib_nat_pair:
     jmp add_nat
 .size mathlib_nat_pair,.-mathlib_nat_pair
 
-# rdi = n, rsi = root, rdx = remainder, rcx = trial. Last three are work
-# buffers. Returns pointers (rax,rdx) to the two coordinates in those buffers.
-.globl mathlib_nat_unpair
-.type mathlib_nat_unpair,@function
-mathlib_nat_unpair:
+# rdi = n; rsi,rdx,rcx = disjoint root, remainder and trial buffers.
+# A header plus n.count+2 limbs in each work buffer suffices. Return pointers
+# to the floor square root and the remainder in rax and rdx.
+.globl mathlib_nat_sqrtrem
+.type mathlib_nat_sqrtrem,@function
+mathlib_nat_sqrtrem:
     push rbx
     push rbp
     push r12
@@ -244,7 +245,40 @@ mathlib_nat_unpair:
     mov rbx, [r12]
 .Lroot_group:
     test rbx, rbx
-    jz .Lsplit
+    jz .Lroot_done
+    # B = ROOT_RADIX, A = B^2 = RADIX. For a root with k >= 2 limbs,
+    # take D=A^(k-2), S=floor(root/D), H=floor(rem/D). After bringing
+    # down the next group, the new remainder R < B^2*D*(H+1), and
+    # 2*B*D*S*x <= (2*B*root+x)*x <= R. This bounds the next digit x.
+    mov r10, [r13]
+    cmp r10, 2
+    jb .Lsmall_root
+    mov r9, [r13+r10*8]
+    imul r9, r9, RADIX
+    add r9, [r13+r10*8-8]        # S from the top two root limbs
+    add r9, r9                    # denominator 2*S
+    sub r10, 2
+    mov rcx, [r14]
+    xor eax, eax
+.Lhigh_remainder:
+    cmp rcx, r10
+    jbe .Lestimate
+    imul rax, rax, RADIX
+    add rax, [r14+rcx*8]
+    dec rcx
+    jmp .Lhigh_remainder
+.Lestimate:
+    inc rax
+    mov ecx, ROOT_RADIX
+    mul rcx                       # B*(H+1) may need more than 64 bits
+    div r9
+    mov ebp, ROOT_RADIX-1
+    cmp rax, rbp
+    cmovb rbp, rax
+    jmp .Lbring_down
+.Lsmall_root:
+    mov rbp, -1                   # exact binary search for the first digits
+.Lbring_down:
     # Pull down one base-10^8 group. Find x in [0,10000) maximal with
     # (2*10000*root + x)*x <= remainder. Appending x produces the new root.
     mov rcx, [r12+rbx*8]
@@ -252,6 +286,21 @@ mathlib_nat_unpair:
     mov rsi, r14
     mov edx, RADIX
     call scale_add
+    test rbp, rbp
+    js .Lbinary_digit
+.Lcheck_estimate:
+    test rbp, rbp
+    jz .Lappend
+    mov rax, rbp
+    call .Ltrial
+    mov rdi, r15
+    mov rsi, r14
+    call compare
+    test eax, eax
+    jle .Lsubtract_trial
+    dec rbp
+    jmp .Lcheck_estimate
+.Lbinary_digit:
     xor ebp, ebp                  # inclusive lower bound
     mov qword ptr [rsp], ROOT_RADIX  # exclusive upper bound
 .Lroot_digit:
@@ -279,6 +328,7 @@ mathlib_nat_unpair:
     jz .Lappend
     mov rax, rbp
     call .Ltrial
+.Lsubtract_trial:
     mov rdi, r14
     mov rsi, r15
     call sub_nat
@@ -290,22 +340,9 @@ mathlib_nat_unpair:
     call scale_add
     dec rbx
     jmp .Lroot_group
-.Lsplit:
-    mov rdi, r14
-    mov rsi, r13
-    call compare
-    test eax, eax
-    js .Lremainder_first
-    mov rdi, r14
-    mov rsi, r13
-    call sub_nat
+.Lroot_done:
     mov rax, r13
     mov rdx, r14
-    jmp .Lroot_done
-.Lremainder_first:
-    mov rax, r14
-    mov rdx, r13
-.Lroot_done:
     add rsp, 24
     pop r15
     pop r14
@@ -321,5 +358,37 @@ mathlib_nat_unpair:
     mov rcx, rax
     imul rcx, rax
     jmp scale_add
+.size mathlib_nat_sqrtrem,.-mathlib_nat_sqrtrem
+
+# Same input/work buffers as sqrtrem. Return the two unpaired coordinates
+# in rax and rdx. sub_nat writes back into the existing remainder buffer.
+.globl mathlib_nat_unpair
+.type mathlib_nat_unpair,@function
+mathlib_nat_unpair:
+    push r12
+    push r13
+    sub rsp, 8
+    call mathlib_nat_sqrtrem
+    mov r12, rax                  # root
+    mov r13, rdx                  # remainder
+    mov rdi, r13
+    mov rsi, r12
+    call compare
+    test eax, eax
+    js .Lremainder_first
+    mov rdi, r13
+    mov rsi, r12
+    call sub_nat
+    mov rax, r12
+    mov rdx, r13
+    jmp .Lunpair_done
+.Lremainder_first:
+    mov rax, r13
+    mov rdx, r12
+.Lunpair_done:
+    add rsp, 8
+    pop r13
+    pop r12
+    ret
 .size mathlib_nat_unpair,.-mathlib_nat_unpair
 .section .note.GNU-stack,"",@progbits

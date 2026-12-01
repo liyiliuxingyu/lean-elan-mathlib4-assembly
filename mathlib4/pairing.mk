@@ -13,13 +13,20 @@ test-pairing: $(BUILD_DIR)/mathlib-pairing $(BUILD_DIR)/pairing_fixtures.o
 	    test "$$("$$reader" pair "$$a" "$$b")" = "$$n"; \
 	    test "$$("$$reader" unpair "$$n")" = "$$a $$b"; \
 	done < "$$work/cases"; \
+	$(OBJCOPY) -O binary -j .pairing_sqrt_cases "$(BUILD_DIR)/pairing_fixtures.o" "$$work/sqrt"; \
+	while read -r n s r; do \
+	    test "$$("$$reader" sqrt "$$n")" = "$$s"; \
+	    test "$$("$$reader" sqrtrem "$$n")" = "$$s $$r"; \
+	done < "$$work/sqrt"; \
+	test "$$("$$reader" sqrtrem 00000000000000001)" = '1 0'; \
 	test "$$("$$reader" pair 00000000001 00000000000000002)" = 5; \
 	test "$$("$$reader" unpair 0000000000000000)" = "0 0"; \
 	reject() { code=0; "$$reader" "$$@" >"$$work/out" 2>"$$work/err" || code=$$?; \
 	    test "$$code" -eq 2 && test ! -s "$$work/out" && test -s "$$work/err"; }; \
 	reject; reject unpair; reject pairs 1 2; reject pair 1; reject pair 1 2 3; \
+	reject sqrt; reject sqrtrem 0 1; reject sqrt '+1'; reject sqrtrem ''; \
 	reject pair '' 0; reject pair 0 +1; reject unpair -1; reject unpair ' 0'; reject unpair 0x1; \
-	printf '%s\n' 'Nat.pair and Nat.unpair assembly tests passed'
+	printf '%s\n' 'Nat pairing and square root assembly tests passed'
 
 .PHONY: test-pairing-lean test-pairing-mathlib
 test-lean: test-pairing-lean
@@ -35,17 +42,25 @@ $(BUILD_DIR)/pairing-queries.txt: $(BUILD_DIR)/pairing_fixtures.o pairing.mk
 	        print "unpair", s; print "pair", s, t; print "pair", t, s } }' >> "$$work/cases"; \
 	cp "$$work/cases" "$@"
 
-$(BUILD_DIR)/pairing-answers.txt: $(BUILD_DIR)/pairing-queries.txt $(BUILD_DIR)/mathlib-pairing
+$(BUILD_DIR)/pairing-root-queries.txt: $(BUILD_DIR)/pairing-queries.txt $(BUILD_DIR)/pairing_fixtures.o
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf -- "$$work"' EXIT; \
+	$(OBJCOPY) -O binary -j .pairing_sqrt_cases "$(BUILD_DIR)/pairing_fixtures.o" "$$work/sqrt"; \
+	awk '$$1 == "unpair" {print $$2}' "$<" > "$$work/inputs"; \
+	awk '{print $$1}' "$$work/sqrt" >> "$$work/inputs"; \
+	awk '{print "sqrt", $$1; print "sqrtrem", $$1}' "$$work/inputs" > "$@"
+
+pairing_answers := $(addprefix $(BUILD_DIR)/,pairing-answers.txt pairing-root-answers.txt)
+$(pairing_answers): $(BUILD_DIR)/%-answers.txt: $(BUILD_DIR)/%-queries.txt $(BUILD_DIR)/mathlib-pairing
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf -- "$$work"' EXIT; \
 	reader="$(BUILD_DIR)/mathlib-pairing"; \
-	while read -r op a b; do case "$$op" in \
-	    pair) "$$reader" pair "$$a" "$$b" ;; unpair) "$$reader" unpair "$$a" ;; \
-	esac; done < "$<" > "$$work/assembly"; \
+	while read -r op a b; do \
+	    if test "$$op" = pair; then "$$reader" pair "$$a" "$$b"; else "$$reader" "$$op" "$$a"; fi; \
+	done < "$<" > "$$work/assembly"; \
 	cp "$$work/assembly" "$@"
 
 # The first target works with stock Lean/Init. The second uses installed
 # Mathlib modules on Lean's search path. Both run exactly the same inputs.
-test-pairing-lean test-pairing-mathlib: $(BUILD_DIR)/pairing-answers.txt
+test-pairing-lean test-pairing-mathlib: $(pairing_answers)
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf -- "$$work"' EXIT; \
 	"$(LEAN)" --version | grep -Fq 'version 4.19.0,'; \
 	fixture="$(BUILD_DIR)/pairing_fixtures.o"; \
@@ -54,9 +69,11 @@ test-pairing-lean test-pairing-mathlib: $(BUILD_DIR)/pairing-answers.txt
 	else $(OBJCOPY) -O binary -j .pairing_defs "$$fixture" "$$work/defs"; fi; \
 	$(OBJCOPY) -O binary -j .pairing_main "$$fixture" "$$work/main"; \
 	cat "$$work/defs" "$$work/main" > "$$work/Oracle.lean"; \
-	"$(LEAN)" --run "$$work/Oracle.lean" "$(BUILD_DIR)/pairing-queries.txt" > "$$work/lean"; \
-	cmp "$$work/lean" "$<"; \
-	printf '%s Lean 4.19.0 pairing comparisons passed\n' "$$(wc -l < "$<")"
+	cat "$(BUILD_DIR)/pairing-queries.txt" "$(BUILD_DIR)/pairing-root-queries.txt" > "$$work/queries"; \
+	cat $(pairing_answers) > "$$work/expected"; \
+	"$(LEAN)" --run "$$work/Oracle.lean" "$$work/queries" > "$$work/lean"; \
+	cmp "$$work/lean" "$$work/expected"; \
+	printf '%s Lean 4.19.0 pairing and square root comparisons passed\n' "$$(wc -l < "$$work/queries")"
 
 .PHONY: test-pairing-published
 PAIRING_ARCHIVES ?= $(LTAR_ARCHIVES)

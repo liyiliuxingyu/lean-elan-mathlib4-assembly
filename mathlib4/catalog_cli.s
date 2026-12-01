@@ -2,6 +2,12 @@
 .intel_syntax noprefix
 .include "catalog_layout.inc"
 .include "olean_layout.inc"
+
+.equ CACHE_PATH, 0
+.equ CACHE_HASH, 8
+.equ CACHE_VIEW, 16
+.equ CACHE_BYTES, CACHE_VIEW + VIEW_BYTES
+.equ CACHE_IMAGE_LIMIT, 64 * 1024 * 1024
 .section .rodata
 .Lbuild: .asciz "build"
 .Llookup: .asciz "lookup"
@@ -45,8 +51,9 @@
 .Lpath: .skip 8
 .Lpathlen: .skip 8
 .Lhash: .skip 8
-.Lresident_path: .skip 8
-.Lmodule: .skip VIEW_BYTES
+.Lresident: .skip 2 * CACHE_BYTES
+.Lrecent: .skip 8
+.Lactive: .skip 8
 .Lresult: .skip RESULT_BYTES
 .Lused: .skip 8
 .Lbuffer: .skip 8192
@@ -209,31 +216,14 @@ _start:
 .Lread_term:
     cmp r8d, 2
     jne .Lbad_term_kind
-    # Each module record owns a stable path inside the mapped catalog.
-    mov rax, [rip+.Lresident_path]
-    cmp rax, [rip+.Lpath]
-    je .Lcheck_hash
-    test rax, rax
-    jz .Lload_module
-    mov rdi, [rip+.Lmodule+VIEW_MAPPING]
-    mov rsi, [rip+.Lmodule+VIEW_SIZE]
-    mov eax, 11                       # munmap the previous decoded image
-    syscall
-.Lload_module:
-    mov rdi, [rip+.Lpath]
-    lea rsi, [rip+.Lmodule]
-    lea rdx, [rip+.Lsize]            # available after catalog validation
-    call catalog_open_module
+    call .Lcache_module
     mov rbx, [rip+.Lpath]
-    test eax, eax
-    jnz .Lopen_error
-    mov [rip+.Lresident_path], rbx
-.Lcheck_hash:
-    mov rbx, [rip+.Lpath]
-    mov rax, [rip+.Lsize]
-    cmp rax, [rip+.Lhash]
-    jne .Lstale
-    lea rdi, [rip+.Lmodule]
+    cmp eax, -1
+    je .Lopen_error
+    cmp eax, -2
+    je .Lstale
+    mov rdi, [rip+.Lactive]
+    add rdi, CACHE_VIEW
     mov rsi, [r12]
     lea rdx, [rip+.Lresult]
     call mathlib_olean_lookup
@@ -250,7 +240,8 @@ _start:
     call .Lnewline
     call .Lflush                      # graph writer sends rows directly
 .Ldump:
-    lea rdi, [rip+.Lmodule]
+    mov rdi, [rip+.Lactive]
+    add rdi, CACHE_VIEW
     mov rsi, [rip+.Lresult+RESULT_TYPE]
     mov rdx, [rip+.Lresult+RESULT_PROOF]
     call mathlib_olean_dump_term
@@ -322,6 +313,115 @@ _start:
 .Lerror_exit:
     mov edi, 2
     jmp .Lexit
+
+# Two-entry LRU keyed by stable module paths inside the mapped catalog. Each
+# entry owns its decoded image and the full archive hash captured on loading.
+# A pair stays resident only when its page-rounded image sizes total <=64 MiB.
+# One larger image is usable alone; eviction releases its complete mapping.
+.Lcache_module:
+    push rbx
+    lea rbx, [rip+.Lresident]
+    mov rax, [rip+.Lpath]
+    cmp [rbx+CACHE_PATH], rax
+    je .Lcache_hit
+    add rbx, CACHE_BYTES
+    cmp [rbx+CACHE_PATH], rax
+    je .Lcache_hit
+
+    # Prefer an unused slot, otherwise replace the least recently used entry.
+    lea rbx, [rip+.Lresident]
+    cmp qword ptr [rbx+CACHE_PATH], 0
+    je .Lcache_load
+    add rbx, CACHE_BYTES
+    cmp qword ptr [rbx+CACHE_PATH], 0
+    je .Lcache_load
+    lea rbx, [rip+.Lresident]
+    cmp rbx, [rip+.Lrecent]
+    jne .Lcache_load
+    add rbx, CACHE_BYTES
+.Lcache_load:
+    mov [rip+.Lactive], rbx
+    mov rdi, rbx
+    call .Lcache_forget
+    call .Lcache_other
+    cmp qword ptr [rdi+CACHE_PATH], 0
+    je .Lcache_decode
+    # Drop an oversized retained image before beginning another decode.
+    mov rax, [rdi+CACHE_VIEW+VIEW_SIZE]
+    cmp rax, CACHE_IMAGE_LIMIT
+    jbe .Lcache_decode
+    call .Lcache_forget
+.Lcache_decode:
+    mov rdi, [rip+.Lpath]
+    lea rsi, [rbx+CACHE_VIEW]
+    lea rdx, [rbx+CACHE_HASH]
+    call catalog_open_module
+    test eax, eax
+    jnz .Lcache_return
+    mov rax, [rbx+CACHE_HASH]
+    cmp rax, [rip+.Lhash]
+    jne .Lcache_stale
+    mov rax, [rip+.Lpath]
+    mov [rbx+CACHE_PATH], rax
+    call .Lcache_other
+    cmp qword ptr [rdi+CACHE_PATH], 0
+    je .Lcache_publish
+    # lgz_decode already drops unused output capacity. Count the exact mapped
+    # pages, including partial final pages; additions can never wrap silently.
+    mov rax, [rbx+CACHE_VIEW+VIEW_SIZE]
+    add rax, 4095
+    jc .Lcache_trim
+    and rax, -4096
+    mov rdx, [rdi+CACHE_VIEW+VIEW_SIZE]
+    add rdx, 4095
+    jc .Lcache_trim
+    and rdx, -4096
+    add rax, rdx
+    jc .Lcache_trim
+    cmp rax, CACHE_IMAGE_LIMIT
+    jbe .Lcache_publish
+.Lcache_trim:
+    call .Lcache_forget
+    jmp .Lcache_publish
+.Lcache_hit:
+    mov [rip+.Lactive], rbx
+    mov rax, [rbx+CACHE_HASH]
+    cmp rax, [rip+.Lhash]
+    jne .Lcache_stale
+.Lcache_publish:
+    mov [rip+.Lrecent], rbx
+    xor eax, eax
+.Lcache_return:
+    pop rbx
+    ret
+.Lcache_stale:
+    mov eax, -2
+    jmp .Lcache_return
+
+# rbx is the current slot; return the other slot in rdi.
+.Lcache_other:
+    lea rdi, [rip+.Lresident]
+    cmp rdi, rbx
+    jne .Lcache_other_done
+    add rdi, CACHE_BYTES
+.Lcache_other_done:
+    ret
+
+# Release and clear one slot, preserving the caller's current slot in rbx.
+.Lcache_forget:
+    push rdi
+    mov rsi, [rdi+CACHE_VIEW+VIEW_SIZE]
+    test rsi, rsi
+    jz .Lcache_clear
+    mov rdi, [rdi+CACHE_VIEW+VIEW_MAPPING]
+    mov eax, 11
+    syscall
+.Lcache_clear:
+    pop rdi
+    xor eax, eax
+    mov ecx, CACHE_BYTES / 8
+    rep stosq
+    ret
 
 .Leq:
     mov al, [rdi]

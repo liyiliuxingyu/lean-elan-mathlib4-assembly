@@ -8,7 +8,7 @@
 | Elan | 解析工具链描述符和目录名，可从参数、环境、项目文件和本机设置选择已安装工具链并启动命令，支持设置默认工具链、列举和链接工具链，定位或运行所选工具链上的命令。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
 | Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可直接读取 `.ltar`、建立跨归档声明索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数平方根及余数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
 
-本阶段对固定版本的 6,306 个 Mathlib 模块运行了受限证明检查，319,670 条定理记录的分类与验证范围见[证明重放实测](mathlib4/REPLAY.md)。存放已编译模块的 `.olean` 和压缩的 `.ltar` 均可批量读取。[全库模块清单与复现](mathlib4/CATALOG-FULL.md) · [缓存命中与耗时](mathlib4/CATALOG-LRU.md)
+本阶段对固定版本的 6,306 个 Mathlib 模块运行了受限证明检查，319,670 条定理记录的分类与验证范围见[证明重放实测](mathlib4/REPLAY.md)。存放已编译模块的 `.olean` 和压缩的 `.ltar` 均可批量读取。[全库模块清单与复现](mathlib4/CATALOG-FULL.md) · [模块缓存配置与发布版耗时](mathlib4/CATALOG-ASSOCIATIVITY.md)
 
 ## 构建与验证
 

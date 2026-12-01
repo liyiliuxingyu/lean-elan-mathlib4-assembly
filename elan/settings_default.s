@@ -33,6 +33,7 @@ elan_settings_default:
     mov qword ptr [rip+.Lcount], 0
     mov byte ptr [rip+elan_settings_telemetry], 0
     mov qword ptr [rip+elan_settings_version], 0
+    mov qword ptr [rip+elan_settings_invalid_desc], 0
 .Lline:
     call .Lspace
     test al, al
@@ -165,7 +166,10 @@ elan_settings_default:
     mov rdx, rsp
     call elan_parse_resolved
     test eax, eax
-    jz .Lbad
+    jnz .Lvalid_descriptor
+    mov [rip+elan_settings_invalid_desc], r15
+    jmp .Lbad
+.Lvalid_descriptor:
 
     lea rdx, [rip+.Lentries]
     mov rcx, [rip+.Lcount]
@@ -412,6 +416,8 @@ elan_toml_string:
 .section .bss
 .balign 8
 .globl elan_settings_version, elan_settings_telemetry
+.globl elan_settings_invalid_desc
+elan_settings_invalid_desc: .skip 8
 elan_settings_version: .skip 8
 elan_settings_telemetry: .skip 1
 .balign 8

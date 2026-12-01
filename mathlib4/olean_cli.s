@@ -59,6 +59,16 @@ _start:
     mov ecx, OFFSET FLAT:.Lterms_option_length
     repe cmpsb
     je .Lterms_arguments
+    mov rsi, [rsp + 16]
+    lea rdi, [rip+.Lreplay_option]
+    mov ecx, 9                        # "--replay" and terminator
+    repe cmpsb
+    je .Lreplay_arguments
+    mov rsi, [rsp+16]
+    lea rdi, [rip+.Ldecide_option]
+    mov ecx, OFFSET FLAT:.Ldecide_option_length
+    repe cmpsb
+    je .Ldecide_arguments
     mov rsi, [rsp + 16]     # Path.
     lea rbx, [rsp + 24]     # Next name argument.
     jmp .Lfile_arguments
@@ -67,6 +77,16 @@ _start:
     jne .Lterm_usage_error
     mov byte ptr [rip + .Lterm_mode], 1
     mov r13d, 1             # A single theorem query with expression output.
+    jmp .Lterm_file_arguments
+.Ldecide_arguments:
+    sub r13, 1
+    jbe .Lreplay_usage_error
+    mov byte ptr [rip+.Lterm_mode], 4
+    jmp .Lterm_file_arguments
+.Lreplay_arguments:
+    sub r13, 1
+    jbe .Lreplay_usage_error
+    mov byte ptr [rip+.Lterm_mode], 3
     jmp .Lterm_file_arguments
 .Lterms_arguments:
     sub r13, 1
@@ -135,6 +155,8 @@ _start:
 .Lterm_found:
     cmp qword ptr [rsp + VIEW_BYTES + RESULT_KIND], 2
     jne .Lnot_theorem_error
+    cmp byte ptr [rip+.Lterm_mode], 3
+    jae .Lreplay_term
     cmp byte ptr [rip + .Lterm_mode], 2
     jne .Ldump_term
     lea rdi, [rip + .Ltheorem_prefix]
@@ -167,6 +189,25 @@ _start:
     lea rsi, [rip + .Lterm_data_message]
     mov edx, OFFSET FLAT:.Lterm_data_message_len
     jmp .Lreport_error
+.Lreplay_term:
+    mov rdi, rsp
+    mov rsi, [rsp+VIEW_BYTES+RESULT_TYPE]
+    mov rdx, [rsp+VIEW_BYTES+RESULT_PROOF]
+    cmp byte ptr [rip+.Lterm_mode], 3
+    jne .Ldecide
+    call mathlib_replay_classify
+    jmp .Lclassification
+.Ldecide:
+    call mathlib_decide_classify
+.Lclassification:
+    test eax, eax
+    js .Lcache_error
+    jnz .Lreplay_print
+    mov r12d, 1
+.Lreplay_print:
+    mov rdi, rdx
+    mov esi, ecx
+    jmp .Lprint_name
 .Lquery_result_error:
     cmp eax, -1
     je .Lquery_error
@@ -345,6 +386,10 @@ _start:
 .Lterm_usage_error:
     lea rsi, [rip + .Lterm_usage_message]
     mov edx, OFFSET FLAT:.Lterm_usage_message_len
+    jmp .Lreport_error
+.Lreplay_usage_error:
+    lea rsi, [rip+.Lreplay_usage_message]
+    mov edx, OFFSET FLAT:.Lreplay_usage_message_len
     jmp .Lreport_error
 .Lterms_usage_error:
     lea rsi, [rip + .Lterms_usage_message]
@@ -622,6 +667,9 @@ OLEAN_STRING .Limports_prefix, "imports\t"
 .Lterm_option:
     .asciz "--term"
 .equ .Lterm_option_length, . - .Lterm_option
+.Ldecide_option: .asciz "--decide-prop"
+.equ .Ldecide_option_length, .-.Ldecide_option
+.Lreplay_option: .asciz "--replay"
 .Lterms_option:
     .asciz "--terms"
 .equ .Lterms_option_length, . - .Lterms_option
@@ -634,6 +682,7 @@ OLEAN_STRING .Limports_prefix, "imports\t"
 
 OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n"
 OLEAN_STRING .Lterm_usage_message, "usage: mathlib-olean --term FILE.olean QUALIFIED_THEOREM\n"
+OLEAN_STRING .Lreplay_usage_message, "usage: mathlib-olean {--replay|--decide-prop} FILE.olean QUALIFIED_THEOREM [...]\n"
 OLEAN_STRING .Lterms_usage_message, "usage: mathlib-olean --terms FILE.olean QUALIFIED_THEOREM [...]\n"
 OLEAN_STRING .Lnot_theorem_message, "mathlib-olean: --term requires a theorem declared in this file\n"
 OLEAN_STRING .Lterm_data_message, "mathlib-olean: invalid or unsupported cached term data\n"

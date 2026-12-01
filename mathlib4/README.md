@@ -1,5 +1,7 @@
 # Mathlib4 汇编实现与缓存读取
 
+从已编译定理读取证明项并按受支持的规则重放，或单独判定经典命题逻辑恒真性，见[证明检查与全库覆盖](REPLAY.md)。
+
 现可使用 `mathlib-olean --terms FILE.olean NAME...` 按参数顺序批量导出定理，复用同一个已映射的模块和查找索引。输出格式和退出码与 `mathlib-ltar --terms` 相同。[命令格式](CATALOG.md) · [全库缓存对照](CATALOG-FULL.md)
 
 跨多个归档发现声明和导出证明，见[本地缓存索引](CATALOG.md)。任意精度的 `Nat.pair` 和 `Nat.unpair` 计算，见[自然数配对](PAIRING.md)。

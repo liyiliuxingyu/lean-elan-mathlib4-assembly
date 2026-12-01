@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: MIT OR Apache-2.0 */
-/* elan default: validate the unresolved name, update metadata without
- * downloading, and report success only after publication. */
+/* Shared settings transaction for the default and override commands. */
 .intel_syntax noprefix
 .equ CAP, 4096
 .equ FILE_CAP, 65536
@@ -23,6 +22,14 @@ elan_set_default:
     test rax, rax
     jz elan_command_selection_error
 
+    jmp .Lsettings
+/* Called from the override manager after resolving the descriptor and path.
+ * rdi=absolute home, edx=operation, handled under the same folder lock. */
+.globl elan_edit_override_settings
+elan_edit_override_settings:
+    mov r13, rdi
+    mov [rip+.Loperation], edx
+.Lsettings:
     lea rdi, [rip+.Lpath]
     lea rdx, [rip+.Lpath+CAP]
     mov rsi, r13
@@ -88,12 +95,12 @@ elan_set_default:
     js .Lio
     mov rdi, r14
     mov rsi, r15
-    mov edx, 0xa0802               /* O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | O_RDWR */
+    mov edx, 0xa0800               /* O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | O_RDONLY */
     mov eax, 257                   /* openat; enforce access to original file */
     syscall
     mov [rip+.Lsource], rax
     cmp eax, -2
-    je .Lformat
+    je .Lfirst_use
     test rax, rax
     js .Lio
     mov rdi, rax
@@ -115,6 +122,32 @@ elan_set_default:
     call elan_settings_default
     cmp rax, -1
     je .Lbad_settings
+    jmp .Lapply
+.Lfirst_use:
+    xor eax, eax
+.Lapply:
+    mov edi, [rip+.Loperation]
+    test edi, edi
+    jz .Lwrite_access
+    mov r12, rax                   /* keep any default when managing overrides */
+    call elan_override_apply
+    test eax, eax
+    jnz .Lwrite_access
+    cmp qword ptr [rip+.Lsource], 0
+    jns .Lnotice_after_commit      /* read-only operation on existing metadata */
+.Lwrite_access:
+    cmp qword ptr [rip+.Lsource], 0
+    js .Lformat
+    mov rdi, r14
+    mov rsi, r15
+    mov edx, 0xa0801               /* O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | O_WRONLY */
+    mov eax, 257
+    syscall
+    test rax, rax
+    js .Lio
+    mov rdi, rax
+    mov eax, 3
+    syscall
 .Lformat:
     mov rdi, r12
     lea rsi, [rip+.Loutput]
@@ -218,6 +251,13 @@ elan_set_default:
     syscall
     test rax, rax
     js .Lrollback
+.Lnotice_after_commit:
+    mov edi, [rip+.Loperation]
+    test edi, edi
+    jz .Ldefault_notice
+    call elan_override_report
+    jmp .Lsuccess
+.Ldefault_notice:
     mov edi, 2
     lea rsi, [rip+.Lnotice]
     call elan_manage_write
@@ -225,6 +265,7 @@ elan_set_default:
     call elan_manage_write
     lea rsi, [rip+.Lquote]
     call elan_manage_write
+.Lsuccess:
     xor edi, edi
     mov eax, 60
     syscall
@@ -322,6 +363,13 @@ elan_set_default:
     lea rsi, [rip+.Llarge_text]
     jmp .Lfail
 .Lbad_settings:
+    mov rsi, [rip+elan_settings_invalid_desc]
+    test rsi, rsi
+    jz .Lbad_general
+    lea rdi, [rip+.Linvalid]
+    lea rdx, [rip+.Lquote]
+    jmp elan_manage_error
+.Lbad_general:
     lea rsi, [rip+.Lbad_text]
 .Lfail:
     mov edi, 2
@@ -332,6 +380,7 @@ elan_set_default:
 .Lroot: .asciz "/"
 .Lacl: .asciz "system.posix_acl_access"
 .Lhex: .ascii "0123456789abcdef"
+.Linvalid: .asciz "error: invalid toolchain name: '"
 .Lnotice: .asciz "info: default toolchain set to '"
 .Lquote: .asciz "'\n"
 .Lwrite_err: .asciz "error: could not write settings file: '"
@@ -342,6 +391,7 @@ elan_set_default:
 .Ldigits: .asciz "0000000000000000"
 .section .bss
 .balign 8
+.Loperation: .skip 8
 .Lrandom: .skip 8
 .Lsource: .skip 8
 .Lstat: .skip 144

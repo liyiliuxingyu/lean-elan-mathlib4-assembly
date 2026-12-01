@@ -2,7 +2,7 @@
 /* Format the Settings::to_toml schema used by Elan 4.2.4. */
 .intel_syntax noprefix
 .text
-/* rdi=new default, rsi=buffer, rdx=one-past-end including space for NUL.
+/* rdi=default name or NULL, rsi=buffer, rdx=one-past-end including space for NUL.
  * Parsed metadata and override entries live in settings_default.s. Returns
  * length (not including NUL) or -1 for a result too large for the reader. */
 .globl elan_format_settings
@@ -17,16 +17,23 @@ elan_format_settings:
     mov r13, rsi
     mov r14, rdx
     mov rdi, r13
+    test r12, r12
+    jz .Ltelemetry
     lea rsi, [rip+.Ldefault]
     call elan_append_z
     jc .Lfull
     mov rsi, r12
     call .Lstring
     jc .Lfull
+.Ltelemetry:
     lea rsi, [rip+.Ltelemetry_false]
     lea rax, [rip+.Ltelemetry_true]
     cmp byte ptr [rip+elan_settings_telemetry], 0
     cmovne rsi, rax
+    test r12, r12
+    jnz .Lemit_telemetry
+    inc rsi                        /* omit the newline when no default precedes */
+.Lemit_telemetry:
     call elan_append_z
     jc .Lfull
     mov rsi, [rip+elan_settings_version]
@@ -42,43 +49,8 @@ elan_format_settings:
     mov r12, rdi
     mov rbp, [rip+elan_override_count]
     lea r15, [rip+elan_override_entries]
-    /* BTreeMap orders keys lexicographically by unsigned UTF-8 bytes. */
-    mov ebx, 1
-.Linsertion:
-    cmp rbx, rbp
-    jae .Lstart_rows
-    mov r8, rbx
-    shl r8, 4
-    add r8, r15
-    mov r9, [r8]
-    mov r10, [r8+8]
-.Lplace:
-    cmp r8, r15
-    je .Lsave
-    mov rsi, r9
-    mov rdi, [r8-16]
-.Lcompare:
-    lodsb
-    cmp al, [rdi]
-    jb .Lshift
-    ja .Lsave
-    inc rdi
-    test al, al
-    jnz .Lcompare
-    jmp .Lsave
-.Lshift:
-    mov rax, [r8-16]
-    mov rcx, [r8-8]
-    mov [r8], rax
-    mov [r8+8], rcx
-    sub r8, 16
-    jmp .Lplace
-.Lsave:
-    mov [r8], r9
-    mov [r8+8], r10
-    inc rbx
-    jmp .Linsertion
-.Lstart_rows:
+    call elan_sort_overrides
+    mov rdx, r14
     mov rdi, r12
 .Lrow:
     test rbp, rbp
@@ -133,6 +105,57 @@ elan_format_settings:
     pop r14
     pop r13
     pop r12
+    pop rbp
+    pop rbx
+    ret
+
+/* Sort in-memory entries in place. Insertion sort reuses the existing
+ * pairs and leaves already sorted input in linear time. */
+.globl elan_sort_overrides
+elan_sort_overrides:
+    push rbx
+    push rbp
+    push r15
+    mov rbp, [rip+elan_override_count]
+    lea r15, [rip+elan_override_entries]
+    /* BTreeMap orders keys lexicographically by unsigned UTF-8 bytes. */
+    mov ebx, 1
+.Linsertion:
+    cmp rbx, rbp
+    jae .Lsorted
+    mov r8, rbx
+    shl r8, 4
+    add r8, r15
+    mov r9, [r8]
+    mov r10, [r8+8]
+.Lplace:
+    cmp r8, r15
+    je .Lsave
+    mov rsi, r9
+    mov rdi, [r8-16]
+.Lcompare:
+    lodsb
+    cmp al, [rdi]
+    jb .Lshift
+    ja .Lsave
+    inc rdi
+    test al, al
+    jnz .Lcompare
+    jmp .Lsave
+.Lshift:
+    mov rax, [r8-16]
+    mov rcx, [r8-8]
+    mov [r8], rax
+    mov [r8+8], rcx
+    sub r8, 16
+    jmp .Lplace
+.Lsave:
+    mov [r8], r9
+    mov [r8+8], r10
+    inc rbx
+    jmp .Linsertion
+.Lsorted:
+    pop r15
     pop rbp
     pop rbx
     ret

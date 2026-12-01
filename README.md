@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-本仓库记录三个项目的第九阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell。
+本仓库记录三个项目的第十阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell。
 
 | 项目 | 此版本实现 | 上游基线 |
 | --- | --- | --- |
@@ -8,7 +8,7 @@
 | Elan | 解析工具链描述符和目录名，可从参数、环境、项目文件和本机设置选择已安装工具链并启动命令，支持设置默认工具链、列举和链接工具链，定位或运行所选工具链上的命令。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
 | Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可直接读取 `.ltar`、建立跨归档声明索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数平方根及余数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
 
-第九阶段已对固定版本的 6,306 个 Mathlib 模块建立缓存索引，并支持在两个模块间交替导出定理。存放已编译模块的 `.olean` 和压缩的 `.ltar` 均可批量读取。[全库模块清单与复现](mathlib4/CATALOG-FULL.md) · [缓存命中与耗时](mathlib4/CATALOG-LRU.md)
+本阶段对固定版本的 6,306 个 Mathlib 模块运行了受限证明检查，319,670 条定理记录的分类与验证范围见[证明重放实测](mathlib4/REPLAY.md)。存放已编译模块的 `.olean` 和压缩的 `.ltar` 均可批量读取。[全库模块清单与复现](mathlib4/CATALOG-FULL.md) · [缓存命中与耗时](mathlib4/CATALOG-LRU.md)
 
 ## 构建与验证
 
@@ -37,6 +37,13 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 ```
 
 `make test` 运行独立的汇编测试。`make test-lean` 需要官方 Lean v4.19.0。它把证明证书转换为 Lean 源码，再由官方 Lean 检查该命题的证明。`make test-upstream` 还会用系统链接驱动和官方 Lean 动态库分别链接对照程序，逐行比较原生数据访问器、函数应用链以及松散绑定变量位移入口的结果。
+
+## 第十阶段
+
+- 从索引、压缩归档或已解包模块直接运行受限证明检查；支持的规则和全库逐项结果见[证明检查](mathlib4/REPLAY.md)。
+- 跨归档缓存可设置 1–64 个槽，保留 64 MiB 的常驻映像预算。[参数、对照负载和计时](mathlib4/CATALOG-ASSOCIATIVITY.md)
+- Lean 新增五个按名称或参数个数识别表达式的函数及五个装箱入口。107,520 条纯汇编对照记录与官方库一致。[表达式识别与运行时依赖](lean4/EXPR-RECOGNIZE.md)
+- Elan 新增目录工具链覆盖项的列举、设置与移除，支持子目录继承和清理已失效的目录。[Elan 本地命令](elan/MANAGER.md)
 
 ## 第九阶段
 

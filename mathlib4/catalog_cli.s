@@ -6,15 +6,22 @@
 .equ CACHE_PATH, 0
 .equ CACHE_HASH, 8
 .equ CACHE_VIEW, 16
-.equ CACHE_BYTES, CACHE_VIEW + VIEW_BYTES
+.equ CACHE_AGE, CACHE_VIEW + VIEW_BYTES
+.equ CACHE_PAGES, CACHE_AGE + 8
+.equ CACHE_BYTES, CACHE_PAGES + 8
+.equ CACHE_MAX_MODULES, 64
 .equ CACHE_IMAGE_LIMIT, 64 * 1024 * 1024
 .section .rodata
 .Lbuild: .asciz "build"
 .Llookup: .asciz "lookup"
 .Lterm: .asciz "term"
+.Ldecide: .asciz "decide-prop"
+.Lreplay: .asciz "replay"
 .Lterms: .asciz "terms"
 .Lstats: .asciz "stats"
-.Lusage: .asciz "usage: mathlib-catalog build INDEX ARCHIVE...\n       mathlib-catalog lookup INDEX NAME...\n       mathlib-catalog term INDEX THEOREM\n       mathlib-catalog terms INDEX THEOREM...\n       mathlib-catalog stats INDEX\n"
+.Lusage: .asciz "usage: mathlib-catalog build INDEX ARCHIVE...\n       mathlib-catalog lookup INDEX NAME...\n       mathlib-catalog term INDEX THEOREM\n       mathlib-catalog terms INDEX THEOREM...\n       mathlib-catalog replay INDEX THEOREM...\n       mathlib-catalog decide-prop INDEX THEOREM...\n       mathlib-catalog stats INDEX\ncache slots: MATHLIB_CATALOG_CACHE_MODULES=1..64 (default 2)\n"
+.Lcache_env: .asciz "MATHLIB_CATALOG_CACHE_MODULES="
+.Lcache_config_error: .asciz "mathlib-catalog: MATHLIB_CATALOG_CACHE_MODULES must be decimal 1..64\n"
 .Lbuild_error: .asciz "mathlib-catalog: cannot create or replace index: "
 .Larchive_error: .asciz "mathlib-catalog: unreadable or invalid module archive: "
 .Lindex_error: .asciz "mathlib-catalog: invalid or unreadable index: "
@@ -51,8 +58,9 @@
 .Lpath: .skip 8
 .Lpathlen: .skip 8
 .Lhash: .skip 8
-.Lresident: .skip 2 * CACHE_BYTES
-.Lrecent: .skip 8
+.Lresident: .skip CACHE_MAX_MODULES * CACHE_BYTES
+.Lcache_count: .skip 8
+.Limage_total: .skip 8
 .Lactive: .skip 8
 .Lresult: .skip RESULT_BYTES
 .Lused: .skip 8
@@ -116,12 +124,35 @@ _start:
     test eax, eax
     jnz .Lopen
     mov rdi, [rbp+16]
+    lea rsi, [rip+.Lreplay]
+    call .Leq
+    mov r15d, 4
+    test eax, eax
+    jnz .Lopen
+    mov rdi, [rbp+16]
+    lea rsi, [rip+.Ldecide]
+    call .Leq
+    mov r15d, 5
+    test eax, eax
+    jnz .Lopen
+    mov rdi, [rbp+16]
     lea rsi, [rip+.Llookup]
     call .Leq
     test eax, eax
     jz .Lbad_usage
     xor r15d, r15d
 .Lopen:
+    cmp r15d, 1
+    je .Lconfigure_cache
+    cmp r15d, 3
+    jb .Lopen_index
+.Lconfigure_cache:
+    call .Lcache_configure
+    test eax, eax
+    jz .Lopen_index
+    lea rdi, [rip+.Lcache_config_error]
+    jmp .Lfatal
+.Lopen_index:
     mov rdi, [rbp+24]
     lea rsi, [rip+.Lmapping]
     lea rdx, [rip+.Lsize]
@@ -231,6 +262,8 @@ _start:
     jne .Lbroken_term
     cmp qword ptr [rip+.Lresult+RESULT_KIND], 2
     jne .Lbroken_term
+    cmp r15d, 4
+    jae .Lreplay_term
     cmp r15d, 3
     jne .Ldump
     lea rdi, [rip+.Lthm]
@@ -249,6 +282,30 @@ _start:
     jz .Ladvance
     cmp eax, -2
     je .Loutput_error
+    jmp .Lbroken_term
+.Lreplay_term:
+    mov rdi, [rip+.Lactive]
+    add rdi, CACHE_VIEW
+    mov rsi, [rip+.Lresult+RESULT_TYPE]
+    mov rdx, [rip+.Lresult+RESULT_PROOF]
+    cmp r15d, 4
+    jne .Ldecide_term
+    call mathlib_replay_classify
+    jmp .Lclassification
+.Ldecide_term:
+    call mathlib_decide_classify
+.Lclassification:
+    test eax, eax
+    js .Lbroken_term
+    jnz .Lreplay_print
+    mov r14d, 1
+.Lreplay_print:
+    mov rdi, rdx
+    mov esi, ecx
+    call .Lput
+    mov rdi, [r12]
+    call .Lstring
+    jmp .Lrow_end
 .Lbroken_term:
     mov rbx, [r12]
     lea rdi, [rip+.Lterm_error]
@@ -314,42 +371,89 @@ _start:
     mov edi, 2
     jmp .Lexit
 
-# Two-entry LRU keyed by stable module paths inside the mapped catalog. Each
-# entry owns its decoded image and the full archive hash captured on loading.
-# A pair stays resident only when its page-rounded image sizes total <=64 MiB.
-# One larger image is usable alone; eviction releases its complete mapping.
+# Read only the theorem reader's setting from the initial process environment.
+# Unset or empty uses two slots; decimal 1..64 opts into other associativity.
+.Lcache_configure:
+    mov qword ptr [rip+.Lcache_count], 2
+    mov rax, [rbp]
+    lea r8, [rbp+rax*8+16]            # envp follows argv's terminating NULL
+.Lcache_env_next:
+    mov rdi, [r8]
+    test rdi, rdi
+    jz .Lcache_config_ok
+    add r8, 8
+    lea rsi, [rip+.Lcache_env]
+.Lcache_env_compare:
+    mov al, [rsi]
+    test al, al
+    jz .Lcache_env_value
+    cmp al, [rdi]
+    jne .Lcache_env_next
+    inc rsi
+    inc rdi
+    jmp .Lcache_env_compare
+.Lcache_env_value:
+    cmp byte ptr [rdi], 0
+    je .Lcache_config_ok
+    xor edx, edx
+.Lcache_env_digit:
+    movzx eax, byte ptr [rdi]
+    test al, al
+    jz .Lcache_env_end
+    sub eax, '0'
+    cmp eax, 9
+    ja .Lcache_config_bad
+    imul edx, edx, 10
+    add edx, eax
+    cmp edx, CACHE_MAX_MODULES
+    ja .Lcache_config_bad
+    inc rdi
+    jmp .Lcache_env_digit
+.Lcache_env_end:
+    test edx, edx
+    jz .Lcache_config_bad
+    mov [rip+.Lcache_count], rdx
+.Lcache_config_ok:
+    xor eax, eax
+    ret
+.Lcache_config_bad:
+    mov eax, -1
+    ret
+
+# Configurable LRU keyed by stable module paths inside the mapped catalog.
+# Age zero is newest. Promotions retain ranks 0..count-1 without a timestamp
+# that could overflow. Views and their archive hashes remain process snapshots.
 .Lcache_module:
     push rbx
     lea rbx, [rip+.Lresident]
     mov rax, [rip+.Lpath]
+    mov rcx, [rip+.Lcache_count]
+    xor r8d, r8d                     # first unused slot
+.Lcache_scan:
     cmp [rbx+CACHE_PATH], rax
     je .Lcache_hit
-    add rbx, CACHE_BYTES
-    cmp [rbx+CACHE_PATH], rax
-    je .Lcache_hit
-
-    # Prefer an unused slot, otherwise replace the least recently used entry.
-    lea rbx, [rip+.Lresident]
     cmp qword ptr [rbx+CACHE_PATH], 0
-    je .Lcache_load
+    jne .Lcache_scan_next
+    test r8, r8
+    cmovz r8, rbx
+.Lcache_scan_next:
     add rbx, CACHE_BYTES
-    cmp qword ptr [rbx+CACHE_PATH], 0
-    je .Lcache_load
-    lea rbx, [rip+.Lresident]
-    cmp rbx, [rip+.Lrecent]
-    jne .Lcache_load
-    add rbx, CACHE_BYTES
+    dec rcx
+    jnz .Lcache_scan
+    mov rbx, r8
+    test rbx, rbx
+    jnz .Lcache_load
+    call .Lcache_oldest
+    mov rbx, rdi
 .Lcache_load:
     mov [rip+.Lactive], rbx
     mov rdi, rbx
     call .Lcache_forget
-    call .Lcache_other
-    cmp qword ptr [rdi+CACHE_PATH], 0
-    je .Lcache_decode
-    # Drop an oversized retained image before beginning another decode.
-    mov rax, [rdi+CACHE_VIEW+VIEW_SIZE]
-    cmp rax, CACHE_IMAGE_LIMIT
+    # An oversized previous image is retained alone. Release it before the
+    # next decode, including when the configured cache has unused slots.
+    cmp qword ptr [rip+.Limage_total], CACHE_IMAGE_LIMIT
     jbe .Lcache_decode
+    call .Lcache_oldest
     call .Lcache_forget
 .Lcache_decode:
     mov rdi, [rip+.Lpath]
@@ -361,35 +465,51 @@ _start:
     mov rax, [rbx+CACHE_HASH]
     cmp rax, [rip+.Lhash]
     jne .Lcache_stale
-    mov rax, [rip+.Lpath]
-    mov [rbx+CACHE_PATH], rax
-    call .Lcache_other
-    cmp qword ptr [rdi+CACHE_PATH], 0
-    je .Lcache_publish
-    # lgz_decode already drops unused output capacity. Count the exact mapped
-    # pages, including partial final pages; additions can never wrap silently.
+    # lgz_decode drops unused output capacity before returning the image.
     mov rax, [rbx+CACHE_VIEW+VIEW_SIZE]
     add rax, 4095
-    jc .Lcache_trim
+    jc .Lcache_bad_size
     and rax, -4096
-    mov rdx, [rdi+CACHE_VIEW+VIEW_SIZE]
-    add rdx, 4095
-    jc .Lcache_trim
-    and rdx, -4096
-    add rax, rdx
+    mov [rbx+CACHE_PAGES], rax
+.Lcache_budget:
+    cmp qword ptr [rip+.Limage_total], 0
+    je .Lcache_insert
+    mov rax, [rbx+CACHE_PAGES]
+    add rax, [rip+.Limage_total]
     jc .Lcache_trim
     cmp rax, CACHE_IMAGE_LIMIT
-    jbe .Lcache_publish
+    jbe .Lcache_insert
 .Lcache_trim:
+    call .Lcache_oldest
     call .Lcache_forget
-    jmp .Lcache_publish
+    jmp .Lcache_budget
+.Lcache_insert:
+    mov rax, [rbx+CACHE_PAGES]
+    add [rip+.Limage_total], rax
+    mov rax, [rip+.Lpath]
+    mov [rbx+CACHE_PATH], rax
+    mov qword ptr [rbx+CACHE_AGE], CACHE_MAX_MODULES
+    jmp .Lcache_promote
 .Lcache_hit:
     mov [rip+.Lactive], rbx
     mov rax, [rbx+CACHE_HASH]
     cmp rax, [rip+.Lhash]
     jne .Lcache_stale
-.Lcache_publish:
-    mov [rip+.Lrecent], rbx
+.Lcache_promote:
+    mov rax, [rbx+CACHE_AGE]
+    lea rdi, [rip+.Lresident]
+    mov rcx, [rip+.Lcache_count]
+.Lcache_rank:
+    cmp qword ptr [rdi+CACHE_PATH], 0
+    je .Lcache_rank_next
+    cmp [rdi+CACHE_AGE], rax
+    jae .Lcache_rank_next
+    inc qword ptr [rdi+CACHE_AGE]
+.Lcache_rank_next:
+    add rdi, CACHE_BYTES
+    dec rcx
+    jnz .Lcache_rank
+    mov qword ptr [rbx+CACHE_AGE], 0
     xor eax, eax
 .Lcache_return:
     pop rbx
@@ -397,19 +517,43 @@ _start:
 .Lcache_stale:
     mov eax, -2
     jmp .Lcache_return
+.Lcache_bad_size:
+    mov rdi, rbx
+    call .Lcache_forget
+    mov eax, -1
+    jmp .Lcache_return
 
-# rbx is the current slot; return the other slot in rdi.
-.Lcache_other:
-    lea rdi, [rip+.Lresident]
-    cmp rdi, rbx
-    jne .Lcache_other_done
-    add rdi, CACHE_BYTES
-.Lcache_other_done:
+# Return the oldest occupied slot in rdi. Call only when an entry is present.
+.Lcache_oldest:
+    lea r8, [rip+.Lresident]
+    mov rcx, [rip+.Lcache_count]
+    xor edi, edi
+    xor eax, eax
+.Lcache_oldest_next:
+    cmp qword ptr [r8+CACHE_PATH], 0
+    je .Lcache_oldest_advance
+    test rdi, rdi
+    jz .Lcache_older
+    cmp [r8+CACHE_AGE], rax
+    jbe .Lcache_oldest_advance
+.Lcache_older:
+    mov rdi, r8
+    mov rax, [r8+CACHE_AGE]
+.Lcache_oldest_advance:
+    add r8, CACHE_BYTES
+    dec rcx
+    jnz .Lcache_oldest_next
     ret
 
-# Release and clear one slot, preserving the caller's current slot in rbx.
+# Release and clear one slot, preserving the active slot in rbx. A new image
+# has no CACHE_PATH until publication, so it has not joined the byte total.
 .Lcache_forget:
     push rdi
+    cmp qword ptr [rdi+CACHE_PATH], 0
+    je .Lcache_unmap
+    mov rax, [rdi+CACHE_PAGES]
+    sub [rip+.Limage_total], rax
+.Lcache_unmap:
     mov rsi, [rdi+CACHE_VIEW+VIEW_SIZE]
     test rsi, rsi
     jz .Lcache_clear

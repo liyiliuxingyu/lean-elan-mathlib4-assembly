@@ -1,0 +1,39 @@
+# Offline checks against independently assembled Lean 4.19 expression graphs.
+$(BUILD_DIR)/replay-test: $(BUILD_DIR)/replay_test.o $(BUILD_DIR)/replay.o $(BUILD_DIR)/replay_statement.o $(BUILD_DIR)/prop_decide.o \
+        $(BUILD_DIR)/olean_term_data.o $(cache_reader)
+	$(LD) $(LDFLAGS) -o "$@" $^
+
+$(BUILD_DIR)/replay_test.o: olean_layout.inc
+
+.PHONY: test-replay
+test: test-replay
+test-replay: $(BUILD_DIR)/replay-test
+	"$(BUILD_DIR)/replay-test"
+	@printf '%s\n' 'proof replay and closed-statement regression tests passed'
+
+.PHONY: test-replay-cli
+test-replay: test-replay-cli
+test-replay-cli: $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/mathlib-catalog $(BUILD_DIR)/ltar_payload_fixture.o
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; bin="$(abspath $(BUILD_DIR))"; \
+	$(OBJCOPY) -O binary -j .ltar_payload "$(BUILD_DIR)/ltar_payload_fixture.o" "$$tmp/good.ltar"; \
+	cd "$$tmp"; \
+	LC_ALL=C sed 's/intro/intrX/g' good.ltar > unknown.ltar; \
+	for sample in good unknown; do \
+	    "$$bin/mathlib-ltar" --cat "$$sample.ltar" lib/Tiny.olean > "$$sample.olean"; \
+	    "$$bin/mathlib-catalog" build "$$sample.idx" "$$sample.ltar"; \
+	done; \
+	check() { status=0; "$$@" > out 2> err || status=$$?; test "$$status" -eq "$$expect"; cmp want out; }; \
+	for cmd in olean ltar catalog; do \
+	    case "$$cmd" in catalog) flag=replay; ext=idx;; *) flag=--replay; ext="$$cmd";; esac; \
+	    reader="$$bin/mathlib-$$cmd"; \
+	    printf 'verified-closed\tcacheStageSix\n' > want; expect=0; \
+	    check "$$reader" "$$flag" "good.$$ext" cacheStageSix; test ! -s err; \
+	    printf 'missing\tabsent\nverified-closed\tcacheStageSix\nmissing\tabsent\n' > want; expect=1; \
+	    check "$$reader" "$$flag" "good.$$ext" absent cacheStageSix absent; test ! -s err; \
+	    printf 'unverified\tcacheStageSix\n' > want; \
+	    check "$$reader" "$$flag" "unknown.$$ext" cacheStageSix; test ! -s err; \
+	    : > want; expect=2; \
+	    check "$$reader" "$$flag" "good.$$ext" 'bad..name'; test -s err; \
+	    check "$$reader" "$$flag" "good.$$ext"; test -s err; \
+	done; \
+	printf '%s\n' 'three replay commands matched verified, missing, unverified and error cases'

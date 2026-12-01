@@ -1,0 +1,25 @@
+# 官方 Lean 内核对照
+
+`replay-kernel-oracle.sh` 将一个临时的 Lean 对照程序编译成原生可执行文件。临时源码与生成的 C 文件在编译结束后清理。需要固定提交 `6caaee842e9495688c1567e78c0e68dbb96942aa` 的 Lean v4.19.0 Linux x86-64 发行版，以及发行版的 C 链接工具。[上游检查入口](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Lean/Environment.lean#L606-L618)
+
+```sh
+sh mathlib4/replay-kernel-oracle.sh /path/to/lean-4.19.0-linux/bin/lean /tmp/replay-kernel
+/tmp/replay-kernel /path/to/lean-4.19.0-linux /path/to/Module.olean THEOREM_NAME
+```
+
+可以指定多个名称。省略名称时检查文件中全部定理。输出 `accepted` 或 `rejected`、定理名称和拒绝类别，字段用制表符分隔。退出状态 `0` 表示所有选中声明都接受，`1` 表示至少一个声明被拒绝或缺失，`2` 表示用法或对照控制失败。
+
+对照程序从官方缓存读取原始 `TheoremVal.levelParams`、`type` 和 `value`。每一项均重新组成具有新名称和独立 `all` 列表的 `Declaration.thmDecl`，调用 `Environment.addDeclCore env 0 decl none true`。环境只导入官方 `Init`，信任级别为零，调用期间保持原始环境，每次检查的成功声明都不会供下一次使用。程序将搜索路径固定到发行版的 `lib/lean`，所以 Mathlib 和其他包的导入路径不会进入此环境。
+
+每次运行均先检查三个正对照和十个负对照。正对照为 `True.intro`、`Iff.mp` 和 `Iff.mpr`。负对照包括用 `True.intro` 证明 `False`、非命题的定理类型、未绑定变量、未知证明常量，以及双条件消去规则的错误方向、错误双条件假设和交换的显式命题参数。双条件案例使用新构造的表达式和新声明名。
+
+该工具会实际检查缓存中保存的类型与证明。它为独立内核对照提供复现入口。被检测声明需要环境中存在它的依赖。只依赖 Init 的声明可以在本环境接受，引用 Mathlib 常量的声明会得到 `unknown-constant`，可在完整 Mathlib 环境另行检查。
+
+本次最终重放文件的 SHA-256 为 `e40b138864e6d78337b073bc4bde3adad13d95ec3cf9bfeade8b553d209ea769`。选中缓存的原始 SHA-256 已与固定完整清单的官方解包记录核对。最终 757 个模块的 3,314 项检查结果如下。
+
+| 汇编重放分类 | 选中数 | Init 环境接受 | 因未知非 Init 常量拒绝 |
+| --- | ---: | ---: | ---: |
+| verified-closed | 2 | 2 | 0 |
+| verified-relative | 3,312 | 126 | 3,186 |
+
+两项 `verified-closed` 均来自 `Mathlib.Logic.Equiv.Defs`，名称为 `Equiv.ofIff._proof_20` 和 `Equiv.ofIff._proof_22`。每个模块进程的三个正对照和十个负对照全部符合预期。另对新编译的三个案例模块检查了 475 个保存的定理类型与证明，分别为 ReplayExamples 的 11 项、Fixture 的 14 项和 Generated 的 450 项，全部接受。

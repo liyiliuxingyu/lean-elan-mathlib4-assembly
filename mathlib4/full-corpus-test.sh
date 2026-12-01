@@ -4,6 +4,20 @@
 set -euo pipefail
 export LC_ALL=C
 
+# Check both the exit status and the TSV contract without short-circuiting
+# batches containing valid out-of-fragment inputs.
+check_status_rows() {
+    local output=$1 negative=$2
+    shift 2
+    local rc=0
+    "$@" > "$output" || rc=$?
+    if grep -q "^${negative}"$'\t' "$output"; then
+        [[ $rc == 1 ]]
+    else
+        [[ $rc == 0 ]]
+    fi
+}
+
 verify_module() {
     local mod=$1 archive=$2 work=$3 member rel raw
     local file="$FULL_CORPUS/$archive"
@@ -15,21 +29,39 @@ verify_module() {
     "$reader" --cat "$file" "$member" > "$work/decoded"
     cmp "$raw" "$work/decoded"
     "$stock" --canonical "$raw" > "$scratch/$archive.names"
-    if [[ $FULL_TERMS == 1 ]]; then
+    if [[ $FULL_TERMS == 1 || $FULL_REPLAY == 1 ]]; then
         local -a names group winners
         awk -F '\t' '$1 == "theorem" {print $2}' "$scratch/$archive.names" > "$work/theorems"
         mapfile -t names < "$work/theorems"
         local i
         for ((i=0; i<${#names[@]}; i+=128)); do
             group=("${names[@]:i:128}")
-            "$olean" --terms "$raw" "${group[@]}" > "$work/raw.tsv"
-            "$reader" --terms "$file" "${group[@]}" > "$work/cache.tsv"
-            cmp "$work/raw.tsv" "$work/cache.tsv"
             # Identical names in different modules are resolved in input order.
             "$catalog" lookup "$scratch/catalog" "${group[@]}" > "$work/locations"
             awk -F '\t' -v f="/$archive" 'substr($3,length($3)-length(f)+1)==f {print $2}' \
                 "$work/locations" > "$work/local-names"
             mapfile -t winners < "$work/local-names"
+            if [[ $FULL_REPLAY == 1 ]]; then
+                local op negative
+                for op in replay decide-prop; do
+                    if [[ $op == replay ]]; then negative=unverified; else negative=not-established; fi
+                    check_status_rows "$work/raw.rows" "$negative" "$olean" "--$op" "$raw" "${group[@]}"
+                    check_status_rows "$work/ltar.rows" "$negative" "$reader" "--$op" "$file" "${group[@]}"
+                    cmp "$work/raw.rows" "$work/ltar.rows"
+                    cut -f2 "$work/raw.rows" | cmp - <(printf '%s\n' "${group[@]}")
+                    awk -F '\t' -v mod="$mod" -v neg="$negative" '$1 != neg {print mod FS $0}' \
+                        "$work/raw.rows" >> "$scratch/$archive.checked"
+                    if (( ${#winners[@]} )); then
+                        check_status_rows "$work/index.rows" "$negative" "$catalog" "$op" "$scratch/catalog" "${winners[@]}"
+                        awk -F '\t' 'NR==FNR {selected[$0]=1; next} $2 in selected' \
+                            "$work/local-names" "$work/raw.rows" | cmp - "$work/index.rows"
+                    fi
+                done
+            fi
+            if [[ $FULL_TERMS == 0 ]]; then continue; fi
+            "$olean" --terms "$raw" "${group[@]}" > "$work/raw.tsv"
+            "$reader" --terms "$file" "${group[@]}" > "$work/cache.tsv"
+            cmp "$work/raw.tsv" "$work/cache.tsv"
             if (( ${#winners[@]} == 0 )); then continue; fi
             if (( ${#winners[@]} < ${#group[@]} )); then
                 "$olean" --terms "$raw" "${winners[@]}" > "$work/raw.tsv"
@@ -56,8 +88,8 @@ if [[ ${1:-} == --group ]]; then
 fi
 
 : "${FULL_CORPUS:?set FULL_CORPUS to the archive directory}"
-: "${FULL_JOBS:=4}" "${FULL_TERMS:=0}"
-[[ $FULL_JOBS =~ ^[1-9][0-9]*$ && $FULL_TERMS =~ ^[01]$ ]]
+: "${FULL_JOBS:=4}" "${FULL_TERMS:=0}" "${FULL_REPLAY:=0}"
+[[ $FULL_JOBS =~ ^[1-9][0-9]*$ && $FULL_TERMS =~ ^[01]$ && $FULL_REPLAY =~ ^[01]$ ]]
 [[ $("$LEAN" --githash) == 6caaee842e9495688c1567e78c0e68dbb96942aa ]]
 [[ $("$LEANTAR" --version) == 'leantar 0.1.15' ]]
 FULL_CORPUS=$(realpath -- "$FULL_CORPUS")
@@ -70,7 +102,7 @@ stock="$scratch/stock"
 libdir=$("$LEAN" --print-prefix)/lib/lean
 export LD_LIBRARY_PATH="$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 "$CC" -o "$stock" "$BIN_DIR/ltar_corpus_names.o" -L"$libdir" -Wl,-rpath,"$libdir" -lleanshared
-export FULL_CORPUS FULL_TERMS LEANTAR scratch reader olean stock catalog
+export FULL_CORPUS FULL_TERMS FULL_REPLAY LEANTAR scratch reader olean stock catalog
 
 manifest=catalog-full-corpus.tsv
 awk -F '\t' '{print $3 "  " $2}' "$manifest" > "$scratch/hashes"
@@ -99,3 +131,7 @@ cmp "$scratch/expected" "$scratch/actual"
 sort "$scratch"/*.result > "$scratch/decoded"
 (cd "$scratch" && printf '%s  decoded\n' 6ff9109e02317c0d60940731653926176769062a0cc84be3251abc50832c4e7c | sha256sum -c -)
 cat "$scratch/stats"
+if [[ $FULL_REPLAY == 1 ]]; then
+    sort "$scratch"/*.checked | cmp - proof-results.tsv
+    echo 'stored proof replay and independent classical decisions match proof-results.tsv'
+fi

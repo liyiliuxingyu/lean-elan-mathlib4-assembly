@@ -158,6 +158,8 @@
     jb .Lquery_row
     cmp eax, 2
     jne .Lnot_theorem
+    cmp r15d, MODE_REPLAY
+    jae .Lreplay
     cmp r15d, MODE_TERMS
     jne .Ldump_term
     call .Lemit_query_row
@@ -176,6 +178,29 @@
     lea rsi, [rip+.Lterm_data_msg]
     mov edx, TERM_DATA_BYTES
     jmp .Lerror
+.Lreplay:
+    lea rdi, [rip+.Lview]
+    mov rsi, [rip+.Lresult+RESULT_TYPE]
+    mov rdx, [rip+.Lresult+RESULT_PROOF]
+    cmp r15d, MODE_REPLAY
+    jne .Ldecide
+    call mathlib_replay_classify
+    jmp .Lclassification
+.Ldecide:
+    call mathlib_decide_classify
+.Lclassification:
+    test eax, eax
+    js .Lcache_error
+    jnz .Lreplay_print
+    mov r12d, 1
+.Lreplay_print:
+    mov rsi, rdx
+    mov edx, ecx
+    call .Lput
+    mov rsi, [rbx]
+    call .Lput_cstr
+    call .Lnewline
+    jmp .Ladvance_query
 .Lquery_missing:
     mov r12d, 1
     mov eax, 8

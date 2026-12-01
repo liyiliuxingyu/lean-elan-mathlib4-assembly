@@ -37,7 +37,7 @@ test-run-proxy: $(BUILD_DIR)/elan-asm-run $(BUILD_DIR)/test-run-probe
 selection_objs := $(addprefix $(BUILD_DIR)/,select_toolchain.o leanpkg_version.o settings_default.o)
 binary_objs := $(addprefix $(BUILD_DIR)/,binary_path.o lowercase.o selection_utf8.o toolchain_desc.o path.o)
 manager_objs := $(addprefix $(BUILD_DIR)/,manager.o command_args.o command.o command_state.o \
-	manager_launch.o manager_exec.o toolchain_list.o toolchain_order.o set_default.o settings_write.o) $(selection_objs) $(binary_objs)
+	manager_launch.o manager_exec.o toolchain_list.o toolchain_order.o set_default.o settings_write.o override.o override_args.o) $(selection_objs) $(binary_objs)
 $(BUILD_DIR)/elan: $(manager_objs)
 	$(LD) -m elf_x86_64 $(LDFLAGS) -o $@ $^
 
@@ -156,3 +156,4 @@ test-selection: $(BUILD_DIR)/elan-asm-proxy $(BUILD_DIR)/test-run-probe
 include manager-tests.mk
 
 include default-tests.mk
+include override-tests.mk

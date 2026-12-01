@@ -6,7 +6,7 @@ objects := $(BUILD_DIR)/verify.o $(BUILD_DIR)/nat_succ_injective.o
 cache_reader := $(BUILD_DIR)/olean_read.o $(BUILD_DIR)/olean_index.o
 cache_cli := $(BUILD_DIR)/olean_cli.o
 cache_graph := $(BUILD_DIR)/olean_graph.o $(BUILD_DIR)/olean_search_path.o
-cache_term := $(BUILD_DIR)/olean_term.o $(BUILD_DIR)/olean_term_data.o
+cache_term := $(BUILD_DIR)/olean_term.o $(BUILD_DIR)/olean_term_data.o $(BUILD_DIR)/replay.o $(BUILD_DIR)/replay_statement.o $(BUILD_DIR)/prop_decide.o
 cache_test := $(BUILD_DIR)/olean_test.o
 
 .PHONY: all test test-lean test-cache test-graph test-term
@@ -181,6 +181,11 @@ include catalog-nat-corpus.mk
 .PHONY: test-catalog-full-corpus
 test-catalog-full-corpus: $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-catalog $(BUILD_DIR)/ltar_corpus_names.o
 	@CC="$(CC)" LEAN="$(LEAN)" LEANTAR="$(LEANTAR)" BIN_DIR="$(abspath $(BUILD_DIR))" \
-	  FULL_CORPUS="$(FULL_CORPUS)" FULL_JOBS="$(FULL_JOBS)" FULL_TERMS="$(FULL_TERMS)" bash full-corpus-test.sh
+	  FULL_CORPUS="$(FULL_CORPUS)" FULL_JOBS="$(FULL_JOBS)" FULL_TERMS="$(FULL_TERMS)" FULL_REPLAY="$(FULL_REPLAY)" bash full-corpus-test.sh
 
 include olean-terms.mk
+
+include catalog-assoc.mk
+include replay-test.mk
+
+include prop-decide.mk

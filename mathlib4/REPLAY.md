@@ -42,7 +42,7 @@ build/mathlib4/mathlib-catalog decide-prop mathlib.idx peirce
 
 在仅导入 `Init` 的环境中，全部 2,054 条 `verified-closed` 声明通过。3,918 条 `verified-relative` 声明中有 614 条也通过，余下的 3,304 条引用了此环境缺少的常量。[Init 内核对照工具](replay-kernel-oracle.md)
 
-在装有固定版本 Mathlib 及依赖的环境中，官方内核接受了来自 1,690 个模块的全部 5,972 项原始声明类型和证明。可从项目根目录复现。该测试依赖已导入的原模块和依赖声明，检查前排除存储的类型或值直接引用原定理自身的情形。
+在装有固定版本 Mathlib 及依赖的环境中，官方内核接受了来自 1,690 个模块的全部 5,972 项原始声明类型和证明。可从项目根目录复现。脚本使用官方 `leanc` 将复核程序编译成原生可执行文件，每检查完 128 个模块向标准错误报告一次进度。该测试依赖已导入的原模块和依赖声明，检查前排除存储的类型或值直接引用原定理自身的情形。
 
 ```sh
 LEAN=/path/to/lean-4.19.0-linux/bin/lean sh mathlib4/replay-mathlib-kernel.sh \

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Usage: LEAN=/path/to/lean sh replay-mathlib-kernel.sh RESULTS.tsv MATHLIB_CHECKOUT
 # Requires a built Mathlib c44e0c8ee63ca166450922a373c7409c5d26b00b checkout,
-# its locked package dependencies, and Lean 4.19.0 with its matching lake.
+# its locked package dependencies, and Lean 4.19.0 with its matching lake and leanc.
 # For a separately unpacked cache, set MATHLIB_OLEAN_ROOT to the directory
 # containing Mathlib.olean and Mathlib/. It precedes the Lake package paths.
 # RESULTS.tsv has three tab-separated columns: module, status, canonical name.
@@ -88,22 +88,34 @@ unsafe def main (args : List String) : IO Unit := do
     unless queries.contains mod do modules := modules.push mod
     queries := queries.insert mod ((queries[mod]?.getD {}).insert name)
   initSearchPath (← findSysroot)
+  IO.eprintln "loading the pinned Mathlib environment"
   let env ← importModules #[{module := `Mathlib}] {} 0
   let mut index := 0
   while env.contains (.num `ReplayMathlibKernelFresh index) do index := index + 1
   let fresh := .num `ReplayMathlibKernelFresh index
   let mut count := 0
+  let mut completed := 0
   for mod in modules do
     let wanted := queries[mod]!
     checkFile env mod wanted fresh
     count := count + wanted.size
-  IO.println s!"kernel-checked {count} original theorem types and proofs across {modules.size} modules"
+    completed := completed + 1
+    if completed % 128 == 0 then IO.eprintln s!"kernel-checked {completed}/{modules.size} modules"
+  let out ← IO.getStdout
+  out.putStrLn s!"kernel-checked {count} original theorem types and proofs across {modules.size} modules"
+  out.flush
 LEAN
 
 # Lake supplies the checkout and package paths, including external dependencies.
 # Run in the checkout because Lake may return cwd-relative search paths.
 export PATH="$prefix/bin:$PATH"
+export LEAN_SYSROOT="$prefix"
+(
+    cd "$scratch"
+    "$prefix/bin/lean" --c=Check.c ReplayMathlibKernel.lean
+    "$prefix/bin/leanc" -O2 -o check Check.c
+)
 "$prefix/bin/lake" env sh -c '
     if [ -n "$1" ]; then export LEAN_PATH="$1${LEAN_PATH:+:$LEAN_PATH}"; fi
-    exec "$2" --run "$3" "$4"
-' sh "$extra" "$prefix/bin/lean" "$scratch/ReplayMathlibKernel.lean" "$scratch/selected"
+    exec "$2" "$3"
+' sh "$extra" "$scratch/check" "$scratch/selected"

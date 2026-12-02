@@ -19,7 +19,10 @@
 .equ W_DIGITS, W_LEVEL + 56
 .equ W_ROW_START, 96
 .equ W_ROW_LIMIT, 104
-.equ W_QUEUE, 112
+.equ W_OUTPUT_START, 112
+.equ W_OUTPUT_USED, 120
+.equ W_QUEUE, 128
+.equ OUTPUT_BUFFER_BYTES, 65536
 
 .equ NODE_EXPR, 0
 .equ NODE_LEVEL, 1
@@ -136,6 +139,8 @@ mathlib_olean_dump_term:
 .Lrow_capacity:
     add rsi, rdx
     jc .Lno_work
+    add rsi, OUTPUT_BUFFER_BYTES
+    jc .Lno_work
     mov rbp, rsi
     xor edi, edi
     mov edx, 3                   # PROT_READ | PROT_WRITE
@@ -154,7 +159,9 @@ mathlib_olean_dump_term:
     lea rdx, [rax + rax*8 + W_QUEUE]
     add rdx, r13
     mov [r13 + W_ROW_START], rdx
-    lea rdx, [r13 + rbp - ROW_RESERVE]
+    lea rdx, [r13 + rbp - OUTPUT_BUFFER_BYTES]
+    mov [r13 + W_OUTPUT_START], rdx
+    sub rdx, ROW_RESERVE
     mov [r13 + W_ROW_LIMIT], rdx
 
     mov rax, r14
@@ -525,10 +532,13 @@ mathlib_olean_dump_term:
 
 .Ldone:
     xor ebx, ebx
-    jmp .Lunmap
+    jmp .Lfinish_output
 .Lbad:
     mov ebx, -1
-    jmp .Lunmap
+.Lfinish_output:
+    # Completed rows remain observable even when a later node is malformed.
+    call .Lflush_graph
+    jnc .Lunmap
 .Loutput:
     mov ebx, -2
 .Lunmap:
@@ -704,10 +714,60 @@ mathlib_olean_dump_term:
 .Lwrite_row:
     mov byte ptr [r15], 10
     inc r15
+    sub rsp, 24
     mov rsi, [r13 + W_ROW_START]
     mov rdx, r15
     sub rdx, rsi
+    mov [rsp], rsi
+    mov [rsp + 8], rdx
+    cmp rdx, OUTPUT_BUFFER_BYTES
+    ja .Llarge_row
+    mov rax, OUTPUT_BUFFER_BYTES
+    sub rax, [r13 + W_OUTPUT_USED]
+    cmp rdx, rax
+    jbe .Lbuffer_row
+    call .Lflush_graph
+    jc .Lrow_failed
+.Lbuffer_row:
+    mov rsi, [rsp]
+    mov rcx, [rsp + 8]
+    mov rdi, [r13 + W_OUTPUT_START]
+    add rdi, [r13 + W_OUTPUT_USED]
+    add [r13 + W_OUTPUT_USED], rcx
+    rep movsb
+    add rsp, 24
+    clc
+    ret
+.Llarge_row:
+    # An unusually long row uses its existing formatting span directly.
+    call .Lflush_graph
+    jc .Lrow_failed
+    mov rsi, [rsp]
+    mov rdx, [rsp + 8]
     mov edi, 1
+    call .Lwrite
+    jc .Lrow_failed
+    add rsp, 24
+    clc
+    ret
+.Lrow_failed:
+    add rsp, 24
+    stc
+    ret
+
+.Lflush_graph:
+    mov rdx, [r13 + W_OUTPUT_USED]
+    test rdx, rdx
+    jz .Lflush_empty
+    mov rsi, [r13 + W_OUTPUT_START]
+    # A failed partial flush must not be retried from its original beginning.
+    mov qword ptr [r13 + W_OUTPUT_USED], 0
+    mov edi, 1
+    jmp .Lwrite
+.Lflush_empty:
+    clc
+    ret
+
 .Lwrite:
     mov eax, SYS_write
     syscall

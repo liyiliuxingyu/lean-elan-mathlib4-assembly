@@ -16,10 +16,11 @@
 .Llookup: .asciz "lookup"
 .Lterm: .asciz "term"
 .Ldecide: .asciz "decide-prop"
+.Lcertify: .asciz "certify-prop"
 .Lreplay: .asciz "replay"
 .Lterms: .asciz "terms"
 .Lstats: .asciz "stats"
-.Lusage: .asciz "usage: mathlib-catalog build INDEX ARCHIVE...\n       mathlib-catalog lookup INDEX NAME...\n       mathlib-catalog term INDEX THEOREM\n       mathlib-catalog terms INDEX THEOREM...\n       mathlib-catalog replay INDEX THEOREM...\n       mathlib-catalog decide-prop INDEX THEOREM...\n       mathlib-catalog stats INDEX\ncache slots: MATHLIB_CATALOG_CACHE_MODULES=1..64 (default 2)\n"
+.Lusage: .asciz "usage: mathlib-catalog build INDEX ARCHIVE...\n       mathlib-catalog lookup INDEX NAME...\n       mathlib-catalog term INDEX THEOREM\n       mathlib-catalog terms INDEX THEOREM...\n       mathlib-catalog replay INDEX THEOREM...\n       mathlib-catalog decide-prop INDEX THEOREM...\n       mathlib-catalog certify-prop INDEX THEOREM\n       mathlib-catalog stats INDEX\ncache slots: MATHLIB_CATALOG_CACHE_MODULES=1..64 (default 2)\n"
 .Lcache_env: .asciz "MATHLIB_CATALOG_CACHE_MODULES="
 .Lcache_config_error: .asciz "mathlib-catalog: MATHLIB_CATALOG_CACHE_MODULES must be decimal 1..64\n"
 .Lbuild_error: .asciz "mathlib-catalog: cannot create or replace index: "
@@ -137,6 +138,16 @@ _start:
     test eax, eax
     jnz .Lopen
     mov rdi, [rbp+16]
+    lea rsi, [rip+.Lcertify]
+    call .Leq
+    mov r15d, 6
+    test eax, eax
+    jz .Ltry_lookup
+    cmp qword ptr [rbp], 4
+    jne .Lbad_usage
+    jmp .Lopen
+.Ltry_lookup:
+    mov rdi, [rbp+16]
     lea rsi, [rip+.Llookup]
     call .Leq
     test eax, eax
@@ -233,6 +244,8 @@ _start:
     jmp .Lrow_end
 .Lnotfound:
     mov r14d, 1
+    cmp r15d, 6
+    je .Ladvance
     lea rdi, [rip+.Lmissing]
     call .Lstring
     mov rdi, [r12]
@@ -265,6 +278,8 @@ _start:
     jne .Lbroken_term
     cmp qword ptr [rip+.Lresult+RESULT_KIND], 2
     jne .Lbroken_term
+    cmp r15d, 6
+    je .Lcertify_term
     cmp r15d, 4
     jae .Lreplay_term
     cmp r15d, 3
@@ -310,6 +325,16 @@ _start:
     mov rdi, [r12]
     call .Lstring
     jmp .Lrow_end
+.Lcertify_term:
+    mov rdi, [rip+.Lactive]
+    add rdi, CACHE_VIEW
+    mov rsi, [rip+.Lresult+RESULT_TYPE]
+    call mathlib_certify_prop
+    test eax, eax
+    js .Loutput_error
+    jnz .Ladvance
+    mov r14d, 1
+    jmp .Ladvance
 .Lbroken_term:
     mov rbx, [r12]
     lea rdi, [rip+.Lterm_error]

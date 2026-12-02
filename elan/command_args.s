@@ -6,6 +6,10 @@
  * toolchain argument or NULL in rdx. For default, rax points to its name slot. Help/errors terminate. */
 .globl elan_parse_command_args
 elan_parse_command_args:
+    xor esi, esi
+/* esi=1 for top-level uninstall, 2 for toolchain uninstall/remove. */
+.globl elan_parse_uninstall_args
+elan_parse_uninstall_args:
     push rbx
     push rbp
     push r12
@@ -13,6 +17,15 @@ elan_parse_command_args:
     push r14
     push r15
     mov rbx, rdi
+    test esi, esi
+    jz .Lprimary
+    mov ebp, 2                     /* one or more toolchain arguments */
+    lea r15, [rip+.Luninstall_text]
+    lea rdx, [rip+.Ltoolchain_uninstall_text]
+    cmp esi, 2
+    cmove r15, rdx
+    jmp .Linit
+.Lprimary:
     mov rax, [rbx]
     cmp byte ptr [rax], 'r'
     sete bpl
@@ -27,7 +40,8 @@ elan_parse_command_args:
     cmp byte ptr [rax], 's'
     lea rdx, [rip+.Lshow_text]
     cmove r15, rdx
-    xor r12d, r12d                 /* toolchain argument */
+.Linit:
+    xor r12d, r12d                 /* toolchain argument or variadic write cursor */
     xor r13d, r13d                 /* command argv */
     xor r14d, r14d                 /* bit 0 ends options, bit 1 = --install */
 .Lnext:
@@ -69,8 +83,8 @@ elan_parse_command_args:
     lea rsi, [rip+.Lhelp_opt]
     call .Lequal
     je .Lhelp
-    test ebp, ebp
-    jz .Lunexpected
+    cmp ebp, 1
+    jne .Lunexpected
     mov rdi, [rbx]
     lea rsi, [rip+.Linstall]
     call .Lequal
@@ -80,6 +94,8 @@ elan_parse_command_args:
     or r14d, 2
     jmp .Lnext
 .Lpositional:
+    cmp ebp, 2
+    je .Lmany
     cmp qword ptr [r15+16], 0
     je .Lunexpected
     test ebp, ebp
@@ -95,12 +111,25 @@ elan_parse_command_args:
     test ebp, ebp
     jz .Lnext
     /* TrailingVarArg makes every later token a child argument. */
+    jmp .Ldone
+.Lmany:
+    /* Compact toolchain argv in place to omit the option delimiter. */
+    test r13, r13
+    cmovz r13, rbx
+    cmovz r12, rbx
+    mov [r12], rdi
+    add r12, 8
+    jmp .Lnext
 .Ldone:
     cmp qword ptr [r15+16], 0
     je .Lparsed
     test r13, r13
     jz .Lmissing
 .Lparsed:
+    cmp ebp, 2
+    jne .Lresult
+    mov qword ptr [r12], 0
+.Lresult:
     mov rax, r13
     mov rdx, r12
     pop r15
@@ -130,8 +159,8 @@ elan_parse_command_args:
     mov edi, 2
     lea rsi, [rip+.Lrequired]
     call elan_manage_write
-    test ebp, ebp
-    jz .Lwhich_required
+    cmp ebp, 1
+    jne .Lwhich_required
     test r12, r12
     jnz .Lrun_required
     lea rsi, [rip+.Ltoolchain_required]
@@ -173,11 +202,27 @@ elan_parse_command_args:
 .Lduplicated: .asciz "error: The argument '--install' was provided more than once, but cannot be used multiple times\n\nUSAGE:\n    elan run <toolchain> <command>... --install\n\nFor more information try --help\n"
 .Ldefault_usage: .asciz "\nUSAGE:\n    elan default <toolchain>\n\nFor more information try --help\n"
 .balign 8
+.Luninstall_text: .quad .Luninstall_help, .Luninstall_usage, .Lmany_required
+.Ltoolchain_uninstall_text: .quad .Ltoolchain_uninstall_help, .Ltoolchain_uninstall_usage, .Lmany_required
 .Lshow_text: .quad .Lshow_help, .Lshow_usage, 0
 .Ldefault_text: .quad .Ldefault_help, .Ldefault_usage, .Ltoolchain_required
 .Lwhich_text: .quad .Lwhich_help, .Lwhich_usage, .Lcommand_required
 .Lrun_text: .quad .Lrun_help, .Lrun_usage, .Lcommands_required
 .Lshow_usage: .asciz "\nUSAGE:\n    elan show\n\nFor more information try --help\n"
+.Lmany_required: .asciz "    <toolchain>...\n"
+.Luninstall_usage: .asciz "\nUSAGE:\n    elan uninstall <toolchain>...\n\nFor more information try --help\n"
+.Ltoolchain_uninstall_usage: .asciz "\nUSAGE:\n    elan toolchain uninstall <toolchain>...\n\nFor more information try --help\n"
+.macro UNINSTALL_HELP
+    .ascii " <toolchain>...\n\nFLAGS:\n    -h, --help    Prints help information\n\nARGS:\n"
+    .ascii "    <toolchain>...    Toolchain name, such as 'stable', 'beta', 'nightly', or '4.3.0'. For more information see\n"
+    .asciz "                      `elan help toolchain`\n"
+.endm
+.Luninstall_help:
+    .ascii "elan-uninstall \nUninstall Lean toolchains\n\nUSAGE:\n    elan uninstall"
+    UNINSTALL_HELP
+.Ltoolchain_uninstall_help:
+    .ascii "elan-toolchain-uninstall \nUninstall a toolchain\n\nUSAGE:\n    elan toolchain uninstall"
+    UNINSTALL_HELP
 .Lshow_help:
     .ascii "elan-show \n"
     .ascii "Show the active and installed toolchains\n"

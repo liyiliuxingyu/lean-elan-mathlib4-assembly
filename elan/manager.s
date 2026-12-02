@@ -24,6 +24,10 @@ _start:
     cmp r12, 2
     jb .Lusage
     mov rdi, [r13+8]
+    lea rsi, [rip+.Luninstall]
+    call .Lmatches
+    je .Luninstall_top
+    mov rdi, [r13+8]
     lea rsi, [rip+.Lshow]
     call .Lmatches
     je .Lparse_show
@@ -49,6 +53,14 @@ _start:
     lea rsi, [rip+.Ltoolchain]
     call .Lmatches
     jne .Lusage
+    mov rdi, [r13+16]
+    lea rsi, [rip+.Luninstall]
+    call .Lmatches
+    je .Luninstall_nested
+    mov rdi, [r13+16]
+    lea rsi, [rip+.Lremove]
+    call .Lmatches
+    je .Luninstall_nested
     mov rdi, [r13+16]
     lea rsi, [rip+.Llist]
     call .Lmatches
@@ -91,6 +103,17 @@ _start:
     call .Lvalid_arg
     test eax, eax
     jz .Lbad_utf8
+    jmp .Lhome_path
+.Luninstall_top:
+    lea rdi, [r13+8]
+    mov esi, 1
+    jmp .Luninstall_options
+.Luninstall_nested:
+    lea rdi, [r13+16]
+    mov esi, 2
+.Luninstall_options:
+    call elan_parse_uninstall_args
+    mov [rip+.Luninstall_args], rax
     jmp .Lhome_path
 .Lparse_override:
     lea rdi, [r13+8]
@@ -154,6 +177,10 @@ _start:
     mov rdx, [rip+.Lenvp]
     jmp elan_show
 .Lother_commands:
+    mov rsi, [rip+.Luninstall_args]
+    lea rdi, [rip+.Lhome]
+    test rsi, rsi
+    jnz elan_uninstall
     mov edx, [rip+.Loverride_mode]
     test edx, edx
     jnz .Loverride_command
@@ -521,6 +548,8 @@ elan_manage_write:
     ret
 
 .section .rodata
+.Luninstall: .asciz "uninstall"
+.Lremove: .asciz "remove"
 .Loverride: .asciz "override"
 .Lshow: .asciz "show"
 .Ldefault: .asciz "default"
@@ -562,8 +591,9 @@ elan_manage_write:
 .Lpath_error: .asciz "error: toolchain path exceeds 4095 bytes\n"
 .Lhome_error: .asciz "error: could not resolve Elan home directory\n"
 .Lutf8_error: .asciz "error: command arguments must be UTF-8\n"
-.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain link [--] NAME PATH | elan override list/set/unset | elan show | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
+.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain uninstall NAME... | elan toolchain link [--] NAME PATH | elan override list/set/unset | elan show | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
 .Lnot_found: .asciz "No such file or directory"
+.Lfd_limit: .asciz "No file descriptors available"
 .Lpermission: .asciz "Permission denied"
 .Linvalid_argument: .asciz "Invalid argument"
 .Lexec_format: .asciz "Exec format error"
@@ -578,10 +608,11 @@ elan_manage_write:
 .Lother: .asciz "Filesystem error"
 .balign 8
 .Lerrors:
-    .quad 22,.Linvalid_argument, 8,.Lexec_format, 7,.Largs_long, 26,.Ltext_busy, 2,.Lnot_found, 13,.Lpermission, 17,.Lexists, 20,.Lnot_directory
+    .quad 24,.Lfd_limit, 22,.Linvalid_argument, 8,.Lexec_format, 7,.Largs_long, 26,.Ltext_busy, 2,.Lnot_found, 13,.Lpermission, 17,.Lexists, 20,.Lnot_directory
     .quad 28,.Lfull, 30,.Lreadonly, 36,.Llong, 40,.Lloop, 0,.Lother
 .section .bss
 .balign 8
+.Luninstall_args: .skip 8
 .Loverride_arg: .skip 8
 .Loverride_mode: .skip 4
 .Lshow_selected: .skip 1

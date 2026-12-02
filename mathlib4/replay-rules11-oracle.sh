@@ -111,13 +111,70 @@ def cases : List Candidate := Id.run do
     candidate "idProp" true [p,v 0] (v 1) (mkApp2 (c ``id [levelZero]) (v 1) k),
     candidate "idBadUniverse" false [p,v 0] (v 1) (mkApp2 (c ``id [one]) (v 1) k) ]
 
+-- Pinned Init kernel controls. Each case supplies a raw expression, including
+-- every implicit type and universe argument. Nothing elaborates the proof.
+def cases12 : List Candidate := Id.run do
+  let a := v 2
+  let b := v 1
+  let d := v 0
+  let t := c ``True
+  let f := c ``False
+  let disj := fun x y => mkApp2 (c ``Or) x y
+  let neg := fun x => mkApp (c ``Not) x
+  let existsP := fun dom body =>
+    mkApp2 (c ``Exists [levelZero]) dom (mkLambda `h .default dom body)
+  let argExists := mkApp2 (c ``exists_prop) b a -- {b a : Prop}
+  let existsBody := existsP a (b.liftLooseBVars 0 1)
+  let ext := fun (s : String) (ok : Bool) (x y h : Expr) =>
+    candidate s ok [p,p,p] (eqn x y) (mkApp3 (c ``propext) x y h)
+  let rules : List (String × Expr × Expr × Expr) := [
+    ("existsProp", existsBody, conj a b, argExists),
+    ("andImp", arrow (conj a b) d, arrow a (arrow b d), mkApp3 (c ``and_imp) a b d),
+    ("notAnd", neg (conj a b), arrow a (neg b), mkApp2 (c ``not_and) a b),
+    ("notOr", neg (disj a b), conj (neg a) (neg b), mkApp2 (c ``not_or) a b),
+    ("orImp", arrow (disj a b) d, conj (arrow a d) (arrow b d), mkApp3 (c ``or_imp) a b d),
+    ("notFalse", neg f, t, c ``not_false_iff),
+    ("notTrue", neg t, f, c ``not_true),
+    ("andLeftComm", conj a (conj b d), conj b (conj a d), mkApp3 (c ``and_left_comm) a b d),
+    ("orComm", disj a b, disj b a, mkApp2 (c ``or_comm) a b),
+    ("impSelf", arrow a a, t, mkApp (c ``imp_self) a),
+    ("andSelf", conj a a, a, mkApp (c ``and_self_iff) a) ]
+  let mut tests := rules.flatMap fun (s,x,y,h) =>
+    [ext s true x y h, ext (s ++ "WrongDirection") false y x h]
+  -- Swapping the two theorem arguments or confusing inner and outer
+  -- de Bruijn indices changes the statement while keeping both sides typed.
+  tests := tests ++ [
+    ext "existsWrongArgs" false existsBody (conj a b) (mkApp2 (c ``exists_prop) a b),
+    ext "existsCaptured" false (existsP a (v 1)) (conj a b) argExists,
+    ext "existsWrongDom" false (existsP d (b.liftLooseBVars 0 1)) (conj a b) argExists,
+    ext "existsBadLevels" false existsBody (conj a b) (mkApp2 (c ``exists_prop [one]) b a),
+    ext "andImpNestedCapture" false (arrow (conj a b) d)
+      (mkForall `h .default a (mkForall `h .default (v 2) (v 3)))
+      (mkApp3 (c ``and_imp) a b d),
+    ext "notOrBadHead" false (neg (disj a b)) (disj (neg a) (neg b)) (mkApp2 (c ``not_or) a b),
+    ext "notFalseBadLevels" false (neg f) t (c ``not_false_iff [levelZero]) ]
+  let ctx := [p,p,p,disj (v 2) (v 1),arrow (v 3) (v 1),arrow (v 3) (v 2)]
+  let elim := fun (head a b result h left right : Expr) => mkApp6 head a b result h left right
+  let head := c ``Or.elim
+  let body := elim head (v 5) (v 4) (v 3) (v 2) (v 1) (v 0)
+  let check := fun s ok term => candidate s ok ctx (v 3) term
+  return tests ++ [
+    check "orElim" true body,
+    check "orElimBadLeft" false (elim head (v 5) (v 4) (v 3) (v 2) (v 0) (v 0)),
+    check "orElimBadRight" false (elim head (v 5) (v 4) (v 3) (v 2) (v 1) (v 1)),
+    check "orElimBadInput" false (elim head (v 5) (v 4) (v 3) (v 1) (v 1) (v 0)),
+    check "orElimBadDisjunct" false (elim head (v 5) (v 3) (v 3) (v 2) (v 1) (v 0)),
+    check "orElimBadMotive" false (elim head (v 5) (v 4) (v 4) (v 2) (v 1) (v 0)),
+    check "orElimPartial" false body.appFn!,
+    check "orElimBadLevels" false (elim (c ``Or.elim [levelZero]) (v 5) (v 4) (v 3) (v 2) (v 1) (v 0)) ]
+
 def main (args : List String) : IO Unit := do
   let [sysroot] := args | throw <| IO.userError "expected Lean sysroot"
   searchPathRef.set [System.FilePath.mk sysroot / "lib" / "lean"]
   let env ← importModules #[{ module := `Init }] {} 0
   unless env.header.trustLevel == 0 do throw <| IO.userError "unexpected trust level"
   let mut constants : Array ConstantInfo := #[]
-  for test in cases do
+  for test in cases ++ cases12 do
     let name := Name.str `Rules11 test.label
     if env.contains name then throw <| IO.userError s!"nonfresh {name}"
     let val : TheoremVal := { name, type := test.type, value := test.proof, levelParams := [], all := [name] }

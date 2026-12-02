@@ -69,6 +69,11 @@ _start:
     mov ecx, OFFSET FLAT:.Ldecide_option_length
     repe cmpsb
     je .Ldecide_arguments
+    mov rsi, [rsp+16]
+    lea rdi, [rip+.Lcertify_option]
+    mov ecx, OFFSET FLAT:.Lcertify_option_length
+    repe cmpsb
+    je .Lcertify_arguments
     mov rsi, [rsp + 16]     # Path.
     lea rbx, [rsp + 24]     # Next name argument.
     jmp .Lfile_arguments
@@ -77,6 +82,12 @@ _start:
     jne .Lterm_usage_error
     mov byte ptr [rip + .Lterm_mode], 1
     mov r13d, 1             # A single theorem query with expression output.
+    jmp .Lterm_file_arguments
+.Lcertify_arguments:
+    cmp r13, 2
+    jne .Lcertify_usage_error
+    mov byte ptr [rip+.Lterm_mode], 5
+    mov r13d, 1
     jmp .Lterm_file_arguments
 .Ldecide_arguments:
     sub r13, 1
@@ -155,6 +166,8 @@ _start:
 .Lterm_found:
     cmp qword ptr [rsp + VIEW_BYTES + RESULT_KIND], 2
     jne .Lnot_theorem_error
+    cmp byte ptr [rip+.Lterm_mode], 5
+    je .Lcertify_term
     cmp byte ptr [rip+.Lterm_mode], 3
     jae .Lreplay_term
     cmp byte ptr [rip + .Lterm_mode], 2
@@ -209,6 +222,16 @@ _start:
     mov rdi, rdx
     mov esi, ecx
     jmp .Lprint_name
+.Lcertify_term:
+    mov rdi, rsp
+    mov rsi, [rsp+VIEW_BYTES+RESULT_TYPE]
+    call mathlib_certify_prop
+    test eax, eax
+    js .Loutput_error
+    jnz .Ladvance_query
+.Lcertify_rejected:
+    mov r12d, 1
+    jmp .Ladvance_query
 .Lquery_result_error:
     cmp eax, -1
     je .Lquery_error
@@ -252,6 +275,8 @@ _start:
 
 .Lmissing:
     mov r12d, 1
+    cmp byte ptr [rip+.Lterm_mode], 5
+    je .Ladvance_query
     lea rdi, [rip + .Lmissing_prefix]
     mov esi, OFFSET FLAT:.Lmissing_prefix_len
 
@@ -387,6 +412,10 @@ _start:
 .Lterm_usage_error:
     lea rsi, [rip + .Lterm_usage_message]
     mov edx, OFFSET FLAT:.Lterm_usage_message_len
+    jmp .Lreport_error
+.Lcertify_usage_error:
+    lea rsi, [rip+.Lcertify_usage_message]
+    mov edx, OFFSET FLAT:.Lcertify_usage_message_len
     jmp .Lreport_error
 .Lreplay_usage_error:
     lea rsi, [rip+.Lreplay_usage_message]
@@ -670,6 +699,8 @@ OLEAN_STRING .Limports_prefix, "imports\t"
 .equ .Lterm_option_length, . - .Lterm_option
 .Ldecide_option: .asciz "--decide-prop"
 .equ .Ldecide_option_length, .-.Ldecide_option
+.Lcertify_option: .asciz "--certify-prop"
+.equ .Lcertify_option_length, .-.Lcertify_option
 .Lreplay_option: .asciz "--replay"
 .Lterms_option:
     .asciz "--terms"
@@ -683,6 +714,7 @@ OLEAN_STRING .Limports_prefix, "imports\t"
 
 OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n"
 OLEAN_STRING .Lterm_usage_message, "usage: mathlib-olean --term FILE.olean QUALIFIED_THEOREM\n"
+OLEAN_STRING .Lcertify_usage_message, "usage: mathlib-olean --certify-prop FILE.olean QUALIFIED_THEOREM\n"
 OLEAN_STRING .Lreplay_usage_message, "usage: mathlib-olean {--replay|--decide-prop} FILE.olean QUALIFIED_THEOREM [...]\n"
 OLEAN_STRING .Lterms_usage_message, "usage: mathlib-olean --terms FILE.olean QUALIFIED_THEOREM [...]\n"
 OLEAN_STRING .Lnot_theorem_message, "mathlib-olean: --term requires a theorem declared in this file\n"

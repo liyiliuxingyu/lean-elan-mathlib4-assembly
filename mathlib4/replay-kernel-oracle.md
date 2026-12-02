@@ -32,3 +32,12 @@ sh mathlib4/replay-kernel-oracle.sh /path/to/lean-4.19.0-linux/bin/lean /tmp/rep
 | --- | ---: | ---: | ---: |
 | verified-closed | 821 | 821 | 0 |
 | verified-relative | 3,432 | 129 | 3,303 |
+
+## 第十二阶段
+
+全库重放输出的 SHA-256 为 `a4efa3a961b5e6eef774b9420e8cfcc9b2f4befe93fbee258557dba720ac46fd`。对 1,690 个模块中的 5,972 组原始声明类型和存储证明逐一运行相同的新定理名对照。
+
+| 汇编重放分类 | 选中数 | 只导入 Init 时通过 | 缺少常量 |
+| --- | ---: | ---: | ---: |
+| verified-closed | 2,054 | 2,054 | 0 |
+| verified-relative | 3,918 | 614 | 3,304 |

@@ -158,6 +158,8 @@
     jb .Lquery_row
     cmp eax, 2
     jne .Lnot_theorem
+    cmp r15d, MODE_CERTIFY
+    je .Lcertify
     cmp r15d, MODE_REPLAY
     jae .Lreplay
     cmp r15d, MODE_TERMS
@@ -202,8 +204,20 @@
     call .Lput_cstr
     call .Lnewline
     jmp .Ladvance_query
+.Lcertify:
+    lea rdi, [rip+.Lview]
+    mov rsi, [rip+.Lresult+RESULT_TYPE]
+    call mathlib_certify_prop
+    test eax, eax
+    js .Lwrite_error
+    jnz .Ladvance_query
+.Lcertify_rejected:
+    mov r12d, 1
+    jmp .Ladvance_query
 .Lquery_missing:
     mov r12d, 1
+    cmp r15d, MODE_CERTIFY
+    je .Ladvance_query
     mov eax, 8
     jmp .Lquery_row
 .Lemit_query_row:

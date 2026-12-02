@@ -35,4 +35,4 @@ make -C mathlib4 BUILD_DIR="$PWD/build/mathlib4" \
     LEAN=/path/to/lean-4.19.0-linux/bin/lean test-prop-decide-oracle
 ```
 
-命令行通过单独的 `classical-tautology` 分类呈现成功结果。此路径实现有界语义判定，生成可交由官方 Lean 再检查的独立证明项仍待实现。
+命令行通过单独的 `classical-tautology` 分类呈现成功结果。使用 `--certify-prop` 或索引的 `certify-prop` 命令，可从同一声明类型生成由官方 Lean 再检查的证明项。[用法和验证结果](PROP-CERTIFICATE.md)

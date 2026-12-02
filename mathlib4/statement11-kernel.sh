@@ -23,14 +23,16 @@ import Lean
 open Lean
 
 inductive Simple where
-  | prop
+  | prop | nat | boolean | integer
   | carrier (slot : Nat)
   | arrow (arg result : Simple)
+  | listOf (element : Simple)
+  | optionOf (element : Simple)
   deriving Inhabited, BEq
 inductive Binding where
   | sort (u : Level)
   | term (type : Simple)
-  | proof
+  | unused
 abbrev Scope := List Binding
 
 def supportedLevel (ps : List Name) : Level → Nat → Bool
@@ -40,17 +42,57 @@ def supportedLevel (ps : List Name) : Level → Nat → Bool
   | .succ l, d+1 => supportedLevel ps l d
   | _, _ => false
 
+def simpleLevel (ctx : Scope) : Simple → Option Level
+  | .prop | .nat | .boolean | .integer => some (.succ .zero)
+  | .carrier slot => do
+    let .sort u ← ctx[ctx.length-1-slot]? | none
+    return u
+  | .listOf a | .optionOf a => simpleLevel ctx a
+  | .arrow .. => none
+
+def arity : Simple → Nat
+  | .arrow _ r => 1 + arity r
+  | _ => 0
+
 def simpleType (ctx : Scope) : Expr → Nat → Option Simple
   | _, 0 => none
   | .sort .zero, _ => some .prop
+  | .const `Nat [], _ => some .nat
+  | .const `Int [], _ => some .integer
+  | .const `Bool [], _ => some .boolean
   | .bvar i, _ => do
     let .sort _ ← ctx[i]? | none
     return .carrier (ctx.length-1-i)
   | .forallE _ d b _, depth+1 => do
     let a ← simpleType ctx d depth
-    if let .arrow .. := a then none else
-      return .arrow a (← simpleType (.proof :: ctx) b depth)
+    let result ← simpleType (.unused :: ctx) b depth
+    guard (arity a == 0 && arity result < 3)
+    return .arrow a result
+  | .app (.const n [u]) a, depth+1 => do
+    let elem ← simpleType ctx a depth
+    guard (simpleLevel ctx elem == some (.succ u))
+    if n == `List then return .listOf elem
+    if n == `Option then return .optionOf elem
+    none
   | _, _ => none
+
+def fixedType (n : Name) : Option Simple := do
+  let arrow := Simple.arrow
+  let binary (a r : Simple) := arrow a (arrow a r)
+  if n == `Nat.zero then return .nat
+  if n == `Nat.succ then return arrow .nat .nat
+  if [`Bool.false, `Bool.true].contains n then return .boolean
+  if [`Int.ofNat, `Int.negSucc].contains n then return arrow .nat .integer
+  if n == `Bool.not then return arrow .boolean .boolean
+  if n == `Int.neg then return arrow .integer .integer
+  if n == `Not then return arrow .prop .prop
+  if [`Nat.add, `Nat.mul, `Nat.sub, `Nat.div, `Nat.mod, `Nat.pow].contains n then return binary .nat .nat
+  if [`Int.add, `Int.mul, `Int.sub].contains n then return binary .integer .integer
+  if [`Bool.and, `Bool.or].contains n then return binary .boolean .boolean
+  if [`Nat.le, `Nat.lt].contains n then return binary .nat .prop
+  if [`Int.le, `Int.lt].contains n then return binary .integer .prop
+  if n == `Nat.beq then return binary .nat .boolean
+  none
 
 mutual
   partial def termHasType (ps : List Name) (ctx : Scope) (e : Expr) (ty : Simple) (depth : Nat) : Bool :=
@@ -60,9 +102,27 @@ mutual
   partial def localType (ps : List Name) (ctx : Scope) (e : Expr) (depth : Nat) : Option Simple := do
     if depth == 0 then none else
       match e with
+      | .lit (.natVal n) => if n < 2^63 then return .nat else none
+      | .const n [] => fixedType n
       | .bvar i =>
         let .term ty ← ctx[i]? | none
         return ty
+      | .app (.app (.app (.const `OfNat.ofNat [.zero]) (.const `Nat [])) i)
+          (.app (.const `instOfNatNat []) j) =>
+        guard (i == j && termHasType ps ctx i .nat (depth-1))
+        return .nat
+      | .app (.const n [u]) a =>
+        let elem ← simpleType ctx a (depth-1)
+        if n == `id then
+          guard (simpleLevel ctx elem == some u)
+          return .arrow elem elem
+        guard (simpleLevel ctx elem == some (.succ u))
+        if n == `List.nil then return .listOf elem
+        if n == `List.cons then return .arrow elem (.arrow (.listOf elem) (.listOf elem))
+        if n == `List.length then return .arrow (.listOf elem) .nat
+        if n == `Option.none then return .optionOf elem
+        if n == `Option.some then return .arrow elem (.optionOf elem)
+        none
       | .app f a =>
         let .arrow arg result ← localType ps ctx f (depth-1) | none
         guard (termHasType ps ctx a arg (depth-1))
@@ -77,24 +137,24 @@ mutual
       let bind? : Option Binding := Id.run do
         if let .sort .zero := d then return some (.term .prop)
         if let .sort u := d then return if supportedLevel ps u 32 then some (.sort u) else none
-        if recP d then return some .proof
-        if let some ty := simpleType ctx d 4 then return some (.term ty)
+        if recP d then return some .unused
+        if let some ty := simpleType ctx d (depth-1) then return some (.term ty)
+        if let .app (.const `Decidable []) p := d then
+          if recP p then return some .unused
+        if let .app (.const `DecidableEq [u]) a := d then
+          if let some ty := simpleType ctx a (depth-1) then
+            if simpleLevel ctx ty == some u then return some .unused
         return none
       if let some bnd := bind? then return isProposition ps (bnd :: ctx) b (depth-1)
       return false
-    | .app (.app (.const n []) p) q => return [`Or,`And,`Iff].contains n && recP p && recP q
+    | .app (.app (.const n []) p) q =>
+      if [`Or,`And,`Iff].contains n then return recP p && recP q
+      return localType ps ctx e (depth-1) == some .prop
     | .app (.app (.app (.const `Eq [u]) a) x) y =>
-      let some ty := simpleType ctx a 4 | return false
-      let expected := match ty with
-        | .prop => some (.succ .zero)
-        | .carrier slot => do
-          let .sort v ← ctx[ctx.length-1-slot]? | none
-          return v
-        | _ => none
-      return expected == some u && termHasType ps ctx x ty (depth-1) && termHasType ps ctx y ty (depth-1)
+      let some ty := simpleType ctx a (depth-1) | return false
+      return simpleLevel ctx ty == some u && termHasType ps ctx x ty (depth-1) && termHasType ps ctx y ty (depth-1)
     | _ => return localType ps ctx e (depth-1) == some .prop
 end
-
 
 @[extern "statement11_check"]
 opaque classifyStored (raw : @& ByteArray) (ordinal : USize) : UInt8
@@ -140,9 +200,38 @@ unsafe def main (args : List String) : IO Unit := do
   if env.contains `StatementOracleFresh then throw (IO.userError "fresh name already present")
   let propEq := mkApp3 (mkConst `Eq [.succ .zero]) (mkSort .zero) (mkConst `True) (mkConst `False)
   unless (kernelCheck env [] propEq).isOk do throw (IO.userError "positive kernel control failed")
-  for e in #[mkSort .zero, mkBVar 0, mkConst `MissingStatementConstant, mkApp (mkConst `True) (mkConst `True),
-      mkApp3 (mkConst `Eq [.zero]) (mkSort .zero) (mkConst `True) (mkConst `False),
-      mkForall `A .default (mkSort (.param `undeclared)) (mkConst `True)] do
+  let nat := mkConst `Nat
+  let bool := mkConst `Bool
+  let zero := mkNatLit 0
+  let one := mkNatLit 1
+  let u1 := Level.succ .zero
+  let listNat := mkApp (mkConst `List [.zero]) nat
+  let nilNat := mkApp (mkConst `List.nil [.zero]) nat
+  let nilBool := mkApp (mkConst `List.nil [.zero]) bool
+  let optionalZero := mkApp2 (mkConst `Option.some [.zero]) nat zero
+  let eqAt := fun ty x y => mkApp3 (mkConst `Eq [u1]) ty x y
+  let quantified := fun domain => mkForall .anonymous .default domain (mkConst `True)
+  let num := fun index => mkApp3 (mkConst `OfNat.ofNat [.zero]) nat one (mkApp (mkConst `instOfNatNat) index)
+  let positives := #[
+    eqAt nat (num one) one,
+    eqAt listNat (mkApp3 (mkConst `List.cons [.zero]) nat zero nilNat) nilNat,
+    quantified (mkApp (mkConst `Decidable) (eqAt nat zero one)),
+    quantified (mkApp (mkConst `DecidableEq [u1]) bool)]
+  for e in positives do
+    unless (kernelCheck env [] e).isOk do throw (IO.userError s!"positive data control rejected {e}")
+  let negatives := #[
+    mkSort .zero, mkBVar 0, mkConst `MissingStatementConstant, mkApp (mkConst `True) (mkConst `True),
+    mkApp3 (mkConst `Eq [.zero]) (mkSort .zero) (mkConst `True) (mkConst `False),
+    mkForall `A .default (mkSort (.param `undeclared)) (mkConst `True),
+    eqAt nat (mkApp (mkConst `Nat.succ) (mkConst `Bool.true)) zero,
+    mkApp3 (mkConst `Eq [.zero]) nat zero zero,
+    eqAt (mkApp (mkConst `List [u1]) nat) nilNat nilNat,
+    eqAt listNat nilNat nilBool,
+    eqAt listNat (mkApp3 (mkConst `List.cons [.zero]) nat zero optionalZero) nilNat,
+    eqAt nat (num zero) one,
+    quantified (mkApp (mkConst `Decidable) zero),
+    quantified (mkApp (mkConst `DecidableEq [.zero]) nat)]
+  for e in negatives do
     if (kernelCheck env [] e).isOk then throw (IO.userError s!"negative kernel control accepted {e}")
   let mut total := 0
   let mut accepted := 0

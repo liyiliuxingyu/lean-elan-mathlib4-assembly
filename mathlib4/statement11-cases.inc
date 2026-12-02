@@ -25,3 +25,33 @@
     stCheck stMapOk, stPredRec, 0    # record belongs to another type
     stCheck truth, .Limage, 0        # missing required ConstantInfo offset
     stCheck truth, .Lend, 0
+
+    closed st12NatEq, 1
+    closed st12IntEq, 1
+    closed st12BoolEq, 1
+    closed st12NegLt, 1
+    closed st12ListEq, 1
+    closed st12OptionEq, 1
+    closed st12NestedEq, 1
+    closed st12NumeralEq, 1
+    closed st12DecQuant, 1
+    closed st12DecEqQuant, 1
+    closed st12BoolBad, 0
+    closed st12FakeName, 0
+    closed st12BadSucc, 0
+    closed st12BadEqLevel, 0
+    closed st12BadEqType, 0
+    closed st12BadInt, 0
+    closed st12ListBadU, 0
+    closed st12ListBadA, 0
+    closed st12ListBadTail, 0
+    closed st12ListBadHead, 0
+    closed st12BadIdLevel, 0
+    closed st12NumeralIdx, 0
+    closed st12NumeralDict, 0
+    closed st12NumeralLevel, 0
+    closed st12NumeralPayload, 0
+    closed st12DecBadP, 0
+    closed st12DecBadU, 0
+    closed st12BadDecEqQ, 0
+    closed st12InstAsNat, 0

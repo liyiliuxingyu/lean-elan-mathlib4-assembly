@@ -10,6 +10,7 @@
 .equ MODE_TERMS, 6
 .equ MODE_REPLAY, 7
 .equ MODE_DECIDE, 8
+.equ MODE_CERTIFY, 9
 .equ OUT_CAP, 8192
 
 .section .rodata
@@ -20,6 +21,7 @@
 .Lflag_term:     .asciz "--term"
 .Lflag_terms:    .asciz "--terms"
 .Lflag_decide:   .asciz "--decide-prop"
+.Lflag_certify:  .asciz "--certify-prop"
 .Lflag_replay:   .asciz "--replay"
 .Lusage:         .ascii "usage: mathlib-ltar {-k|--list} FILE.ltar\n"
                  .ascii "       mathlib-ltar --cat FILE.ltar MEMBER\n"
@@ -28,6 +30,7 @@
                  .ascii "       mathlib-ltar --terms FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --replay FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --decide-prop FILE.ltar THEOREM...\n"
+                 .ascii "       mathlib-ltar --certify-prop FILE.ltar THEOREM\n"
 .equ USAGE_LEN, . - .Lusage
 .Lbad_input:     .ascii "mathlib-ltar: invalid archive or unreadable input\n"
 .equ ERROR_LEN, . - .Lbad_input
@@ -104,6 +107,12 @@ _start:
     jnz .Lopen
     cmp qword ptr [rsp], 4
     jne .Lusage_error
+    mov rdi, [rsp+16]
+    lea rsi, [rip+.Lflag_certify]
+    call .Lequal
+    mov ecx, MODE_CERTIFY
+    test eax, eax
+    jnz .Lopen
     mov rdi, [rsp + 16]
     lea rsi, [rip + .Lflag_cat]
     call .Lequal

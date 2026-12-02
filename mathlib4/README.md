@@ -116,3 +116,5 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 跨归档索引现可读取 `MLCAT001` 与 `MLCAT002`，新建索引写入模块内声明序号。[索引兼容性与耗时](CATALOG-ORDINAL.md)
 
 `mathlib-pairing fib N` 和 `fibpair N` 使用独立多精度汇编计算斐波那契数。[用法与官方定义对照](FIB.md)
+
+用 `mathlib-catalog certify-prop INDEX peirce` 可从索引直接生成皮尔士律的新证明文件。[证明生成与复验](PROP-CERTIFICATE.md) · [批量证明图导出计时](GRAPH-WRITE.md)

@@ -11,6 +11,31 @@
 # making A → B and A → B → Prop distinct from the result alone.
 .equ PROP, 1
 .equ CARRIER, -1
+.equ NAT, DEPTH_LIMIT+2
+.equ BOOL, NAT+1
+.equ INT, BOOL+1
+.equ FIRST_APPLIED, INT+1
+.equ APPLIED_LIMIT, 96
+
+# Signature table entry classes. The first three keep the original logic ABI.
+.equ ATOM, 1
+.equ CONNECTIVE, 2
+.equ EQUALITY, 3
+.equ BASE_TYPE, 4
+.equ FIXED_TERM, 5
+.equ TYPE_CONSTRUCTOR, 6
+.equ SPECIAL_TERM, 7
+.equ DECIDABLE, 8
+.equ DECIDABLE_EQ, 9
+.equ OF_NAT, 10
+.equ NAT_INSTANCE, 11
+
+.equ LIST, 1
+.equ OPTION, 2
+.equ LIST_CONS, 3
+.equ OPTION_SOME, 4
+.equ LIST_LENGTH, 5
+.equ IDENTITY, 6
 .equ TYPES, 0
 .equ LEVELS, 4*DEPTH_LIMIT
 .equ VISITS, LEVELS+4*DEPTH_LIMIT
@@ -21,7 +46,9 @@
 .equ PARAM_TEXT, PARAMS+8*PARAM_LIMIT
 .equ NAME_BUF, PARAM_TEXT+PARAM_WIDTH*PARAM_LIMIT
 .equ NAME_CAP, 1024
-.equ FRAME, NAME_BUF+NAME_CAP
+.equ APPLIED_COUNT, NAME_BUF+NAME_CAP
+.equ APPLIED_TYPES, APPLIED_COUNT+16
+.equ FRAME, APPLIED_TYPES+8*APPLIED_LIMIT
 
 .text
 .globl mathlib_replay_closed
@@ -51,6 +78,7 @@ mathlib_replay_closed_decl:
     sub rsp, FRAME                  # 8 mod 16; stack aligned for calls
     mov r12, rdi
     mov r13, rsp
+    mov dword ptr [r13+APPLIED_COUNT], 0
     mov dword ptr [r13+PARAM_COUNT], 0
     mov dword ptr [r13+VISITS], VISIT_LIMIT
     test rdx, rdx                   # legacy API has no declaration universe binders
@@ -101,6 +129,9 @@ mathlib_replay_closed_decl:
     cmp eax, 3
     je .Lsort
 
+    test eax, eax                   # Expr.lit is data, never a proposition
+    jnz .Lreject
+
     # Expr.bvar. For a logical variable index i, entry (depth-1-i)
     # must be a proposition variable, not a proof of another proposition.
     mov rax, [rbx+8]
@@ -137,9 +168,14 @@ mathlib_replay_closed_decl:
     test eax, eax
     jnz .Lbind_logical
     mov rsi, [rbx+16]
-    call .Lsimple_type              # e.g. x : A, f : A → B, p : A → Prop
+    call .Lsimple_type              # e.g. x : A, f : A → B, xs : List A
+    test eax, eax
+    jnz .Lbind
+    mov rsi, [rbx+16]
+    call .Ldecision_domain
     test eax, eax
     jz .Ldone
+    xor eax, eax                    # binder is well-typed, unused as evidence
     jmp .Lbind
 .Lbind_logical:
     dec eax                         # proof -> 0, proposition variable -> PROP
@@ -215,18 +251,7 @@ mathlib_replay_closed_decl:
     cmp eax, 3                      # exact, unqualified Eq
     jne .Leq_fail
     mov rax, [rsp]
-    mov rsi, [rax+16]
-    mov rdi, r12
-    mov edx, 24
-    call mathlib_olean_object
-    test rax, rax
-    jz .Leq_fail
-    cmp dword ptr [rax+4], 0x01020018
-    jne .Leq_fail
-    cmp qword ptr [rax+16], 1       # exactly one universe
-    jne .Leq_fail
-    mov rsi, [rax+8]
-    call .Llevel
+    call .Lone_level
     test eax, eax
     jz .Leq_fail
     mov [rsp], eax
@@ -234,13 +259,7 @@ mathlib_replay_closed_decl:
     call .Lsimple_type
     test eax, eax
     jz .Leq_fail
-    cmp eax, DEPTH_LIMIT+1          # equality on functions is outside this grammar
-    ja .Leq_fail
-    mov edx, 2                      # Prop : Sort 1 (encoded universe 2)
-    cmp eax, PROP
-    je .Leq_level
-    mov edx, [r13+LEVELS+rax*4-8]   # level declared at the carrier binder
-.Leq_level:
+    call .Ltype_level               # reject arrows; verify Eq's unique argument
     cmp edx, [rsp]
     jne .Leq_fail
     mov [rsp], eax
@@ -292,7 +311,7 @@ mathlib_replay_closed_decl:
     movzx eax, al
     ret
 
-# Simple type expression: Prop, a bound carrier, or a nondependent arrow
+# Simple type expression: Prop, a bound carrier, a core data type, or an arrow
 # between simple types. Only base types can be argument domains. The current
 # arrow binder counts when resolving de Bruijn indices in its codomain.
 .Lsimple_type:
@@ -310,6 +329,10 @@ mathlib_replay_closed_decl:
     je .Lsimple_prop
     cmp byte ptr [rax+7], 7
     je .Larrow
+    cmp byte ptr [rax+7], 4
+    je .Lsimple_constant
+    cmp byte ptr [rax+7], 5
+    je .Lsimple_container
     cmp byte ptr [rax+7], 0
     jne .Lreject
     call .Lslot
@@ -318,6 +341,27 @@ mathlib_replay_closed_decl:
     cmp dword ptr [r13+TYPES+rax*4-4], CARRIER
     jne .Lreject
     inc eax                         # carrier ID = zero-based slot + 2
+    jmp .Ldone
+.Lsimple_constant:
+    call .Lconstant
+    cmp eax, BASE_TYPE
+    jne .Lreject
+    mov eax, edx
+    jmp .Ldone
+.Lsimple_container:
+    mov rsi, [rbx+8]
+    call .Lexpr
+    test rax, rax
+    jz .Ldone
+    cmp byte ptr [rax+7], 4
+    jne .Lreject
+    mov rbp, rax
+    call .Lshort_name
+    cmp eax, TYPE_CONSTRUCTOR
+    jne .Lreject
+    mov rax, rbp
+    mov rsi, [rbx+16]
+    call .Lspecialize
     jmp .Ldone
 .Lsimple_prop:
     cmp qword ptr [rbx+8], 1
@@ -347,7 +391,7 @@ mathlib_replay_closed_decl:
     or eax, ebp
     jmp .Ldone
 
-# Infer the type of a term headed by a local variable. Each application
+# Infer the simple type of a local term, literal or supported Init name. An application
 # consumes one simple argument. Carrier declarations and proof binders have
 # no simple term type and cannot be used as data or as predicates.
 .Llocal:
@@ -363,6 +407,10 @@ mathlib_replay_closed_decl:
     mov rbx, rax
     cmp byte ptr [rax+7], 5
     je .Lapply_local
+    cmp byte ptr [rax+7], 4
+    je .Lfixed_term
+    cmp byte ptr [rax+7], 9
+    je .Lnat_literal
     cmp byte ptr [rax+7], 0
     jne .Lreject
     call .Lslot
@@ -372,9 +420,30 @@ mathlib_replay_closed_decl:
     cmp eax, CARRIER
     je .Lreject
     jmp .Ldone
+.Lfixed_term:
+    call .Lconstant
+    cmp eax, FIXED_TERM
+    jne .Lreject
+    mov eax, edx
+    jmp .Ldone
+.Lnat_literal:
+    mov rsi, [rbx+8]
+    mov edx, 16
+    mov rdi, r12
+    call mathlib_olean_object
+    test rax, rax
+    jz .Ldone
+    cmp dword ptr [rax+4], 0x00010010   # Literal.natVal
+    jne .Lreject
+    test byte ptr [rax+8], 1            # bounded fragment: an immediate Nat
+    jz .Lreject
+    mov eax, NAT
+    jmp .Ldone
 .Lapply_local:
     mov rsi, [rbx+8]
     call .Llocal
+    test eax, eax
+    jz .Lapply_special
     movzx edx, al
     shr eax, 8
     jz .Ldone
@@ -384,6 +453,26 @@ mathlib_replay_closed_decl:
     test eax, eax
     jz .Ldone
     mov eax, ebp
+    jmp .Ldone
+.Lapply_special:
+    mov rsi, [rbx+8]
+    call .Lexpr
+    test rax, rax
+    jz .Ldone
+    cmp byte ptr [rax+7], 5
+    je .Ltry_of_nat
+    cmp byte ptr [rax+7], 4
+    jne .Lreject
+    mov rbp, rax
+    call .Lshort_name
+    cmp eax, SPECIAL_TERM
+    jne .Lreject
+    mov rax, rbp
+    mov rsi, [rbx+16]
+    call .Lspecialize
+    jmp .Ldone
+.Ltry_of_nat:
+    call .Lof_nat                   # rbx=whole application, rax=its function
     jmp .Ldone
 .Lmatches:
     cmp edx, PROP
@@ -552,89 +641,391 @@ mathlib_replay_closed_decl:
     pop rbx
     ret
 
-# Recognize the single-component, monomorphic constants by their actual bytes.
-# rax=checked Expr.const; return 1 atom, 2 binary connective, or 0.
-.Lconstant:
-    cmp qword ptr [rax+16], 1       # [] universe arguments
-    jne .Lzero
-.Lshort_name:
-    mov rsi, [rax+8]
-    mov rdi, r12
-    mov edx, 32
-    sub rsp, 8
-    call mathlib_olean_object
-    add rsp, 8
-    test rax, rax
-    jz .Lzero
-    cmp dword ptr [rax+4], 0x01020020   # Name.str, two fields, 32 bytes
-    jne .Lzero
-    cmp qword ptr [rax+8], 1        # anonymous prefix
-    jne .Lzero
+# RAX is an Expr.const. Read its sole, well-formed universe argument.
+.Lone_level:
     mov rsi, [rax+16]
     mov rdi, r12
-    mov edx, 32
+    mov edx, 24
     sub rsp, 8
     call mathlib_olean_object
     add rsp, 8
     test rax, rax
-    jz .Lzero
-    cmp word ptr [rax+6], 249 << 8  # LeanString
+    jz .Lreturn
+    cmp dword ptr [rax+4], 0x01020018
     jne .Lzero
-    mov rcx, [rax+8]                # byte length including trailing NUL
-    cmp rcx, 3
-    jb .Lzero
-    cmp rcx, 6
-    ja .Lzero
-    cmp rcx, [rax+16]               # exact compacted string capacity
+    cmp qword ptr [rax+16], 1
     jne .Lzero
-    lea rdx, [rcx-1]
-    cmp rdx, [rax+24]               # ASCII character count
-    jne .Lzero
-    lea r8, [rax+32]
-    sub rax, [r12+VIEW_MAPPING]
-    add rax, 32
-    add rax, rcx
-    jc .Lzero
-    cmp rax, [r12+VIEW_SIZE]
-    ja .Lzero
-    cmp byte ptr [r8+rcx-1], 0
-    jne .Lzero
-    cmp ecx, 5
-    je .Ltrue
-    cmp ecx, 6
-    je .Lfalse
-    mov eax, 2
-    cmp ecx, 3
-    je .Lor
-    cmp dword ptr [r8], 0x00646e41  # "And" NUL
+    mov rsi, [rax+8]
+    jmp .Llevel
+
+# EAX is a simple type code. Return its encoded universe in EDX or zero for
+# an unsupported type (e.g. an arrow). Preserve EAX for term checking.
+.Ltype_level:
+    mov edx, 2                      # Prop, Nat, Bool and Int have type Sort 1
+    cmp eax, PROP
     je .Lreturn
-    cmp dword ptr [r8], 0x00666649  # "Iff" NUL
-    je .Lreturn
-    jmp .Lzero
-.Lor:
-    cmp word ptr [r8], 0x7145       # "Eq"
-    jne .Ltry_or
-    mov eax, 3
+    cmp eax, NAT
+    jb .Lbound_level
+    cmp eax, INT
+    jbe .Lreturn
+    lea ecx, [eax-FIRST_APPLIED]
+    xor edx, edx
+    cmp ecx, [r13+APPLIED_COUNT]
+    jae .Lreturn
+    mov edx, [r13+APPLIED_TYPES+rcx*8+4]
     ret
-.Ltry_or:
-    cmp word ptr [r8], 0x724f       # "Or"
-    je .Lreturn
-    jmp .Lzero
-.Ltrue:
-    cmp dword ptr [r8], 0x65757254  # "True"
-    sete al
-    movzx eax, al
-    ret
-.Lfalse:
-    cmp dword ptr [r8], 0x736c6146  # "Fals"
-    jne .Lzero
-    cmp byte ptr [r8+4], 'e'
-    sete al
-    movzx eax, al
+.Lbound_level:
+    xor edx, edx
+    cmp eax, 2
+    jb .Lreturn
+    mov edx, [r13+LEVELS+rax*4-8]
     ret
 
+# RAX=checked head, RSI=raw element type, EDX=operator. Instantiate one
+# explicitly supplied base type. List/Option require A : Sort (succ u),
+# whereas id.{u} requires A : Sort u.
+.Lspecialize:
+    push rbx
+    push rbp
+    push r14
+    mov ebx, edx
+    mov rbp, rsi
+    call .Lone_level
+    test eax, eax
+    jz .Lspecialize_done
+    cmp ebx, IDENTITY
+    je .Lcheck_element
+    inc eax
+.Lcheck_element:
+    push rax
+    sub rsp, 8
+    mov rsi, rbp
+    call .Lsimple_type
+    add rsp, 8
+    pop rbp
+    test eax, eax
+    jz .Lspecialize_done
+    call .Ltype_level
+    cmp edx, ebp
+    jne .Lspecialize_bad
+    mov r14d, eax                   # element type code
+    cmp ebx, IDENTITY
+    je .Lidentity_type
+    mov ecx, LIST
+    cmp ebx, OPTION
+    je .Loption_key
+    cmp ebx, OPTION_SOME
+    jne .Lmake_key
+.Loption_key:
+    mov ecx, OPTION
+.Lmake_key:
+    shl rbp, 32                     # level, constructor, scoped element type
+    shl ecx, 8
+    or ecx, eax
+    or rbp, rcx
+    xor ecx, ecx
+.Lfind_type:
+    cmp ecx, [r13+APPLIED_COUNT]
+    jae .Lnew_type
+    cmp [r13+APPLIED_TYPES+rcx*8], rbp
+    je .Lfound_type
+    inc ecx
+    jmp .Lfind_type
+.Lnew_type:
+    cmp ecx, APPLIED_LIMIT
+    jae .Lspecialize_bad
+    mov [r13+APPLIED_TYPES+rcx*8], rbp
+    inc dword ptr [r13+APPLIED_COUNT]
+.Lfound_type:
+    lea eax, [rcx+FIRST_APPLIED]
+    cmp ebx, LIST_LENGTH
+    je .Llength_type
+    cmp ebx, LIST_CONS
+    je .Lcons_type
+    cmp ebx, OPTION_SOME
+    jne .Lspecialize_done           # List, List.nil, Option, Option.none
+    jmp .Lidentity_type             # A → Option A
+.Lcons_type:
+    mov edx, eax
+    shl eax, 8
+    or eax, edx                     # List A → List A
+.Lidentity_type:
+    shl eax, 8
+    or eax, r14d
+    jmp .Lspecialize_done
+.Llength_type:
+    or eax, NAT<<8                  # List A → Nat
+    jmp .Lspecialize_done
+.Lspecialize_bad:
+    xor eax, eax
+.Lspecialize_done:
+    pop r14
+    pop rbp
+    pop rbx
+    ret
+
+# Accept a Decidable P or DecidableEq A declaration as a binder domain.
+# Its value is never treated as a proof or as a freely exchangeable instance.
+.Ldecision_domain:
+    push rbx
+    push rbp
+    sub rsp, 8
+    call .Lexpr
+    test rax, rax
+    jz .Ldecision_done
+    cmp byte ptr [rax+7], 5
+    jne .Ldecision_bad
+    mov rbx, [rax+16]
+    mov rsi, [rax+8]
+    call .Lexpr
+    test rax, rax
+    jz .Ldecision_done
+    cmp byte ptr [rax+7], 4
+    jne .Ldecision_bad
+    mov rbp, rax
+    call .Lshort_name
+    cmp eax, DECIDABLE_EQ
+    je .Ldecision_eq
+    cmp eax, DECIDABLE
+    jne .Ldecision_bad
+    cmp qword ptr [rbp+16], 1
+    jne .Ldecision_bad
+    mov rsi, rbx
+    call .Lclassify
+    cmp eax, 1
+    sete al
+    movzx eax, al
+    jmp .Ldecision_done
+.Ldecision_eq:
+    mov rax, rbp
+    mov rsi, rbx
+    mov edx, IDENTITY               # DecidableEq.{u} accepts an A : Sort u
+    call .Lspecialize
+    jmp .Ldecision_done
+.Ldecision_bad:
+    xor eax, eax
+.Ldecision_done:
+    add rsp, 8
+    pop rbp
+    pop rbx
+    ret
+
+# OfNat.ofNat.{0} Nat n (instOfNatNat n). Require identical serialized
+# indices, and type-check n as Nat. The dictionary is a dependent argument.
+.Lof_nat:
+    push rbp
+    sub rsp, 16
+    mov rbp, [rax+16]               # n
+    mov rsi, [rax+8]
+    call .Lexpr
+    test rax, rax
+    jz .Lof_done
+    cmp byte ptr [rax+7], 5
+    jne .Lof_bad
+    mov rsi, [rax+8]
+    mov rax, [rax+16]
+    mov [rsp], rax                  # explicit carrier
+    call .Lexpr
+    test rax, rax
+    jz .Lof_done
+    cmp byte ptr [rax+7], 4
+    jne .Lof_bad
+    mov [rsp+8], rax
+    call .Lshort_name
+    cmp eax, OF_NAT
+    jne .Lof_bad
+    mov rax, [rsp+8]
+    call .Lone_level
+    cmp eax, 1
+    jne .Lof_bad
+    mov rsi, [rsp]
+    call .Lsimple_type
+    cmp eax, NAT
+    jne .Lof_bad
+    mov rsi, [rbx+16]               # the dictionary
+    call .Lexpr
+    test rax, rax
+    jz .Lof_done
+    cmp byte ptr [rax+7], 5
+    jne .Lof_bad
+    cmp rbp, [rax+16]
+    jne .Lof_bad
+    mov rsi, [rax+8]
+    call .Lexpr
+    test rax, rax
+    jz .Lof_done
+    cmp byte ptr [rax+7], 4
+    jne .Lof_bad
+    call .Lconstant
+    cmp eax, NAT_INSTANCE
+    jne .Lof_bad
+    mov rsi, rbp
+    mov edx, NAT
+    call .Lmatches
+    test eax, eax
+    jz .Lof_done
+    mov eax, NAT
+    jmp .Lof_done
+.Lof_bad:
+    xor eax, eax
+.Lof_done:
+    add rsp, 16
+    pop rbp
+    ret
+
+# Match exact Name components in the pinned Init signature. Component lengths,
+# ASCII character counts, capacities, spans and terminators are checked before
+# comparing bytes. A dotted string component cannot impersonate a namespace.
+.Lconstant:
+    cmp qword ptr [rax+16], 1
+    jne .Lzero
+.Lshort_name:
+    push rbx
+    push rbp
+    push r14
+    mov rsi, [rax+8]
+    lea rbx, [r13+NAME_BUF+64]
+    mov r14d, 2                     # every listed name has at most two components
+.Lsig_part:
+    mov rdi, r12
+    mov edx, 32
+    call mathlib_olean_object
+    test rax, rax
+    jz .Lsig_done
+    cmp dword ptr [rax+4], 0x01020020
+    jne .Lsig_bad
+    mov rbp, [rax+8]
+    mov rsi, [rax+16]
+    call mathlib_olean_object
+    test rax, rax
+    jz .Lsig_done
+    cmp word ptr [rax+6], 249<<8
+    jne .Lsig_bad
+    mov rcx, [rax+8]
+    cmp rcx, 2
+    jb .Lsig_bad
+    cmp rcx, 32
+    ja .Lsig_bad
+    cmp rcx, [rax+16]
+    jne .Lsig_bad
+    lea rdx, [rcx-1]
+    cmp rdx, [rax+24]
+    jne .Lsig_bad
+    lea edx, [ecx+32]
+    call mathlib_olean_object
+    test rax, rax
+    jz .Lsig_done
+    mov rcx, [rax+8]
+    cmp byte ptr [rax+rcx+31], 0
+    jne .Lsig_bad
+    dec ecx
+.Lsig_copy:
+    mov dl, [rax+rcx+31]
+    cmp dl, '.'
+    je .Lsig_bad
+    dec rbx
+    mov [rbx], dl
+    dec ecx
+    jnz .Lsig_copy
+    cmp rbp, 1
+    je .Lsig_search
+    dec r14d
+    jz .Lsig_bad
+    dec rbx
+    mov byte ptr [rbx], '.'
+    mov rsi, rbp
+    jmp .Lsig_part
+.Lsig_search:
+    lea r8, [r13+NAME_BUF+64]
+    sub r8, rbx
+    lea r9, [rip+.Lsignatures]
+    lea r10, [rip+.Lsignature_end]
+.Lsig_next:
+    cmp r9, r10
+    je .Lsig_bad
+    cmp r8d, [r9+4]
+    jne .Lsig_advance
+    movsxd rdi, dword ptr [r9]
+    add rdi, r9
+    mov rsi, rbx
+    mov ecx, r8d
+    repe cmpsb
+    je .Lsig_hit
+.Lsig_advance:
+    add r9, 16
+    jmp .Lsig_next
+.Lsig_hit:
+    mov eax, [r9+8]
+    mov edx, [r9+12]
+    jmp .Lsig_done
+.Lsig_bad:
+    xor eax, eax
+.Lsig_done:
+    pop r14
+    pop rbp
+    pop rbx
+    ret
+
+.pushsection .rodata
+.balign 4
+.Lsignatures:
+.macro sig name, kind, value=0
+    .pushsection .rodata.str1.1,"aMS",@progbits,1
+1:  .asciz "\name"
+2:  .popsection
+    .long 1b-., 2b-1b-1, \kind, \value
+.endm
+sig True, ATOM
+sig False, ATOM
+sig And, CONNECTIVE
+sig Or, CONNECTIVE
+sig Iff, CONNECTIVE
+sig Eq, EQUALITY
+sig Nat, BASE_TYPE, NAT
+sig Bool, BASE_TYPE, BOOL
+sig Int, BASE_TYPE, INT
+sig Nat.zero, FIXED_TERM, NAT
+sig Nat.succ, FIXED_TERM, NAT<<8|NAT
+sig Bool.false, FIXED_TERM, BOOL
+sig Bool.true, FIXED_TERM, BOOL
+sig Int.ofNat, FIXED_TERM, INT<<8|NAT
+sig Int.negSucc, FIXED_TERM, INT<<8|NAT
+sig Bool.not, FIXED_TERM, BOOL<<8|BOOL
+sig Int.neg, FIXED_TERM, INT<<8|INT
+sig Not, FIXED_TERM, PROP<<8|PROP
+.irp name,Nat.add,Nat.mul,Nat.sub,Nat.div,Nat.mod,Nat.pow
+    sig \name, FIXED_TERM, NAT<<16|NAT<<8|NAT
+.endr
+.irp name,Int.add,Int.mul,Int.sub
+    sig \name, FIXED_TERM, INT<<16|INT<<8|INT
+.endr
+.irp name,Bool.and,Bool.or
+    sig \name, FIXED_TERM, BOOL<<16|BOOL<<8|BOOL
+.endr
+.irp name,Nat.le,Nat.lt
+    sig \name, FIXED_TERM, PROP<<16|NAT<<8|NAT
+.endr
+.irp name,Int.le,Int.lt
+    sig \name, FIXED_TERM, PROP<<16|INT<<8|INT
+.endr
+sig Nat.beq, FIXED_TERM, BOOL<<16|NAT<<8|NAT
+sig List, TYPE_CONSTRUCTOR, LIST
+sig Option, TYPE_CONSTRUCTOR, OPTION
+sig List.nil, SPECIAL_TERM, LIST
+sig List.cons, SPECIAL_TERM, LIST_CONS
+sig List.length, SPECIAL_TERM, LIST_LENGTH
+sig Option.none, SPECIAL_TERM, OPTION
+sig Option.some, SPECIAL_TERM, OPTION_SOME
+sig id, SPECIAL_TERM, IDENTITY
+sig Decidable, DECIDABLE
+sig DecidableEq, DECIDABLE_EQ
+sig OfNat.ofNat, OF_NAT
+sig instOfNatNat, NAT_INSTANCE
+.Lsignature_end:
+.popsection
+
 # Validate tag, fixed serialized size, field count and full byte span together.
-# Dispatch only sees one of the five constructors in this table.
+# Dispatch only sees one of the supported constructors in this table.
 .Lexpr:
     sub dword ptr [r13+VISITS], 1
     js .Lzero
@@ -646,7 +1037,7 @@ mathlib_replay_closed_decl:
     test rax, rax
     jz .Lzero
     movzx edx, byte ptr [rax+7]
-    cmp edx, 7
+    cmp edx, 9
     ja .Lzero
     lea rcx, [rip+.Lheaders]
     mov edx, [rcx+rdx*4]
@@ -663,5 +1054,5 @@ mathlib_replay_closed_decl:
 
 .section .rodata
 .balign 4
-.Lheaders: .long 0x00010018,0,0,0x03010018,0x04020020,0x05020020,0,0x07030030
+.Lheaders: .long 0x00010018,0,0,0x03010018,0x04020020,0x05020020,0,0x07030030,0,0x09010018
 .section .note.GNU-stack,"",@progbits

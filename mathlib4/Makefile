@@ -190,3 +190,7 @@ include catalog-assoc.mk
 include replay-test.mk
 
 include prop-decide.mk
+
+include certify-cli-test.mk
+
+include graph-write.mk

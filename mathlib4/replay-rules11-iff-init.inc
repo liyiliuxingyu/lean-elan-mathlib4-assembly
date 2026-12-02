@@ -16,6 +16,7 @@
 .Lif_assoc_pattern: .byte IF11_AND,IF11_AND,2,1,0, IF11_AND,2,IF11_AND,1,0
 .Lif_eq_pattern:    .byte IF11_EQ,2,1,0, IF11_EQ,2,0,1
 .Lif_self_pattern:  .byte IF11_EQ,1,0,0, IF11_TRUE
+.include "replay-rules12-signatures.inc"
 .balign 4
 .Lif_rules:
 .macro iff_init_rule name, pattern, argc, levels
@@ -26,6 +27,8 @@
     iff_init_rule .Lif_and_assoc, .Lif_assoc_pattern, 3, 0
     iff_init_rule .Lif_eq_comm,   .Lif_eq_pattern,    3, 1
     iff_init_rule .Lif_eq_self,   .Lif_self_pattern,  2, 1
+    rules12_entries
+.purgem rules12_entries
 .purgem iff_init_rule
 .Lif_rules_end:
 .popsection
@@ -78,11 +81,13 @@
     movsxd rsi, dword ptr [rbp+4]
     add rsi, r15
     mov rdi, [rsp]
+    xor ecx, ecx
     call .Lif_match_expr
     test rax, rax
     jz .Lif_done
     mov rsi, rax
     mov rdi, [rsp+8]
+    xor ecx, ecx
     call .Lif_match_expr
     test rax, rax
     setnz al
@@ -98,6 +103,7 @@
     ret
 
 # Match one fixed signature subtree to the serialized expression in rdi.
+# ecx is the number of signature binders crossed since the explicit arguments.
 # Return the next pattern byte or zero. Recursion depth and traversal count
 # are bounded by the static signature table, independently of archive data.
 .Lif_match_expr:
@@ -105,8 +111,21 @@
     inc rsi
     cmp al, IF11_AND
     jae .Lif_constructor
+    test ecx, ecx
+    jnz .Lif_lifted_leaf
     cmp rdi, [rbx+rax*8]
     jne .Lif_leaf_fail
+    mov rax, rsi
+    ret
+.Lif_lifted_leaf:
+    push rsi
+    mov rsi, [rbx+rax*8]
+    mov edx, ecx
+    xor ecx, ecx
+    call .Lshift_equal
+    pop rsi
+    test eax, eax
+    jz .Lif_leaf_fail
     mov rax, rsi
     ret
 .Lif_leaf_fail:
@@ -115,10 +134,14 @@
 .Lif_constructor:
     push rbp
     push r15
-    sub rsp, SPINE
+    push r14
+    sub rsp, (SPINE+15) & -16
+    mov r14d, ecx
     mov rbp, rsi
     mov r15d, eax
     mov rsi, rdi
+    cmp r15d, IF12_ARROW
+    je .Lif_arrow
     mov rdi, rsp
     call .Lspine
     test eax, eax
@@ -128,8 +151,26 @@
     je .Lif_node_and
     cmp r15d, IF11_EQ
     je .Lif_node_eq
+    cmp r15d, IF12_EXISTS_PROP
+    je .Lif_exists_prop
+    cmp r15d, IF12_OR
+    je .Lif_node_or
+    cmp r15d, IF12_NOT
+    je .Lif_node_not
     lea rsi, [rip+.Ltrue]
+    cmp r15d, IF11_TRUE
+    je .Lif_nullary
+    lea rsi, [rip+.Lfalse]
+.Lif_nullary:
     xor r15d, r15d
+    jmp .Lif_check_head
+.Lif_node_or:
+    lea rsi, [rip+.Lor]
+    mov r15d, 2
+    jmp .Lif_check_head
+.Lif_node_not:
+    lea rsi, [rip+.Lif_not]
+    mov r15d, 1
     jmp .Lif_check_head
 .Lif_node_eq:
     mov rdx, [rbx+UNIV]             # Eq.{u} exactly instantiates the witness u
@@ -153,18 +194,70 @@
     dec r15d
     mov rdi, [rsp+r15*8]
     mov rsi, rbp
+    mov ecx, r14d
     call .Lif_match_expr
     test rax, rax
     jz .Lif_node_done
     mov rbp, rax
     jmp .Lif_children
+.Lif_exists_prop:
+    # @Exists.{0} A (fun _ : A => B). The result depends on the actual
+    # abstraction and its two typed operands, not its cached occurrence bit.
+    cmp dword ptr [rsp+ARGC], 2
+    jne .Lif_node_fail
+    lea rdi, [rsp+NAME]
+    lea rsi, [rip+.Lif_exists]
+    call .Lsame_name
+    jne .Lif_node_fail
+    mov rdi, r12
+    mov rsi, [rsp+UNIV]
+    mov edx, 24
+    call mathlib_olean_object
+    test rax, rax
+    jz .Lif_node_fail
+    cmp dword ptr [rax+4], 0x01020018
+    jne .Lif_node_fail
+    cmp qword ptr [rax+8], 1
+    jne .Lif_node_fail
+    cmp qword ptr [rax+16], 1
+    jne .Lif_node_fail
+    mov rsi, [rsp]
+    call .Lexpr
+    test rax, rax
+    jz .Lif_node_fail
+    cmp byte ptr [rax+7], 6
+    jne .Lif_node_fail
+    mov rcx, [rax+16]
+    cmp rcx, [rsp+8]
+    jne .Lif_node_fail
+    jmp .Lif_binder
+.Lif_arrow:
+    call .Lexpr
+    test rax, rax
+    jz .Lif_node_fail
+    cmp byte ptr [rax+7], 7
+    jne .Lif_node_fail
+.Lif_binder:
+    mov r15, [rax+24]
+    mov rdi, [rax+16]
+    mov rsi, rbp
+    mov ecx, r14d
+    call .Lif_match_expr
+    test rax, rax
+    jz .Lif_node_done
+    mov rdi, r15
+    mov rsi, rax
+    lea ecx, [r14+1]
+    call .Lif_match_expr
+    jmp .Lif_node_done
 .Lif_node_ok:
     mov rax, rbp
     jmp .Lif_node_done
 .Lif_node_fail:
     xor eax, eax
 .Lif_node_done:
-    add rsp, SPINE
+    add rsp, (SPINE+15) & -16
+    pop r14
     pop r15
     pop rbp
     ret

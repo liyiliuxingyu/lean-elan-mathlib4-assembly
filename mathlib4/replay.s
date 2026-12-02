@@ -208,6 +208,8 @@ mathlib_replay:
     call .Lspine
     test eax, eax
     jz .Lunknown
+    cmp dword ptr [rsp+SPINE+ARGC], 6
+    je .Lsix_args12
     cmp dword ptr [rsp+SPINE+ARGC], 4
     jne .Ltry_projection_or_id
     lea rdi, [rsp+SPINE+NAME]
@@ -441,6 +443,7 @@ mathlib_replay:
     cmp rax, [rsp+SPINE]
     jne .Lunknown
     jmp .Lverified
+.include "replay-rules12-or.inc"
 .include "replay-rules11-logic.inc"
 .include "replay-rules11-eq.inc"
 .include "replay-rules11-iff-init.inc"

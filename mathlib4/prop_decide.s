@@ -17,7 +17,15 @@
 .equ PD_NAME_CAP, 1024
 .equ PD_NODES, PD_NAMES + PD_NAME_CAP
 .equ PD_NODE_BYTES, 24
-.equ PD_FRAME, PD_NODES + PD_NODE_LIMIT * PD_NODE_BYTES + 8
+.equ PC_ROOT, PD_NODES + PD_NODE_LIMIT * PD_NODE_BYTES
+.equ PC_MODE, PC_ROOT + 4
+.equ PC_BUF, PC_MODE + 4
+.equ PC_USED, PC_BUF + 8
+.equ PC_FAILED, PC_USED + 8
+.equ PC_MASKS, PC_FAILED + 4
+.equ PC_STORE, PC_MASKS + 2 * (PD_NODE_LIMIT+1)
+.equ PD_FRAME, ((PC_STORE+15) & -16) + 8
+.equ PC_CAPACITY, 1024 * 1024
 
 .equ PD_TRUE, 1
 .equ PD_FALSE, 2
@@ -36,6 +44,17 @@
 # The entire grammar is validated before evaluation. No proof or ExprData is
 # consulted. All state is per-call stack storage, bounded independently of file.
 mathlib_decide_prop:
+    xor edx, edx
+    jmp .Ldecide_start
+.size mathlib_decide_prop,.-mathlib_decide_prop
+
+.globl mathlib_certify_prop
+.type mathlib_certify_prop,@function
+# Same input. Print a complete Lean declaration on success (1).
+# No certificate returns 0; an output or mapping error returns -1.
+mathlib_certify_prop:
+    mov edx, 1
+.Ldecide_start:
     test rdi, rdi
     jz .Lzero
     add rsi, [rdi+VIEW_BASE]
@@ -49,6 +68,7 @@ mathlib_decide_prop:
     sub rsp, PD_FRAME
     mov r12, rdi
     mov r13, rsp
+    mov [r13+PC_MODE], edx
     mov qword ptr [r13+PD_COUNT], 0
     mov dword ptr [r13+PD_VISITS], PD_VISIT_LIMIT
     mov dword ptr [r13+PD_EVALS], PD_EVAL_LIMIT
@@ -59,11 +79,17 @@ mathlib_decide_prop:
     call .Lparse
     test eax, eax
     jz .Lfinish
+    mov [r13+PC_ROOT], eax
     mov edi, eax
     call .Leval
     cmp eax, 1
     sete al
     movzx eax, al
+    test eax, eax
+    jz .Lfinish
+    cmp dword ptr [r13+PC_MODE], 0
+    je .Lfinish
+    call .Lpc_certificate
 .Lfinish:
     add rsp, PD_FRAME
     pop r15
@@ -73,7 +99,7 @@ mathlib_decide_prop:
     pop rbp
     pop rbx
     ret
-.size mathlib_decide_prop,.-mathlib_decide_prop
+.size mathlib_certify_prop,.-mathlib_certify_prop
 
 # Parse a serialized expression to a one-based Boolean node ID, or zero.
 # r12=view, r13=workspace, r14=binders, r15=remaining depth.
@@ -502,4 +528,5 @@ mathlib_decide_prop:
 .section .rodata
 .balign 4
 .Lheaders: .long 0x00010018,0,0,0x03010018,0x04020020,0x05020020,0,0x07030030
+.include "prop_certificate.inc"
 .section .note.GNU-stack,"",@progbits

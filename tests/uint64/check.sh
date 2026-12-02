@@ -25,7 +25,10 @@ as --64 -I "$w" -o "$w/harness.o" "$here/run-generated.s"
 count=0
 while IFS='|' read -r name arity source fixed reference_sha256; do
     count=$((count + 1))
-    printf '%s\n' "$source" > "$w/source.lean"
+    case "$source" in
+        @*) cp "$here/modules/${source#@}" "$w/source.lean" ;;
+        *) printf '%s\n' "$source" > "$w/source.lean" ;;
+    esac
     "$bin" "$w/source.lean" > "$w/generated.s"
     "$bin" - < "$w/source.lean" > "$w/from-stdin.s"
     cmp "$w/generated.s" "$w/from-stdin.s"
@@ -70,8 +73,16 @@ def u64PortBad : UInt64 := 2(3)
 def u64PortBad : UInt64 := 0x11
 def u64PortBad : UInt64 := 2 + 4 * /- incomplete
 def u64PortBad (a b c d e f g : UInt64) : UInt64 := a
-def u64PortBad : UInt64 := 1 def u64PortExtra : UInt64 := 2
+def u64PortBad : UInt64 := 1 def u64PortExtra : UInt64 := missingSecondBody
 def id : UInt64 := 4
+def portOld : UInt64 := portNew def portNew : UInt64 := 1
+def portLoop (x : UInt64) : UInt64 := portLoop x
+def portSame : UInt64 := 1 def portSame : UInt64 := 2
+def portF (x : UInt64) : UInt64 := x def portG : UInt64 := portF
+def portF (x : UInt64) : UInt64 := x def portG : UInt64 := portF 1 2
+def portF (x : UInt64) : UInt64 := x def portG : UInt64 := portF(1)
+def portF (x : UInt64) : UInt64 := x def portG : UInt64 := portF portF 1
+def portF (x : UInt64) : UInt64 := x def portG (portF : UInt64) : UInt64 := portF 1
 BAD
 awk 'BEGIN { printf "def u64PortDeep : UInt64 := ";
  for(i=0;i<5000;i++) printf "("; printf "0"; for(i=0;i<5000;i++) printf ")"; print "" }' > "$w/reject"

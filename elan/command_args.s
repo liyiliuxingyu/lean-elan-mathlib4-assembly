@@ -7,9 +7,9 @@
 .globl elan_parse_command_args
 elan_parse_command_args:
     xor esi, esi
-/* esi=1 for top-level uninstall, 2 for toolchain uninstall/remove. */
-.globl elan_parse_uninstall_args
-elan_parse_uninstall_args:
+/* esi=1/2 for top-level/nested uninstall, 3/4 for top-level/nested install. */
+.globl elan_parse_toolchain_args
+elan_parse_toolchain_args:
     push rbx
     push rbp
     push r12
@@ -20,10 +20,8 @@ elan_parse_uninstall_args:
     test esi, esi
     jz .Lprimary
     mov ebp, 2                     /* one or more toolchain arguments */
-    lea r15, [rip+.Luninstall_text]
-    lea rdx, [rip+.Ltoolchain_uninstall_text]
-    cmp esi, 2
-    cmove r15, rdx
+    lea rax, [rip+.Lmany_commands]
+    mov r15, [rax+rsi*8-8]
     jmp .Linit
 .Lprimary:
     mov rax, [rbx]
@@ -202,6 +200,9 @@ elan_parse_uninstall_args:
 .Lduplicated: .asciz "error: The argument '--install' was provided more than once, but cannot be used multiple times\n\nUSAGE:\n    elan run <toolchain> <command>... --install\n\nFor more information try --help\n"
 .Ldefault_usage: .asciz "\nUSAGE:\n    elan default <toolchain>\n\nFor more information try --help\n"
 .balign 8
+.Lmany_commands: .quad .Luninstall_text, .Ltoolchain_uninstall_text, .Linstall_text, .Ltoolchain_install_text
+.Linstall_text: .quad .Linstall_help, .Linstall_usage, .Lmany_required
+.Ltoolchain_install_text: .quad .Ltoolchain_install_help, .Ltoolchain_install_usage, .Lmany_required
 .Luninstall_text: .quad .Luninstall_help, .Luninstall_usage, .Lmany_required
 .Ltoolchain_uninstall_text: .quad .Ltoolchain_uninstall_help, .Ltoolchain_uninstall_usage, .Lmany_required
 .Lshow_text: .quad .Lshow_help, .Lshow_usage, 0
@@ -212,17 +213,29 @@ elan_parse_uninstall_args:
 .Lmany_required: .asciz "    <toolchain>...\n"
 .Luninstall_usage: .asciz "\nUSAGE:\n    elan uninstall <toolchain>...\n\nFor more information try --help\n"
 .Ltoolchain_uninstall_usage: .asciz "\nUSAGE:\n    elan toolchain uninstall <toolchain>...\n\nFor more information try --help\n"
-.macro UNINSTALL_HELP
+.Linstall_usage: .asciz "\nUSAGE:\n    elan install <toolchain>...\n\nFor more information try --help\n"
+.Ltoolchain_install_usage: .asciz "\nUSAGE:\n    elan toolchain install <toolchain>...\n\nFor more information try --help\n"
+.macro TOOLCHAIN_HELP
     .ascii " <toolchain>...\n\nFLAGS:\n    -h, --help    Prints help information\n\nARGS:\n"
     .ascii "    <toolchain>...    Toolchain name, such as 'stable', 'beta', 'nightly', or '4.3.0'. For more information see\n"
-    .asciz "                      `elan help toolchain`\n"
+    .ascii "                      `elan help toolchain`\n"
 .endm
+.Linstall_help:
+    .ascii "elan-install \nInstall Lean toolchain\n\nUSAGE:\n    elan install"
+    TOOLCHAIN_HELP
+    .asciz "\nDISCUSSION:\n    Installs a specific lean toolchain.\n\n    The 'install' command is an alias for 'elan update <toolchain>'.\n"
+.Ltoolchain_install_help:
+    .ascii "elan-toolchain-install \nInstall a given toolchain\n\nUSAGE:\n    elan toolchain install"
+    TOOLCHAIN_HELP
+    .byte 0
 .Luninstall_help:
     .ascii "elan-uninstall \nUninstall Lean toolchains\n\nUSAGE:\n    elan uninstall"
-    UNINSTALL_HELP
+    TOOLCHAIN_HELP
+    .byte 0
 .Ltoolchain_uninstall_help:
     .ascii "elan-toolchain-uninstall \nUninstall a toolchain\n\nUSAGE:\n    elan toolchain uninstall"
-    UNINSTALL_HELP
+    TOOLCHAIN_HELP
+    .byte 0
 .Lshow_help:
     .ascii "elan-show \n"
     .ascii "Show the active and installed toolchains\n"

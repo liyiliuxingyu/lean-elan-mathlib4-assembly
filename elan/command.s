@@ -91,7 +91,16 @@ elan_command_main:
     lea rdi, [rip+.Lprogram]
     call elan_toolchain_exists
     test eax, eax
+    jnz .Lbinary
+    mov rax, [rip+elan_dist_archive_dir]
+    test rax, rax
     jz .Luninstalled
+    cmp byte ptr [rax], 0
+    je .Luninstalled
+    mov rdi, r14
+    mov rsi, r15
+    lea rdx, [rip+.Lprogram]
+    call elan_install_archive
 .Lbinary:
     mov rdi, rbp
     lea rdx, [rip+.Lprogram+CAP]

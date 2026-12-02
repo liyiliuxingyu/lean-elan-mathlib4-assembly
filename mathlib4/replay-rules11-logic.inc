@@ -18,7 +18,7 @@
     lea rdi, [rsp+SPINE+NAME]
     lea rsi, [rip+.Lid11]
     call .Lsame_name
-    jne .Ltry_false_elim
+    jne .Ltry_of_true14
     cmp rbp, [rsp+SPINE+8]
     jne .Lunknown
     mov rsi, [rsp+SPINE+UNIV]
@@ -67,6 +67,8 @@
 # Both sides are propositions because the well-formed equality is required
 # to be Eq.{1} (Sort 0) A B. The propext axiom is monomorphic.
 .Ltry_propext:
+    cmp dword ptr [rsp+SPINE+ARGC], 2
+    je .Ltry_eq_true14
     cmp dword ptr [rsp+SPINE+ARGC], 3
     jne .Lstage11_equality
     lea rdi, [rsp+SPINE+NAME]
@@ -75,38 +77,10 @@
     jne .Lunknown
     cmp qword ptr [rsp+SPINE+UNIV], 1
     jne .Lunknown
-    lea rdi, [rsp+NAME]
-    lea rsi, [rip+.Leq]
-    call .Lsame_name
-    jne .Lunknown
-    mov rsi, [rsp+UNIV]
-    mov rdi, r12
-    mov edx, 24
-    call mathlib_olean_object
-    test rax, rax
+    mov rdi, rsp
+    call .Lprop_eq14
+    test eax, eax
     jz .Lunknown
-    cmp dword ptr [rax+4], 0x01020018
-    jne .Lunknown
-    cmp qword ptr [rax+16], 1
-    jne .Lunknown
-    mov rsi, [rax+8]
-    mov rdi, r12
-    mov edx, 24
-    call mathlib_olean_object
-    test rax, rax
-    jz .Lunknown
-    cmp dword ptr [rax+4], 0x01010018  # Level.succ
-    jne .Lunknown
-    cmp qword ptr [rax+8], 1
-    jne .Lunknown
-    mov rsi, [rsp+16]
-    call .Lexpr
-    test rax, rax
-    jz .Lunknown
-    cmp byte ptr [rax+7], 3            # Expr.sort
-    jne .Lunknown
-    cmp qword ptr [rax+8], 1
-    jne .Lunknown
     mov rdi, [rsp+8]
     cmp rdi, [rsp+SPINE+16]
     jne .Lunknown

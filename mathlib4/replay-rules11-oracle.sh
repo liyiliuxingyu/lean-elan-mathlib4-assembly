@@ -17,6 +17,28 @@ cat > Rules.lean <<'LEAN'
 import Lean
 open Lean
 
+/-- info: 'of_eq_true' does not depend on any axioms -/
+#guard_msgs in
+#print axioms of_eq_true
+/-- info: 'eq_self' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms eq_self
+/-- info: 'iff_self' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms iff_self
+/-- info: 'eq_true' depends on axioms: [propext] -/
+#guard_msgs in
+#print axioms eq_true
+/-- info: 'Classical.not_not' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Classical.not_not
+/-- info: 'not_exists' does not depend on any axioms -/
+#guard_msgs in
+#print axioms not_exists
+/-- info: 'Classical.not_forall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Classical.not_forall
+
 structure Candidate where
   label : String
   accept : Bool
@@ -168,13 +190,108 @@ def cases12 : List Candidate := Id.run do
     check "orElimPartial" false body.appFn!,
     check "orElimBadLevels" false (elim (c ``Or.elim [levelZero]) (v 5) (v 4) (v 3) (v 2) (v 1) (v 0)) ]
 
+-- Use distinct free hypotheses at the two endpoints of proof irrelevance.
+-- Other positive cases reconstruct the pinned Init constants with every
+-- implicit argument present. Each negative is checked by the kernel itself.
+def cases14 : List Candidate := Id.run do
+  let t := c ``True
+  let f := c ``False
+  let irrelCtx := [p, v 0, v 1]   -- P : Prop, h : P, k : P
+  let irrGoal := mkApp3 (c ``Eq [levelZero]) (v 2) (v 1) (v 0)
+  let irr := fun s ok proof => candidate s ok irrelCtx irrGoal proof
+  let refl := fun u ty x => mkApp2 (c ``Eq.refl [u]) ty x
+  let extract := fun q w => mkApp2 (c ``of_eq_true) q w
+  let selfEq := fun x => mkApp2 (c ``eq_self [one]) p x
+  let selfIff := fun x => mkApp (c ``iff_self) x
+  let selfGoal := eqn t t
+  let iffGoal := iffTy t t
+  let closed := fun s ok goal proof => candidate s ok [] goal proof
+  let byHyp := fun s ok goal proof => candidate s ok [p, v 0] goal proof
+  let introTrue := fun q h => mkApp2 (c ``eq_true) q h
+  let neg := fun q => mkApp (c ``Not) q
+  let doubleNeg := fun q => iffTy (neg (neg q)) q
+  return [
+    irr "irrelReflLeft" true (refl levelZero (v 2) (v 1)),
+    irr "irrelReflRight" true (refl levelZero (v 2) (v 0)),
+    irr "irrelHigherUniverse" false (refl one (v 2) (v 1)),
+    irr "irrelWrongCarrier" false (refl levelZero t (v 1)),
+    irr "irrelEscapedWitness" false (refl levelZero (v 2) (v 3)),
+    irr "irrelPartialRefl" false (mkApp (c ``Eq.refl [levelZero]) (v 2)),
+    closed "irrelDataEndpoints" false (eqn t f) (refl one p t),
+    closed "ofEqTrueEqSelf" true selfGoal (extract selfGoal (selfEq t)),
+    closed "ofEqTrueIffSelf" true iffGoal (extract iffGoal (selfIff t)),
+    closed "ofEqTrueEqOtherEndpoint" false (eqn t f) (extract (eqn t f) (selfEq t)),
+    closed "ofEqTrueEqWrongArg" false selfGoal (extract selfGoal (selfEq f)),
+    closed "ofEqTrueEqWrongCarrier" false selfGoal
+      (extract selfGoal (mkApp2 (c ``eq_self [levelZero]) t (c ``True.intro))),
+    closed "ofEqTrueEqBadLevel" false selfGoal
+      (extract selfGoal (mkApp2 (c ``eq_self [levelZero]) p t)),
+    closed "ofEqTrueIffWrongArg" false iffGoal (extract iffGoal (selfIff f)),
+    closed "ofEqTrueIffOtherEndpoint" false (iffTy t f) (extract (iffTy t f) (selfIff t)),
+    closed "ofEqTrueIffBadLevels" false iffGoal (extract iffGoal (mkApp (c ``iff_self [one]) t)),
+    closed "ofEqTrueWrongHead" false selfGoal (extract selfGoal (selfIff t)),
+    closed "ofEqTrueInnerPartial" false selfGoal (extract selfGoal (mkApp (c ``eq_self [one]) p)),
+    closed "ofEqTrueWrongExplicit" false selfGoal (extract (eqn f f) (selfEq f)),
+    closed "ofEqTrueBadLevels" false selfGoal (mkApp2 (c ``of_eq_true [one]) selfGoal (selfEq t)),
+    closed "ofEqTruePartial" false selfGoal (mkApp (c ``of_eq_true) selfGoal),
+    byHyp "eqTrueLocal" true (eqn (v 1) t) (introTrue (v 1) (v 0)),
+    byHyp "eqTrueWrongProof" false (eqn (v 1) t) (introTrue (v 1) (c ``True.intro)),
+    byHyp "eqTrueFalseRhs" false (eqn (v 1) f) (introTrue (v 1) (v 0)),
+    byHyp "eqTrueBadLevels" false (eqn (v 1) t) (mkApp2 (c ``eq_true [one]) (v 1) (v 0)),
+    byHyp "eqTrueWrongExplicit" false (eqn (v 1) t) (introTrue t (c ``True.intro)),
+    closed "classicalNotNot" true (doubleNeg t) (mkApp (c ``Classical.not_not) t),
+    closed "classicalNotNotReverse" false (iffTy t (neg (neg t))) (mkApp (c ``Classical.not_not) t),
+    closed "classicalNotNotWrongProp" false (doubleNeg t) (mkApp (c ``Classical.not_not) f),
+    closed "classicalNotNotBadLevels" false (doubleNeg t) (mkApp (c ``Classical.not_not [one]) t) ]
+
+-- Under A : Type, a : A, F G : A → Prop, F is #1 and G is #0.
+-- Below a quantified x : A, F is #2, a is #3, and x is #0.
+def quantCases14 : List Candidate := Id.run do
+  let ctx := [mkSort one, v 0, arrow (v 1) p, arrow (v 2) p]
+  let carrier := v 3
+  let f := v 1
+  let g := v 0
+  let fx := mkApp (v 2) (v 0)
+  let gx := mkApp (v 1) (v 0)
+  let fa := mkApp (v 2) (v 3)
+  let neg := fun q => mkApp (c ``Not) q
+  let existsQ := fun u dom body =>
+    mkApp2 (c ``Exists [u]) dom (mkLambda `x .default dom body)
+  let allQ := fun dom body => mkForall `x .default dom body
+  let check := fun s ok a b witness => candidate s ok ctx (iffTy a b) witness
+  let fromNotExists := fun u dom pred => mkApp2 (c ``not_exists [u]) dom pred
+  let fromNotAll := fun u dom pred => mkApp2 (c ``Classical.not_forall [u]) dom pred
+  let leftE := neg (existsQ one carrier fx)
+  let rightE := allQ carrier (neg fx)
+  let leftA := neg (allQ carrier fx)
+  let rightA := existsQ one carrier (neg fx)
+  let witnessE := fromNotExists one carrier f
+  let witnessA := fromNotAll one carrier f
+  return [
+    check "quantNotExists" true leftE rightE witnessE,
+    check "quantNotExistsSwapped" false rightE leftE witnessE,
+    check "quantNotExistsWrongPred" false leftE rightE (fromNotExists one carrier g),
+    check "quantNotExistsWrongCarrier" false leftE rightE (fromNotExists one p f),
+    check "quantNotExistsWrongLevel" false leftE rightE (fromNotExists levelZero carrier f),
+    check "quantNotExistsCaptured" false leftE (allQ carrier (neg fa)) witnessE,
+    check "quantNotExistsWrongBody" false (neg (existsQ one carrier gx)) rightE witnessE,
+    check "quantNotForall" true leftA rightA witnessA,
+    check "quantNotForallSwapped" false rightA leftA witnessA,
+    check "quantNotForallWrongPred" false leftA rightA (fromNotAll one carrier g),
+    check "quantNotForallWrongCarrier" false leftA rightA (fromNotAll one p f),
+    check "quantNotForallWrongLevel" false leftA rightA (fromNotAll levelZero carrier f),
+    check "quantNotForallCaptured" false (neg (allQ carrier fa)) rightA witnessA,
+    check "quantNotForallWrongExists" false leftA (existsQ one carrier (neg gx)) witnessA,
+    candidate "quantNotForallPropext" true ctx (eqn leftA rightA)
+      (mkApp3 (c ``propext) leftA rightA witnessA) ]
+
 def main (args : List String) : IO Unit := do
   let [sysroot] := args | throw <| IO.userError "expected Lean sysroot"
   searchPathRef.set [System.FilePath.mk sysroot / "lib" / "lean"]
   let env ← importModules #[{ module := `Init }] {} 0
   unless env.header.trustLevel == 0 do throw <| IO.userError "unexpected trust level"
   let mut constants : Array ConstantInfo := #[]
-  for test in cases ++ cases12 do
+  for test in cases ++ cases12 ++ cases14 ++ quantCases14 do
     let name := Name.str `Rules11 test.label
     if env.contains name then throw <| IO.userError s!"nonfresh {name}"
     let val : TheoremVal := { name, type := test.type, value := test.proof, levelParams := [], all := [name] }

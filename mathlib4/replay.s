@@ -434,17 +434,26 @@ mathlib_replay:
     jne .Lunknown
     cmp qword ptr [rax+16], 1
     jne .Lunknown
+    mov rcx, [rax+8]                  # single universe level of Eq
     mov rax, [rsp+16]                 # α
     cmp rax, [rsp+SPINE+8]
     jne .Lunknown
-    mov rax, [rsp]                    # y = x = constructor argument
+    mov rax, [rsp+SPINE]              # actual reflexivity witness
+    cmp rax, [rsp]                    # right endpoint
+    jne .Lrefl_left14
+    cmp rax, [rsp+8]                  # both endpoints identical
+    je .Lverified
+    jmp .Lrefl_level14
+.Lrefl_left14:
     cmp rax, [rsp+8]
-    jne .Lunknown
-    cmp rax, [rsp+SPINE]
-    jne .Lunknown
-    jmp .Lverified
+    jne .Lunknown                     # no inferred type for a third term
+.Lrefl_level14:
+    cmp rcx, 1                        # at Sort 0 both endpoints prove α
+    je .Lverified
+    jmp .Lunknown
 .include "replay-rules12-or.inc"
 .include "replay-rules11-logic.inc"
+.include "replay-prop14.inc"
 .include "replay-rules11-eq.inc"
 .include "replay-rules11-iff-init.inc"
 .Lverified:

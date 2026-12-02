@@ -43,7 +43,11 @@ test-run-proxy: $(BUILD_DIR)/elan-asm-run $(BUILD_DIR)/test-run-probe
 selection_objs := $(addprefix $(BUILD_DIR)/,select_toolchain.o leanpkg_version.o settings_default.o)
 binary_objs := $(addprefix $(BUILD_DIR)/,binary_path.o lowercase.o selection_utf8.o toolchain_desc.o path.o)
 manager_objs := $(addprefix $(BUILD_DIR)/,manager.o proxy_args.o command_args.o command.o command_state.o \
-	manager_launch.o manager_exec.o uninstall.o remove_directory.o toolchain_list.o toolchain_order.o set_default.o settings_write.o override.o override_args.o show.o show_version.o show_terminal.o) $(selection_objs) $(binary_objs)
+	manager_launch.o manager_exec.o install.o release_archive.o release_tar.o uninstall.o remove_directory.o toolchain_list.o toolchain_order.o set_default.o settings_write.o override.o override_args.o show.o show_version.o show_terminal.o) $(selection_objs) $(binary_objs)
+release_codec := $(addprefix $(BUILD_DIR)/,ltar_zstd_stream.o zstd.o zstd_fse.o zstd_huff.o zstd_sequences.o zstd_xxh64.o)
+manager_objs += $(release_codec)
+$(release_codec): $(BUILD_DIR)/%.o: ../mathlib4/%.s ../mathlib4/zstd.inc | $(BUILD_DIR)
+	$(AS) --64 $(ASFLAGS) -I ../mathlib4 -o $@ $<
 $(BUILD_DIR)/elan: $(manager_objs)
 	$(LD) -m elf_x86_64 $(LDFLAGS) -o $@ $^
 
@@ -166,6 +170,14 @@ include default-tests.mk
 include override-tests.mk
 include show-tests.mk
 include uninstall-tests.mk
+
+.PHONY: test-install test-install-oracle
+test: test-install
+test-install: $(proxy_bins)
+	@python3 test_install.py "$(abspath $(BUILD_DIR))/elan"
+test-install-oracle: $(proxy_bins)
+	@set -eu; ref=$$(command -v "$(ELAN_ORACLE)"); \
+	python3 test_install.py "$(abspath $(BUILD_DIR))/elan" "$$ref"
 
 .PHONY: test-multicall test-multicall-oracle
 test: test-multicall

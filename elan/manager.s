@@ -33,6 +33,10 @@ _start:
     cmp r12, 2
     jb .Lusage
     mov rdi, [r13+8]
+    lea rsi, [rip+.Linstall]
+    call .Lmatches
+    je .Linstall_top
+    mov rdi, [r13+8]
     lea rsi, [rip+.Luninstall]
     call .Lmatches
     je .Luninstall_top
@@ -62,6 +66,10 @@ _start:
     lea rsi, [rip+.Ltoolchain]
     call .Lmatches
     jne .Lusage
+    mov rdi, [r13+16]
+    lea rsi, [rip+.Linstall]
+    call .Lmatches
+    je .Linstall_nested
     mov rdi, [r13+16]
     lea rsi, [rip+.Luninstall]
     call .Lmatches
@@ -113,6 +121,17 @@ _start:
     test eax, eax
     jz .Lbad_utf8
     jmp .Lhome_path
+.Linstall_top:
+    lea rdi, [r13+8]
+    mov esi, 3
+    jmp .Linstall_options
+.Linstall_nested:
+    lea rdi, [r13+16]
+    mov esi, 4
+.Linstall_options:
+    call elan_parse_toolchain_args
+    mov [rip+.Linstall_args], rax
+    jmp .Lhome_path
 .Luninstall_top:
     lea rdi, [r13+8]
     mov esi, 1
@@ -121,7 +140,7 @@ _start:
     lea rdi, [r13+16]
     mov esi, 2
 .Luninstall_options:
-    call elan_parse_uninstall_args
+    call elan_parse_toolchain_args
     mov [rip+.Luninstall_args], rax
     jmp .Lhome_path
 .Lparse_override:
@@ -186,8 +205,12 @@ _start:
     mov rdx, [rip+.Lenvp]
     jmp elan_show
 .Lother_commands:
-    mov rsi, [rip+.Luninstall_args]
     lea rdi, [rip+.Lhome]
+    mov rsi, [rip+.Linstall_args]
+    mov rdx, [rip+.Lenvp]
+    test rsi, rsi
+    jnz elan_install
+    mov rsi, [rip+.Luninstall_args]
     test rsi, rsi
     jnz elan_uninstall
     mov edx, [rip+.Loverride_mode]
@@ -558,6 +581,7 @@ elan_manage_write:
     ret
 
 .section .rodata
+.Linstall: .asciz "install"
 .Luninstall: .asciz "uninstall"
 .Lremove: .asciz "remove"
 .Loverride: .asciz "override"
@@ -578,6 +602,7 @@ elan_manage_write:
 .Ltoolchain_var: .ascii "ELAN_TOOLCHAIN="
 .Lrecursion_var: .ascii "LEAN_RECURSION_COUNT="
 .Lnotice_var: .ascii "ELAN_NO_OVERRIDE_NOTICE="
+.Larchive_var: .ascii "ELAN_DIST_ARCHIVE_DIR="
 .balign 8
 .Lvars:
     .quad .Lelan_var, 10, .Lelan_home
@@ -585,6 +610,7 @@ elan_manage_write:
     .quad .Ltoolchain_var, 15, .Ltoolchain_env
     .quad .Lrecursion_var, 21, .Lrecursion
     .quad .Lnotice_var, 24, .Lno_notice
+    .quad .Larchive_var, 22, elan_dist_archive_dir
     .quad 0
 .Linstalled_prefix: .asciz "error: '"
 .Linstalled_suffix: .asciz "' is already installed\n"
@@ -603,7 +629,7 @@ elan_manage_write:
 .Lpath_error: .asciz "error: toolchain path exceeds 4095 bytes\n"
 .Lhome_error: .asciz "error: could not resolve Elan home directory\n"
 .Lutf8_error: .asciz "error: command arguments must be UTF-8\n"
-.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain uninstall NAME... | elan toolchain link [--] NAME PATH | elan override list/set/unset | elan show | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
+.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain install NAME... | elan toolchain uninstall NAME... | elan toolchain link [--] NAME PATH | elan override list/set/unset | elan show | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
 .Lnot_found: .asciz "No such file or directory"
 .Lfd_limit: .asciz "No file descriptors available"
 .Lpermission: .asciz "Permission denied"
@@ -625,6 +651,9 @@ elan_manage_write:
 .section .bss
 .balign 8
 .Luninstall_args: .skip 8
+.Linstall_args: .skip 8
+.globl elan_dist_archive_dir
+elan_dist_archive_dir: .skip 8
 .Loverride_arg: .skip 8
 .Loverride_mode: .skip 4
 .Lshow_selected: .skip 1

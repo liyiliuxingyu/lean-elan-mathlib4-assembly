@@ -21,16 +21,23 @@
 .equ T_MUL, 18
 .equ T_DIV, 19
 .equ T_MOD, 20
+# Theorem-mode tokens occupy a separate range.
+.equ T_QUAL, 64
+.equ T_AND, 65
 
 .equ E_NAME, 1
 .equ E_APP, 2
 .equ E_ARROW, 3
 .equ E_LAM, 4
 .equ E_SORT, 5
+.equ E_AND, 6
 .equ Y_VAR, 1
 .equ Y_ARROW, 2
 .equ Y_FORALL, 3
 .equ Y_SORT, 4
+.equ Y_AND, 5
+.equ Y_META, 6
+.equ Y_AND_CTOR, 7
 .equ MAX_SOURCE, 1048576
 .equ MAX_NAMES, 65536
 .equ MAX_AST, 131072

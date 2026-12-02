@@ -25,6 +25,7 @@ signature12 and_left, and_left_comm, IF11_AND,2,IF11_AND,1,0, IF11_AND,1,IF11_AN
 signature12 or_comm, or_comm, IF12_OR,1,0, IF12_OR,0,1
 signature12 imp_self, imp_self, IF12_ARROW,0,0, IF11_TRUE
 signature12 and_self, and_self_iff, IF11_AND,0,0, 0
+signature12 not_not14, Classical.not_not, IF12_NOT,IF12_NOT,0, 0
 .purgem signature12
 
 .macro rules12_entries
@@ -39,4 +40,5 @@ signature12 and_self, and_self_iff, IF11_AND,0,0, 0
     iff_init_rule .Lif_name_or_comm, .Lif_shape_or_comm, 2, 0
     iff_init_rule .Lif_name_imp_self, .Lif_shape_imp_self, 1, 0
     iff_init_rule .Lif_name_and_self, .Lif_shape_and_self, 1, 0
+    iff_init_rule .Lif_name_not_not14, .Lif_shape_not_not14, 1, 0
 .endm

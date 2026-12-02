@@ -1,0 +1,101 @@
+#!/bin/sh
+# Cross every candidate proof with every goal in the same local context.
+# One Lean process checks all independent declarations. Compare diagnostics
+# by source line with the native exit status for the individual declaration.
+set -eu
+if [ "$#" -ne 2 ]; then
+    echo "usage: $0 NATIVE_CHECKER LEAN_4_19" >&2
+    exit 2
+fi
+native=$1
+lean=$2
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+cat >"$tmp/goals" <<'EOF'
+p
+q
+True
+False
+p ∧ q
+q ∧ p
+p → q
+p ∧ q → p
+q → p ∧ q
+False → p
+(p → p) ∧ q
+EOF
+cat >"$tmp/terms" <<'EOF'
+True.intro
+False.elim
+False.elim hf
+False.elim hp
+And.intro hp hq
+And.intro hq hp
+And.intro hp
+And.intro
+And.left
+And.right
+And.left pair
+pair.right
+nest.right.left
+And.left (And.intro hp hq)
+And.left (False.elim hf)
+And.left (And.intro True.intro hp)
+And.intro (fun x => x) hq
+And.intro (False.elim hf) hq
+(And.left (And.intro f hp)) hp
+And.right (And.intro True.intro f) hp
+False.elim hf hp
+hf.elim
+pair.left
+And.left hp
+And.intro True.intro True.intro
+And.intro (fun (x : p) => x) hq
+And.left (And.intro hp (fun (x : p) => p))
+And.left (And.intro hp And.left)
+And.intro (And.left pair) (And.right pair)
+And.right (And.intro And.intro hf)
+And.left (And.intro And.left hf) pair
+And.left (And.intro hf hf).left
+EOF
+
+awk '
+    NR == FNR { goals[++n] = $0; next }
+    {
+        for (g = 1; g <= n; g++) {
+            print "theorem matrix" row++ " (p q : Prop) (hp : p) (hq : q) (hf : False)" \
+                " (f : p → q) (pair : p ∧ q) (nest : p ∧ q ∧ p) : " goals[g] " := " $0
+        }
+    }
+' "$tmp/goals" "$tmp/terms" >"$tmp/matrix.lean"
+
+oracle_status=0
+"$lean" -j1 "$tmp/matrix.lean" >"$tmp/diagnostics" 2>&1 || oracle_status=$?
+if [ "$oracle_status" -ne 1 ]; then
+    cat "$tmp/diagnostics" >&2
+    exit 1
+fi
+awk -F: -v path="$tmp/matrix.lean" '$1 == path && $4 == " error" {print $2}' \
+    "$tmp/diagnostics" | sort -nu >"$tmp/rejected"
+# Pin the distribution as well as comparing every case. This catches a
+# broken oracle invocation or a change to the expected diagnostic format.
+if [ "$(wc -l <"$tmp/matrix.lean")" -ne 352 ] || [ "$(wc -l <"$tmp/rejected")" -ne 310 ]; then
+    echo 'Unexpected Lean 4.19.0 oracle result for the connective matrix' >&2
+    exit 1
+fi
+awk 'NR == FNR { rejected[$1] = 1; next } { print (FNR in rejected), $0 }' \
+    "$tmp/rejected" "$tmp/matrix.lean" >"$tmp/classified"
+while read -r expected declaration; do
+    printf '%s\n' "$declaration" >"$tmp/one.lean"
+    actual=0
+    "$native" "$tmp/one.lean" >"$tmp/stdout" 2>"$tmp/stderr" || actual=$?
+    if [ "$actual" -ne "$expected" ] || [ -s "$tmp/stdout" ]; then
+        echo "Lean result $expected, native result $actual" >&2
+        echo "$declaration" >&2
+        cat "$tmp/stdout" "$tmp/stderr" >&2
+        exit 1
+    fi
+done <"$tmp/classified"
+echo 'Matched Lean 4.19.0 on 352 connective cases (42 accepted, 310 rejected).'

@@ -9,6 +9,8 @@
 - [固定版本的上游实现与测试](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs)
 - [Elan v4.2.4](https://github.com/leanprover/elan/releases/tag/v4.2.4)
 
+`elan toolchain install` 可将调用方提供的固定版本发行包原子安装至 Elan 主目录。名称代理和 `elan run` 支持通过同一归档目录按需安装。[归档命名、格式和验证](INSTALL.md)
+
 构建后的 `lean`、`lake`、`leanc`、`leanchecker`、`leanmake` 和 `leanpkg` 可直接按项目配置启动本地工具链。例如从工程根目录执行 `build/elan/lean +my-build --version`。[直接运行 Lean 和 Lake](MANAGER.md#直接运行-lean-和-lake)
 
 ## 构建和运行

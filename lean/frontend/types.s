@@ -13,7 +13,7 @@ types: .skip MAX_TYPES * 40
 .globl sort_prop
 sort_prop: .quad Y_SORT, 0, 0, 0, 0
 .section .text
-.globl fresh_prop, type_node, instantiate
+.globl fresh_prop, type_node, instantiate, allocate_type
 # Proposition variables have fresh identities, including shadowed spellings.
 fresh_prop:
     mov edi, Y_VAR
@@ -81,6 +81,8 @@ substitute:
     cmp qword ptr [rdi], Y_VAR
     je .unchanged
     cmp qword ptr [rdi], Y_SORT
+    je .unchanged
+    cmp qword ptr [rdi], Y_META
     je .unchanged
     mov rcx, [rip + subst_epoch]
     cmp [rdi + 24], rcx

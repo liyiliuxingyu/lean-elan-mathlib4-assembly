@@ -59,7 +59,11 @@
     lea rax, [rip+.Lif_rules_end]
     cmp rbp, rax
     jb .Lif_find
-    jmp .Lif_failure
+    mov rdi, [rsp]
+    mov rsi, [rsp+8]
+    mov rdx, rbx
+    call .Lquant_iff14
+    jmp .Lif_done
 .Lif_rule_found:
     mov rsi, [rbx+UNIV]
     cmp byte ptr [rbp+9], 0

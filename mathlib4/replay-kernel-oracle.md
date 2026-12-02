@@ -41,3 +41,20 @@ sh mathlib4/replay-kernel-oracle.sh /path/to/lean-4.19.0-linux/bin/lean /tmp/rep
 | --- | ---: | ---: | ---: |
 | verified-closed | 2,054 | 2,054 | 0 |
 | verified-relative | 3,918 | 614 | 3,304 |
+
+
+## 分批检查及第十四阶段复现
+
+直接运行脚本会在固定发行版的完整 Mathlib 环境中检查所请求的原始声明。可设置 `KERNEL_MODULE_BATCH` 为正整数，先只导入 Init，用官方内核检查原始声明类型和存储的证明项。每个在 Init 下被拒绝的请求都记录并再次检查，每批最多导入指定数量的源模块及其实际依赖。被拒绝两次或找不到原始定理时，脚本返回错误。每个请求使用新定理名，脚本核对唯一输入与两个阶段的通过总数。两种运行方式均使用官方 Lean 的共享库。
+
+例如，下面的命令只选出第十三阶段以来新增通过汇编规则的条目。需要在仓库根目录运行，并提供固定版本的 Lean、Mathlib 工作树和缓存。
+
+```sh
+git show d615e9278fcf50684dd70d58926c5ec490ee84d4:mathlib4/proof-results.tsv > /tmp/proof-results-stage13.tsv
+LC_ALL=C comm -13 /tmp/proof-results-stage13.tsv mathlib4/proof-results.tsv |
+  awk -F '\t' '$2 == "verified-closed" || $2 == "verified-relative"' > /tmp/proof-results-delta.tsv
+KERNEL_MODULE_BATCH=8192 LEAN=/path/to/lean MATHLIB_OLEAN_ROOT=/path/to/olean-root \
+  sh mathlib4/replay-mathlib-kernel.sh /tmp/proof-results-delta.tsv /path/to/mathlib4
+```
+
+第十四阶段新增的 619 条请求来自 388 个模块。只导入 Init 时，官方内核接受了其中 569 条。其余 50 条来自 38 个模块，在导入这些模块及其依赖后全部通过。每条请求都重新检查了原有类型和原有证明。两阶段输入的计数以模块和完整定理名去重。

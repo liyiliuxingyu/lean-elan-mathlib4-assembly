@@ -1,7 +1,7 @@
 BUILD_DIR ?= ../../build/lean4/frontend
 out := $(abspath $(BUILD_DIR))
 LEAN ?= lean
-objects := $(addprefix $(out)/,main.o lexer.o parser.o types.o checker.o)
+objects := $(addprefix $(out)/,main.o lexer.o parser.o types.o implicit.o prelude.o checker.o)
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
 .PHONY: all test test-upstream test-vocabulary
@@ -23,6 +23,7 @@ test: all
 
 test-upstream: all test-vocabulary
 	../../tests/frontend/check.sh "$(out)/lean-check" "$(LEAN)"
+	../../tests/frontend/connective-matrix.sh "$(out)/lean-check" "$(LEAN)"
 
 test-vocabulary: | $(out)
 	LEAN="$(LEAN)" ./vocabulary.sh >"$(out)/init-words-reference.inc"

@@ -24,37 +24,16 @@ new_expr:
     mov [rax + 32], rcx
     ret
 
-# Lambda binds most weakly, followed by right-associative arrows and
-# left-associative application. Parentheses allow terms in either position.
+# From weakest to strongest: lambda, arrow, conjunction, application.
+# Both infixes associate to the right. Parentheses allow terms in either position.
 parse_expr:
     guard
     cmp dword ptr [rip + token], T_FUN
     je parse_lambda
     push rbx
-    call parse_atom
+    call parse_conjunction
     mov rbx, rax
-.app_loop:
-    mov eax, [rip + token]
-    cmp eax, T_ID
-    je .app
-    cmp eax, T_PROP
-    je .app
-    cmp eax, T_LP
-    jne .check_arrow
-.app:
-    mov rax, [rip + token_start]
-    cmp rax, [rip + previous_end]
-    je fail_syntax
-    mov edi, E_APP
-    mov rsi, rbx
-    xor edx, edx
-    call new_expr
-    mov rbx, rax
-    call parse_atom
-    mov [rbx + 16], rax
-    jmp .app_loop
-.check_arrow:
-    cmp eax, T_ARROW
+    cmp dword ptr [rip + token], T_ARROW
     jne .expr_done
     mov edi, E_ARROW
     mov rsi, rbx
@@ -69,6 +48,57 @@ parse_expr:
     pop rbx
     ret
 
+parse_conjunction:
+    guard
+    push rbx
+    call parse_application
+    mov rbx, rax
+    cmp dword ptr [rip + token], T_AND
+    jne .conjunction_done
+    mov edi, E_AND
+    mov rsi, rbx
+    xor edx, edx
+    call new_expr
+    mov rbx, rax
+    call next_token
+    call parse_conjunction
+    mov [rbx + 16], rax
+.conjunction_done:
+    mov rax, rbx
+    pop rbx
+    ret
+
+parse_application:
+    push rbx
+    call parse_atom
+    mov rbx, rax
+.app_loop:
+    mov eax, [rip + token]
+    cmp eax, T_ID
+    je .app
+    cmp eax, T_QUAL
+    je .app
+    cmp eax, T_PROP
+    je .app
+    cmp eax, T_LP
+    jne .app_done
+.app:
+    mov rax, [rip + token_start]
+    cmp rax, [rip + previous_end]
+    je fail_syntax
+    mov edi, E_APP
+    mov rsi, rbx
+    xor edx, edx
+    call new_expr
+    mov rbx, rax
+    call parse_atom
+    mov [rbx + 16], rax
+    jmp .app_loop
+.app_done:
+    mov rax, rbx
+    pop rbx
+    ret
+
 parse_atom:
     push rbx
     mov eax, [rip + token]
@@ -77,6 +107,8 @@ parse_atom:
     mov edi, E_NAME
     mov rsi, [rip + token_name]
     cmp eax, T_ID
+    je .leaf
+    cmp eax, T_QUAL
     je .leaf
     cmp eax, T_PROP
     jne fail_syntax

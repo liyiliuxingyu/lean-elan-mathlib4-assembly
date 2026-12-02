@@ -29,6 +29,7 @@ limit_msg: .asciz "frontend resource limit exceeded"
 scope_msg: .asciz "unknown identifier"
 prop_msg: .asciz "expected a proposition"
 type_msg: .asciz "proof type mismatch"
+implicit_msg: .asciz "could not infer an implicit proposition argument"
 infer_msg: .asciz "lambda needs an argument type in this position"
 app_msg: .asciz "application requires a function"
 dup_msg: .asciz "declaration name already exists"
@@ -108,7 +109,7 @@ _start:
 # Token errors use the current lookahead. The checker saves the offending
 # expression's own source position even after the enclosing term has parsed.
 .globl fail_syntax, fail_limit, fail_scope, fail_prop, fail_type, fail_infer
-.globl fail_app, fail_duplicate, fail_comment
+.globl fail_app, fail_duplicate, fail_comment, fail_implicit
 fail_syntax:
     lea r12, [rip + syntax_msg]
     jmp .at_token
@@ -131,6 +132,9 @@ fail_prop:
     jmp .at_expr
 fail_type:
     lea r12, [rip + type_msg]
+    jmp .at_expr
+fail_implicit:
+    lea r12, [rip + implicit_msg]
     jmp .at_expr
 fail_infer:
     lea r12, [rip + infer_msg]

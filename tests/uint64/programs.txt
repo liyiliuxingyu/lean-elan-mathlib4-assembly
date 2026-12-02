@@ -14,3 +14,8 @@ u64PortMod|3|def u64PortMod (x y z : UInt64) : UInt64 := 83 % y * x + z|9|18250d
 u64PortZeros|2|def u64PortZeros (x y : UInt64) : UInt64 := x / (y - y) + x % (y - y)|2|e2392f8d60bec4542ce72291ea4863746b9a26ccb9d5c4c8cf5972237d7772e0
 u64PortNeg|2|def u64PortNeg (x y : UInt64) : UInt64 := -x * (-y) + - -x|8|1be559dad398ece59bb6bdc80a495e413495690b67e4f517844a0fcf0cc2c3d2
 u64PortMixDiv|3|def u64PortMixDiv (x y z : UInt64) : UInt64 := (x + 18446744073709551614) / y + (y - z) % x + z|5|0264772c0d51b77230a28a13bf60d270f911bcccaf7b40d846c63a79251a5216
+portCompose|2|@compose.lean|19|53ef4ba66bf439f35f5c03be1985e0a6e8cf3f686c1c7ceeb1dba33654bca268
+portRegisters|6|@registers.lean|1126|45aaa19711d9cb81fac2ed94a9e78e23a431f1cb1b6263be90d9770f439c5946
+portConstantCall|1|@constant.lean|1|a382bb84b76a9b2c68a34f60a0ba4ef5b5f21d58bd4ec0d102c2a7cf696e136e
+portShadowing|1|@shadow.lean|26|cbd55da16454c2ca8b4a6828a62ed5734d291cef9f068e872666e8bf9c8ba67a
+portWithComment|1|@same-line.lean|105|7e0c6fa08e9d30fec46ff259753874d25b6f602d294ea0c7d1997fafd5f2a6a1

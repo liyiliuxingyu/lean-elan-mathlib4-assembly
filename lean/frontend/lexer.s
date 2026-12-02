@@ -31,7 +31,7 @@ special_words:
     .byte 0
 .include "init-words.inc"
 .section .text
-.globl init_words, next_token
+.globl init_words, next_token, intern_word
 init_words:
     push rbx
     push r12
@@ -175,6 +175,9 @@ next_token:
     cmp al, 25
     ja fail_syntax
 .word:
+.ifndef U64_COMPILER
+    xor r11d, r11d
+.endif
     mov rsi, rdi
 .word_loop:
     inc rsi
@@ -191,11 +194,35 @@ next_token:
     sub al, 'a'
     cmp al, 25
     jbe .word_loop
+.ifndef U64_COMPILER
+    cmp byte ptr [rsi], '.'
+    jne .end_word
+    movzx eax, byte ptr [rsi + 1]
+    cmp al, '_'
+    je .component
+    or al, 32
+    sub al, 'a'
+    cmp al, 25
+    ja .end_word
+.component:
+    mov r11d, T_QUAL
+    inc rsi
+    jmp .word_loop
+.endif
+.end_word:
     mov [rip + cursor], rsi
     sub rsi, rdi
+.ifndef U64_COMPILER
+    push r11
+.endif
     call intern_word
     mov [rip + token_name], rax
     mov eax, [rax + 16]
+.ifndef U64_COMPILER
+    pop rcx
+    test ecx, ecx
+    cmovnz eax, ecx
+.endif
     mov [rip + token], rax
     ret
 .crlf:
@@ -300,6 +327,14 @@ next_token:
     mov eax, T_FAT
     jmp .double
 .unicode_arrow:
+.ifndef U64_COMPILER
+    cmp word ptr [rdi + 1], 0xa788       # U+2227, logical and
+    jne .try_arrow
+    mov eax, T_AND
+    inc rdi
+    jmp .double
+.try_arrow:
+.endif
     cmp word ptr [rdi + 1], 0x9286
     jne fail_syntax
     inc rdi

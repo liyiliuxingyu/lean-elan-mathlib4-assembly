@@ -78,6 +78,29 @@ unsafe def checkFile (env : Environment) (mod : Name) (wanted : Std.HashSet Stri
   let (data, region) ← readModuleData file
   try checkModule env mod data wanted fresh finally region.free
 
+-- Keep the single imported environment alive until every module is checked
+-- and the result has been flushed. A last-use decrement can otherwise walk
+-- the entire imported environment before the success line becomes visible.
+@[noinline] unsafe def checkAll (env : @& Environment) (modules : Array Name)
+    (queries : Std.HashMap Name (Std.HashSet String)) : IO Unit := do
+  let mut index := 0
+  while env.contains (.num `ReplayMathlibKernelFresh index) do index := index + 1
+  let fresh := .num `ReplayMathlibKernelFresh index
+  let mut count := 0
+  let mut completed := 0
+  for mod in modules do
+    let wanted := queries[mod]!
+    checkFile env mod wanted fresh
+    count := count + wanted.size
+    completed := completed + 1
+    if completed % 128 == 0 || completed == modules.size then IO.eprintln s!"kernel-checked {completed}/{modules.size} modules"
+  let out ← IO.getStdout
+  out.putStrLn s!"kernel-checked {count} original theorem types and proofs across {modules.size} modules"
+  out.flush
+  -- This process owns the module mappings. Exit after the successful write,
+  -- leaving their reclamation to Linux when it closes the address space.
+  IO.Process.exit 0
+
 unsafe def main (args : List String) : IO Unit := do
   let [path] := args | throw (IO.userError "expected filtered target list")
   let mut modules : Array Name := #[]
@@ -89,21 +112,7 @@ unsafe def main (args : List String) : IO Unit := do
     queries := queries.insert mod ((queries[mod]?.getD {}).insert name)
   initSearchPath (← findSysroot)
   IO.eprintln "loading the pinned Mathlib environment"
-  let env ← importModules #[{module := `Mathlib}] {} 0
-  let mut index := 0
-  while env.contains (.num `ReplayMathlibKernelFresh index) do index := index + 1
-  let fresh := .num `ReplayMathlibKernelFresh index
-  let mut count := 0
-  let mut completed := 0
-  for mod in modules do
-    let wanted := queries[mod]!
-    checkFile env mod wanted fresh
-    count := count + wanted.size
-    completed := completed + 1
-    if completed % 128 == 0 then IO.eprintln s!"kernel-checked {completed}/{modules.size} modules"
-  let out ← IO.getStdout
-  out.putStrLn s!"kernel-checked {count} original theorem types and proofs across {modules.size} modules"
-  out.flush
+  withImportModules #[{module := `Mathlib}] {} (fun env => checkAll env modules queries) 0
 LEAN
 
 # Lake supplies the checkout and package paths, including external dependencies.

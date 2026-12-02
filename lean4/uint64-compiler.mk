@@ -1,0 +1,22 @@
+.PHONY: test-uint64-compiler test-uint64-compiler-oracle
+all: $(runtime)/lean-u64-compile
+test: test-uint64-compiler
+test-upstream: test-uint64-compiler-oracle
+
+$(runtime)/u64-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 -o "$@" "$<"
+
+$(runtime)/u64-lexer.o: lean/frontend/lexer.s lean/frontend/defs.inc lean/frontend/init-words.inc lean4/uint64-compiler.mk | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 -o "$@" "$<"
+
+$(runtime)/uint64-compiler.o: lean4/uint64-compiler.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend -o "$@" "$<"
+
+$(runtime)/lean-u64-compile: $(runtime)/u64-main.o $(runtime)/u64-lexer.o $(runtime)/uint64-compiler.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) -o "$@" $^
+
+test-uint64-compiler: $(runtime)/lean-u64-compile
+	sh tests/uint64/check.sh "$<"
+
+test-uint64-compiler-oracle: $(runtime)/lean-u64-compile
+	sh tests/uint64/check.sh "$<" "$(LEAN)"

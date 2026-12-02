@@ -1,7 +1,13 @@
 BUILD_DIR ?= build
+proxy_names := lean lake leanc leanchecker leanmake leanpkg
+proxy_bins := $(addprefix $(BUILD_DIR)/,$(proxy_names))
 
 .PHONY: all test test-run-proxy test-selection clean
-all: $(BUILD_DIR)/elan $(BUILD_DIR)/elan-asm-descriptor $(BUILD_DIR)/elan-asm-run $(BUILD_DIR)/elan-asm-proxy
+all: $(BUILD_DIR)/elan $(proxy_bins) $(BUILD_DIR)/elan-asm-descriptor $(BUILD_DIR)/elan-asm-run $(BUILD_DIR)/elan-asm-proxy
+
+# Relative links keep the manager and its proxy entry points relocatable.
+$(proxy_bins): | $(BUILD_DIR)/elan
+	ln -s elan $@
 
 test: all $(BUILD_DIR)/test-toolchain-desc $(BUILD_DIR)/test-settings-default test-run-proxy test-selection test-manager
 	$(BUILD_DIR)/test-settings-default
@@ -36,7 +42,7 @@ test-run-proxy: $(BUILD_DIR)/elan-asm-run $(BUILD_DIR)/test-run-probe
 
 selection_objs := $(addprefix $(BUILD_DIR)/,select_toolchain.o leanpkg_version.o settings_default.o)
 binary_objs := $(addprefix $(BUILD_DIR)/,binary_path.o lowercase.o selection_utf8.o toolchain_desc.o path.o)
-manager_objs := $(addprefix $(BUILD_DIR)/,manager.o command_args.o command.o command_state.o \
+manager_objs := $(addprefix $(BUILD_DIR)/,manager.o proxy_args.o command_args.o command.o command_state.o \
 	manager_launch.o manager_exec.o uninstall.o remove_directory.o toolchain_list.o toolchain_order.o set_default.o settings_write.o override.o override_args.o show.o show_version.o show_terminal.o) $(selection_objs) $(binary_objs)
 $(BUILD_DIR)/elan: $(manager_objs)
 	$(LD) -m elf_x86_64 $(LDFLAGS) -o $@ $^
@@ -77,6 +83,7 @@ $(BUILD_DIR):
 	mkdir -p $@
 
 clean:
+	$(RM) $(proxy_bins)
 	$(RM) $(BUILD_DIR)/elan $(manager_objs)
 	$(RM) $(BUILD_DIR)/test-settings-default $(BUILD_DIR)/test_settings_default.o
 	$(RM) $(BUILD_DIR)/elan-asm-proxy $(BUILD_DIR)/proxy_entry.o $(BUILD_DIR)/select_toolchain.o
@@ -159,3 +166,12 @@ include default-tests.mk
 include override-tests.mk
 include show-tests.mk
 include uninstall-tests.mk
+
+.PHONY: test-multicall test-multicall-oracle
+test: test-multicall
+test-multicall: $(proxy_bins) $(BUILD_DIR)/test-run-probe
+	@sh test_multicall.sh "$(abspath $(BUILD_DIR))/elan" "$(abspath $(BUILD_DIR))/test-run-probe"
+test-multicall-oracle: $(proxy_bins) $(BUILD_DIR)/test-run-probe
+	@set -eu; ref=$$(command -v "$(ELAN_ORACLE)"); \
+	case "$$ref" in /*) ;; *) ref="$$PWD/$$ref";; esac; \
+	sh test_multicall.sh "$(abspath $(BUILD_DIR))/elan" "$(abspath $(BUILD_DIR))/test-run-probe" "$$ref"

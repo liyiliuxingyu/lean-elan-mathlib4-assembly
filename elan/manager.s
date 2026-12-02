@@ -21,6 +21,15 @@ _start:
     mov [rip+.Lenvp], r14
     jmp .Lenvironment
 .Ldispatch:
+    mov rdi, r13
+    call elan_parse_proxy_args
+    test rax, rax
+    jz .Lmanager_args
+    mov byte ptr [rip+elan_invoked_as_proxy], 1
+    mov [rip+.Lcommand_args], rax
+    mov [rip+.Lexplicit], rdx
+    jmp .Lhome_path
+.Lmanager_args:
     cmp r12, 2
     jb .Lusage
     mov rdi, [r13+8]
@@ -193,6 +202,7 @@ _start:
     mov rdx, [rip+.Lenvp]
     lea rcx, [rip+.Lhome]
     mov r8, [rip+.Ltoolchain_env]
+    mov r9, [rip+.Lno_notice]
     jmp elan_command_main
 .Loverride_command:
     mov rsi, [rip+.Loverride_arg]
@@ -567,12 +577,14 @@ elan_manage_write:
 .Lhome_var: .ascii "HOME="
 .Ltoolchain_var: .ascii "ELAN_TOOLCHAIN="
 .Lrecursion_var: .ascii "LEAN_RECURSION_COUNT="
+.Lnotice_var: .ascii "ELAN_NO_OVERRIDE_NOTICE="
 .balign 8
 .Lvars:
     .quad .Lelan_var, 10, .Lelan_home
     .quad .Lhome_var, 5, .Luser_home
     .quad .Ltoolchain_var, 15, .Ltoolchain_env
     .quad .Lrecursion_var, 21, .Lrecursion
+    .quad .Lnotice_var, 24, .Lno_notice
     .quad 0
 .Linstalled_prefix: .asciz "error: '"
 .Linstalled_suffix: .asciz "' is already installed\n"
@@ -616,6 +628,8 @@ elan_manage_write:
 .Loverride_arg: .skip 8
 .Loverride_mode: .skip 4
 .Lshow_selected: .skip 1
+.globl elan_invoked_as_proxy
+elan_invoked_as_proxy: .skip 1
 .Lset_default: .skip 1
 .balign 8
 .Lenvp: .skip 8
@@ -627,6 +641,7 @@ elan_manage_write:
 .Lelan_home: .skip 8
 .Luser_home: .skip 8
 .Lrecursion: .skip 8
+.Lno_notice: .skip 8
 .Lstat: .skip 144
 .Lnumber: .skip 17
 .Lhome: .skip CAP

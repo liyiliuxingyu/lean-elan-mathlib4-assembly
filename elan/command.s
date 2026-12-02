@@ -3,14 +3,23 @@
 .intel_syntax noprefix
 .equ CAP, 4096
 .text
-/* rdi=explicit toolchain or NULL for which, rsi=command argv, rdx=envp,
- * rcx=absolute Elan home, r8=env toolchain. */
+/* rdi=explicit toolchain or NULL, rsi=command argv, rdx=envp,
+ * rcx=absolute Elan home, r8=env toolchain, r9=override notice suppression. */
 .globl elan_command_main
 elan_command_main:
     mov rbx, rdi
     mov r12, rsi
     mov r13, rdx
     mov r14, rcx
+    /* Proxy parsing already checked argv[0] and the optional first argument. */
+    cmp byte ptr [rip+elan_invoked_as_proxy], 0
+    je .Lvalidate
+    mov rsi, r8
+    mov rdx, r14
+    mov rcx, r9
+    call elan_select_for_proxy
+    jmp .Lstate
+.Lvalidate:
     /* Clap's value_of/values_of requires every selected argument to be UTF-8. */
     push r8
     test rbx, rbx
@@ -36,6 +45,7 @@ elan_command_main:
     mov rdi, rbx
     mov rdx, r14
     call elan_select_for_command
+.Lstate:
     /* Only the manager persists missing default settings and GC roots.
      * Keep the selection result and its full error tuple across this call. */
     push rax
@@ -54,7 +64,12 @@ elan_command_main:
     pop rdx
     pop rax
     test rax, rax
-    jz .Lselection_error
+    jnz .Lselected
+    cmp ecx, 9
+    jne .Lselection_error
+    mov rdi, r14
+    jmp elan_manage_settings_error
+.Lselected:
     mov r15, rax
     mov ecx, edx
     mov r8, r15
@@ -68,6 +83,8 @@ elan_command_main:
      * links. A default for "which" does not perform any installation check. */
     test rbx, rbx
     jnz .Lcheck_root
+    cmp byte ptr [rip+elan_invoked_as_proxy], 0
+    jne .Lcheck_root
     cmp byte ptr [rip+elan_selection_from_default], 0
     jne .Lbinary
 .Lcheck_root:
@@ -85,6 +102,8 @@ elan_command_main:
     lea rdi, [rip+.Lprogram]
     test rbx, rbx
     jnz .Lrun
+    cmp byte ptr [rip+elan_invoked_as_proxy], 0
+    jne .Lrun
     lea rsi, [rip+.Lstat]
     mov eax, 4
     syscall
@@ -134,6 +153,10 @@ elan_command_selection_error:
     je .Lpath_error
     cmp ecx, 3
     je .Lno_selection
+    cmp ecx, 7
+    je .Lempty_project
+    cmp ecx, 8
+    je .Linvalid_project
     /* The selector supplies its other bounded diagnostics to both launchers. */
     mov edi, 2
     mov eax, 1
@@ -157,7 +180,19 @@ elan_command_selection_error:
     mov rsi, r13
     lea rdx, [rip+.Lto_exist]
     jmp elan_manage_error
+.Lempty_project:
+    lea rdi, [rip+.Lempty_file]
+    mov rsi, r8
+    lea rdx, [rip+.Lend_quote]
+    jmp elan_manage_error
+.Linvalid_project:
+    lea rdi, [rip+.Lbad_file]
+    mov rsi, r8
+    lea rdx, [rip+.Lbad_file_end]
+    jmp elan_manage_error
 .Lno_selection:
+    cmp byte ptr [rip+elan_invoked_as_proxy], 0
+    jne .Lno_proxy_selection
     lea rsi, [rip+.Lno_default]
 .Lpanic:
     mov edi, 2
@@ -165,6 +200,9 @@ elan_command_selection_error:
     mov edi, 101                   /* which expects a selected toolchain */
     mov eax, 60
     syscall
+.Lno_proxy_selection:
+    lea rsi, [rip+.Lno_proxy_default]
+    jmp .Lerror
 .Lnot_file:
     lea rdi, [rip+.Lnot_file_text]
     lea rsi, [rip+.Lprogram]
@@ -185,8 +223,12 @@ elan_command_selection_error:
 .Lno_root: .asciz "error: no Lean toolchain found at '"
 .Lexpected: .asciz "': expected '"
 .Lto_exist: .asciz "' to exist\n"
+.Lempty_file: .asciz "error: empty toolchain file '"
+.Lbad_file: .asciz "error: could not read toolchain file file: '"
+.Lbad_file_end: .asciz "'\ninfo: caused by: stream did not contain valid UTF-8\n"
 .Lbad_arg_text: .asciz "error: unexpected invalid UTF-8 code point in command arguments\n"
 .Lno_default: .asciz "error: binary not found (no selected toolchain)\n"
+.Lno_proxy_default: .asciz "error: no default toolchain configured. run `elan default stable` to install & configure the latest Lean 4 stable release.\n"
 .section .bss
 .balign 8
 .Lstat: .skip 144

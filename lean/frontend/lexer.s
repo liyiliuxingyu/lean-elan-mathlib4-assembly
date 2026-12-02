@@ -1,0 +1,319 @@
+# SPDX-License-Identifier: Apache-2.0
+.intel_syntax noprefix
+.include "defs.inc"
+.section .bss
+.align 16
+.globl token, token_name, token_number, previous_end
+token: .quad 0
+previous_end: .quad 0
+token_number: .quad 0
+token_name: .quad 0
+name_count: .quad 0
+# Each occupied hash slot stores source pointer, length, token kind and a
+# flag indicating an existing declaration. Interned slot addresses are stable.
+names: .skip MAX_NAMES * 32
+.section .rodata
+special_words:
+    .byte T_THEOREM
+    .asciz "theorem"
+    .byte T_DEF
+    .asciz "def"
+.ifdef U64_COMPILER
+    .byte T_UINT64
+    .asciz "UInt64"
+.endif
+    .byte T_FUN
+    .asciz "fun"
+    .byte T_PROP
+    .asciz "Prop"
+    .byte T_ANON
+    .asciz "_"
+    .byte 0
+.include "init-words.inc"
+.section .text
+.globl init_words, next_token
+init_words:
+    push rbx
+    push r12
+    lea rbx, [rip + reserved_words]
+    mov r12d, T_RESERVED
+    call .load_list
+    lea rbx, [rip + root_names]
+    mov r12d, -1
+    call .load_list
+    lea rbx, [rip + special_words]
+.special:
+    movzx r12d, byte ptr [rbx]
+    inc rbx
+    test r12d, r12d
+    jz .init_done
+    call .load_word
+    jmp .special
+.init_done:
+    pop r12
+    pop rbx
+    ret
+.load_list:
+    cmp byte ptr [rbx], 0
+    je .list_done
+    call .load_word
+    jmp .load_list
+.list_done:
+    ret
+.load_word:
+    mov rdi, rbx
+    xor esi, esi
+.length:
+    cmp byte ptr [rbx + rsi], 0
+    je .loaded
+    inc rsi
+    jmp .length
+.loaded:
+    lea rbx, [rbx + rsi + 1]
+    call intern_word
+    cmp r12d, -1
+    je .root_name
+    mov [rax + 16], r12
+    ret
+.root_name:
+    mov qword ptr [rax + 24], 1
+    ret
+
+# Intern the byte slice (rdi, rsi), returning its slot. The multiplication
+# mixes identifiers before linear probing. Always compare the full spelling.
+intern_word:
+    mov r8, rdi
+    mov r9, rsi
+    mov eax, 2166136261
+    xor ecx, ecx
+.hash:
+    cmp rcx, r9
+    jae .probe
+    movzx edx, byte ptr [r8 + rcx]
+    xor eax, edx
+    imul eax, eax, 16777619
+    inc rcx
+    jmp .hash
+.probe:
+    lea r10, [rip + names]
+.slot:
+    and eax, MAX_NAMES - 1
+    mov edx, eax
+    shl rdx, 5
+    add rdx, r10
+    cmp qword ptr [rdx], 0
+    je .new
+    cmp [rdx + 8], r9
+    jne .collision
+    mov rdi, [rdx]
+    mov rsi, r8
+    mov rcx, r9
+    repe cmpsb
+    je .found
+.collision:
+    sub qword ptr [rip + fuel], 1
+    jz fail_limit
+    inc eax
+    jmp .slot
+.new:
+    cmp dword ptr [rip + name_count], MAX_NAMES / 2
+    jae fail_limit
+    inc dword ptr [rip + name_count]
+    mov [rdx], r8
+    mov [rdx + 8], r9
+    mov qword ptr [rdx + 16], T_ID
+.found:
+    mov rax, rdx
+    ret
+
+next_token:
+    mov rdi, [rip + cursor]
+    mov [rip + previous_end], rdi
+    mov r8, [rip + source_end]
+.skip:
+    mov [rip + token_start], rdi
+    cmp rdi, r8
+    jae .eof
+    movzx eax, byte ptr [rdi]
+    cmp al, ' '
+    je .blank
+    cmp al, 13
+    je .crlf
+    cmp al, 10
+    je .blank
+    cmp al, '-'
+    je .dash
+    cmp al, '+'
+    je .plus
+    cmp al, '*'
+    je .times
+    mov edx, eax
+    sub dl, '0'
+    cmp dl, 9
+    jbe .decimal
+.ifdef U64_COMPILER
+    cmp al, '%'
+    je .modulo
+.endif
+    cmp al, '/'
+    je .slash
+    cmp al, '('
+    je .left
+    cmp al, ')'
+    je .right
+    cmp al, ':'
+    je .colon
+    cmp al, '='
+    je .fat
+    # UTF-8 rightwards arrow, U+2192
+    cmp al, 0xe2
+    je .unicode_arrow
+    cmp al, '_'
+    je .word
+    or al, 32
+    sub al, 'a'
+    cmp al, 25
+    ja fail_syntax
+.word:
+    mov rsi, rdi
+.word_loop:
+    inc rsi
+    movzx eax, byte ptr [rsi]
+    cmp al, '_'
+    je .word_loop
+    cmp al, 39
+    je .word_loop
+    mov edx, eax
+    sub dl, '0'
+    cmp dl, 9
+    jbe .word_loop
+    or al, 32
+    sub al, 'a'
+    cmp al, 25
+    jbe .word_loop
+    mov [rip + cursor], rsi
+    sub rsi, rdi
+    call intern_word
+    mov [rip + token_name], rax
+    mov eax, [rax + 16]
+    mov [rip + token], rax
+    ret
+.crlf:
+    cmp byte ptr [rdi + 1], 10
+    jne fail_syntax
+.blank:
+    inc rdi
+    jmp .skip
+.dash:
+    cmp byte ptr [rdi + 1], '>'
+    je .arrow2
+    cmp byte ptr [rdi + 1], '-'
+    jne .minus
+    add rdi, 2
+.line:
+    cmp rdi, r8
+    jae .skip
+    cmp byte ptr [rdi], 10
+    je .skip
+    inc rdi
+    jmp .line
+.slash:
+    cmp byte ptr [rdi + 1], '-'
+.ifdef U64_COMPILER
+    jne .division
+.else
+    jne fail_syntax
+.endif
+    # Lean recognizes documentation as syntax in its own right.
+    cmp byte ptr [rdi + 2], '-'
+    je fail_syntax
+    cmp byte ptr [rdi + 2], '!'
+    je fail_syntax
+    add rdi, 2
+    mov ecx, 1
+.block:
+    cmp rdi, r8
+    jae fail_comment
+    cmp word ptr [rdi], 0x2d2f
+    je .nest
+    cmp word ptr [rdi], 0x2f2d
+    je .unnest
+    inc rdi
+    jmp .block
+.nest:
+    inc ecx
+    add rdi, 2
+    jmp .block
+.unnest:
+    add rdi, 2
+    dec ecx
+    jnz .block
+    jmp .skip
+.decimal:
+    xor r9d, r9d
+.digit:
+    imul r9, r9, 10
+    movzx eax, byte ptr [rdi]
+    sub eax, '0'
+    add r9, rax
+    inc rdi
+    movzx eax, byte ptr [rdi]
+    sub eax, '0'
+    cmp eax, 9
+    jbe .digit
+    mov [rip + token_number], r9
+    mov qword ptr [rip + token], T_NUM
+    mov [rip + cursor], rdi
+    ret
+.plus:
+    mov eax, T_ADD
+    jmp .single
+.minus:
+    mov eax, T_SUB
+    jmp .single
+.ifdef U64_COMPILER
+.division:
+    mov eax, T_DIV
+    jmp .single
+.modulo:
+    mov eax, T_MOD
+    jmp .single
+.endif
+.times:
+    mov eax, T_MUL
+    jmp .single
+.left:
+    mov eax, T_LP
+    jmp .single
+.right:
+    mov eax, T_RP
+    jmp .single
+.colon:
+    mov eax, T_COLON
+    cmp byte ptr [rdi + 1], '='
+    jne .single
+    mov eax, T_ASSIGN
+    jmp .double
+.fat:
+    cmp byte ptr [rdi + 1], '>'
+    jne fail_syntax
+    mov eax, T_FAT
+    jmp .double
+.unicode_arrow:
+    cmp word ptr [rdi + 1], 0x9286
+    jne fail_syntax
+    inc rdi
+.arrow2:
+    mov eax, T_ARROW
+.double:
+    inc rdi
+.single:
+    inc rdi
+    mov [rip + cursor], rdi
+    mov [rip + token], rax
+    ret
+.eof:
+    mov qword ptr [rip + token], T_EOF
+    mov [rip + cursor], rdi
+    ret
+.section .note.GNU-stack,"",@progbits

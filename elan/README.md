@@ -9,6 +9,8 @@
 - [固定版本的上游实现与测试](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs)
 - [Elan v4.2.4](https://github.com/leanprover/elan/releases/tag/v4.2.4)
 
+构建后的 `lean`、`lake`、`leanc`、`leanchecker`、`leanmake` 和 `leanpkg` 可直接按项目配置启动本地工具链。例如从工程根目录执行 `build/elan/lean +my-build --version`。[直接运行 Lean 和 Lake](MANAGER.md#直接运行-lean-和-lake)
+
 ## 构建和运行
 
 在 Linux x86-64 上使用 GNU `as`、`ld` 和 `make`。

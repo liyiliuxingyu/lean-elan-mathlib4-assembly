@@ -1,0 +1,211 @@
+# SPDX-License-Identifier: Apache-2.0
+.intel_syntax noprefix
+.include "defs.inc"
+.section .bss
+.align 16
+.globl source, source_end, cursor, token_start, stack_floor, fuel, error_pos
+source: .skip MAX_SOURCE + 8
+.align 8
+source_end: .quad 0
+cursor: .quad 0
+token_start: .quad 0
+error_pos: .quad 0
+stack_floor: .quad 0
+fuel: .quad 0
+digits: .skip 32
+
+.section .rodata
+.ifdef U64_COMPILER
+usage: .asciz "usage: lean-u64-compile [FILE|-]\n"
+io_msg: .asciz "lean-u64-compile: input error\n"
+prefix: .asciz "lean-u64-compile:"
+.else
+usage: .asciz "usage: lean-check [FILE|-]\n"
+io_msg: .asciz "lean-check: input error\n"
+prefix: .asciz "lean-check:"
+.endif
+syntax_msg: .asciz "unexpected token or unsupported syntax"
+limit_msg: .asciz "frontend resource limit exceeded"
+scope_msg: .asciz "unknown identifier"
+prop_msg: .asciz "expected a proposition"
+type_msg: .asciz "proof type mismatch"
+infer_msg: .asciz "lambda needs an argument type in this position"
+app_msg: .asciz "application requires a function"
+dup_msg: .asciz "declaration name already exists"
+comment_msg: .asciz "unterminated block comment"
+colon: .asciz ":"
+space: .asciz ": "
+newline: .asciz "\n"
+
+.section .text
+.globl _start
+_start:
+    cld
+    lea rax, [rsp - 65536]
+    mov [rip + stack_floor], rax
+    mov qword ptr [rip + fuel], 8000000
+    xor ebx, ebx
+    cmp qword ptr [rsp], 1
+    je .read_init
+    cmp qword ptr [rsp], 2
+    jne .usage
+    mov rdi, [rsp + 16]
+    cmp byte ptr [rdi], '-'
+    jne .open
+    cmp byte ptr [rdi + 1], 0
+    je .read_init
+.open:
+    mov eax, 2                       # open(path, O_RDONLY)
+    xor esi, esi
+    xor edx, edx
+    syscall
+    cmp rax, -4
+    je .open
+    test rax, rax
+    js .io
+    mov ebx, eax
+.read_init:
+    lea r12, [rip + source]
+    mov [rip + cursor], r12
+    mov [rip + token_start], r12
+    mov [rip + error_pos], r12
+    lea r13, [r12 + MAX_SOURCE + 1]
+.read:
+    xor eax, eax
+    mov edi, ebx
+    mov rsi, r12
+    mov rdx, r13
+    sub rdx, r12
+    syscall
+    cmp rax, -4
+    je .read
+    test rax, rax
+    js .io
+    jz .parse
+    add r12, rax
+    cmp r12, r13
+    jb .read
+    jmp fail_limit
+.parse:
+    mov [rip + source_end], r12
+    call init_words
+    call next_token
+    call check_file
+    xor edi, edi
+    jmp .exit
+.usage:
+    lea rdi, [rip + usage]
+    jmp .io_usage
+.io:
+    lea rdi, [rip + io_msg]
+.io_usage:
+    call printz
+    mov edi, 2
+.exit:
+    mov eax, 60
+    syscall
+
+# Token errors use the current lookahead. The checker saves the offending
+# expression's own source position even after the enclosing term has parsed.
+.globl fail_syntax, fail_limit, fail_scope, fail_prop, fail_type, fail_infer
+.globl fail_app, fail_duplicate, fail_comment
+fail_syntax:
+    lea r12, [rip + syntax_msg]
+    jmp .at_token
+fail_comment:
+    lea r12, [rip + comment_msg]
+    jmp .at_token
+fail_limit:
+    lea r12, [rip + limit_msg]
+    jmp .at_token
+fail_duplicate:
+    lea r12, [rip + dup_msg]
+.at_token:
+    mov rbx, [rip + token_start]
+    jmp .report
+fail_scope:
+    lea r12, [rip + scope_msg]
+    jmp .at_expr
+fail_prop:
+    lea r12, [rip + prop_msg]
+    jmp .at_expr
+fail_type:
+    lea r12, [rip + type_msg]
+    jmp .at_expr
+fail_infer:
+    lea r12, [rip + infer_msg]
+    jmp .at_expr
+fail_app:
+    lea r12, [rip + app_msg]
+.at_expr:
+    mov rbx, [rip + error_pos]
+.report:
+    lea rdi, [rip + prefix]
+    call printz
+    lea rax, [rip + source]
+    mov r13d, 1
+    mov r14d, 1
+.scan:
+    cmp rax, rbx
+    jae .position
+    inc r14
+    cmp byte ptr [rax], 10
+    jne .advance
+    inc r13
+    mov r14d, 1
+.advance:
+    inc rax
+    jmp .scan
+.position:
+    mov rdi, r13
+    call printnum
+    lea rdi, [rip + colon]
+    call printz
+    mov rdi, r14
+    call printnum
+    lea rdi, [rip + space]
+    call printz
+    mov rdi, r12
+    call printz
+    lea rdi, [rip + newline]
+    call printz
+    mov edi, 1
+    jmp .exit
+printnum:
+    mov rax, rdi
+    lea rsi, [rip + digits + 32]
+    mov r8d, 10
+.number:
+    xor edx, edx
+    div r8
+    add dl, '0'
+    dec rsi
+    mov [rsi], dl
+    test rax, rax
+    jnz .number
+    lea rdx, [rip + digits + 32]
+    sub rdx, rsi
+    jmp .write
+printz:
+    mov rsi, rdi
+    xor edx, edx
+.strlen:
+    cmp byte ptr [rsi + rdx], 0
+    je .write
+    inc rdx
+    jmp .strlen
+.write:
+    mov edi, 2
+.retry:
+    mov eax, 1
+    syscall
+    cmp rax, -4
+    je .retry
+    test rax, rax
+    jle .written
+    add rsi, rax
+    sub rdx, rax
+    jnz .retry
+.written:
+    ret
+.section .note.GNU-stack,"",@progbits

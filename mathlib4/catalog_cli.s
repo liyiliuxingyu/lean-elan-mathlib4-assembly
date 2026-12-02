@@ -12,6 +12,7 @@
 .equ CACHE_MAX_MODULES, 64
 .equ CACHE_IMAGE_LIMIT, 64 * 1024 * 1024
 .section .rodata
+.Lstdin0: .asciz "--stdin0"
 .Lbuild: .asciz "build"
 .Llookup: .asciz "lookup"
 .Lterm: .asciz "term"
@@ -20,7 +21,7 @@
 .Lreplay: .asciz "replay"
 .Lterms: .asciz "terms"
 .Lstats: .asciz "stats"
-.Lusage: .asciz "usage: mathlib-catalog build INDEX ARCHIVE...\n       mathlib-catalog lookup INDEX NAME...\n       mathlib-catalog term INDEX THEOREM\n       mathlib-catalog terms INDEX THEOREM...\n       mathlib-catalog replay INDEX THEOREM...\n       mathlib-catalog decide-prop INDEX THEOREM...\n       mathlib-catalog certify-prop INDEX THEOREM\n       mathlib-catalog stats INDEX\ncache slots: MATHLIB_CATALOG_CACHE_MODULES=1..64 (default 2)\n"
+.Lusage: .asciz "usage: mathlib-catalog build INDEX ARCHIVE...\n       mathlib-catalog lookup INDEX NAME...\n       mathlib-catalog term INDEX THEOREM\n       mathlib-catalog terms INDEX THEOREM...\n       mathlib-catalog replay INDEX THEOREM...\n       mathlib-catalog decide-prop INDEX THEOREM...\n       mathlib-catalog certify-prop INDEX THEOREM\n       mathlib-catalog stats INDEX\n       mathlib-catalog --stdin0 {lookup|terms|replay|decide-prop} INDEX\ncache slots: MATHLIB_CATALOG_CACHE_MODULES=1..64 (default 2)\n"
 .Lcache_env: .asciz "MATHLIB_CATALOG_CACHE_MODULES="
 .Lcache_config_error: .asciz "mathlib-catalog: MATHLIB_CATALOG_CACHE_MODULES must be decimal 1..64\n"
 .Lbuild_error: .asciz "mathlib-catalog: cannot create or replace index: "
@@ -30,6 +31,8 @@
 .Lchanged: .asciz "mathlib-catalog: archive differs from indexed snapshot: "
 .Lnot_theorem: .asciz "mathlib-catalog: declaration is not a theorem: "
 .Lterm_error: .asciz "mathlib-catalog: cannot read indexed theorem: "
+.Linput_error: .asciz "mathlib-catalog: failed to read standard input\n"
+.Lunfinished: .asciz "mathlib-catalog: missing final NUL on standard input\n"
 .Lout_error: .asciz "mathlib-catalog: failed to write output\n"
 .Lalloc_error: .asciz "mathlib-catalog: cannot allocate query workspace\n"
 .Ltabs: .ascii "\t\n"
@@ -54,6 +57,9 @@
 .Lcat: .skip V_BYTES
 .Lmapping: .skip 8
 .Lsize: .skip 8
+.Lenvp: .skip 8
+.Lstream_name: .skip 8
+.Lstreaming: .skip 8
 .Lquery: .skip A_BYTES
 .Lshort_key: .skip 2048
 .Lpath: .skip 8
@@ -72,8 +78,22 @@
 .type _start, @function
 _start:
     mov rbp, rsp
-    cmp qword ptr [rbp], 3
+    mov r13, [rbp]
+    cmp r13, 3
     jb .Lbad_usage
+    lea rax, [rbp+r13*8+16]           # envp follows the original argv
+    mov [rip+.Lenvp], rax
+    mov rdi, [rbp+16]
+    lea rsi, [rip+.Lstdin0]
+    call .Leq
+    test eax, eax
+    jz .Larg_command
+    cmp r13, 4
+    jne .Lbad_usage
+    mov qword ptr [rip+.Lstreaming], 1
+    add rbp, 8                        # same command and index offsets below
+    jmp .Lbatch_command
+.Larg_command:
     mov rdi, [rbp+16]
     lea rsi, [rip+.Lbuild]
     call .Leq
@@ -112,6 +132,16 @@ _start:
     call .Leq
     mov r15d, 1
     test eax, eax
+    jz .Ltrycertify
+    cmp qword ptr [rbp], 4
+    jne .Lbad_usage
+    jmp .Lopen
+.Ltrycertify:
+    mov rdi, [rbp+16]
+    lea rsi, [rip+.Lcertify]
+    call .Leq
+    mov r15d, 6
+    test eax, eax
     jz .Ltryterms
     cmp qword ptr [rbp], 4
     jne .Lbad_usage
@@ -119,6 +149,7 @@ _start:
 .Ltryterms:
     cmp qword ptr [rbp], 4
     jb .Lbad_usage
+.Lbatch_command:
     mov rdi, [rbp+16]
     lea rsi, [rip+.Lterms]
     call .Leq
@@ -137,16 +168,6 @@ _start:
     mov r15d, 5
     test eax, eax
     jnz .Lopen
-    mov rdi, [rbp+16]
-    lea rsi, [rip+.Lcertify]
-    call .Leq
-    mov r15d, 6
-    test eax, eax
-    jz .Ltry_lookup
-    cmp qword ptr [rbp], 4
-    jne .Lbad_usage
-    jmp .Lopen
-.Ltry_lookup:
     mov rdi, [rbp+16]
     lea rsi, [rip+.Llookup]
     call .Leq
@@ -179,10 +200,11 @@ _start:
     jnz .Lbad_index
     cmp r15d, 2
     je .Lshow_stats
-    mov r13, [rbp]
+    xor r14d, r14d                   # exit 1 if any name missing
+    cmp qword ptr [rip+.Lstreaming], 0
+    jne .Lstream_next
     sub r13, 3
     lea r12, [rbp+32]
-    xor r14d, r14d                   # exit 1 if any name missing
 .Lnext:
     # Common names fit in the static buffer and need one parse. Reuse larger
     # storage for the rest of the batch after the first exceptionally long key.
@@ -253,9 +275,32 @@ _start:
 .Lrow_end:
     call .Lnewline
 .Ladvance:
+    cmp qword ptr [rip+.Lstreaming], 0
+    jne .Lstream_next
     add r12, 8
     dec r13
     jnz .Lnext
+    jmp .Lqueries_done
+.Lstream_next:
+    call catalog_input_next
+    test rax, rax
+    js .Lstream_error
+    jz .Lqueries_done
+    lea r12, [rip+.Lstream_name]
+    mov [r12], rax
+    jmp .Lnext
+.Lstream_error:
+    lea rdi, [rip+.Linput_error]
+    cmp rax, -1
+    je .Lstream_report
+    lea rdi, [rip+.Lunfinished]
+    cmp rax, -2
+    je .Lstream_report
+    lea rdi, [rip+.Lalloc_error]
+.Lstream_report:
+    call .Lflush                      # publish results for preceding records
+    jmp .Lfatal
+.Lqueries_done:
     call .Lflush
     mov edi, r14d
     jmp .Lexit
@@ -404,8 +449,7 @@ _start:
 # Unset or empty uses two slots; decimal 1..64 opts into other associativity.
 .Lcache_configure:
     mov qword ptr [rip+.Lcache_count], 2
-    mov rax, [rbp]
-    lea r8, [rbp+rax*8+16]            # envp follows argv's terminating NULL
+    mov r8, [rip+.Lenvp]
 .Lcache_env_next:
     mov rdi, [r8]
     test rdi, rdi

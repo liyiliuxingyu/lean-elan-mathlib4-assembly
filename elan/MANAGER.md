@@ -9,7 +9,17 @@ build/elan/elan default my-build
 build/elan/elan show
 ELAN_TOOLCHAIN=my-build build/elan/elan which lean
 build/elan/elan run my-build lean --version
+build/elan/lean +my-build --version
+build/elan/lake +my-build build
 ```
+
+## 直接运行 Lean 和 Lake
+
+构建目录中的 `lean`、`lake`、`leanc`、`leanchecker`、`leanmake` 和 `leanpkg` 都是指向同目录 `elan` 的相对符号链接。管理器根据启动时的文件名选择要执行的工具。把该目录加入 `PATH` 后，即可在有 `lean-toolchain` 的项目里直接运行 `lean --version` 或 `lake build`。使用自己的 Elan 主目录时，也可将管理器及这六个链接一起放在 `$ELAN_HOME/bin`，供工具链里的子进程通过 `PATH` 调用。
+
+首个参数按 UTF-8 读取，以 `+` 开头时选用指定工具链，其余情况将它交给子进程。后续参数逐字节传递，包括空字符串、带空格的路径、加号参数和非 UTF-8 字节。未指定工具链时按环境、目录覆盖、项目文件、安装目录和全局默认值选择。首次读取配置可创建设置文件，读到有效的 `lean-toolchain` 时登记项目。使用目录覆盖时会提示覆盖所在目录，设置 `ELAN_NO_OVERRIDE_NOTICE` 可关闭提示。找不到工具链内的命令时，代理会按更新后的 `PATH` 查找，并使用与 `elan run` 相同的递归上限。
+
+当前可直接启动已安装的固定版本、已链接的本地名称和含 `bin/lean` 的目录。编译、检查和构建工作由所选工具链中的程序执行。缺失发行版的下载、浮动频道解析、`elan-init` 安装和自更新仍待移植。如果代理在启动前因其他原因失败，且后续参数含无效 UTF-8，汇编程序返回原错误，官方错误报告器在部分情况下会发生 Rust panic 并退出 101。
 
 ## 链接已有编译器
 
@@ -74,8 +84,10 @@ build/elan/elan run my-build lean --version
 `make -C elan test` 在临时目录中验证链接、列举和代理实际启动，覆盖并发竞争、文件类型、错误诊断、权限和语义版本排序。具有写保护特权的 root 运行测试时会跳过权限拒绝用例。另有可复跑的官方程序对照目标。参数指向名为 `elan` 的 4.2.4 官方程序。
 
 ```sh
-make -C elan test-manager-oracle test-commands-oracle test-default-oracle test-override-oracle test-show-oracle test-show-terminal-oracle test-uninstall-oracle ELAN_ORACLE=/absolute/path/to/elan
+make -C elan test-multicall-oracle test-manager-oracle test-commands-oracle test-default-oracle test-override-oracle test-show-oracle test-show-terminal-oracle test-uninstall-oracle ELAN_ORACLE=/absolute/path/to/elan
 ```
+
+`test-multicall-oracle` 逐字节对照 31 次代理调用的输出、诊断和退出状态，覆盖六个命令名、子进程再次调用代理、目录覆盖、项目登记、安装目录、回退查找及递归保护。首个参数为无效 UTF-8 时另核对退出码 101。另用本地链接的官方 Lean 4.19.0 实际运行 `lake build` 和 `lean -o`，两种方式都为同一份含定理的源码生成了 19,536 字节的 `.olean`。
 
 `test-uninstall-oracle` 在临时目录中对照 31 个场景（root 运行时跳过 3 个权限场景），检查退出状态、诊断、目录条目、配置文件以及外部目标内容。树形测试超过单个目录读取缓冲区，并包含完整路径超过 4095 字节的后代。日常测试另验证嵌套命名管道可以及时卸载。三种命令拼写的另 90 个组合也与官方程序一致。
 

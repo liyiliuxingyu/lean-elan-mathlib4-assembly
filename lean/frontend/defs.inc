@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+# Token, source-expression and type tags belong to distinct enumerations.
+.equ T_EOF, 0
+.equ T_ID, 1
+.equ T_THEOREM, 2
+.equ T_FUN, 3
+.equ T_PROP, 4
+.equ T_LP, 5
+.equ T_RP, 6
+.equ T_COLON, 7
+.equ T_ASSIGN, 8
+.equ T_ARROW, 9
+.equ T_FAT, 10
+.equ T_ANON, 11
+.equ T_RESERVED, 12
+.equ T_DEF, 13
+.equ T_UINT64, 14
+.equ T_NUM, 15
+.equ T_ADD, 16
+.equ T_SUB, 17
+.equ T_MUL, 18
+.equ T_DIV, 19
+.equ T_MOD, 20
+
+.equ E_NAME, 1
+.equ E_APP, 2
+.equ E_ARROW, 3
+.equ E_LAM, 4
+.equ E_SORT, 5
+.equ Y_VAR, 1
+.equ Y_ARROW, 2
+.equ Y_FORALL, 3
+.equ Y_SORT, 4
+.equ MAX_SOURCE, 1048576
+.equ MAX_NAMES, 65536
+.equ MAX_AST, 131072
+.equ MAX_TYPES, 262144
+.equ MAX_LOCALS, 8192
+
+# Frames grow down from Linux's initial stack pointer. Refuse deep input
+# before parser, substitution, or checker recursion can exhaust the stack.
+.macro guard
+    cmp rsp, qword ptr [rip + stack_floor]
+    jb fail_limit
+    sub qword ptr [rip + fuel], 1
+    jz fail_limit
+.endm
+
+.macro expect tag
+    cmp dword ptr [rip + token], \tag
+    jne fail_syntax
+    call next_token
+.endm

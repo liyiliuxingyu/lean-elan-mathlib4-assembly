@@ -1,0 +1,16 @@
+u64PortConstant|0|def u64PortConstant : UInt64 := 340282366920938463463374607431768211459|3|e802ac599087eed29ddbfc23587f575548b3efd83398e9b309a3c69ff7583776
+u64PortSum|2|def u64PortSum (x y : UInt64) : UInt64 := x + y|5|1abc0d3deb2eb22e2933c8f58791b58e188edd808af2fcc654f123f12c91c7c0
+u64PortWrap|1|def u64PortWrap (x : UInt64) : UInt64 := x + 18446744073709551615|1|a382bb84b76a9b2c68a34f60a0ba4ef5b5f21d58bd4ec0d102c2a7cf696e136e
+u64PortProduct|3|def u64PortProduct (a b c : UInt64) : UInt64 := a + b * c|17|b835c4c346a4f7076ba3258b6432c9de67c80a480bc4be9aa652447010a99da3
+u64PortParen|3|def u64PortParen (a : UInt64) (b c : UInt64) : UInt64 := (a + b) * c|25|032c7374e164342a451560891661b89682c48907adb65cecd949a2207a530faa
+u64PortDiff|3|def u64PortDiff (a b c : UInt64) : UInt64 := a - b - c|18446744073709551610|531f3f3863f44edaf413eaf7a9104060d64cc711da3682d35239151170a7a083
+u64PortNest|3|def u64PortNest (a b c : UInt64) : UInt64 := a - (b - c)|4|d13c9db0e68ec436df46af1a7d328b577ce82d08345594787dbeac0fcf631826
+u64PortSix|6|def u64PortSix (a b c d e f : UInt64) : UInt64 := a + 2*b + 3*c + 4*d + 5*e + 6*f|184|c1920cef50e090fce3f8b8fe459e9d5930b9bb0dd9f01217844d7b77071c3056
+u64PortShadow|2|def u64PortShadow (x : UInt64) (x : UInt64) : UInt64 := x|3|8c368b61edcc116a0212cee0224fdaa810446f23a8c8ad91f6cebba656f71918
+u64PortCarry|4|def u64PortCarry (x y z w : UInt64) : UInt64 := x * (y + 000003) - ((z - w) * (x + y))|22|6bb6695067d486f945c0e6e95d3facee3f806caca2784239f0ebe472627da79a
+u64PortComment|2|def u64PortComment (x /- open /- nested -/ close -/ y : UInt64) : UInt64 := x*(y+x)-- end|10|c7ef06d1df97991f8698e491c9966c9cdd1767fc95dea8291da6f00b8ff6545e
+u64PortDiv|3|def u64PortDiv (x y z : UInt64) : UInt64 := 83 / y / x + z|18|00a29a49cd4cff051bc38bfe04190339077d6d87aaeb651182f02ffecbf7ab9a
+u64PortMod|3|def u64PortMod (x y z : UInt64) : UInt64 := 83 % y * x + z|9|18250dd3f1bef0e1c16eabf4824715abba3b538a78a06570bd21f9b857359584
+u64PortZeros|2|def u64PortZeros (x y : UInt64) : UInt64 := x / (y - y) + x % (y - y)|2|e2392f8d60bec4542ce72291ea4863746b9a26ccb9d5c4c8cf5972237d7772e0
+u64PortNeg|2|def u64PortNeg (x y : UInt64) : UInt64 := -x * (-y) + - -x|8|1be559dad398ece59bb6bdc80a495e413495690b67e4f517844a0fcf0cc2c3d2
+u64PortMixDiv|3|def u64PortMixDiv (x y z : UInt64) : UInt64 := (x + 18446744073709551614) / y + (y - z) % x + z|5|0264772c0d51b77230a28a13bf60d270f911bcccaf7b40d846c63a79251a5216

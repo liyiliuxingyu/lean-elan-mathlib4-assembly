@@ -353,6 +353,10 @@ elan_show:
     lea rdi, [rip+.Lreadlink_error]
     lea rsi, [rip+.Lpath]
     jmp elan_manage_io_error
+.globl elan_manage_settings_error
+/* Report the settings parser's retained diagnostic with the given Elan home. */
+elan_manage_settings_error:
+    mov r12, rdi
 .Lsettings_error:
     mov rsi, [rip+elan_settings_invalid_desc]
     test rsi, rsi

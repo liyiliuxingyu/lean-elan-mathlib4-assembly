@@ -4,7 +4,9 @@
 
 现可使用 `mathlib-olean --terms FILE.olean NAME...` 按参数顺序批量导出定理，复用同一个已映射的模块和查找索引。输出格式和退出码与 `mathlib-ltar --terms` 相同。[命令格式](CATALOG.md) · [全库缓存对照](CATALOG-FULL.md)
 
-跨多个归档发现声明和导出证明，见[本地缓存索引](CATALOG.md)。任意精度的 `Nat.pair` 和 `Nat.unpair` 计算，见[自然数配对](PAIRING.md)。
+用 `mathlib-catalog --stdin0 lookup INDEX` 可从标准输入逐项读取 NUL 结尾的名称，在一个进程中查询全库。批量导出证明和重放也支持此输入格式。[跨归档命令与全库计时](CATALOG.md)
+
+任意精度的 `Nat.pair` 和 `Nat.unpair` 计算，见[自然数配对](PAIRING.md)。
 
 ## `Nat.succ_injective` 汇编证明证书
 

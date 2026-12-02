@@ -1,14 +1,14 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-本仓库记录三个项目的第十二阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell。
+本仓库记录三个项目的第十三阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell。
 
 | 项目 | 此版本实现 | 上游基线 |
 | --- | --- | --- |
-| Lean 4 | `hash_str` 和 `src/runtime/utf8.cpp` 的全部 19 个公开符号，另含 8 个 Expr 和 4 个 Level 数据访问器，函数应用链的 8 个定义、13 个原生入口，松散绑定变量的升降下标操作，以及 18 个表达式形状谓词和对应的 18 个装箱入口，另含五个元数据或全称量词遍历函数、六个宇宙层级遍历函数及其装箱入口。 | [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
-| Elan | 解析工具链描述符和目录名，可从参数、环境、项目文件和本机设置选择已安装工具链并启动命令，支持设置默认工具链、列举、链接和卸载工具链，设置目录覆盖、显示当前选择及版本、定位或运行所选工具链上的命令。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
-| Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可直接读取 `.ltar`、建立跨归档声明索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数平方根及余数计算，以及可寻址索引的斐波那契数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
+| Lean 4 | 独立检查部分命题逻辑源码，并将部分 UInt64 算术定义编译到 x86-64。运行时已实现 Name 的一组基本操作、`hash_str` 和 `src/runtime/utf8.cpp` 的全部 19 个公开符号，另含 8 个 Expr 和 4 个 Level 数据访问器，函数应用链的 8 个定义、13 个原生入口，松散绑定变量的升降下标操作，以及 18 个表达式形状谓词和对应的 18 个装箱入口，另含五个元数据或全称量词遍历函数、六个宇宙层级遍历函数及其装箱入口。 | [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
+| Elan | 通过 `lean`、`lake` 等六个标准命令名代理已安装工具链，解析工具链描述符和目录名，可从参数、环境、项目文件和本机设置选择已安装工具链并启动命令，支持设置默认工具链、列举、链接和卸载工具链，设置目录覆盖、显示当前选择及版本、定位或运行所选工具链上的命令。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
+| Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可直接读取 `.ltar`、建立跨归档声明索引并以流式输入复用同一索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数平方根及余数计算，以及可寻址索引的斐波那契数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
 
-本阶段对固定版本的 6,306 个 Mathlib 模块运行了受限证明检查，319,670 条定理记录的分类与验证范围见[证明重放实测](mathlib4/REPLAY.md)。存放已编译模块的 `.olean` 和压缩的 `.ltar` 均可批量读取。[全库模块清单与复现](mathlib4/CATALOG-FULL.md) · [模块缓存配置与发布版耗时](mathlib4/CATALOG-ASSOCIATIVITY.md)
+对固定版本的 6,306 个 Mathlib 模块运行了受限证明检查，319,670 条定理记录的分类与验证范围见[证明重放实测](mathlib4/REPLAY.md)。存放已编译模块的 `.olean` 和压缩的 `.ltar` 均可批量读取。[全库模块清单与复现](mathlib4/CATALOG-FULL.md) · [模块缓存配置与发布版耗时](mathlib4/CATALOG-ASSOCIATIVITY.md)
 
 ## 构建与验证
 
@@ -37,6 +37,15 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 ```
 
 `make test` 运行独立的汇编测试。`make test-lean` 需要官方 Lean v4.19.0。它把证明证书转换为 Lean 源码，再由官方 Lean 检查该命题的证明。`make test-upstream` 还会用系统链接驱动和官方 Lean 动态库分别链接对照程序，逐行比较原生数据访问器、函数应用链以及松散绑定变量位移入口的结果。
+
+## 第十三阶段
+
+- `lean-check` 能直接读取 Lean 源码，检查由命题变量和蕴含组成的定理。支持命名或匿名绑定、函数应用、嵌套 lambda，以及调用同一文件中先前已证明的定理。包含有效和错误写法的 27 个固定文件，在汇编程序和官方 Lean 中得到相同判定。[命题证明前端](lean/frontend/README.md)
+- `lean-u64-compile` 将单个 UInt64 算术定义编译成可直接汇编和链接的 x86-64 函数。支持最多六个形参、任意长度的十进制字面量（受源码大小限制）、加减乘除、取余及一元负号。生成代码保留 UInt64 溢出、除以零和对零取余的上游语义。16 个定义共 1,024 个返回值与官方 Lean 一致。[文法、ABI 与复现](lean4/UINT64-COMPILER.md)
+- `mathlib-catalog --stdin0` 可以连续读取任意批量的 NUL 分隔名称。790,502 条热索引声明查询由 4.549 秒降至 0.654 秒，输出逐字节一致；对 319,670 条缓存定理的流式重放也与按优先级解析后的预期分类一致。[条件与完整数据](mathlib4/CATALOG.md)
+- 汇编 Elan 可以直接以 `lean`、`lake`、`leanc`、`leanchecker`、`leanmake`、`leanpkg` 六种命令名启动所选工具链。独立测试将仓库的汇编前端注册成项目工具链，并经 `lean` 代理检查有效和错误的定理。[命令行为](elan/MANAGER.md)
+- Lean 的十个 Name 操作 ABI 入口与固定上游对照，另提供一个严格结构比较入口。官方固定版遇到某些数字名称哈希碰撞时会将不同名称判为相等；需要精确兼容或完整结构比较的调用者可以分别选用相应入口。[具体样例与对照](lean4/NAME-BASIC.md)
+- 上游完整 Git 文件树及分组条目数已固定，可用三个上游仓库复核。各组件的完成条件与尚缺验证项目见[完整移植验收基线](verification/inventory/README.md)。
 
 ## 第十二阶段
 
@@ -150,4 +159,4 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 
 当前包中的产品代码、二进制夹具及调用官方 ABI 的测试驱动使用 GNU 汇编。构建与测试编排使用 Make 和 shell，部分可选对照测试使用上游 Lean 定义或从官方缓存提取的 C。独立的缓存命令无需安装 Lean。接入官方 Lean 进程时，部分运行时符号仍依赖其内存管理和 C++ ABI；Elan 启动的工具链命令使用所选工具链原有的可执行文件。
 
-Lean 的完整内核、编译器、标准库及 Lake，Elan 的联网下载、安装和自更新，以及 Mathlib4 全部定理和策略的源码移植仍待完成。读取缓存中的证明和元数据后，通用证明类型检查仍由 Lean 内核承担。三个完整上游项目的全套测试尚未运行。
+Lean 的通用前端与编译器、完整内核、标准库及 Lake，Elan 的联网下载、安装和自更新，以及 Mathlib4 全部定理和策略的源码移植仍待完成。读取缓存中的证明和元数据后，通用证明类型检查仍由 Lean 内核承担。三个完整上游项目的全套测试尚未运行。

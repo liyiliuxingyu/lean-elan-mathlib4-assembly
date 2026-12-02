@@ -1,5 +1,7 @@
 # Elan 本地工具链选择
 
+日常通过 `build/elan/lean` 和 `build/elan/lake` 启动时，管理器还会处理首次使用的设置文件、项目登记、外部命令查找及递归保护。[命令名入口](MANAGER.md#直接运行-lean-和-lake)
+
 `elan-asm-proxy COMMAND [+TOOLCHAIN] [ARG ...]` 从已有工具链中选出一个，再通过 Linux 的 `execve` 启动其中的命令。实现使用 GNU 汇编，复用本项目的 Elan 描述符解析、进程启动和 Lean UTF-8 代码。构建入口在工程根目录。
 
 ```sh

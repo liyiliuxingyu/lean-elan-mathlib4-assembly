@@ -126,7 +126,7 @@ awk -F '\t' -v dir="$scratch" -v corpus="$FULL_CORPUS" '
     close(f)
   }' "$manifest" > "$scratch/expected"
 [[ $(wc -l < "$scratch/expected") -eq 790502 ]]
-cut -f2 "$scratch/expected" | tr '\n' '\0' | xargs -0 -r -n 256 "$catalog" lookup "$scratch/catalog" > "$scratch/actual"
+cut -f2 "$scratch/expected" | tr '\n' '\0' | "$catalog" --stdin0 lookup "$scratch/catalog" > "$scratch/actual"
 cmp "$scratch/expected" "$scratch/actual"
 sort "$scratch"/*.result > "$scratch/decoded"
 (cd "$scratch" && printf '%s  decoded\n' 6ff9109e02317c0d60940731653926176769062a0cc84be3251abc50832c4e7c | sha256sum -c -)

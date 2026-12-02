@@ -32,8 +32,10 @@ elan_validate_default:
     jmp     elan_select_for_command
 .globl elan_select_for_command
 elan_select_for_command:
-    mov     byte ptr [rip+.Lmanager], 1
     mov     ecx, 1                  /* manager never emits the proxy override notice */
+.globl elan_select_for_proxy
+elan_select_for_proxy:
+    mov     byte ptr [rip+.Lmanager], 1
 elan_select_installed:
     push    rbx
     push    r12
@@ -414,9 +416,12 @@ elan_select_installed:
     jmp     .Lreturn
 .endm
 ERROR .Llength_error, .Ltoo_long
-ERROR .Lsettings_error, .Lbad_settings
-ERROR .Lempty_project_error, .Lbad_project, 7
+ERROR .Lsettings_error, .Lbad_settings, 9
+.Lempty_project_error:
+    lea     r8, [rip+.Lscratch]
+ERROR .Lempty_project_message, .Lbad_project, 7
 .Lproject_read_error:
+    lea     r8, [rip+.Lscratch]
     cmp byte ptr [rip+.Linvalid_text], 0
     jne .Linvalid_project_bytes
 ERROR .Lproject_error, .Lbad_project, 4

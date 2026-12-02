@@ -2,14 +2,14 @@ archive_reader := $(BUILD_DIR)/ltar_directory.o $(BUILD_DIR)/catalog_archive.o \
    $(BUILD_DIR)/ltar_zstd_stream.o $(BUILD_DIR)/ltar-utf8.o $(cache_reader) \
    $(lgz_objects) $(zstd_objects) $(BUILD_DIR)/zstd_dict.o
 catalog_objects := $(addprefix $(BUILD_DIR)/,catalog_cli.o catalog_build.o catalog_index.o \
-   catalog_save.o catalog_memory.o catalog_key.o)
+   catalog_save.o catalog_memory.o catalog_key.o catalog_input.o)
 all: $(BUILD_DIR)/mathlib-catalog
 
 $(BUILD_DIR)/mathlib-catalog: $(catalog_objects) $(archive_reader) $(cache_term)
 	$(LD) $(LDFLAGS) -o "$@" $^
 
 $(BUILD_DIR)/catalog_cli.o $(BUILD_DIR)/catalog_build.o $(BUILD_DIR)/catalog_memory.o \
-$(BUILD_DIR)/catalog_index.o $(BUILD_DIR)/catalog_save.o: catalog_layout.inc
+$(BUILD_DIR)/catalog_index.o $(BUILD_DIR)/catalog_save.o $(BUILD_DIR)/catalog_input.o: catalog_layout.inc
 
 $(BUILD_DIR)/catalog_cli.o $(BUILD_DIR)/catalog_key.o $(BUILD_DIR)/catalog_archive.o \
 $(BUILD_DIR)/catalog_build.o $(BUILD_DIR)/catalog_key_test.o $(BUILD_DIR)/catalog_archive_test.o: olean_layout.inc
@@ -84,3 +84,12 @@ test-catalog-ordinal: $(BUILD_DIR)/mathlib-catalog
 	$(AS) --64 $(ASFLAGS) --defsym LTAR_FIXTURE_ORDINAL=1 -o "$$dir/ordinal.o" ltar_payload_fixture.s; \
 	$(OBJCOPY) -O binary -j .ltar_payload "$$dir/ordinal.o" "$$dir/input.ltar"; \
 	$(SHELL) catalog-ordinal-test.sh "$(abspath $(BUILD_DIR))/mathlib-catalog" "$$dir/input.ltar"
+
+.PHONY: test-catalog-input
+test-catalog: test-catalog-input
+test-catalog-input: $(BUILD_DIR)/mathlib-catalog
+	@set -eu; dir=$$(mktemp -d); trap 'rm -rf -- "$$dir"' EXIT; \
+	for pair in 'A 65' 'B 66'; do set -- $$pair; \
+	    $(AS) --64 $(ASFLAGS) --defsym LTAR_FIXTURE_SUFFIX=$$2 -o "$$dir/fixture.o" ltar_payload_fixture.s; \
+	    $(OBJCOPY) -O binary -j .ltar_payload "$$dir/fixture.o" "$$dir/$$1"; \
+	done; $(SHELL) catalog-input-test.sh "$(abspath $(BUILD_DIR))/mathlib-catalog" "$$dir"

@@ -4,7 +4,7 @@ output := $(abspath $(BUILD_DIR))
 runtime := $(output)/lean4
 elan_out := $(output)/elan
 mathlib_out := $(output)/mathlib4
-runtime_objects := $(runtime)/hash.o $(runtime)/utf8.o \
+runtime_objects := $(runtime)/name-basic.o $(runtime)/hash.o $(runtime)/utf8.o \
 	$(runtime)/utf8-extra.o $(runtime)/utf8-libcxx.o $(runtime)/kernel-data.o $(runtime)/expr-app.o $(runtime)/expr-shift.o $(runtime)/expr-shape.o $(runtime)/expr-recognize.o $(runtime)/expr-binders.o $(runtime)/level-traverse.o
 runtime_tests := $(runtime)/hash-test $(runtime)/utf8-test $(runtime)/utf8-extra-test $(runtime)/kernel-data-test
 
@@ -66,3 +66,24 @@ include lean4/expr-recognize.mk
 include lean4/expr-binders.mk
 
 include lean4/level-traverse.mk
+
+include lean4/name-basic.mk
+include lean4/uint64-compiler.mk
+
+.PHONY: frontend test-frontend test-frontend-oracle test-assembly-toolchain
+all: frontend
+test: test-frontend
+test-upstream: test-frontend-oracle
+
+frontend:
+	$(MAKE) -C lean/frontend BUILD_DIR="$(output)/lean4/frontend" all
+
+test-frontend: frontend
+	$(MAKE) -C lean/frontend BUILD_DIR="$(output)/lean4/frontend" test
+
+test-frontend-oracle: frontend
+	$(MAKE) -C lean/frontend BUILD_DIR="$(output)/lean4/frontend" LEAN="$(LEAN)" test-upstream
+
+test: test-assembly-toolchain
+test-assembly-toolchain: elan frontend
+	sh tests/frontend/assembly-toolchain.sh "$(elan_out)/elan" "$(output)/lean4/frontend/lean-check"

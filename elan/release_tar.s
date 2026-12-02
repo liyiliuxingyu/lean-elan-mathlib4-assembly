@@ -20,7 +20,8 @@
 .type elan_extract_release_tar,@function
 /* (stage fd, bytes, size) -> 0 or -errno. The caller owns the staging
  * directory and discards it on failure. No path in the archive is followed
- * through a symlink. Only regular files, directories and relative links are
+ * through a symlink. Regular files, directories, safe symbolic links, and
+ * hard links to previously extracted regular members of the release are
  * materialized. Every invocation has independent buffers and descriptors. */
 elan_extract_release_tar:
     push rbp
@@ -103,6 +104,8 @@ elan_extract_release_tar:
     jz .Lregular_mode
     cmp al, '0'
     je .Lregular_mode
+    cmp al, '1'
+    je .Lempty_payload
     cmp al, '2'
     je .Lempty_payload
     cmp al, '5'
@@ -136,6 +139,8 @@ elan_extract_release_tar:
     mov ecx, 100
     call .Lcopy_field
 .Lhave_name:
+    cmp byte ptr [rbp+ENTRY_TYPE], '1'
+    je .Llink_target
     cmp byte ptr [rbp+ENTRY_TYPE], '2'
     je .Llink_target
     cmp byte ptr [rbp+LONG_LINK], 0
@@ -149,6 +154,8 @@ elan_extract_release_tar:
     mov ecx, 100
     call .Lcopy_field
 .Lcheck_link:
+    cmp byte ptr [rbp+ENTRY_TYPE], '1'
+    je .Lvalidate_name              /* hard-link names include the release root */
     lea rsi, [rbp+LINKBUF]
     xor edx, edx                   /* no trailing slash */
     call .Lsafe_path
@@ -233,6 +240,8 @@ elan_extract_release_tar:
     syscall
     jmp .Lcomponent
 .Lleaf:
+    cmp byte ptr [rbp+ENTRY_TYPE], '1'
+    je .Lhardlink
     cmp byte ptr [rbp+ENTRY_TYPE], '2'
     je .Lsymlink
     cmp byte ptr [rbp+ENTRY_TYPE], '5'
@@ -244,6 +253,91 @@ elan_extract_release_tar:
     mov edi, eax
     mov eax, 3
     syscall
+    jmp .Ldone_member
+.Lhardlink:
+    /* tar hard-link targets use archive-member names, independent of the
+     * destination directory. Drop the same root as regular members. Walk
+     * existing source directories without creating them or following links. */
+    lea rsi, [rbp+LINKBUF]
+.Lhard_leading_dot:
+    cmp word ptr [rsi], 0x2f2e
+    jne .Lhard_validate
+    add rsi, 2
+    jmp .Lhard_leading_dot
+.Lhard_validate:
+    mov r9, rsi
+    xor edx, edx
+    call .Lsafe_path
+    jc .Lbad
+    mov rsi, r9
+    lea rdi, [rbp+ROOTNAME]
+    mov rcx, [rbp+ROOTLEN]
+    repe cmpsb
+    jne .Lbad
+    cmp byte ptr [rsi], '/'
+    jne .Lbad
+    inc rsi
+    mov r9d, r12d                   /* borrowed stage fd, all others owned */
+.Lhard_component:
+    mov r8, rsi
+.Lhard_scan:
+    mov al, [r8]
+    test al, al
+    jz .Lhard_leaf
+    cmp al, '/'
+    je .Lhard_parent
+    inc r8
+    jmp .Lhard_scan
+.Lhard_parent:
+    mov byte ptr [r8], 0
+    mov edi, r9d
+    mov edx, OPEN_DIR
+    mov eax, 257                    /* openat */
+    syscall
+    test rax, rax
+    js .Lhard_finish
+    mov edx, eax
+    cmp r9d, r12d
+    je .Lhard_next
+    mov edi, r9d
+    mov eax, 3
+    syscall
+.Lhard_next:
+    mov r9d, edx
+    lea rsi, [r8+1]
+    jmp .Lhard_component
+.Lhard_leaf:
+    sub rsp, 144                    /* struct stat */
+    mov edi, r9d
+    mov rdx, rsp
+    mov r10d, 0x100                 /* AT_SYMLINK_NOFOLLOW */
+    mov eax, 262                    /* newfstatat */
+    syscall
+    mov edx, [rsp+24]
+    add rsp, 144
+    test rax, rax
+    js .Lhard_finish
+    and edx, 0xf000
+    mov rax, -22
+    cmp edx, 0x8000                 /* only an extracted regular file */
+    jne .Lhard_finish
+    mov edi, r9d
+    mov edx, [rbp+ACTIVE_FD]
+    mov r10, rbx
+    xor r8d, r8d                    /* neither follow nor replace links */
+    mov eax, 265                    /* linkat(oldfd, name, newfd, leaf, 0) */
+    syscall
+.Lhard_finish:
+    cmp r9d, r12d
+    je .Lhard_result
+    mov rdx, rax
+    mov edi, r9d
+    mov eax, 3
+    syscall
+    mov rax, rdx
+.Lhard_result:
+    test rax, rax
+    js .Lfail
     jmp .Ldone_member
 .Lsymlink:
     lea rdi, [rbp+LINKBUF]

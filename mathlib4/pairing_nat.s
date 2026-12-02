@@ -392,5 +392,6 @@ mathlib_nat_unpair:
     ret
 .size mathlib_nat_unpair,.-mathlib_nat_unpair
 .include "fib.inc"
+.include "bit_indices.inc"
 
 .section .note.GNU-stack,"",@progbits

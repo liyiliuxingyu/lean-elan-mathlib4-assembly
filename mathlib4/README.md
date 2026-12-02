@@ -6,6 +6,8 @@
 
 用 `mathlib-catalog --stdin0 lookup INDEX` 可从标准输入逐项读取 NUL 结尾的名称，在一个进程中查询全库。批量导出证明和重放也支持此输入格式。[跨归档命令与全库计时](CATALOG.md)
 
+`mathlib-pairing bitindices N` 输出任意精度自然数的二进制置位索引。例如，`bitindices 37` 输出 `[0, 2, 5]`。[命令与上游计算对照](BIT-INDICES.md)
+
 任意精度的 `Nat.pair` 和 `Nat.unpair` 计算，见[自然数配对](PAIRING.md)。
 
 ## `Nat.succ_injective` 汇编证明证书
@@ -50,6 +52,13 @@ build/mathlib4/mathlib-olean /path/to/Mathlib/Data/Nat/Basic.olean Nat.succ_inje
 ```
 
 该命令返回 `theorem` 和 `Nat.succ_injective`，两者用制表符分隔。给出多个声明名时依次返回结果。不带声明名时显示当前模块的声明数和直接导入数。状态码 `0` 表示成功，`1` 表示至少一个声明在当前模块中缺失，`2` 表示参数、输入缓存或 I/O 出错。声明名区分大小写，支持点分隔、`«…»` 转义和 63 位非负数字分量，最多 64 个分量。默认模式只查当前文件的声明表。
+
+要在同一模块查询大量名称，可从文件或管道逐条读取，每个名称（包括最后一个）都用 NUL 字节结尾。整个批次共用一个缓存映射，保留输入的拼写、顺序和重复项。空输入成功并输出零行。遇到非法名称、读取错误或末尾缺少 NUL 时，命令会输出此前已处理的结果并以状态码 `2` 退出。
+
+```sh
+printf '%s\0' Nat.succ_injective '«Nat».succ_injective' | \
+    build/mathlib4/mathlib-olean --stdin0 --lookup /path/to/Mathlib/Data/Nat/Basic.olean
+```
 
 如需获取缓存，在上游 mathlib4 `v4.19.0` 仓库中使用对应 Lean 工具链运行下列命令。解包后的目标位于 `.lake/build/lib/lean/Mathlib/Data/Nat/Basic.olean`。[上游缓存命令](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Cache/Main.lean)
 

@@ -58,6 +58,13 @@ add_op: .asciz "    pop r10\n    pop rax\n    add rax, r10\n    push rax\n"
 sub_op: .asciz "    pop r10\n    pop rax\n    sub rax, r10\n    push rax\n"
 mul_op: .asciz "    pop r10\n    pop rax\n    imul rax, r10\n    push rax\n"
 neg_op: .asciz "    pop rax\n    neg rax\n    push rax\n"
+bit_or_op: .asciz "    pop rax\n    or [rsp], rax\n"
+bit_xor_op: .asciz "    pop rax\n    xor [rsp], rax\n"
+bit_and_op: .asciz "    pop rax\n    and [rsp], rax\n"
+complement_op: .asciz "    not qword ptr [rsp]\n"
+# UInt64 reduces shift counts modulo 64, as does the 64-bit x86 shift by CL.
+shl_op: .asciz "    pop rcx\n    shl qword ptr [rsp], cl\n"
+shr_op: .asciz "    pop rcx\n    shr qword ptr [rsp], cl\n"
 # Use the hardware unsigned dividend in RDX:RAX after guarding division by zero.
 div_op:
     .ascii "    pop r10\n    pop rax\n    test r10, r10\n    jz 1f\n"
@@ -67,6 +74,23 @@ mod_op:
     .ascii "    pop r10\n    pop rax\n    test r10, r10\n    jz 1f\n"
     .ascii "    xor edx, edx\n    div r10\n    mov rax, rdx\n"
     .asciz "1:  push rax\n"
+.align 4
+# Indexed by token - T_ADD. Priorities are from Lean v4.19.0 Init/Notation.
+.macro binary_op priority, emitter, check_size=0
+    .short \priority, \check_size
+    .long \emitter-binary_ops
+.endm
+binary_ops:
+    binary_op 65, add_op
+    binary_op 65, sub_op, 1
+    binary_op 70, mul_op
+    binary_op 70, div_op, 1
+    binary_op 70, mod_op, 1
+    binary_op 55, bit_or_op
+    binary_op 58, bit_xor_op
+    binary_op 60, bit_and_op
+    binary_op 75, shl_op
+    binary_op 75, shr_op
 hex: .ascii "0123456789abcdef"
 write_failure: .ascii "lean-u64-compile: output error\n"
 .equ WRITE_FAILURE_LEN, .-write_failure
@@ -183,59 +207,118 @@ check_file:
     syscall
 .size check_file, .-check_file
 
-# expression = product (("+" | "-") product)*
+# Parse left-associative binary operators at or above the precedence in EDI.
+# Return how the result obtains its type, for checking shift operands. Calls,
+# ascriptions and variables have type UInt64 independently of their context.
+.equ SELF_TYPED, 0
+.equ BARE_LITERAL, 1
+.equ NEEDS_CONTEXT, 2
+.equ TYPE_MASK, 3
+.equ IMPLICIT_SHIFT, 4
+.equ LARGE_LITERAL, 8
 expression:
+    xor edi, edi
+parse_expression:
     guard
     push rbx
-    call product
-.sum_loop:
-    mov ebx, [rip+token]
-    cmp ebx, T_ADD
-    je .sum_rhs
-    cmp ebx, T_SUB
-    jne .sum_end
-.sum_rhs:
-    call next_token
-    call product
-    lea rsi, [rip+add_op]
-    cmp ebx, T_ADD
-    je .sum_emit
-    lea rsi, [rip+sub_op]
-.sum_emit:
-    call emit_text
-    jmp .sum_loop
-.sum_end:
-    pop rbx
-    ret
-
-# product = atom (("*" | "/" | "%") atom)*
-product:
-    push rbx
-    call atom
-.product_loop:
+    push r12
+    push r13
+    mov ebx, edi
     mov eax, [rip+token]
-    lea rbx, [rip+mul_op]
-    cmp eax, T_MUL
-    je .product_rhs
-    lea rbx, [rip+div_op]
-    cmp eax, T_DIV
-    je .product_rhs
-    lea rbx, [rip+mod_op]
-    cmp eax, T_MOD
-    jne .product_end
-.product_rhs:
+    cmp eax, T_SUB
+    je .negative
+    cmp eax, T_COMPLEMENT
+    je .complement
+    mov edi, 1                      # function application is allowed here
+    call parse_atom
+    jmp .left_operand
+.negative:
+    mov r13d, 75                    # -x >>> n means -(x >>> n)
+    lea r12, [rip+neg_op]
+    jmp .prefix
+.complement:
+    mov r13d, 100
+    lea r12, [rip+complement_op]
+.prefix:
+    cmp r13d, ebx
+    jb fail_syntax
     call next_token
-    call atom
-    mov rsi, rbx
+    mov edi, r13d
+    call parse_expression
+    mov r13d, eax
+    test eax, TYPE_MASK
+    jz .emit_operator
+    and r13d, ~TYPE_MASK
+    or r13d, NEEDS_CONTEXT
+    jmp .emit_operator
+.left_operand:
+    mov r13d, eax
+.operator_loop:
+    mov eax, [rip+token]
+    sub eax, T_ADD
+    cmp eax, T_SHR - T_ADD
+    ja .expression_done
+    lea r12, [rip+binary_ops]
+    lea r12, [r12+rax*8]
+    cmp [r12], bx
+    jb .expression_done
+    call next_token
+    movzx edi, word ptr [r12]
+    inc edi                         # a peer operator belongs to the caller
+    call parse_expression
+    mov edx, r13d
+    or edx, eax
+    # v4.19.0 can fold a source numeral above UINT64_MAX differently from
+    # its reduced word in subtraction, division or modulus, even ascribed.
+    test edx, LARGE_LITERAL
+    jz .operand_types
+    cmp word ptr [r12+2], 0
+    jne fail_syntax
+.operand_types:
+    mov esi, r13d
+    and esi, TYPE_MASK              # shape of the left operand
+    and eax, TYPE_MASK              # shape of the right operand
+    mov r13d, edx
+    and r13d, ~TYPE_MASK            # propagate flags independently of shape
+    test edx, IMPLICIT_SHIFT
+    jz .binary_kind
+    # An unspecialized shift literal can leave a result metavariable pending.
+    # Requiring typed neighbors prevents a surrounding numeral defaulting to Nat.
+    test edx, TYPE_MASK
+    jnz fail_syntax
+.binary_kind:
+    cmp word ptr [r12], 75          # both shift operators
+    je .shift_types
+    test edx, TYPE_MASK
+    jz .binary_emitter
+    or r13d, NEEDS_CONTEXT
+    jmp .binary_emitter
+.shift_types:
+    # Lean's heterogeneous shifts can fix an untyped subexpression to Nat.
+    # Admit two self-typed UInt64s, or one paired with a decimal literal.
+    # An explicit (e : UInt64) also supplies a self-typed operand.
+    test edx, NEEDS_CONTEXT
+    jnz fail_syntax
+    test esi, eax                   # both operands are bare literals
+    jnz fail_syntax
+    test edx, BARE_LITERAL
+    jz .binary_emitter
+    or r13d, IMPLICIT_SHIFT
+.binary_emitter:
+    movsxd rax, dword ptr [r12+4]
+    lea r12, [rip+binary_ops]
+    add r12, rax
+.emit_operator:
+    mov rsi, r12
     call emit_text
-    jmp .product_loop
-.product_end:
+    jmp .operator_loop
+.expression_done:
+    mov eax, r13d
+    pop r13
+    pop r12
     pop rbx
     ret
 
-atom:
-    mov edi, 1                      # function application is allowed here
-    jmp parse_atom
 argument_atom:
     xor edi, edi                    # bare call arguments must have type UInt64
 parse_atom:
@@ -245,21 +328,22 @@ parse_atom:
     je .variable
     cmp eax, T_NUM
     je .number
-    cmp eax, T_SUB
-    je .negative
     cmp eax, T_LP
     jne fail_syntax
+    push rbx
     call next_token
     call expression
-    expect T_RP
-    ret
-.negative:
-    test edi, edi
-    jz fail_syntax
+    mov ebx, eax
+    cmp dword ptr [rip+token], T_COLON
+    jne .end_parenthesis
     call next_token
-    call atom
-    lea rsi, [rip+neg_op]
-    jmp emit_text
+    expect T_UINT64
+    and ebx, ~TYPE_MASK             # (e : UInt64) supplies the expected type
+.end_parenthesis:
+    expect T_RP
+    mov eax, ebx
+    pop rbx
+    ret
 .variable:
     mov esi, edi
     mov rdx, [rip+token_name]
@@ -275,7 +359,9 @@ parse_atom:
     movsxd rax, dword ptr [rsi+rcx*4]
     add rsi, rax
     call emit_text
-    jmp next_token
+    call next_token
+    mov eax, SELF_TYPED
+    ret
 # Look up a completely checked, earlier declaration. Its operands are
 # atomic arguments: a nested function application must be parenthesized.
 .global:
@@ -321,6 +407,7 @@ parse_atom:
     call emit_text
     pop r12
     pop rbx
+    mov eax, SELF_TYPED
     ret
 .unknown:
     mov rax, [rip+token_start]
@@ -333,7 +420,12 @@ parse_atom:
     call emit_hex
     lea rsi, [rip+push_rax]
     call emit_text
-    jmp next_token
+    mov rax, [rip+token_oversized]
+    lea eax, [rax*8+BARE_LITERAL]
+    push rax
+    call next_token
+    pop rax
+    ret
 
 emit_symbol:
     push rdx

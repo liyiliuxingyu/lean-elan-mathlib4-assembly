@@ -29,6 +29,8 @@ verify_module() {
     "$reader" --cat "$file" "$member" > "$work/decoded"
     cmp "$raw" "$work/decoded"
     "$stock" --canonical "$raw" > "$scratch/$archive.names"
+    cut -f2 "$scratch/$archive.names" | tr '\n' '\0' | "$olean" --stdin0 --lookup "$raw" > "$work/raw-lookup"
+    cmp "$scratch/$archive.names" "$work/raw-lookup"
     if [[ $FULL_TERMS == 1 || $FULL_REPLAY == 1 ]]; then
         local -a names group winners
         awk -F '\t' '$1 == "theorem" {print $2}' "$scratch/$archive.names" > "$work/theorems"

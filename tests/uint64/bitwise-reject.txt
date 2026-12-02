@@ -1,0 +1,15 @@
+def u64PortBad (x y : UInt64) : UInt64 := x && y
+def u64PortBad (x y : UInt64) : UInt64 := x || y
+def u64PortBad (x y : UInt64) : UInt64 := x ^^ y
+def u64PortBad (x y : UInt64) : UInt64 := x << y
+def u64PortBad (x y : UInt64) : UInt64 := x >> y
+def u64PortBad (x y : UInt64) : UInt64 := x &&&& y
+def u64PortBad (x : UInt64) : UInt64 := x >>> /- missing operand -/
+def u64PortBad : UInt64 := ~~~
+def u64PortBad (x : UInt64) : UInt64 := x <<< (3 : Nat)
+def u64PortBad (x : UInt64) : UInt64 := x >>> (3 : UInt32)
+def u64PortBad : UInt64 := ~~~(1 <<< 4)
+def u64PortBad (x : UInt64) : UInt64 := (1 <<< 63) >>> x
+def u64PortBad (x y : UInt64) : UInt64 := (x &&& 255) ||| ((y &&& 255) <<< 8)
+def u64PortBefore (x y : UInt64) : UInt64 := x ^^^ y def u64PortBad : UInt64 := ~~~unknownWord
+def u64PortBad (x : UInt64) : UInt64 := 1 + (x <<< 2)

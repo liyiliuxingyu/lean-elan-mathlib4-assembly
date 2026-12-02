@@ -171,10 +171,12 @@ include override-tests.mk
 include show-tests.mk
 include uninstall-tests.mk
 
-.PHONY: test-install test-install-oracle
+.PHONY: test-install test-install-oracle test-install-hardlink-lean
 test: test-install
 test-install: $(proxy_bins)
 	@python3 test_install.py "$(abspath $(BUILD_DIR))/elan"
+test-install-hardlink-lean: $(proxy_bins)
+	@python3 test_install_hardlink_lean.py "$(abspath $(BUILD_DIR))/elan" "$(LEAN_DIST)"
 test-install-oracle: $(proxy_bins)
 	@set -eu; ref=$$(command -v "$(ELAN_ORACLE)"); \
 	python3 test_install.py "$(abspath $(BUILD_DIR))/elan" "$$ref"

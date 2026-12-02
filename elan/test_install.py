@@ -16,6 +16,7 @@ compiler = b'#!/bin/sh\nprintf "test compiler %s\\n" "$1"\n'
 long_name = "lean-dist/share/" + "a" * 101 + "/data"
 regular = tarfile.REGTYPE
 symlink = tarfile.SYMTYPE
+hardlink = tarfile.LNKTYPE
 
 
 def archive(entries, fmt=tarfile.GNU_FORMAT):
@@ -62,7 +63,12 @@ with tempfile.TemporaryDirectory() as scratch:
 
     lean = ("lean-dist/bin/lean", regular, compiler, 0o4755)
     entries = [lean, (long_name, regular, b"data\x00", 0o644),
-               ("lean-dist/bin/lake", symlink, "lean", 0o777)]
+               ("lean-dist/bin/lake", symlink, "lean", 0o777),
+               ("lean-dist/bin/leanc", hardlink, "lean-dist/bin/lean", 0o640),
+               ("lean-dist/bin/leanchecker", hardlink, "./lean-dist/bin/leanc", 0),
+               ("lean-dist/copy", hardlink, long_name, 0o777),
+               ("lean-dist/NOTICE", regular, b"release", 0o444),
+               ("lean-dist/share/notice", hardlink, "lean-dist/NOTICE", 0)]
     data = archive(entries)
     release.write_bytes(data)
     command = ["toolchain", "install", "4.19.0"]
@@ -71,9 +77,31 @@ with tempfile.TemporaryDirectory() as scratch:
     assert (installed / "bin/lean").stat().st_mode & 0o7777 == 0o755
     assert (installed / "bin/lake").readlink() == Path("lean")
     assert (installed / long_name.split("/", 1)[1]).read_bytes() == b"data\x00"
+
+    def check_hardlinks(root):
+        for name in ("leanc", "leanchecker"):
+            assert (root / "bin/lean").samefile(root / "bin" / name)
+            assert (root / "bin" / name).stat().st_mode & 0o777 == 0o755
+        assert (root / "copy").samefile(root / long_name.split("/", 1)[1])
+        assert (root / "NOTICE").samefile(root / "share/notice")
+        assert (root / "share/notice").read_bytes() == b"release"
+
+    def compare_gnu_tar(contents, label):
+        tree = tmp / label
+        tree.mkdir()
+        subprocess.run(["tar", "-xf", "-", "-C", tree], input=contents, check=True)
+        root = tree / "lean-dist"
+        check_hardlinks(root)
+        for relative in ("bin/leanchecker", "copy", "share/notice"):
+            assert (installed / relative).read_bytes() == (root / relative).read_bytes()
+
+    check_hardlinks(installed)
+    compare_gnu_tar(data, "gnu-format-reference")
     assert not (home / "settings.toml").exists()
     (tmp / "lean-toolchain").write_text("4.19.0\n")
     assert run(["hello"], manager.with_name("lake")) == (b"test compiler hello\n", b"")
+
+    assert run(["probe"], manager.with_name("leanchecker")) == (b"test compiler probe\n", b"")
 
     # The official program can compare the existing/install-argument cases
     # on these exact paths without fetching a release or executing a compiler.
@@ -109,13 +137,27 @@ with tempfile.TemporaryDirectory() as scratch:
         ("other-root/file", regular, b"no", 0o644),
         ("lean-dist/bin/side", symlink, "../../escape", 0o777),
         ("lean-dist/socket", tarfile.FIFOTYPE, "", 0o644),
-        ("lean-dist/copy", tarfile.LNKTYPE, "lean-dist/bin/lean", 0o644),
+        ("lean-dist/copy", hardlink, "other-root/bin/lean", 0),
+        ("lean-dist/copy", hardlink, "lean-dist/bin/missing", 0),
+        ("lean-dist/copy", hardlink, "/lean-dist/bin/lean", 0),
+        ("lean-dist/copy", hardlink, "lean-dist/bin/../bin/lean", 0),
+        ("lean-dist/copy", hardlink, "lean-dist/bin", 0),
+        ("lean-dist/copy", hardlink, "lean-dist", 0),
+        ("lean-dist/copy", hardlink, "lean-dist-copy/bin/lean", 0),
+        ("lean-dist/copy", hardlink, "", 0),
+        ("lean-dist/bin/lean", hardlink, "lean-dist/bin/lean", 0),
         lean,
     ]
     for member in malformed:
         reject(archive([lean, member]))
     reject(archive([lean, ("lean-dist/link", symlink, "bin", 0o777),
                     ("lean-dist/link/new", regular, b"no", 0o644)]))
+    for target in ("lean-dist/link", "lean-dist/link/lean"):
+        reject(archive([lean, ("lean-dist/link", symlink, "bin", 0o777),
+                        ("lean-dist/alias", hardlink, target, 0)]))
+    reject(archive([lean, ("lean-dist/link", symlink, "bin", 0o777),
+                    ("lean-dist/link/alias", hardlink, "lean-dist/bin/lean", 0)]))
+    reject(archive([("lean-dist/bin/new", hardlink, "lean-dist/bin/lean", 0), lean]))
     reject(archive([("lean-dist/bin/lean", regular, compiler, 0o644)]))
     reject(archive([("lean-dist/lib/file", regular, b"", 0o644)]))
     reject(b"X" + data[1:])
@@ -136,6 +178,8 @@ with tempfile.TemporaryDirectory() as scratch:
     assert sum(out == expected for out, _ in results) == 1
     assert list((home / "tmp").iterdir()) == []
     assert (installed / "bin/lean").read_bytes() == compiler
+    check_hardlinks(installed)
+    compare_gnu_tar(pax, "pax-format-reference")
     run(["uninstall", "4.19.0"])
     installed.write_text("keep this file")
     run(command, status=1)

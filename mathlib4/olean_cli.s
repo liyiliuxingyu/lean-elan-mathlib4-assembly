@@ -24,6 +24,7 @@
 .equ S_IFREG, 0x8000
 
 .equ OUTPUT_CAPACITY, 16384
+.equ STREAM_QUERIES, -1          # Unknown batch size, eligible for indexed lookup.
 .equ decimal_end, VIEW_BYTES + RESULT_BYTES + 32
 .equ stat_mode, 24
 .equ stat_size, 48
@@ -44,6 +45,11 @@ _start:
     jb .Lusage_error
     cmp r13, 16
     setae byte ptr [rip + .Lbuffered_output]
+    mov rsi, [rsp + 16]
+    lea rdi, [rip + .Lstdin_option]
+    mov ecx, OFFSET FLAT:.Lstdin_option_length
+    repe cmpsb
+    je .Lstdin_arguments
     mov rsi, [rsp + 16]
     lea rdi, [rip + .Lrecursive_option]
     mov ecx, OFFSET FLAT:.Lrecursive_option_length
@@ -76,6 +82,19 @@ _start:
     je .Lcertify_arguments
     mov rsi, [rsp + 16]     # Path.
     lea rbx, [rsp + 24]     # Next name argument.
+    jmp .Lfile_arguments
+.Lstdin_arguments:
+    cmp r13, 2
+    jne .Lstdin_usage_error
+    mov rsi, [rsp + 24]
+    lea rdi, [rip + .Llookup_option]
+    mov ecx, OFFSET FLAT:.Llookup_option_length
+    repe cmpsb
+    jne .Lstdin_usage_error
+    mov r13, STREAM_QUERIES
+    mov byte ptr [rip + .Lbuffered_output], 1
+    lea rbx, [rip + .Lstdin_name]
+    mov rsi, [rsp + 32]
     jmp .Lfile_arguments
 .Lterm_arguments:
     cmp r13, 2
@@ -243,6 +262,8 @@ _start:
     mov rsi, r13
     call mathlib_olean_index_new
     mov [rsp + single_index], rax
+    cmp r13, STREAM_QUERIES
+    je .Lstdin_next
 
 .Lquery:
     test rbp, rbp
@@ -293,14 +314,35 @@ _start:
     test eax, eax
     jnz .Loutput_error
 .Ladvance_query:
+    cmp r13, STREAM_QUERIES
+    je .Lstdin_next
     add rbx, 8
     dec r13
     jnz .Lquery
     test rbp, rbp
     jnz .Lfinish
+.Lsingle_done:
     mov rdi, [rsp + single_index]
     call mathlib_olean_index_free
     jmp .Lfinish
+
+.Lstdin_next:
+    call catalog_input_next
+    test rax, rax
+    jz .Lsingle_done
+    js .Lstdin_error
+    mov [rbx], rax          # Same query, name spelling, and formatter as argv.
+    jmp .Lquery
+.Lstdin_error:
+    cmp rax, -3
+    je .Lworkspace_error
+    lea rsi, [rip + .Lstdin_read_message]
+    mov edx, OFFSET FLAT:.Lstdin_read_message_len
+    cmp rax, -1
+    je .Lreport_error
+    lea rsi, [rip + .Lstdin_nul_message]
+    mov edx, OFFSET FLAT:.Lstdin_nul_message_len
+    jmp .Lreport_error
 
 .Lrecursive:
     sub r13, 1             # Exclude the option, leaving strictly one or more names.
@@ -408,6 +450,10 @@ _start:
 .Lusage_error:
     lea rsi, [rip + .Lusage_message]
     mov edx, OFFSET FLAT:.Lusage_message_len
+    jmp .Lreport_error
+.Lstdin_usage_error:
+    lea rsi, [rip + .Lstdin_usage_message]
+    mov edx, OFFSET FLAT:.Lstdin_usage_message_len
     jmp .Lreport_error
 .Lterm_usage_error:
     lea rsi, [rip + .Lterm_usage_message]
@@ -657,6 +703,7 @@ _start:
 
 .section .bss
 .balign 8
+.Lstdin_name:      .skip 8
 .Lbuffer_used:     .skip 8
 .Lbuffered_output: .skip 1
 .Lterm_mode:       .skip 1
@@ -694,6 +741,10 @@ OLEAN_STRING .Ldeclarations_prefix, "declarations\t"
 OLEAN_STRING .Limports_prefix, "imports\t"
 .Lnewline:
     .byte 10
+.Lstdin_option: .asciz "--stdin0"
+.equ .Lstdin_option_length, . - .Lstdin_option
+.Llookup_option: .asciz "--lookup"
+.equ .Llookup_option_length, . - .Llookup_option
 .Lterm_option:
     .asciz "--term"
 .equ .Lterm_option_length, . - .Lterm_option
@@ -712,7 +763,10 @@ OLEAN_STRING .Limports_prefix, "imports\t"
     .ascii "LEAN_PATH="
 .equ .Llean_path_prefix_length, . - .Llean_path_prefix
 
-OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n"
+OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n       mathlib-olean --stdin0 --lookup FILE.olean\n"
+OLEAN_STRING .Lstdin_usage_message, "usage: mathlib-olean --stdin0 --lookup FILE.olean\n"
+OLEAN_STRING .Lstdin_read_message, "mathlib-olean: cannot read standard input\n"
+OLEAN_STRING .Lstdin_nul_message, "mathlib-olean: expected a final NUL after the last name\n"
 OLEAN_STRING .Lterm_usage_message, "usage: mathlib-olean --term FILE.olean QUALIFIED_THEOREM\n"
 OLEAN_STRING .Lcertify_usage_message, "usage: mathlib-olean --certify-prop FILE.olean QUALIFIED_THEOREM\n"
 OLEAN_STRING .Lreplay_usage_message, "usage: mathlib-olean {--replay|--decide-prop} FILE.olean QUALIFIED_THEOREM [...]\n"

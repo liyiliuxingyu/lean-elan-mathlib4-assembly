@@ -21,6 +21,12 @@
 .equ T_MUL, 18
 .equ T_DIV, 19
 .equ T_MOD, 20
+.equ T_BIT_OR, 21
+.equ T_BIT_XOR, 22
+.equ T_BIT_AND, 23
+.equ T_SHL, 24
+.equ T_SHR, 25
+.equ T_COMPLEMENT, 26
 # Theorem-mode tokens occupy a separate range.
 .equ T_QUAL, 64
 .equ T_AND, 65

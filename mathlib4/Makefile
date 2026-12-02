@@ -27,7 +27,7 @@ $(BUILD_DIR)/selftest: $(objects) $(BUILD_DIR)/selftest.o
 $(BUILD_DIR)/export-lean: $(objects) $(BUILD_DIR)/export_lean.o
 	$(LD) $(LDFLAGS) -o "$@" $^
 
-$(BUILD_DIR)/mathlib-olean: $(cache_cli) $(cache_reader) $(cache_graph) $(cache_term)
+$(BUILD_DIR)/mathlib-olean: $(cache_cli) $(cache_reader) $(cache_graph) $(cache_term) $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
 	$(LD) $(LDFLAGS) -o "$@" $^
 
 $(BUILD_DIR)/olean-test: $(cache_test) $(cache_reader)
@@ -133,6 +133,7 @@ test-batch: $(BUILD_DIR)/mathlib-olean
 	cmp "$$scratch/expected" "$$scratch/out"; \
 	status=0; "$$reader" "$$scratch/bulk.olean" "$$@" > /dev/full 2> "$$scratch/error" || status=$$?; \
 	test "$$status" -eq 2; grep -Fq 'failed to write' "$$scratch/error"; \
+	sh olean-input-test.sh "$$reader" "$$scratch/bulk.olean" "$$scratch"; \
 	printf '%s\n' 'olean indexed batch tests passed'
 
 $(BUILD_DIR)/ltar-utf8.o: ../lean4/utf8.s | $(BUILD_DIR)

@@ -22,6 +22,18 @@ awk 'BEGIN { x=2359; for (i=0;i<60;i++) { for (j=0;j<6;j++) {
   x=(x*25173+13849)%65536; printf "%s%d",j?" ":"",x }; print "" }}' >> "$w/vectors"
 sed 's/ /,/g; s/^/.quad /' "$w/vectors" > "$w/vectors.inc"
 as --64 -I "$w" -o "$w/harness.o" "$here/run-generated.s"
+
+oracle() {
+    {
+        echo 'set_option linter.unusedVariables false'
+        cat "$1"
+        echo 'def main : IO Unit := do'
+        awk -v name="$2" -v n="$3" '{ printf "  IO.println (%s",name;
+            for (i=1;i<=n;i++) printf " %s",$i; print ")" }' "$w/vectors"
+    } > "$w/Oracle.lean"
+    "$lean" --run "$w/Oracle.lean" > "$w/expected"
+}
+
 count=0
 while IFS='|' read -r name arity source fixed reference_sha256; do
     count=$((count + 1))
@@ -43,26 +55,19 @@ while IFS='|' read -r name arity source fixed reference_sha256; do
     hash=$(sha256sum "$w/actual")
     test "${hash%% *}" = "$reference_sha256" || { echo "$name failed upstream digest" >&2; exit 1; }
     if [ -n "$lean" ]; then
-        {
-            echo 'set_option linter.unusedVariables false'
-            cat "$w/source.lean"
-            echo 'def main : IO Unit := do'
-            awk -v name="$name" -v n="$arity" '{ printf "  IO.println (%s",name;
-                for (i=1;i<=n;i++) printf " %s",$i; print ")" }' "$w/vectors"
-        } > "$w/Oracle.lean"
-        "$lean" --run "$w/Oracle.lean" > "$w/expected"
+        oracle "$w/source.lean" "$name" "$arity"
         diff -u "$w/expected" "$w/actual"
     fi
 done < "$here/programs.txt"
 
 bad() {
     rc=0
-    "$bin" "$w/reject" > "$w/stdout" 2> "$w/stderr" || rc=$?
+    "$bin" "$w/Reject.lean" > "$w/stdout" 2> "$w/stderr" || rc=$?
     test "$rc" = 1 && test ! -s "$w/stdout" && test -s "$w/stderr" || {
         echo 'incorrect status or partial assembly on rejected input' >&2; exit 1; }
 }
 while IFS= read -r line; do
-    printf '%s\n' "$line" > "$w/reject"
+    printf '%s\n' "$line" > "$w/Reject.lean"
     bad
 done <<'BAD'
 def u64PortBad (x : UInt64) : UInt64 := absent
@@ -84,11 +89,34 @@ def portF (x : UInt64) : UInt64 := x def portG : UInt64 := portF(1)
 def portF (x : UInt64) : UInt64 := x def portG : UInt64 := portF portF 1
 def portF (x : UInt64) : UInt64 := x def portG (portF : UInt64) : UInt64 := portF 1
 BAD
+bitwise_rejects=0
+while IFS= read -r line; do
+    bitwise_rejects=$((bitwise_rejects + 1))
+    printf '%s\n' "$line" > "$w/Reject.lean"
+    bad
+    if [ -n "$lean" ]; then
+        if "$lean" "$w/Reject.lean" > "$w/diagnostics" 2>&1; then
+            echo "Lean accepted bitwise rejection $bitwise_rejects" >&2
+            exit 1
+        fi
+        grep -q 'error:' "$w/diagnostics"
+    fi
+done < "$here/bitwise-reject.txt"
+# Official Lean evaluates this accepted expression to zero for every test vector.
+# The subset rejects it because its literal subtraction would wrap in UInt64.
+cp "$here/unsupported/bit-oversized-sub.lean" "$w/Reject.lean"
+bad
+if [ -n "$lean" ]; then
+    oracle "$w/Reject.lean" portBitOversizedSub 1
+    awk '{print "0"}' "$w/vectors" > "$w/zeroes"
+    cmp "$w/expected" "$w/zeroes"
+fi
 awk 'BEGIN { printf "def u64PortDeep : UInt64 := ";
- for(i=0;i<5000;i++) printf "("; printf "0"; for(i=0;i<5000;i++) printf ")"; print "" }' > "$w/reject"
+ for(i=0;i<5000;i++) printf "("; printf "0"; for(i=0;i<5000;i++) printf ")"; print "" }' > "$w/Reject.lean"
 bad
 rc=0
 "$bin" "$w/source.lean" > /dev/full 2> "$w/stderr" || rc=$?
-test "$rc" = 2 && test -s "$w/stderr"
-echo "UInt64 native compiler: $count programs, 64 native results each, rejection and output checks passed"
+test "$rc" = 2
+test -s "$w/stderr"
+echo "UInt64 native compiler: $count programs, 64 native results each, rejection and output checks passed ($bitwise_rejects invalid bitwise sources, 1 upstream-valid subset rejection)"
 if [ -n "$lean" ]; then echo "$((count * 64)) results matched Lean v4.19.0"; fi

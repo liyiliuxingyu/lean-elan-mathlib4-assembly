@@ -5,9 +5,10 @@
 .Lunpair: .asciz "unpair"
 .Lsqrt:   .asciz "sqrt"
 .Lsqrtrem: .asciz "sqrtrem"
+.Lbitindices: .asciz "bitindices"
 .Lfib: .asciz "fib"
 .Lfibpair: .asciz "fibpair"
-.Lhelp:   .ascii "usage: mathlib-pairing pair A B | unpair N | sqrt N | sqrtrem N | fib N | fibpair N\n"
+.Lhelp:   .ascii "usage: mathlib-pairing pair A B | unpair N | sqrt N | sqrtrem N | fib N | fibpair N | bitindices N\n"
 .equ HELP_LEN, .-.Lhelp
 .Lbad:    .ascii "mathlib-pairing: expected a nonempty unsigned decimal integer\n"
 .equ BAD_LEN, .-.Lbad
@@ -31,6 +32,9 @@ _start:
     lea rsi, [rip+.Lfibpair]
     call .Lmode_equal
     je .Lfib_command
+    lea rsi, [rip+.Lbitindices]
+    call .Lmode_equal
+    je .Lmode
     lea rsi, [rip+.Lunpair]
     call .Lmode_equal
     je .Lmode
@@ -65,15 +69,7 @@ _start:
     lea rbx, [rbx+rbx+5]
     shl rbx, 3
     lea rsi, [rbx+rbx*4]
-    xor edi, edi
-    mov edx, 3                   # PROT_READ|PROT_WRITE
-    mov r10d, 0x22               # MAP_PRIVATE|MAP_ANONYMOUS
-    mov r8, -1
-    xor r9d, r9d
-    mov eax, 9
-    syscall
-    cmp rax, -4095
-    jae .Lno_mem
+    call .Lmap_writable
     mov r15, rax
     mov rdi, r15
     mov rsi, [r12+24]
@@ -92,6 +88,9 @@ _start:
     lea rdi, [r15+rbx*2]
     jmp .Llast
 .Lunpair_run:
+    lea rax, [rip+.Lbitindices]
+    cmp rbp, rax
+    je .Lbitindices_run
     mov rdi, r15
     lea rsi, [r15+rbx]
     lea rdx, [r15+rbx*2]
@@ -150,15 +149,7 @@ _start:
     lea rbx, [rax*8+40]           # header and extra limbs for unsimplified squares
     imul rsi, rbx, 6
     jo .Lno_mem
-    xor edi, edi
-    mov edx, 3
-    mov r10d, 0x22
-    mov r8, -1
-    xor r9d, r9d
-    mov eax, 9
-    syscall
-    cmp rax, -4095
-    jae .Lno_mem
+    call .Lmap_writable
     mov r15, rax
     mov rdi, r13
     mov rsi, rax
@@ -182,6 +173,75 @@ _start:
     call .Lprint
     xor edi, edi
     jmp .Lexit
+
+# Reserve both the result array and its decimal rendering. A base-10^8
+# limb adds at most 27 significant bits. Size each possible entry for its
+# qword index, the decimal width of the upper bound, and a comma and space.
+.Lbitindices_run:
+    imul r12, [r15], 27
+    mov rax, r12
+    mov ecx, 10
+    mov r8d, 10
+.Lindex_width:
+    inc ecx
+    xor edx, edx
+    div r8
+    test rax, rax
+    jnz .Lindex_width
+    imul rcx, r12
+    lea r14, [rcx+3]             # opening bracket, closing bracket, newline
+    mov rsi, r14
+    call .Lmap_writable
+    mov r12, rax                # start of index array
+    add r14, rax                # end of decimal output
+    mov rdi, r15
+    lea rsi, [r15+rbx]
+    mov rdx, r12
+    call mathlib_nat_bit_indices
+    mov rcx, rax
+    lea rsi, [r14-2]
+    mov word ptr [rsi], 0x0a5d  # closing bracket and newline
+    mov r8d, 10
+    test rcx, rcx
+    jz .Llist_start
+.Lformat_index:
+    dec rcx
+    mov rax, [r12+rcx*8]
+.Lindex_digit:
+    xor edx, edx
+    div r8
+    add dl, '0'
+    dec rsi
+    mov [rsi], dl
+    test rax, rax
+    jnz .Lindex_digit
+    test rcx, rcx
+    jz .Llist_start
+    sub rsi, 2
+    mov word ptr [rsi], 0x202c  # comma and space
+    jmp .Lformat_index
+.Llist_start:
+    dec rsi
+    mov byte ptr [rsi], '['
+    mov rdx, r14
+    sub rdx, rsi
+    mov edi, 1
+    call .Lwrite
+    xor edi, edi
+    jmp .Lexit
+
+# rsi = nonzero mapping size, return writable memory or report an error.
+.Lmap_writable:
+    xor edi, edi
+    mov edx, 3                  # PROT_READ|PROT_WRITE
+    mov r10d, 0x22              # MAP_PRIVATE|MAP_ANONYMOUS
+    mov r8, -1
+    xor r9d, r9d
+    mov eax, 9
+    syscall
+    cmp rax, -4095
+    jae .Lno_mem
+    ret
 
 # Compare argv[1] at rbp against the literal at rsi; return ZF, preserve rsi.
 .Lmode_equal:

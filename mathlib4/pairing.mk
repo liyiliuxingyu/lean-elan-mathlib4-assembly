@@ -101,4 +101,17 @@ test-pairing-published: $(BUILD_DIR)/pairing-answers.txt $(BUILD_DIR)/pairing_pu
 	        { exit 1 } END { if (NR != 924) exit 1 }' > "$$work/triples"; \
 	"$$work/published" < "$$work/triples"
 
-$(BUILD_DIR)/pairing_nat.o: fib.inc
+$(BUILD_DIR)/pairing_nat.o: fib.inc bit_indices.inc
+
+.PHONY: test-bit-indices test-bit-indices-mathlib test-bit-indices-published
+test: test-bit-indices
+
+test-bit-indices: $(BUILD_DIR)/mathlib-pairing
+	sh bit-indices-test.sh "$(BUILD_DIR)/mathlib-pairing"
+
+test-bit-indices-mathlib: $(BUILD_DIR)/mathlib-pairing
+	sh bit-indices-oracle.sh "$(LEAN)" "$(BUILD_DIR)/mathlib-pairing"
+
+test-bit-indices-published: $(BUILD_DIR)/mathlib-pairing $(BUILD_DIR)/mathlib-ltar
+	CC="$(CC)" sh bit-indices-oracle.sh --published "$(LEAN)" "$(BUILD_DIR)/mathlib-pairing" \
+	    "$(BUILD_DIR)/mathlib-ltar" "$(BIT_INDICES_ARCHIVE)"

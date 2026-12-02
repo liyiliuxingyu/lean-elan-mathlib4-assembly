@@ -19,3 +19,18 @@ portRegisters|6|@registers.lean|1126|45aaa19711d9cb81fac2ed94a9e78e23a431f1cb1b6
 portConstantCall|1|@constant.lean|1|a382bb84b76a9b2c68a34f60a0ba4ef5b5f21d58bd4ec0d102c2a7cf696e136e
 portShadowing|1|@shadow.lean|26|cbd55da16454c2ca8b4a6828a62ed5734d291cef9f068e872666e8bf9c8ba67a
 portWithComment|1|@same-line.lean|105|7e0c6fa08e9d30fec46ff259753874d25b6f602d294ea0c7d1997fafd5f2a6a1
+portBitAnd|2|def portBitAnd (x y : UInt64) : UInt64 := x &&& y|2|fcd055dd4c58a20c6e00838c508f316c8ec3c9bd6bc60c28327b46fa3107f9f2
+portBitXor|2|def portBitXor (x y : UInt64) : UInt64 := x ^^^ y|1|634e88dbaf0e44e7735293c08bed6e8217ddbb9271218933f1b34c154e276a66
+portBitComplement|2|def portBitComplement (x y : UInt64) : UInt64 := ~~~x - ~~~ ~~~y|18446744073709551610|4a4988e8adac91a2448a6c8d6d046e417edf250fa66b506294995b7826bb328d
+portBitLeft|2|def portBitLeft (x n : UInt64) : UInt64 := x <<< n|16|0d6052b3e2cb1c2f162a1f4979d5d6e97d3df11fa72a0d9fe43a2da41579e6c0
+portBitRight|2|def portBitRight (x n : UInt64) : UInt64 := x >>> n|0|3de244a46b17eed9e8708da182d23210652ebfb76e3015e2fb6310a62cafe9f3
+portBitPrecedence|6|@bit-precedence.lean|3|0eeb812e9eeb72844b85a11b9ec3ca8ad28cf1811ea079df6d9bd5064352c3cf
+portBitGrouping|6|@bit-grouping.lean|6|8502cd69be8d42ae08d5f8d56112c7991720a8524da6ed823cfc98909cb97a0e
+portBitLeftAssoc|3|def portBitLeftAssoc (a b c : UInt64) : UInt64 := a >>> b <<< c|0|beaa48a2904a7a09264539d593ecad9fbdce64b29f1e04ca18b1569bf49f5353
+portBitRightGroup|3|def portBitRightGroup (a b c : UInt64) : UInt64 := a >>> (b <<< c)|0|f8318efb13f1346d5d2298944eeba09ed3261422ece6f9c62442e19ef5d7b989
+portBitPrefix|2|def portBitPrefix (x n : UInt64) : UInt64 := ~~~x >>> n + -x >>> n - (-x) >>> n|0|80444186ff620e9e8cc267bae286e45bf6e04eebcf2a8737f2acd8145883a0bf
+portBitBoundaries|1|@bit-boundaries.lean|66|92ecede94a013c1ee53115627124800fa38ee7b504748910bb66801e8a793160
+portBitCalls|6|@bit-calls.lean|18446744073709551488|70a5b55e605cfdcb75612d37c2e58feba6d507f913c32c898b0fbce4b69ce20a
+portBitPack|2|@bit-pack.lean|770|a35569cb11710a04069a41b537661b4cde56f026890bd7dd177f8d2945c723ac
+portBitLeftLiteral|1|def portBitLeftLiteral (n : UInt64) : UInt64 := 9223372036854775809 <<< n|4|da5d0b7c843f476ad81dfbeb7cb140aae6d55628cce9709e6632f04cbc7fc971
+portBitSubtractLargeWord|1|@bit-big-constant.lean|2|17c9c0b985a56e1062caba7d48a31bea0c79c8cc50149849e80d881335930436

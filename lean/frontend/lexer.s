@@ -7,6 +7,10 @@
 token: .quad 0
 previous_end: .quad 0
 token_number: .quad 0
+.ifdef U64_COMPILER
+.globl token_oversized
+token_oversized: .quad 0
+.endif
 token_name: .quad 0
 name_count: .quad 0
 # Each occupied hash slot stores source pointer, length, token kind and a
@@ -154,6 +158,24 @@ next_token:
 .ifdef U64_COMPILER
     cmp al, '%'
     je .modulo
+    mov edx, T_BIT_OR
+    cmp al, '|'
+    je .triple
+    mov edx, T_BIT_XOR
+    cmp al, '^'
+    je .triple
+    mov edx, T_BIT_AND
+    cmp al, '&'
+    je .triple
+    mov edx, T_SHL
+    cmp al, '<'
+    je .triple
+    mov edx, T_SHR
+    cmp al, '>'
+    je .triple
+    mov edx, T_COMPLEMENT
+    cmp al, '~'
+    je .triple
 .endif
     cmp al, '/'
     je .slash
@@ -278,7 +300,21 @@ next_token:
     jmp .skip
 .decimal:
     xor r9d, r9d
+.ifdef U64_COMPILER
+    xor r10d, r10d
+    movabs r11, 1844674407370955161  # UINT64_MAX / 10
+.endif
 .digit:
+.ifdef U64_COMPILER
+    cmp r9, r11
+    jb .digit_in_range
+    ja .oversized_digit
+    cmp byte ptr [rdi], '5'          # UINT64_MAX % 10
+    jbe .digit_in_range
+.oversized_digit:
+    mov r10d, 1
+.digit_in_range:
+.endif
     imul r9, r9, 10
     movzx eax, byte ptr [rdi]
     sub eax, '0'
@@ -288,6 +324,9 @@ next_token:
     sub eax, '0'
     cmp eax, 9
     jbe .digit
+.ifdef U64_COMPILER
+    mov [rip + token_oversized], r10
+.endif
     mov [rip + token_number], r9
     mov qword ptr [rip + token], T_NUM
     mov [rip + cursor], rdi
@@ -305,6 +344,14 @@ next_token:
 .modulo:
     mov eax, T_MOD
     jmp .single
+.triple:
+    cmp byte ptr [rdi + 1], al
+    jne fail_syntax
+    cmp byte ptr [rdi + 2], al
+    jne fail_syntax
+    mov eax, edx
+    inc rdi
+    jmp .double
 .endif
 .times:
     mov eax, T_MUL

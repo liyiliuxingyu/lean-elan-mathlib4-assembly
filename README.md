@@ -1,10 +1,10 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-本仓库记录三个项目的第十五阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
+本仓库记录三个项目的第十六阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
 
 | 项目 | 此版本实现 | 上游基线 |
 | --- | --- | --- |
-| Lean 4 | 独立检查部分命题逻辑源码，并将部分 UInt64 算术与位运算定义编译到 x86-64。运行时已实现任意精度自然数比较、Name 的一组基本操作、`hash_str` 和 `src/runtime/utf8.cpp` 的全部 19 个公开符号，另含 8 个 Expr 和 4 个 Level 数据访问器，函数应用链的 8 个定义、13 个原生入口，松散绑定变量的升降下标操作，以及 18 个表达式形状谓词和对应的 18 个装箱入口，另含五个元数据或全称量词遍历函数、六个宇宙层级遍历函数及其装箱入口，以及判断应用头部能否进行 β 归约的四个入口。 | [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
+| Lean 4 | 独立检查部分命题逻辑源码，并将部分 UInt64 算术与位运算定义编译到 x86-64。运行时已实现任意精度自然数比较、Name 的一组基本操作、`hash_str` 和 `src/runtime/utf8.cpp` 的全部 19 个公开符号，另含 8 个 Expr 和 4 个 Level 数据访问器、18 个 Expr.Data 原生或装箱入口，函数应用链的 8 个定义、13 个原生入口，松散绑定变量的升降下标操作，以及 18 个表达式形状谓词和对应的 18 个装箱入口，另含五个元数据或全称量词遍历函数、六个宇宙层级遍历函数及其装箱入口，以及判断应用头部能否进行 β 归约的四个入口。 | [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
 | Elan | 通过 `lean`、`lake` 等六个标准命令名代理已安装工具链，解析工具链描述符和目录名，可从本地发行归档安装固定工具链，从参数、环境、项目文件和本机设置选择工具链并启动命令，支持设置默认工具链、列举、链接和卸载工具链，设置目录覆盖、显示当前选择及版本、定位或运行所选工具链上的命令。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
 | Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，支持流式接收声明名称，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可直接读取 `.ltar`、建立跨归档声明索引并以流式输入复用同一索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数平方根及余数计算、二进制置位索引及可寻址索引的斐波那契数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
 
@@ -37,6 +37,10 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 ```
 
 `make test` 运行独立的汇编测试。`make test-lean` 需要官方 Lean v4.19.0。它把证明证书转换为 Lean 源码，再由官方 Lean 检查该命题的证明。`make test-upstream` 还会用系统链接驱动和官方 Lean 动态库分别链接对照程序，逐行比较原生数据访问器、函数应用链以及松散绑定变量位移入口的结果。
+
+## 第十六阶段
+
+- Lean 新增 `Expr.Data` 的七个投影、相等比较、应用元数据合成及对应装箱入口，共 18 个 ABI 入口。47,656 条固定版本差分记录逐项比较返回值、心跳、真实应用对象的存储值和单线程、多线程或持久对象的引用计数。[紧凑元数据布局与复验](lean4/EXPR-DATA.md)
 
 ## 第十五阶段
 

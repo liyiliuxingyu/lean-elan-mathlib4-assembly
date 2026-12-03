@@ -146,11 +146,16 @@ sub_nat:
 # Square rsi into disjoint storage rdi.
 .type square,@function
 square:
+    mov rdx, rsi
+# Multiply rsi and rdx into disjoint storage rdi (header + sum of limb counts).
+.type multiply,@function
+multiply:
     push rbx
     push rbp
     push r12
-    mov rbx, [rsi]
-    lea rax, [rbx+rbx]
+    mov rbx, [rdx]
+    mov r11, [rsi]
+    lea rax, [rbx+r11]
     mov [rdi], rax
     mov rcx, rax
     mov r12, rdi
@@ -159,30 +164,33 @@ square:
     rep stosq
     mov rdi, r12
     mov r8d, RADIX
+    mov r12, rdx
+    test rbx, rbx
+    jz .Lmultiply_done
     xor r9d, r9d
-.Lsquare_row:
-    cmp r9, rbx
-    je .Lsquare_done
+.Lmultiply_row:
+    cmp r9, [rsi]
+    je .Lmultiply_done
     mov rbp, [rsi+r9*8+8]
-    lea r12, [rdi+r9*8+8]
+    lea rcx, [rdi+r9*8+8]
     xor r10d, r10d
     xor r11d, r11d
 .Lproduct:
-    mov rax, [rsi+r10*8+8]
+    mov rax, [r12+r10*8+8]
     imul rax, rbp
     add rax, r11
-    add rax, [r12+r10*8]
+    add rax, [rcx+r10*8]
     xor edx, edx
     div r8
-    mov [r12+r10*8], rdx
+    mov [rcx+r10*8], rdx
     mov r11, rax
     inc r10
     cmp r10, rbx
     jne .Lproduct
-    mov [r12+r10*8], r11
+    mov [rcx+r10*8], r11
     inc r9
-    jmp .Lsquare_row
-.Lsquare_done:
+    jmp .Lmultiply_row
+.Lmultiply_done:
     pop r12
     pop rbp
     pop rbx
@@ -393,5 +401,6 @@ mathlib_nat_unpair:
 .size mathlib_nat_unpair,.-mathlib_nat_unpair
 .include "fib.inc"
 .include "bit_indices.inc"
+.include "nat_log.inc"
 
 .section .note.GNU-stack,"",@progbits

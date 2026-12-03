@@ -1,5 +1,7 @@
 # Mathlib4 汇编实现与缓存读取
 
+汇编恢复器支持固定版本顶层 `import Mathlib` 的全部 6,641 份缓存。离线包用法、从官方地址重新下载及官方 Lean 编译对照见[完整缓存恢复](CACHE-RESTORE.md)。
+
 第十四阶段可从固定版本 Mathlib 的编译缓存重放 6,591 条存储证明，覆盖 1,797 个模块。其中新增的 619 条包括量词的否定规则、以等于真为前提的证明和证明无关性。[证明检查与全库覆盖](REPLAY.md) · [规则与对照](RULES14.md)
 
 现可使用 `mathlib-olean --terms FILE.olean NAME...` 按参数顺序批量导出定理，复用同一个已映射的模块和查找索引。输出格式和退出码与 `mathlib-ltar --terms` 相同。[命令格式](CATALOG.md) · [全库缓存对照](CATALOG-FULL.md)

@@ -25,6 +25,13 @@ p ∧ q → p
 q → p ∧ q
 False → p
 (p → p) ∧ q
+p ∨ q
+q ∨ p
+p ∨ q → p
+(p → True) → (q → True) → True
+p ∨ q ∧ p
+p ∧ q ∨ p
+p ∨ q ∨ p
 EOF
 cat >"$tmp/terms" <<'EOF'
 True.intro
@@ -59,6 +66,27 @@ And.intro (And.left pair) (And.right pair)
 And.right (And.intro And.intro hf)
 And.left (And.intro And.left hf) pair
 And.left (And.intro hf hf).left
+Or.inl hp
+Or.inr hq
+Or.inl pair
+Or.inr (Or.inl hp)
+Or.inr (Or.inl hq)
+Or.inr (And.intro hq hp)
+Or.inl (Or.inr hp)
+Or.inr
+Or.inl
+Or.elim
+Or.elim disj
+disj.elim
+disj.elim (fun x => x) (fun y => y)
+disj.elim Or.inr Or.inl
+Or.elim disj (fun _ => hp) (fun _ => hp)
+Or.elim (Or.inl hp) (fun x => x) (fun _ => hp)
+Or.elim (Or.inr hp) (fun (x : q) => hp) (fun y => y)
+Or.elim hf (fun x => x) (fun _ => hq)
+disj.left
+Or.inl (False.elim hf)
+Or.inr (False.elim hf)
 EOF
 
 awk '
@@ -66,7 +94,7 @@ awk '
     {
         for (g = 1; g <= n; g++) {
             print "theorem matrix" row++ " (p q : Prop) (hp : p) (hq : q) (hf : False)" \
-                " (f : p → q) (pair : p ∧ q) (nest : p ∧ q ∧ p) : " goals[g] " := " $0
+                " (disj : p ∨ q) (f : p → q) (pair : p ∧ q) (nest : p ∧ q ∧ p) : " goals[g] " := " $0
         }
     }
 ' "$tmp/goals" "$tmp/terms" >"$tmp/matrix.lean"
@@ -81,7 +109,7 @@ awk -F: -v path="$tmp/matrix.lean" '$1 == path && $4 == " error" {print $2}' \
     "$tmp/diagnostics" | sort -nu >"$tmp/rejected"
 # Pin the distribution as well as comparing every case. This catches a
 # broken oracle invocation or a change to the expected diagnostic format.
-if [ "$(wc -l <"$tmp/matrix.lean")" -ne 352 ] || [ "$(wc -l <"$tmp/rejected")" -ne 310 ]; then
+if [ "$(wc -l <"$tmp/matrix.lean")" -ne 954 ] || [ "$(wc -l <"$tmp/rejected")" -ne 876 ]; then
     echo 'Unexpected Lean 4.19.0 oracle result for the connective matrix' >&2
     exit 1
 fi
@@ -98,4 +126,4 @@ while read -r expected declaration; do
         exit 1
     fi
 done <"$tmp/classified"
-echo 'Matched Lean 4.19.0 on 352 connective cases (42 accepted, 310 rejected).'
+echo 'Matched Lean 4.19.0 on 954 connective cases (78 accepted, 876 rejected).'

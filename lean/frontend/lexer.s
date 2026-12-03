@@ -187,7 +187,7 @@ next_token:
     je .colon
     cmp al, '='
     je .fat
-    # UTF-8 rightwards arrow, U+2192
+    # Three-byte UTF-8 connectives and rightwards arrow.
     cmp al, 0xe2
     je .unicode_arrow
     cmp al, '_'
@@ -376,8 +376,14 @@ next_token:
 .unicode_arrow:
 .ifndef U64_COMPILER
     cmp word ptr [rdi + 1], 0xa788       # U+2227, logical and
+    je .unicode_and
+    cmp word ptr [rdi + 1], 0xa888       # U+2228, logical or
     jne .try_arrow
+    mov eax, T_OR
+    jmp .connective
+.unicode_and:
     mov eax, T_AND
+.connective:
     inc rdi
     jmp .double
 .try_arrow:

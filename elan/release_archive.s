@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: MIT OR Apache-2.0 */
-/* Load a named local release, decode Zstandard with the project's assembly
- * codec and pass the complete tar bytes to the isolated extraction directory. */
+/* Load a local tar, tar.zst, or tar.gz release for isolated extraction. */
 .intel_syntax noprefix
 .text
 .globl elan_extract_release_archive
@@ -31,11 +30,21 @@ elan_extract_release_archive:
     lea rsi, [rip+.Lzst]
     call elan_append_z
     jc .Llong
+    mov ebx, 1                      /* Zstandard */
+    call .Lopen
+    cmp rax, -2
+    jne .Lopened
+    mov rdi, rbp
+    lea rsi, [rip+.Lgz]
+    lea rdx, [rip+elan_archive_path+4096]
+    call elan_append_z
+    jc .Llong
+    mov ebx, 2                      /* gzip */
     call .Lopen
     cmp rax, -2
     jne .Lopened
     mov byte ptr [rbp], 0
-    xor ebp, ebp                    /* uncompressed fallback */
+    xor ebx, ebx                    /* uncompressed fallback */
     call .Lopen
 .Lopened:
     test rax, rax
@@ -81,10 +90,20 @@ elan_extract_release_archive:
     sub rdx, rax
     jne .Lread
     call .Lclose
-    test rbp, rbp
+    test ebx, ebx
     jz .Ltar_input
     mov rdi, r13
     mov rsi, r14
+    cmp ebx, 2
+    jne .Ldecode_zstd
+    lea rdx, [rsp+144]
+    lea rcx, [rsp+152]
+    call elan_gzip_decode
+    mov ebx, eax
+    test eax, eax
+    jnz .Lfree
+    jmp .Ldecoded
+.Ldecode_zstd:
     xor edx, edx
     xor ecx, ecx
     lea r8, [rsp+144]
@@ -93,6 +112,7 @@ elan_extract_release_archive:
     test eax, eax
     mov ebx, -22
     jnz .Lfree
+.Ldecoded:
     mov rdi, r13
     mov rsi, r14
     mov eax, 11
@@ -157,6 +177,7 @@ elan_extract_release_archive:
 .section .rodata
 .Ltar: .asciz ".tar"
 .Lzst: .asciz ".zst"
+.Lgz: .asciz ".gz"
 .section .bss
 .globl elan_archive_path
 elan_archive_path: .skip 4096

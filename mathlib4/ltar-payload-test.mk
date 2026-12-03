@@ -64,3 +64,11 @@ test-ltar-oracle: $(BUILD_DIR)/mathlib-ltar
 	    done < "$$tmp/list"; \
 	    test "$$n" -gt 0; test "$$n" -eq "$$(find "$$dir" -type f -printf x | wc -c)"; total=$$((total+n)); \
 	done; printf 'leantar matched %s members across %s archives\n' "$$total" "$$count"
+
+# Use the same NUL-delimited input reader as the catalog and raw .olean tools.
+$(BUILD_DIR)/mathlib-ltar: $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
+
+.PHONY: test-ltar-batch
+test-ltar: test-ltar-batch
+test-ltar-batch: $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/ltar_payload_fixture.o $(BUILD_DIR)/ltar_fixture.o
+	python3 test_ltar_batch.py "$<" "$(OBJCOPY)" "$(word 2,$^)" "$(word 3,$^)"

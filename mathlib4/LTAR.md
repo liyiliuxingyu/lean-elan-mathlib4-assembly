@@ -34,6 +34,18 @@ build/mathlib4/mathlib-ltar --term SetDefs.ltar Set.ext
 
 [leangz v0.1.15 的 LTAR 格式实现](https://github.com/digama0/leangz/blob/c9266d97703277b680be72bc77226c2b62d1d38d/src/ltar.rs)
 
+## 批量恢复与流式查询
+
+`mathlib-ltar --restore NEW_DIR FILE.ltar...` 在一个新目录中还原整批归档，保留 Lake 所需的文件路径和依赖包层次。固定版本顶层 `import Mathlib` 需要的 6,641 份归档已完成恢复及编译验证。[用法、全库验证与复验](CACHE-RESTORE.md)
+
+当只需检查缓存内容时，可直接从一个压缩归档连续接收查询。选项为 `--lookup`、`--terms`、`--replay` 或 `--decide-prop`，一次进程只解码一次模块。每个输入名称以 NUL 结束，保留顺序和重复项。
+
+```sh
+printf '%s\0' Set.ext Set Set.ext | build/mathlib4/mathlib-ltar --stdin0 --lookup SetDefs.ltar
+```
+
+归档有效时，空输入成功退出，标准输出为空。缺失名称和未通过的证明沿用相应批量命令的退出状态。非法名称、末项缺少 NUL 或读写失败时返回 2，已经处理完的查询仍输出。已将固定版本 6,306 个模块的 790,502 条压缩归档查询与官方 Lean 枚举的名称和种类逐项对照。[全库清单与复现](CATALOG-FULL.md)
+
 ## 读取成员及声明
 
 `--cat FILE MEMBER` 使用成员的完整原始路径（包括可能出现的多组 `./`）。它向标准输出写出与官方解包器相同的文件内容。对于 `lgz` 成员，程序先解 Zstandard 帧，再重建完整的 Lean 对象图。对于哈希与 trace 成员，程序生成相应的十进制文本或 JSON。

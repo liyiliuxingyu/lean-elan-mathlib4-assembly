@@ -79,6 +79,8 @@ unify_types:
     jne fail_type
     cmp eax, Y_AND
     je .compound
+    cmp eax, Y_OR
+    je .compound
     cmp eax, Y_ARROW
     je .compound
     cmp eax, Y_FORALL
@@ -109,6 +111,8 @@ valid_solution:
     cmp ecx, Y_META
     je .valid
     cmp ecx, Y_AND
+    je .children
+    cmp ecx, Y_OR
     je .children
     cmp ecx, Y_ARROW
     je .children

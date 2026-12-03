@@ -14,9 +14,11 @@
 .equ OUT_CAP, 8192
 
 .section .rodata
+.Lflag_restore:  .asciz "--restore"
 .Lflag_comments: .asciz "-k"
 .Lflag_list:     .asciz "--list"
 .Lflag_cat:      .asciz "--cat"
+.Lflag_stdin:    .asciz "--stdin0"
 .Lflag_lookup:   .asciz "--lookup"
 .Lflag_term:     .asciz "--term"
 .Lflag_terms:    .asciz "--terms"
@@ -26,11 +28,13 @@
 .Lusage:         .ascii "usage: mathlib-ltar {-k|--list} FILE.ltar\n"
                  .ascii "       mathlib-ltar --cat FILE.ltar MEMBER\n"
                  .ascii "       mathlib-ltar --lookup FILE.ltar NAME [NAME ...]\n"
+                 .ascii "       mathlib-ltar --stdin0 {--lookup|--terms|--replay|--decide-prop} FILE.ltar\n"
                  .ascii "       mathlib-ltar --term FILE.ltar THEOREM\n"
                  .ascii "       mathlib-ltar --terms FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --replay FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --decide-prop FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --certify-prop FILE.ltar THEOREM\n"
+                 .ascii "       mathlib-ltar --restore NEW_DIR FILE.ltar [FILE.ltar ...]\n"
 .equ USAGE_LEN, . - .Lusage
 .Lbad_input:     .ascii "mathlib-ltar: invalid archive or unreadable input\n"
 .equ ERROR_LEN, . - .Lbad_input
@@ -59,6 +63,30 @@
 .globl _start
 .type _start,@function
 _start:
+    cmp qword ptr [rsp], 4
+    jb .Lread_arguments
+    mov rdi, [rsp+16]
+    lea rsi, [rip+.Lflag_restore]
+    call .Lequal
+    test eax, eax
+    jz .Lread_arguments
+    mov rdi, [rsp+24]                 # fresh destination directory
+    lea rsi, [rsp+32]                 # NULL-terminated archive paths
+    call mathlib_ltar_restore
+    test rax, rax
+    jz .Lrestore_done
+    mov rsi, rax
+    xor edx, edx
+.Lrestore_message:
+    inc edx
+    cmp byte ptr [rsi+rdx], 0
+    jne .Lrestore_message
+    jmp .Lerror
+.Lrestore_done:
+    xor edi, edi
+    jmp .Lexit
+.Lread_arguments:
+    lea r14, [rsp+16]                 # option, followed by archive path
     cmp qword ptr [rsp], 3
     jb .Lusage_error
     jne .Lpayload_arguments
@@ -81,30 +109,42 @@ _start:
     mov rax, [rsp]
     sub rax, 3
     mov [rip + .Larg_count], rax
-    mov rdi, [rsp + 16]
+    mov rdi, [r14]
+    lea rsi, [rip+.Lflag_stdin]
+    call .Lequal
+    test eax, eax
+    jz .Lbatch_option
+    cmp qword ptr [rsp], 4
+    jne .Lusage_error
+    mov qword ptr [rip+.Larg_count], -1  # unknown count; request an index
+    add r14, 8
+.Lbatch_option:
+    mov rdi, [r14]
     lea rsi, [rip + .Lflag_lookup]
     call .Lequal
     mov ecx, MODE_LOOKUP
     test eax, eax
     jnz .Lopen
-    mov rdi, [rsp + 16]
+    mov rdi, [r14]
     lea rsi, [rip + .Lflag_terms]
     call .Lequal
     mov ecx, MODE_TERMS
     test eax, eax
     jnz .Lopen
-    mov rdi, [rsp+16]
+    mov rdi, [r14]
     lea rsi, [rip+.Lflag_replay]
     call .Lequal
     mov ecx, MODE_REPLAY
     test eax, eax
     jnz .Lopen
-    mov rdi, [rsp+16]
+    mov rdi, [r14]
     lea rsi, [rip+.Lflag_decide]
     call .Lequal
     mov ecx, MODE_DECIDE
     test eax, eax
     jnz .Lopen
+    cmp qword ptr [rip+.Larg_count], -1
+    je .Lusage_error
     cmp qword ptr [rsp], 4
     jne .Lusage_error
     mov rdi, [rsp+16]
@@ -127,7 +167,7 @@ _start:
     jz .Lusage_error
 .Lopen:
     mov r15d, ecx
-    mov rdi, [rsp+24]
+    mov rdi, [r14+8]
     lea rsi, [rip+.Larchive]
     lea rdx, [rip+.Larchive_size]
     call mathlib_ltar_map
@@ -287,11 +327,6 @@ _start:
     sub rsp, 32
     lea rsi, [rsp + 31]
     mov byte ptr [rsi], 9
-    jmp .Ldigits
-.Ldecimal_text:
-    sub rsp, 32
-    lea rsi, [rsp + 32]
-.Ldigits:
     mov ecx, 10
 .Ldigit:
     xor edx, edx

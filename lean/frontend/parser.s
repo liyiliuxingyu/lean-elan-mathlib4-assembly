@@ -24,49 +24,41 @@ new_expr:
     mov [rax + 32], rcx
     ret
 
-# From weakest to strongest: lambda, arrow, conjunction, application.
-# Both infixes associate to the right. Parentheses allow terms in either position.
+# All three infixes associate to the right. Application binds more tightly.
 parse_expr:
     guard
     cmp dword ptr [rip + token], T_FUN
     je parse_lambda
+
+.macro right_infix tighter, operator, tag, rhs
     push rbx
-    call parse_conjunction
+    call \tighter
     mov rbx, rax
-    cmp dword ptr [rip + token], T_ARROW
-    jne .expr_done
-    mov edi, E_ARROW
+    cmp dword ptr [rip + token], \operator
+    jne 1f
+    mov edi, \tag
     mov rsi, rbx
     xor edx, edx
     call new_expr
     mov rbx, rax
     call next_token
-    call parse_expr
+    call \rhs
     mov [rbx + 16], rax
-.expr_done:
+1:
     mov rax, rbx
     pop rbx
     ret
+.endm
+
+    right_infix parse_disjunction, T_ARROW, E_ARROW, parse_expr
+
+parse_disjunction:
+    guard
+    right_infix parse_conjunction, T_OR, E_OR, parse_disjunction
 
 parse_conjunction:
     guard
-    push rbx
-    call parse_application
-    mov rbx, rax
-    cmp dword ptr [rip + token], T_AND
-    jne .conjunction_done
-    mov edi, E_AND
-    mov rsi, rbx
-    xor edx, edx
-    call new_expr
-    mov rbx, rax
-    call next_token
-    call parse_conjunction
-    mov [rbx + 16], rax
-.conjunction_done:
-    mov rax, rbx
-    pop rbx
-    ret
+    right_infix parse_application, T_AND, E_AND, parse_conjunction
 
 parse_application:
     push rbx

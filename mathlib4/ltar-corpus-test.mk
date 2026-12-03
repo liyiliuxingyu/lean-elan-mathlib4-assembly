@@ -40,3 +40,7 @@ test-ltar-corpus: $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/mathlib-olean $(BUILD_D
 	  4030f61b4773e2695664f2b7ef02f21e796470dc4d08152451e6d3cf90553d86 lookups \
 	  ee8d3d6126fcde424d5fa750ef65b949d3c55987827e64877be9eb83a74628b2 proofs | sha256sum -c -); \
 	printf '%s\n' '13 archives, 91 payloads, 1,804 declarations, 13 misses and 61 theorem graphs passed'
+
+.PHONY: test-ltar-restore-import
+test-ltar-restore-import: $(BUILD_DIR)/mathlib-ltar
+	bash restore-import-test.sh "$<" "$(LTAR_CORPUS)" "$(LEANTAR)" "$(LEAN)"

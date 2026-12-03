@@ -148,7 +148,10 @@ test: test-lgz test-zstd
 $(BUILD_DIR)/ltar.o: ltar_payload.inc olean_layout.inc
 $(BUILD_DIR)/ltar_zstd_stream.o: zstd.inc
 
-$(BUILD_DIR)/mathlib-ltar: $(BUILD_DIR)/ltar.o $(archive_reader) $(cache_term)
+$(BUILD_DIR)/ltar-rmdir.o: ../elan/remove_directory.s | $(BUILD_DIR)
+	$(AS) --64 $(ASFLAGS) -o $@ $<
+
+$(BUILD_DIR)/mathlib-ltar: $(BUILD_DIR)/ltar.o $(BUILD_DIR)/ltar_restore.o $(BUILD_DIR)/ltar_member.o $(BUILD_DIR)/ltar-rmdir.o $(archive_reader) $(cache_term)
 	$(LD) $(LDFLAGS) -o "$@" $^
 
 .PHONY: test-ltar

@@ -31,6 +31,8 @@ verify_module() {
     "$stock" --canonical "$raw" > "$scratch/$archive.names"
     cut -f2 "$scratch/$archive.names" | tr '\n' '\0' | "$olean" --stdin0 --lookup "$raw" > "$work/raw-lookup"
     cmp "$scratch/$archive.names" "$work/raw-lookup"
+    cut -f2 "$scratch/$archive.names" | tr '\n' '\0' | "$reader" --stdin0 --lookup "$file" > "$work/compressed-lookup"
+    cmp "$scratch/$archive.names" "$work/compressed-lookup"
     if [[ $FULL_TERMS == 1 || $FULL_REPLAY == 1 ]]; then
         local -a names group winners
         awk -F '\t' '$1 == "theorem" {print $2}' "$scratch/$archive.names" > "$work/theorems"

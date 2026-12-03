@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Member selection, decoding and queries for the mathlib-ltar entry point.
 .pushsection .rodata
-.Ljson_prefix: .ascii "{\"log\":[],\"depHash\":\""
-.equ JSON_PREFIX_BYTES, .-.Ljson_prefix
-.Ljson_suffix: .ascii "\"}"
 .Lmissing_member_msg: .ascii "mathlib-ltar: member not found\n"
 .equ MISSING_MEMBER_BYTES, .-.Lmissing_member_msg
 .Lambiguous_msg: .ascii "mathlib-ltar: more than one member matches\n"
@@ -14,6 +11,12 @@
 .equ DECODE_ERROR_BYTES, .-.Ldecode_msg
 .Lcache_msg: .ascii "mathlib-ltar: incompatible or malformed .olean image\n"
 .equ CACHE_ERROR_BYTES, .-.Lcache_msg
+.Linput_read_msg: .ascii "mathlib-ltar: cannot read standard input\n"
+.equ INPUT_READ_BYTES, .-.Linput_read_msg
+.Linput_nul_msg: .ascii "mathlib-ltar: expected a final NUL after the last name\n"
+.equ INPUT_NUL_BYTES, .-.Linput_nul_msg
+.Linput_memory_msg: .ascii "mathlib-ltar: cannot allocate input buffer\n"
+.equ INPUT_MEMORY_BYTES, .-.Linput_memory_msg
 .Lquery_msg: .ascii "mathlib-ltar: invalid qualified name\n"
 .equ QUERY_ERROR_BYTES, .-.Lquery_msg
 .Lterm_msg: .ascii "mathlib-ltar: --term requires a theorem declared in this module\n"
@@ -44,14 +47,12 @@
 .balign 8
 .Larguments:      .skip 8
 .Larg_count:      .skip 8
+.Lstdin_name:     .skip 8
 .Lmatch_count:    .skip 8
 .Lselected_kind:  .skip 8
 .Lselected_data:  .skip 8
 .Lselected_size:  .skip 8
-.Lzstd_buffer:    .skip 8
-.Lzstd_length:    .skip 8
-.Lolean_buffer:   .skip 8
-.Lolean_length:   .skip 8
+.Lmember_bytes:   .skip 80
 .Lview:           .skip VIEW_BYTES
 .Lresult:         .skip RESULT_BYTES
 .popsection
@@ -74,54 +75,18 @@
 
 # Directory and unique selection were validated before reaching this point.
 .Lhandle_payload:
-    mov rdi, [rip+.Lselected_data]
-    mov rsi, [rip+.Lselected_size]
-    cmp ebx, 2
-    jae .Lhash_member
-    test ebx, ebx
-    jnz .Ldecode_olean
-    xor edx, edx                       # generic Zstandard members use no dictionary
-    xor ecx, ecx
-    lea r8, [rip+.Lzstd_buffer]
-    lea r9, [rip+.Lzstd_length]
-    call mathlib_ltar_zstd_stream
+    mov edi, ebx
+    mov rsi, [rip+.Lselected_data]
+    mov rdx, [rip+.Lselected_size]
+    lea rcx, [rip+.Lmember_bytes]
+    call mathlib_ltar_member_bytes
     test eax, eax
     jnz .Ldecode_error
-    mov rsi, [rip+.Lzstd_buffer]
-    mov rdx, [rip+.Lzstd_length]
-    jmp .Lcat_bytes
-.Ldecode_olean:
-    lea rdx, [rip+.Lolean_buffer]
-    lea rcx, [rip+.Lolean_length]
-    call mathlib_ltar_decode_olean
-    test eax, eax
-    jnz .Ldecode_error
-    mov rsi, [rip+.Lolean_buffer]
-    mov rdx, [rip+.Lolean_length]
+    mov rsi, [rip+.Lmember_bytes]
+    mov rdx, [rip+.Lmember_bytes+8]
     cmp r15d, MODE_CAT
     jne .Lquery_image
-.Lcat_bytes:
     call .Lwrite                     # large member output bypasses TSV buffer
-    xor edi, edi
-    jmp .Lexit
-
-.Lhash_member:
-    mov rbp, [rdi]
-    cmp ebx, 3
-    jne .Lhash_digits
-    lea rsi, [rip+.Ljson_prefix]
-    mov edx, JSON_PREFIX_BYTES
-    call .Lput
-.Lhash_digits:
-    mov rax, rbp
-    call .Ldecimal_text
-    cmp ebx, 3
-    jne .Lpayload_finish
-    lea rsi, [rip+.Ljson_suffix]
-    mov edx, 2
-    call .Lput
-.Lpayload_finish:
-    call .Lflush
     xor edi, edi
     jmp .Lexit
 
@@ -139,6 +104,8 @@
     call mathlib_olean_index_new
     mov rbp, rax
     xor r12d, r12d                   # exit status, set to 1 for a missing name
+    cmp r13, -1
+    je .Lstream_next
 .Lnext_query:
     lea rdi, [rip+.Lview]
     mov rsi, [rbx]
@@ -231,9 +198,36 @@
 .Lquery_row:
     call .Lemit_query_row
 .Ladvance_query:
+    cmp r13, -1
+    je .Lstream_next
     add rbx, 8
     dec r13
     jnz .Lnext_query
+    jmp .Lquery_done
+
+.Lstream_next:
+    call catalog_input_next
+    test rax, rax
+    jz .Lquery_done
+    js .Lstream_error
+    lea rbx, [rip+.Lstdin_name]
+    mov [rbx], rax
+    jmp .Lnext_query
+
+.Lstream_error:
+    mov r13, rax
+    call .Lflush
+    lea rsi, [rip+.Linput_read_msg]
+    mov edx, INPUT_READ_BYTES
+    cmp r13, -1
+    je .Lerror
+    lea rsi, [rip+.Linput_nul_msg]
+    mov edx, INPUT_NUL_BYTES
+    cmp r13, -2
+    je .Lerror
+    lea rsi, [rip+.Linput_memory_msg]
+    mov edx, INPUT_MEMORY_BYTES
+    jmp .Lerror
 .Lquery_done:
     mov rdi, rbp
     call mathlib_olean_index_free

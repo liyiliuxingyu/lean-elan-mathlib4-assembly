@@ -54,8 +54,7 @@ lookup:
     xor edx, edx
     ret
 
-# Evaluate formulas, including prefix And with its two explicit Prop
-# arguments. The infix notation resolves directly to the global connective.
+# Prefix connectives resolve by name. Infixes denote the global connective.
 as_prop:
     guard
     push rbx
@@ -73,6 +72,9 @@ as_prop:
     mov r13d, Y_AND
     cmp eax, E_AND
     je .infix
+    mov r13d, Y_OR
+    cmp eax, E_OR
+    je .infix
     cmp eax, E_APP
     jne fail_prop
     mov r12, [rbx + 8]
@@ -84,8 +86,14 @@ as_prop:
     mov rdi, [rdi + 8]
     call lookup
     lea rcx, [rip + and_constructor]
+    mov r13d, Y_AND
+    cmp rax, rcx
+    je .prefix
+    lea rcx, [rip + or_constructor]
+    mov r13d, Y_OR
     cmp rax, rcx
     jne fail_prop
+.prefix:
     mov rdi, [r12 + 16]
     jmp .formula
 .infix:
@@ -201,6 +209,8 @@ infer:
     cmp eax, E_ARROW
     je .infer_formula
     cmp eax, E_AND
+    je .infer_formula
+    cmp eax, E_OR
     jne fail_type
 .infer_formula:
     call as_prop

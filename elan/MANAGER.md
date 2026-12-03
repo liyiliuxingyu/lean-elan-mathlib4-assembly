@@ -1,6 +1,6 @@
 # Elan 本地工具链管理
 
-工程根目录运行 `make` 后，`build/elan/elan` 支持本地工具链安装、链接、列举、卸载、状态显示、默认设置、目录覆盖、命令定位和启动。程序由手写 GNU 汇编构建，直接使用 Linux x86-64 系统调用。固定版本的 `.tar.zst` 或 `.tar` 可通过 `ELAN_DIST_ARCHIVE_DIR` 安装。[从本地发行包安装 Lean](INSTALL.md)
+工程根目录运行 `make` 后，`build/elan/elan` 支持本地工具链安装、链接、列举、卸载、状态显示、默认设置、目录覆盖、命令定位和启动。程序由手写 GNU 汇编构建，直接使用 Linux x86-64 系统调用。固定版本的 `.tar.zst`、`.tar.gz` 和 `.tar` 可通过 `ELAN_DIST_ARCHIVE_DIR` 安装。[从本地发行包安装 Lean](INSTALL.md)
 
 ```sh
 build/elan/elan toolchain link my-build /opt/lean

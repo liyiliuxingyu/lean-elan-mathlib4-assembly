@@ -6,9 +6,11 @@
 .Lsqrt:   .asciz "sqrt"
 .Lsqrtrem: .asciz "sqrtrem"
 .Lbitindices: .asciz "bitindices"
+.Llog: .asciz "log"
+.Lclog: .asciz "clog"
 .Lfib: .asciz "fib"
 .Lfibpair: .asciz "fibpair"
-.Lhelp:   .ascii "usage: mathlib-pairing pair A B | unpair N | sqrt N | sqrtrem N | fib N | fibpair N | bitindices N\n"
+.Lhelp:   .ascii "usage: mathlib-pairing pair A B | unpair N | sqrt N | sqrtrem N | fib N | fibpair N | bitindices N | log B N | clog B N\n"
 .equ HELP_LEN, .-.Lhelp
 .Lbad:    .ascii "mathlib-pairing: expected a nonempty unsigned decimal integer\n"
 .equ BAD_LEN, .-.Lbad
@@ -44,6 +46,12 @@ _start:
     lea rsi, [rip+.Lsqrtrem]
     jmp .Lrequire_mode
 .Lpair_args:
+    lea rsi, [rip+.Llog]
+    call .Lmode_equal
+    je .Lmode
+    lea rsi, [rip+.Lclog]
+    call .Lmode_equal
+    je .Lmode
     lea rsi, [rip+.Lpair]
 .Lrequire_mode:
     call .Lmode_equal
@@ -81,11 +89,35 @@ _start:
     mov rsi, [r12+32]
     mov rcx, r14
     call .Lparse
+    lea rax, [rip+.Lpair]
+    cmp rbp, rax
+    jne .Llog_run
     lea rdi, [r15+rbx*2]
     mov rsi, r15
     lea rdx, [r15+rbx]
     call mathlib_nat_pair
     lea rdi, [r15+rbx*2]
+    jmp .Llast
+.Llog_run:
+    mov rsi, [r15+rbx]
+    shl rsi, 6
+    add rsi, 258*8
+    call .Lmap_writable
+    mov rdx, rax
+    mov rdi, r15
+    lea rsi, [r15+rbx]
+    call mathlib_nat_log_bounds
+    lea rcx, [rip+.Lclog]
+    cmp rbp, rcx
+    cmove rax, rdx
+    # Linux x86-64 bounds each decimal argument to 131071 digits, so
+    # its logarithm in any base >=2 fits a single base-10^8 limb.
+    lea rdi, [r15+rbx*2]
+    xor ecx, ecx
+    test rax, rax
+    setne cl
+    mov [rdi], rcx
+    mov [rdi+8], rax
     jmp .Llast
 .Lunpair_run:
     lea rax, [rip+.Lbitindices]

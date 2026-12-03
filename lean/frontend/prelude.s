@@ -2,20 +2,29 @@
 .intel_syntax noprefix
 .include "defs.inc"
 .section .rodata
+.equ BUILTIN_COUNT, 12
 spellings:
     .asciz "True", "False", "And", "True.intro", "False.elim", "And.intro", "And.left", "And.right"
+    .asciz "Or", "Or.inl", "Or.inr", "Or.elim"
     .asciz "_root_.True", "_root_.False", "_root_.And", "_root_.True.intro", "_root_.False.elim"
     .asciz "_root_.And.intro", "_root_.And.left", "_root_.And.right"
+    .asciz "_root_.Or", "_root_.Or.inl", "_root_.Or.inr", "_root_.Or.elim"
     .asciz "left", "right", "elim"
 .align 8
 # Stable identities for the closed propositions, disjoint from local variables.
-.globl prop_true, prop_false, and_constructor
+.globl prop_true, prop_false, and_constructor, or_constructor
 prop_true: .quad Y_VAR, 0, 0, 0, 0
 prop_false: .quad Y_VAR, 0, 0, 0, 0
 and_constructor: .quad Y_AND_CTOR, 0, 0, 0, 0
+or_constructor: .quad Y_OR_CTOR, 0, 0, 0, 0
 .section .bss
 .align 8
-names: .skip 19 * 8
+names: .skip BUILTIN_COUNT * 8
+rooted_names: .skip BUILTIN_COUNT * 8
+field_left: .quad 0
+field_right: .quad 0
+field_elim: .quad 0
+names_end:
 .section .text
 .globl init_prelude, prelude_type
 init_prelude:
@@ -24,7 +33,7 @@ init_prelude:
     push r13
     lea rbx, [rip + spellings]
     lea r12, [rip + names]
-    lea r13, [r12 + 19*8]
+    lea r13, [rip + names_end]
 .register:
     mov rdi, rbx
     xor esi, esi
@@ -58,17 +67,18 @@ prelude_type:
     jnz .proof
     mov rdi, r13
     lea rbx, [rip + names]
+    lea rcx, [rip + rooted_names]
     xor r12d, r12d
 .find:
     cmp rdi, [rbx + r12*8]
     je .resolved
+    cmp rdi, [rcx + r12*8]
+    je .resolved
     inc r12d
-    cmp r12d, 16
+    cmp r12d, BUILTIN_COUNT
     jb .find
     jmp fail_scope
 .resolved:
-    and r12d, 7                       # _root_ aliases use identical rules
-.dispatch:
     lea rax, [rip + sort_prop]
     lea rdx, [rip + prop_true]
     test r12d, r12d
@@ -78,6 +88,9 @@ prelude_type:
     je .done
     lea rax, [rip + and_constructor]
     cmp r12d, 2
+    je .proof
+    lea rax, [rip + or_constructor]
+    cmp r12d, 8
     je .proof
     lea rax, [rip + prop_true]
     cmp r12d, 3
@@ -89,9 +102,15 @@ prelude_type:
     call fresh_meta
     mov r13, rax
     mov edi, Y_AND
+    cmp r12d, 9
+    jb .connective
+    mov edi, Y_OR
+.connective:
     mov rsi, rbx
     mov rdx, r13
     call type_node
+    cmp r12d, 9
+    jae .from_or_rule
     mov edi, Y_ARROW
     cmp r12d, 5
     je .and_intro
@@ -100,6 +119,22 @@ prelude_type:
     mov rdx, rbx
     cmp r12d, 6
     cmovne rdx, r13
+    jmp .arrow
+.from_or_rule:
+    cmp r12d, 11
+    je .or_elim
+    # Or.inl : a → a ∨ b; Or.inr : b → a ∨ b
+    mov rsi, rbx
+    cmp r12d, 9
+    cmovne rsi, r13
+    mov rdx, rax
+    jmp .arrow
+.or_elim:
+    mov rbx, rax
+    mov rdi, rbx
+    call or_handlers
+    mov rsi, rbx
+    mov rdx, rax
     jmp .arrow
 .and_intro:
     # And.intro : a → b → a ∧ b
@@ -119,6 +154,37 @@ prelude_type:
 .proof:
     xor edx, edx
 .done:
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# Given a ∨ b, build (a → c) → (b → c) → c with one fresh c.
+# Both Or.elim and the partially applied local h.elim share this signature.
+or_handlers:
+    push rbx
+    push r12
+    push r13
+    mov rbx, rdi
+    call fresh_meta
+    mov r12, rax
+    mov edi, Y_ARROW
+    mov rsi, [rbx + 16]
+    mov rdx, r12
+    call type_node
+    mov edi, Y_ARROW
+    mov rsi, rax
+    mov rdx, r12
+    call type_node
+    mov r13, rax
+    mov edi, Y_ARROW
+    mov rsi, [rbx + 8]
+    mov rdx, r12
+    call type_node
+    mov edi, Y_ARROW
+    mov rsi, rax
+    mov rdx, r13
+    call type_node
     pop r13
     pop r12
     pop rbx
@@ -171,22 +237,28 @@ local_fields:
     mov rbx, rax
     mov rax, r14
     call resolve_type
-    lea rcx, [rip + names]
     cmp qword ptr [rax], Y_AND
     je .from_pair
+    cmp rbx, [rip + field_elim]
+    jne fail_scope
+    cmp qword ptr [rax], Y_OR
+    je .from_or_field
     lea rdx, [rip + prop_false]
     cmp rax, rdx
     jne fail_scope
-    cmp rbx, [rcx + 18*8]             # .elim
-    jne fail_scope
     call fresh_meta
+    jmp .elim_type
+.from_or_field:
+    mov rdi, rax
+    call or_handlers
+.elim_type:
     mov r14, rax
     jmp .selected
 .from_pair:
     mov r14, [rax + 8]
-    cmp rbx, [rcx + 16*8]             # .left
+    cmp rbx, [rip + field_left]
     je .selected
-    cmp rbx, [rcx + 17*8]             # .right
+    cmp rbx, [rip + field_right]
     jne fail_scope
     mov r14, [rax + 16]
 .selected:

@@ -45,7 +45,7 @@ binary_objs := $(addprefix $(BUILD_DIR)/,binary_path.o lowercase.o selection_utf
 manager_objs := $(addprefix $(BUILD_DIR)/,manager.o proxy_args.o command_args.o command.o command_state.o \
 	manager_launch.o manager_exec.o install.o release_archive.o release_tar.o uninstall.o remove_directory.o toolchain_list.o toolchain_order.o set_default.o settings_write.o override.o override_args.o show.o show_version.o show_terminal.o) $(selection_objs) $(binary_objs)
 release_codec := $(addprefix $(BUILD_DIR)/,ltar_zstd_stream.o zstd.o zstd_fse.o zstd_huff.o zstd_sequences.o zstd_xxh64.o)
-manager_objs += $(release_codec)
+manager_objs += $(release_codec) $(BUILD_DIR)/gzip.o $(BUILD_DIR)/inflate.o
 $(release_codec): $(BUILD_DIR)/%.o: ../mathlib4/%.s ../mathlib4/zstd.inc | $(BUILD_DIR)
 	$(AS) --64 $(ASFLAGS) -I ../mathlib4 -o $@ $<
 $(BUILD_DIR)/elan: $(manager_objs)
@@ -171,10 +171,13 @@ include override-tests.mk
 include show-tests.mk
 include uninstall-tests.mk
 
-.PHONY: test-install test-install-oracle test-install-hardlink-lean
+.PHONY: test-install test-install-oracle test-install-hardlink-lean test-install-full-release
 test: test-install
 test-install: $(proxy_bins)
 	@python3 test_install.py "$(abspath $(BUILD_DIR))/elan"
+	@python3 test_install_gzip.py "$(abspath $(BUILD_DIR))/elan"
+test-install-full-release: $(proxy_bins)
+	@python3 test_install_full_release.py "$(abspath $(BUILD_DIR))/elan" "$(LEAN_ARCHIVE)"
 test-install-hardlink-lean: $(proxy_bins)
 	@python3 test_install_hardlink_lean.py "$(abspath $(BUILD_DIR))/elan" "$(LEAN_DIST)"
 test-install-oracle: $(proxy_bins)

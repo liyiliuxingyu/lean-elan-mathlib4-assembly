@@ -101,7 +101,7 @@ test-pairing-published: $(BUILD_DIR)/pairing-answers.txt $(BUILD_DIR)/pairing_pu
 	        { exit 1 } END { if (NR != 924) exit 1 }' > "$$work/triples"; \
 	"$$work/published" < "$$work/triples"
 
-$(BUILD_DIR)/pairing_nat.o: fib.inc bit_indices.inc
+$(BUILD_DIR)/pairing_nat.o: fib.inc bit_indices.inc nat_log.inc
 
 .PHONY: test-bit-indices test-bit-indices-mathlib test-bit-indices-published
 test: test-bit-indices
@@ -115,3 +115,22 @@ test-bit-indices-mathlib: $(BUILD_DIR)/mathlib-pairing
 test-bit-indices-published: $(BUILD_DIR)/mathlib-pairing $(BUILD_DIR)/mathlib-ltar
 	CC="$(CC)" sh bit-indices-oracle.sh --published "$(LEAN)" "$(BUILD_DIR)/mathlib-pairing" \
 	    "$(BUILD_DIR)/mathlib-ltar" "$(BIT_INDICES_ARCHIVE)"
+
+.PHONY: test-nat-log test-nat-log-published
+test: test-nat-log
+
+test-nat-log: $(BUILD_DIR)/mathlib-pairing
+	python3 nat-log-test.py "$(BUILD_DIR)/mathlib-pairing"
+
+test-nat-log-published: $(BUILD_DIR)/mathlib-pairing $(BUILD_DIR)/mathlib-ltar
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf -- "$$work"' EXIT; \
+	test "$$("$(LEAN)" --githash)" = 6caaee842e9495688c1567e78c0e68dbb96942aa; \
+	prefix=$$("$(LEAN)" --print-prefix); \
+	printf '%s  %s\n' 24da5a6de8f6148e254e468a65538196f60236a60a376a43fd981fbc3987a75b "$(NAT_LOG_ARCHIVE)" | sha256sum -c -; \
+	"$(BUILD_DIR)/mathlib-ltar" --cat "$(NAT_LOG_ARCHIVE)" \
+	    '././././.lake/build/ir/Mathlib/Data/Nat/Log.c' > "$$work/Log.c"; \
+	printf '%s  %s\n' 63833cd6679d7f74b87a8a09b2b9b3c4d917c7eb934a7e59f6e1e34fa99b42c8 "$$work/Log.c" | sha256sum -c -; \
+	$(CC) -O2 -ffunction-sections -fdata-sections -I"$$prefix/include" \
+	    nat-log-published.c "$$work/Log.c" -L"$$prefix/lib/lean" \
+	    -Wl,-rpath,"$$prefix/lib/lean" -Wl,--gc-sections -lleanshared -o "$$work/oracle"; \
+	python3 nat-log-test.py "$(BUILD_DIR)/mathlib-pairing" "$$work/oracle"

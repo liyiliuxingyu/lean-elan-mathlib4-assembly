@@ -27,7 +27,9 @@ $(BUILD_DIR)/selftest: $(objects) $(BUILD_DIR)/selftest.o
 $(BUILD_DIR)/export-lean: $(objects) $(BUILD_DIR)/export_lean.o
 	$(LD) $(LDFLAGS) -o "$@" $^
 
-$(BUILD_DIR)/mathlib-olean: $(cache_cli) $(cache_reader) $(cache_graph) $(cache_term) $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
+$(BUILD_DIR)/replay_module.o: olean_layout.inc
+
+$(BUILD_DIR)/mathlib-olean: $(BUILD_DIR)/replay_module.o $(cache_cli) $(cache_reader) $(cache_graph) $(cache_term) $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
 	$(LD) $(LDFLAGS) -o "$@" $^
 
 $(BUILD_DIR)/olean-test: $(cache_test) $(cache_reader)
@@ -151,7 +153,7 @@ $(BUILD_DIR)/ltar_zstd_stream.o: zstd.inc
 $(BUILD_DIR)/ltar-rmdir.o: ../elan/remove_directory.s | $(BUILD_DIR)
 	$(AS) --64 $(ASFLAGS) -o $@ $<
 
-$(BUILD_DIR)/mathlib-ltar: $(BUILD_DIR)/ltar.o $(BUILD_DIR)/ltar_restore.o $(BUILD_DIR)/ltar_member.o $(BUILD_DIR)/ltar-rmdir.o $(archive_reader) $(cache_term)
+$(BUILD_DIR)/mathlib-ltar: $(BUILD_DIR)/replay_module.o $(BUILD_DIR)/ltar.o $(BUILD_DIR)/ltar_restore.o $(BUILD_DIR)/ltar_member.o $(BUILD_DIR)/ltar-rmdir.o $(archive_reader) $(cache_term)
 	$(LD) $(LDFLAGS) -o "$@" $^
 
 .PHONY: test-ltar
@@ -198,3 +200,11 @@ include prop-decide.mk
 include certify-cli-test.mk
 
 include graph-write.mk
+
+.PHONY: test-replay-module
+test: test-replay-module
+test-replay-module: $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; \
+	$(AS) --64 -I . $(ASFLAGS) --defsym LTAR_FIXTURE_ORDINAL=1 -o "$$tmp/fixture.o" ltar_payload_fixture.s; \
+	$(OBJCOPY) -O binary -j .ltar_payload "$$tmp/fixture.o" "$$tmp/module.ltar"; \
+	sh replay-module-test.sh "$(abspath $(BUILD_DIR))" "$$tmp/module.ltar"

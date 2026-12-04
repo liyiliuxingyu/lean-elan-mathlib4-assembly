@@ -23,10 +23,25 @@ elan_uninstall:
     call elan_select_for_command
     test rax, rax
     jz elan_command_selection_error
+    mov rdi, r12
+    mov rsi, rax
+    call elan_remove_resolved
+    jmp .Lnext
+
+/* Remove the exact descriptor supplied by lookup or by the installed list.
+ * Re-resolving a plain installed name here could select a different release. */
+.globl elan_remove_resolved
+elan_remove_resolved:
+    push rbx
+    push rbp
+    push r12
+    push r14
+    push r15
+    mov r12, rdi
+    mov r15, rsi
     cmp edx, 3
     je .Lpath_toolchain
-    mov r15, rax                    /* name as resolved at this iteration */
-    mov r8, rax
+    mov r8, r15
     mov ecx, edx
     lea rdi, [rip+.Lpath]
     lea rdx, [rip+.Lpath+4096]
@@ -107,7 +122,7 @@ elan_uninstall:
     call .Lnotice
 .Lcheck_error:
     test rbx, rbx
-    jns .Lnext
+    jns .Lreturn
     mov edx, ebx
     lea rdi, [rip+.Lremove_error]
     lea rsi, [rip+.Lpath]
@@ -118,7 +133,13 @@ elan_uninstall:
     lea rsi, [rip+.Lmissing_text]
     lea rdx, [rip+.Lend_quote]
     call .Lnotice
-    jmp .Lnext
+.Lreturn:
+    pop r15
+    pop r14
+    pop r12
+    pop rbp
+    pop rbx
+    ret
 .Lclose_parent:
     test r14, r14
     js .Lclosed

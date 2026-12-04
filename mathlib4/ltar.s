@@ -11,6 +11,7 @@
 .equ MODE_REPLAY, 7
 .equ MODE_DECIDE, 8
 .equ MODE_CERTIFY, 9
+.equ MODE_REPLAY_ALL, 10
 .equ OUT_CAP, 8192
 
 .section .rodata
@@ -25,12 +26,14 @@
 .Lflag_decide:   .asciz "--decide-prop"
 .Lflag_certify:  .asciz "--certify-prop"
 .Lflag_replay:   .asciz "--replay"
+.Lflag_replay_all: .asciz "--replay-all"
 .Lusage:         .ascii "usage: mathlib-ltar {-k|--list} FILE.ltar\n"
                  .ascii "       mathlib-ltar --cat FILE.ltar MEMBER\n"
                  .ascii "       mathlib-ltar --lookup FILE.ltar NAME [NAME ...]\n"
                  .ascii "       mathlib-ltar --stdin0 {--lookup|--terms|--replay|--decide-prop} FILE.ltar\n"
                  .ascii "       mathlib-ltar --term FILE.ltar THEOREM\n"
                  .ascii "       mathlib-ltar --terms FILE.ltar THEOREM...\n"
+                 .ascii "       mathlib-ltar --replay-all FILE.ltar\n"
                  .ascii "       mathlib-ltar --replay FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --decide-prop FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --certify-prop FILE.ltar THEOREM\n"
@@ -94,6 +97,12 @@ _start:
     lea rsi, [rip + .Lflag_comments]
     call .Lequal
     mov ecx, MODE_COMMENTS
+    test eax, eax
+    jnz .Lopen
+    mov rdi, [rsp+16]
+    lea rsi, [rip+.Lflag_replay_all]
+    call .Lequal
+    mov ecx, MODE_REPLAY_ALL
     test eax, eax
     jnz .Lopen
     mov rdi, [rsp + 16]

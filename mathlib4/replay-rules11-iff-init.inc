@@ -17,6 +17,7 @@
 .Lif_eq_pattern:    .byte IF11_EQ,2,1,0, IF11_EQ,2,0,1
 .Lif_self_pattern:  .byte IF11_EQ,1,0,0, IF11_TRUE
 .include "replay-rules12-signatures.inc"
+.include "replay-signatures18.inc"
 .balign 4
 .Lif_rules:
 .macro iff_init_rule name, pattern, argc, levels
@@ -28,23 +29,38 @@
     iff_init_rule .Lif_eq_comm,   .Lif_eq_pattern,    3, 1
     iff_init_rule .Lif_eq_self,   .Lif_self_pattern,  2, 1
     rules12_entries
+    iff18_entries
+.Lif_rules_end:
+.Lprop_eq_rules:
+    prop_eq18_entries
+.Lprop_eq_rules_end:
+.purgem signature18
+.purgem prop_eq18_entries
+.purgem iff18_entries
 .purgem rules12_entries
 .purgem iff_init_rule
-.Lif_rules_end:
 .popsection
 
 # Check a proof of A ↔ B by matching the full instantiated theorem signature.
 # rdi=A, rsi=B, rdx=the already parsed witness spine. Return exactly 0 or 1.
 .Liff_init_witness:
+    lea rcx, [rip+.Lif_rules]
+    lea r8, [rip+.Lif_rules_end]
+    jmp .Linit_signature
+.Lprop_eq_init_witness:
+    lea rcx, [rip+.Lprop_eq_rules]
+    lea r8, [rip+.Lprop_eq_rules_end]
+.Linit_signature:
     push rbx
     push rbp
     push r15
-    sub rsp, 16
+    sub rsp, 32
+    mov [rsp+16], r8
     mov [rsp], rdi
     mov [rsp+8], rsi
     mov rbx, rdx
     lea r15, [rip+.Lif_rules]
-    mov rbp, r15
+    mov rbp, rcx
 .Lif_find:
     movzx eax, byte ptr [rbp+8]
     cmp [rbx+ARGC], eax
@@ -56,9 +72,11 @@
     je .Lif_rule_found
 .Lif_next_rule:
     add rbp, 12
+    cmp rbp, [rsp+16]
+    jb .Lif_find
     lea rax, [rip+.Lif_rules_end]
     cmp rbp, rax
-    jb .Lif_find
+    jne .Lif_failure
     mov rdi, [rsp]
     mov rsi, [rsp+8]
     mov rdx, rbx
@@ -100,7 +118,7 @@
 .Lif_failure:
     xor eax, eax
 .Lif_done:
-    add rsp, 16
+    add rsp, 32
     pop r15
     pop rbp
     pop rbx
@@ -157,6 +175,10 @@
     je .Lif_node_eq
     cmp r15d, IF12_EXISTS_PROP
     je .Lif_exists_prop
+    cmp r15d, IF18_PROP_EQ
+    je .Lif_prop_eq
+    cmp r15d, IF18_IFF
+    je .Lif_node_iff
     cmp r15d, IF12_OR
     je .Lif_node_or
     cmp r15d, IF12_NOT
@@ -168,8 +190,21 @@
 .Lif_nullary:
     xor r15d, r15d
     jmp .Lif_check_head
+.Lif_prop_eq:
+    cmp dword ptr [rsp+ARGC], 3
+    jne .Lif_node_fail
+    mov rdi, rsp
+    call .Lprop_eq14                # exactly Eq.{1} (Sort 0) A B
+    test eax, eax
+    jz .Lif_node_fail
+    mov r15d, 2                     # the remaining pattern describes A and B
+    jmp .Lif_children
+.Lif_node_iff:
+    lea rsi, [rip+.Liff]
+    jmp .Lif_binary
 .Lif_node_or:
     lea rsi, [rip+.Lor]
+.Lif_binary:
     mov r15d, 2
     jmp .Lif_check_head
 .Lif_node_not:

@@ -35,6 +35,7 @@ verify_module() {
     cmp "$scratch/$archive.names" "$work/compressed-lookup"
     if [[ $FULL_TERMS == 1 || $FULL_REPLAY == 1 ]]; then
         local -a names group winners
+        : > "$work/replay-statuses"
         awk -F '\t' '$1 == "theorem" {print $2}' "$scratch/$archive.names" > "$work/theorems"
         mapfile -t names < "$work/theorems"
         local i
@@ -52,6 +53,7 @@ verify_module() {
                     check_status_rows "$work/raw.rows" "$negative" "$olean" "--$op" "$raw" "${group[@]}"
                     check_status_rows "$work/ltar.rows" "$negative" "$reader" "--$op" "$file" "${group[@]}"
                     cmp "$work/raw.rows" "$work/ltar.rows"
+                    if [[ $op == replay ]]; then cut -f1 "$work/raw.rows" >> "$work/replay-statuses"; fi
                     cut -f2 "$work/raw.rows" | cmp - <(printf '%s\n' "${group[@]}")
                     awk -F '\t' -v mod="$mod" -v neg="$negative" '$1 != neg {print mod FS $0}' \
                         "$work/raw.rows" >> "$scratch/$archive.checked"
@@ -73,6 +75,14 @@ verify_module() {
             "$catalog" terms "$scratch/catalog" "${winners[@]}" > "$work/index.tsv"
             cmp "$work/raw.tsv" "$work/index.tsv"
         done
+    fi
+    if [[ $FULL_REPLAY == 1 ]]; then
+        awk -F '\t' '$1 == "theorem" {print NR-1}' "$scratch/$archive.names" > "$work/ordinals"
+        paste "$work/replay-statuses" "$work/ordinals" > "$work/ordinal-expected"
+        check_status_rows "$work/ordinal-raw" unverified "$olean" --replay-all "$raw"
+        check_status_rows "$work/ordinal-ltar" unverified "$reader" --replay-all "$file"
+        cmp "$work/ordinal-expected" "$work/ordinal-raw"
+        cmp "$work/ordinal-expected" "$work/ordinal-ltar"
     fi
     local digest
     digest=$(sha256sum "$raw")

@@ -81,6 +81,8 @@ unify_types:
     je .compound
     cmp eax, Y_OR
     je .compound
+    cmp eax, Y_IFF
+    je .compound
     cmp eax, Y_ARROW
     je .compound
     cmp eax, Y_FORALL
@@ -113,6 +115,8 @@ valid_solution:
     cmp ecx, Y_AND
     je .children
     cmp ecx, Y_OR
+    je .children
+    cmp ecx, Y_IFF
     je .children
     cmp ecx, Y_ARROW
     je .children

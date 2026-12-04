@@ -407,6 +407,8 @@ mathlib_replay:
     call .Lcheck
     jmp .Lchecked_return
 .Lequality:
+    cmp dword ptr [rsp+SPINE+ARGC], 1
+    jbe .Lprop_eq_signature18
     cmp dword ptr [rsp+SPINE+ARGC], 2
     jne .Lunknown
     lea rdi, [rsp+NAME]
@@ -451,6 +453,16 @@ mathlib_replay:
     cmp rcx, 1                        # at Sort 0 both endpoints prove α
     je .Lverified
     jmp .Lunknown
+.Lprop_eq_signature18:
+    mov rdi, rsp
+    call .Lprop_eq14
+    test eax, eax
+    jz .Lunknown
+    mov rdi, [rsp+8]
+    mov rsi, [rsp]
+    lea rdx, [rsp+SPINE]
+    call .Lprop_eq_init_witness
+    jmp .Lchecked_return
 .include "replay-rules12-or.inc"
 .include "replay-rules11-logic.inc"
 .include "replay-prop14.inc"

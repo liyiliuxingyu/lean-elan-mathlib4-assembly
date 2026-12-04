@@ -285,13 +285,82 @@ def quantCases14 : List Candidate := Id.run do
     candidate "quantNotForallPropext" true ctx (eqn leftA rightA)
       (mkApp3 (c ``propext) leftA rightA witnessA) ]
 
+-- For each recognized fixed signature, instantiate the actual type in the
+-- pinned Init environment. The assembly's signature tables are independent.
+def signatureCases18 (env : Environment) : IO (List Candidate) := do
+  let names := [``imp_false, ``true_imp_iff, ``false_imp_iff, ``eq_iff_iff, ``or_self_iff, ``or_assoc, ``or_left_comm, ``iff_comm, ``and_or_left,
+    ``or_and_right, ``or_and_left, ``and_or_right, ``and_true, ``true_and, ``and_false,
+    ``false_and, ``and_self, ``or_true, ``true_or, ``or_false, ``false_or, ``or_self,
+    ``iff_self, ``iff_true, ``true_iff, ``iff_false, ``false_iff, ``false_implies,
+    ``true_implies, ``not_false_eq_true, ``not_true_eq_false]
+  let t := c ``True
+  let f := c ``False
+  let props := #[conj t f, iffTy f t, f]
+  let mut out := []
+  for name in names do
+    let some ci := env.find? name | throw <| IO.userError s!"missing {name}"
+    let mut ty := ci.type
+    let mut args := #[]
+    while ty.isForall do
+      let some operand := props[args.size]? | throw <| IO.userError s!"unexpected arity: {name}"
+      args := args.push operand
+      ty := ty.bindingBody!.instantiate1 operand
+    let endpoints := ty.getAppRevArgs
+    let a := endpoints[1]!
+    let b := endpoints[0]!
+    let isEq := ty.isAppOf ``Eq
+    let original := mkAppN (c name) args
+    let test := fun (kind : String) (ok : Bool) (goal proof : Expr) =>
+      candidate (name.toString ++ kind) ok [] goal proof
+    out := out ++ [
+      test "Pinned" true ty original,
+
+      test "Relation" false (if isEq then iffTy a b else eqn a b) original,
+      test "Universe" false ty (mkAppN (c name [one]) args)]
+    -- Not A unfolds to A → False; reversing imp_false is definitionally
+    -- valid and outside this fragment's exact directional match.
+    unless name == ``imp_false do
+      out := out ++ [test "Swapped" false (if isEq then eqn b a else iffTy b a) original]
+    unless args.isEmpty do
+      out := out ++ [test "Operand" false ty (mkAppN (c name) (args.set! 0 (conj f t))),
+                     test "Partial" false ty original.appFn!]
+  return out
+
+def symmCases18 : List Candidate := Id.run do
+  let symm := fun a b h => mkApp3 (c ``Iff.symm) a b h
+  let ctx := [p, p, iffTy (v 1) (v 0)]
+  let a := v 2
+  let b := v 1
+  let h := v 0
+  let reversed := symm a b h
+  let localCase := fun label ok goal proof => candidate label ok ctx goal proof
+  let t := c ``True
+  let f := c ``False
+  let g := conj t f
+  let k := conj f t
+  let comm := mkApp2 (c ``and_comm) t f
+  let reverseComm := symm g k comm
+  return [
+    localCase "symmLocal" true (iffTy b a) reversed,
+    localCase "symmTwice" true (iffTy a b) (symm b a reversed),
+    localCase "symmWrongEndpoints" false (iffTy a b) reversed,
+    localCase "symmWrongWitness" false (iffTy b a) (symm a b (c ``True.intro)),
+    localCase "symmSwappedExplicit" false (iffTy b a) (symm b a h),
+    localCase "symmBadUniverse" false (iffTy b a) (mkApp3 (c ``Iff.symm [one]) a b h),
+    localCase "symmPartial" false (iffTy b a) reversed.appFn!,
+    localCase "symmInnerInvalid" false (iffTy a b) (symm b a (symm a b a)),
+    candidate "symmInitWitness" true [] (iffTy k g) reverseComm,
+    candidate "symmPropext" true [] (eqn k g) (mkApp3 (c ``propext) k g reverseComm),
+    candidate "symmBadSource" false [] (iffTy k g) (symm g k (mkApp2 (c ``and_comm) f t))]
+
 def main (args : List String) : IO Unit := do
   let [sysroot] := args | throw <| IO.userError "expected Lean sysroot"
   searchPathRef.set [System.FilePath.mk sysroot / "lib" / "lean"]
   let env ← importModules #[{ module := `Init }] {} 0
   unless env.header.trustLevel == 0 do throw <| IO.userError "unexpected trust level"
   let mut constants : Array ConstantInfo := #[]
-  for test in cases ++ cases12 ++ cases14 ++ quantCases14 do
+  let sig18 ← signatureCases18 env
+  for test in cases ++ cases12 ++ cases14 ++ quantCases14 ++ symmCases18 ++ sig18 do
     let name := Name.str `Rules11 test.label
     if env.contains name then throw <| IO.userError s!"nonfresh {name}"
     let val : TheoremVal := { name, type := test.type, value := test.proof, levelParams := [], all := [name] }

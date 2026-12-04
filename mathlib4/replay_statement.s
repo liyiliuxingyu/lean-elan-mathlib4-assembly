@@ -29,6 +29,8 @@
 .equ DECIDABLE_EQ, 9
 .equ OF_NAT, 10
 .equ NAT_INSTANCE, 11
+.equ SORT_PREDICATE, 12
+.equ EXISTENTIAL, 13
 
 .equ LIST, 1
 .equ OPTION, 2
@@ -206,6 +208,8 @@ mathlib_replay_closed_decl:
     call .Lexpr
     test rax, rax
     jz .Ldone
+    cmp byte ptr [rax+7], 4
+    je .Lunary_predicate
     cmp byte ptr [rax+7], 5
     jne .Lreject
     mov rbp, [rax+16]               # second-last argument
@@ -217,14 +221,69 @@ mathlib_replay_closed_decl:
     je .Lequality
     cmp byte ptr [rax+7], 4
     jne .Lreject
-    call .Lconstant
-    cmp eax, 2                      # And, Or, Iff
+    push rax
+    sub rsp, 8
+    call .Lshort_name
+    add rsp, 8
+    pop rdx                         # original Expr.const
+    cmp eax, EXISTENTIAL
+    je .Lexists
+    cmp qword ptr [rdx+16], 1       # And, Or, Iff have no universe arguments
+    jne .Lreject
+    cmp eax, CONNECTIVE
     jne .Lreject
     mov rsi, rbp
     call .Lclassify
     cmp eax, 1
     jne .Lreject
     mov rsi, [rbx+16]
+    call .Lclassify
+    jmp .Lmust_be_prop
+.Lunary_predicate:
+    mov rbp, rax
+    call .Lshort_name
+    cmp eax, SORT_PREDICATE         # Nonempty or Subsingleton
+    jne .Lreject
+    mov rax, rbp
+    mov rsi, [rbx+16]
+    call .Lcarrier_at_level
+    test eax, eax
+    setnz al
+    movzx eax, al
+    jmp .Ldone
+.Lexists:
+    # @Exists.{u} A p requires A : Sort u and p : A → Prop.
+    mov rax, rdx
+    mov rsi, rbp
+    call .Lcarrier_at_level
+    test eax, eax
+    jz .Ldone
+    mov ebp, eax                    # checked type code for A
+    mov rsi, [rbx+16]
+    call .Lexpr
+    test rax, rax
+    jz .Ldone
+    cmp byte ptr [rax+7], 6
+    je .Lexists_lambda
+    mov rsi, [rbx+16]
+    call .Llocal                    # a predicate variable or a checked partial application
+    or ebp, PROP<<8
+    cmp eax, ebp
+    sete al
+    movzx eax, al
+    jmp .Ldone
+.Lexists_lambda:
+    mov rbx, rax
+    call .Lbinder_name
+    test eax, eax
+    jz .Ldone
+    mov rsi, [rbx+16]
+    call .Lsimple_type
+    cmp eax, ebp
+    jne .Lreject
+    mov [r13+TYPES+r14*4], ebp
+    inc r14d
+    mov rsi, [rbx+24]
     call .Lclassify
     jmp .Lmust_be_prop
 .Llocal_predicate:
@@ -248,20 +307,13 @@ mathlib_replay_closed_decl:
     jne .Leq_fail
     mov [rsp], rax
     call .Lshort_name
-    cmp eax, 3                      # exact, unqualified Eq
+    cmp eax, EQUALITY               # Eq and Ne share this parameter signature
     jne .Leq_fail
     mov rax, [rsp]
-    call .Lone_level
-    test eax, eax
-    jz .Leq_fail
-    mov [rsp], eax
     mov rsi, [rsp+8]
-    call .Lsimple_type
+    call .Lcarrier_at_level
     test eax, eax
     jz .Leq_fail
-    call .Ltype_level               # reject arrows; verify Eq's unique argument
-    cmp edx, [rsp]
-    jne .Leq_fail
     mov [rsp], eax
     mov edx, eax
     mov rsi, rbp
@@ -658,6 +710,22 @@ mathlib_replay_closed_decl:
     mov rsi, [rax+8]
     jmp .Llevel
 
+# RAX=constant, RSI=raw carrier expression. Require exactly one declared
+# universe argument, and check the carrier's inferred sort against it.
+.Lcarrier_at_level:
+    push rsi
+    call .Lone_level
+    pop rsi
+    test eax, eax
+    jz .Lreturn
+    push rax
+    call .Lsimple_type
+    call .Ltype_level               # 0 for an unsupported carrier
+    pop rcx
+    cmp edx, ecx
+    jne .Lzero
+    ret
+
 # EAX is a simple type code. Return its encoded universe in EDX or zero for
 # an unsupported type (e.g. an arrow). Preserve EAX for term checking.
 .Ltype_level:
@@ -981,6 +1049,10 @@ sig And, CONNECTIVE
 sig Or, CONNECTIVE
 sig Iff, CONNECTIVE
 sig Eq, EQUALITY
+sig Ne, EQUALITY
+sig Nonempty, SORT_PREDICATE
+sig Subsingleton, SORT_PREDICATE
+sig Exists, EXISTENTIAL
 sig Nat, BASE_TYPE, NAT
 sig Bool, BASE_TYPE, BOOL
 sig Int, BASE_TYPE, INT
@@ -1054,5 +1126,5 @@ sig instOfNatNat, NAT_INSTANCE
 
 .section .rodata
 .balign 4
-.Lheaders: .long 0x00010018,0,0,0x03010018,0x04020020,0x05020020,0,0x07030030,0,0x09010018
+.Lheaders: .long 0x00010018,0,0,0x03010018,0x04020020,0x05020020,0x06030030,0x07030030,0,0x09010018
 .section .note.GNU-stack,"",@progbits

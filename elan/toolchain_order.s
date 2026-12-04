@@ -150,6 +150,106 @@ elan_toolchain_order_key:
     pop rbx
     ret
 
+.size elan_toolchain_order_key, .-elan_toolchain_order_key
+
+/* Installed-release selection uses semver 1.x instead of toolchain_sort's
+ * semver 0.11 rules. Names were validated by elan_parse_resolved, so their
+ * release portion cannot contain build metadata. The core shares the u64
+ * parser; numeric prerelease identifiers can be arbitrarily long and reject
+ * leading zeroes. Encoded lengths fit a byte because NAME_MAX is 255.
+ * (version without leading v, at least 3*NAME_MAX+32 output bytes)
+ * -> key length, zero for an invalid version. Byte 24 is 1 for a release. */
+.globl elan_gc_semver_key
+.type elan_gc_semver_key,@function
+elan_gc_semver_key:
+    push r12
+    mov r12, rsi
+    xchg rdi, rsi
+    mov r8d, 3
+.Lgc_core:
+    mov r9, rsi
+.Lgc_core_digit:
+    movzx eax, byte ptr [rsi]
+    sub eax, '0'
+    cmp eax, 9
+    ja .Lgc_component
+    inc rsi
+    jmp .Lgc_core_digit
+.Lgc_component:
+    call .Lparse_numeric
+    jc .Lgc_invalid
+    bswap rax
+    stosq
+    dec r8d
+    jz .Lgc_after_core
+    lodsb
+    cmp al, '.'
+    je .Lgc_core
+    jmp .Lgc_invalid
+.Lgc_after_core:
+    mov al, 1
+    cmp byte ptr [rsi], 0
+    je .Lgc_last_byte
+    cmp byte ptr [rsi], '-'
+    jne .Lgc_invalid
+    xor eax, eax
+    stosb
+.Lgc_identifier:
+    inc rsi
+    mov r9, rsi
+    xor r8d, r8d                   /* a non-digit makes this identifier text */
+.Lgc_id_byte:
+    movzx eax, byte ptr [rsi]
+    test al, al
+    jz .Lgc_id_end
+    cmp al, '.'
+    je .Lgc_id_end
+    sub eax, '0'
+    cmp eax, 9
+    jbe .Lgc_digit
+    inc r8d
+.Lgc_digit:
+    inc rsi
+    jmp .Lgc_id_byte
+.Lgc_id_end:
+    mov rcx, rsi
+    sub rcx, r9
+    jz .Lgc_invalid
+    test r8d, r8d
+    jnz .Lgc_text
+    cmp rcx, 1
+    je .Lgc_numeric
+    cmp byte ptr [r9], '0'
+    je .Lgc_invalid
+.Lgc_numeric:
+    mov al, 1
+    stosb
+    mov al, cl
+    stosb
+    jmp .Lgc_id_copy
+.Lgc_text:
+    mov al, 2
+    stosb
+.Lgc_id_copy:
+    mov rsi, r9
+    rep movsb
+    xor eax, eax
+    stosb
+    cmp byte ptr [rsi], '.'
+    je .Lgc_identifier
+.Lgc_last_byte:
+    stosb
+    mov rax, rdi
+    sub rax, r12
+    pop r12
+    ret
+.Lgc_invalid:
+    xor eax, eax
+    pop r12
+    ret
+
+.size elan_gc_semver_key, .-elan_gc_semver_key
+
 /* Semver classifies digits with a leading zero or u64 overflow as a string
  * identifier. The core requires numeric tokens, so those cases invalidate it. */
 .Lparse_numeric:
@@ -181,7 +281,6 @@ elan_toolchain_order_key:
 .Lnot_numeric:
     stc
     ret
-.size elan_toolchain_order_key, .-elan_toolchain_order_key
 .section .rodata
 .Lstable: .asciz "stable"
 .Lbeta: .asciz "beta"

@@ -176,6 +176,9 @@ next_token:
     mov edx, T_COMPLEMENT
     cmp al, '~'
     je .triple
+.else
+    cmp al, '<'
+    je .ascii_iff
 .endif
     cmp al, '/'
     je .slash
@@ -375,6 +378,8 @@ next_token:
     jmp .double
 .unicode_arrow:
 .ifndef U64_COMPILER
+    cmp word ptr [rdi + 1], 0x9486       # U+2194, left-right arrow
+    je .iff
     cmp word ptr [rdi + 1], 0xa788       # U+2227, logical and
     je .unicode_and
     cmp word ptr [rdi + 1], 0xa888       # U+2228, logical or
@@ -386,6 +391,12 @@ next_token:
 .connective:
     inc rdi
     jmp .double
+.ascii_iff:
+    cmp word ptr [rdi + 1], 0x3e2d       # remaining bytes of <->
+    jne fail_syntax
+.iff:
+    mov eax, T_IFF
+    jmp .connective
 .try_arrow:
 .endif
     cmp word ptr [rdi + 1], 0x9286

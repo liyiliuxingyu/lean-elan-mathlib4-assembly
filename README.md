@@ -1,10 +1,10 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-本仓库记录三个项目的第十七阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
+本仓库记录三个项目的第十八阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
 
 | 项目 | 此版本实现 | 上游基线 |
 | --- | --- | --- |
-| Lean 4 | 独立检查含蕴含、合取和析取的部分命题逻辑源码，并将部分 UInt64 算术与位运算定义编译到 x86-64。运行时已实现任意精度自然数比较、Name 的一组基本操作、`hash_str` 和 `src/runtime/utf8.cpp` 的全部 19 个公开符号，另含 8 个 Expr 和 4 个 Level 数据访问器、18 个 Expr.Data 原生或装箱入口，函数应用链的 8 个定义、13 个原生入口，松散绑定变量的升降下标操作，以及 18 个表达式形状谓词和对应的 18 个装箱入口，另含五个元数据或全称量词遍历函数、六个宇宙层级遍历函数及其装箱入口，以及判断应用头部能否进行 β 归约的四个入口。 | [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
+| Lean 4 | 独立检查含蕴含、合取、析取和双向蕴含的部分命题逻辑源码，并将部分 UInt64 算术与位运算定义编译到 x86-64。运行时已实现任意精度自然数比较、Name 的一组基本操作、`hash_str` 和 `src/runtime/utf8.cpp` 的全部 19 个公开符号，另含 8 个 Expr 和 4 个 Level 数据访问器、18 个 Expr.Data 原生或装箱入口，函数应用链的 8 个定义、13 个原生入口，松散绑定变量的升降下标操作，以及 18 个表达式形状谓词和对应的 18 个装箱入口，另含五个元数据或全称量词遍历函数、六个宇宙层级遍历函数及其装箱入口，以及判断应用头部能否进行 β 归约的四个入口。 | [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
 | Elan | 通过 `lean`、`lake` 等六个标准命令名代理已安装工具链，解析工具链描述符和目录名，可从本地 tar、tar.gz 和 tar.zst 发行归档安装固定工具链，从参数、环境、项目文件和本机设置选择工具链并启动命令，支持设置默认工具链、列举、链接和卸载工具链，设置目录覆盖、显示当前选择及版本、定位或运行所选工具链上的命令。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
 | Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，支持流式接收声明名称，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可批量恢复完整 Mathlib 缓存供官方 Lean 导入，直接读取 `.ltar`、建立跨归档声明索引并以流式输入复用同一索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数对数的向下、向上取整，整数平方根及余数计算、二进制置位索引及可寻址索引的斐波那契数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
 
@@ -37,6 +37,13 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 ```
 
 `make test` 运行独立的汇编测试。`make test-lean` 需要官方 Lean v4.19.0。它把证明证书转换为 Lean 源码，再由官方 Lean 检查该命题的证明。`make test-upstream` 还会用系统链接驱动和官方 Lean 动态库分别链接对照程序，逐行比较原生数据访问器、函数应用链以及松散绑定变量位移入口的结果。
+
+## 第十八阶段
+
+- 汇编程序逐模块检查 Mathlib 的 319,670 条定理记录。本阶段新增 176 条存储证明通过。另有 370 条原先以声明类型良构为前提的记录，现在也能验证声明类型。累计通过 6,767 条，其中 2,791 条同时通过封闭类型检查。累计通过的原始类型和证明均由官方 Lean 内核复核。[覆盖与模块重放命令](mathlib4/REPLAY.md) · [官方内核结果](mathlib4/replay-kernel-oracle.md)
+- 独立声明类型检查现在支持限定载体上的 `Exists`、`Nonempty`、`Subsingleton` 和 `Ne`。单独验证为 `Prop` 的声明类型从 3,774 个增加到 5,071 个。[宇宙、绑定变量和反例](mathlib4/statement18.md)
+- Lean 汇编前端支持 `↔`、`<->`、双向蕴含的构造和应用，以及自反、对称和传递。与官方 Lean 4.19.0 对照，65 个源文件样例、2,204 个证明或语法组合的判定均相同。[前端语法与复验](lean/frontend/README.md)
+- Elan 的 `toolchain gc` 可以列出使用中的工具链及使用者、报告未使用的候选项，并支持 JSON 和显式清理。[本地管理命令与适用范围](elan/MANAGER.md)
 
 ## 第十七阶段
 

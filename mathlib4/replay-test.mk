@@ -4,11 +4,13 @@ $(BUILD_DIR)/replay-test: $(BUILD_DIR)/replay_test.o $(BUILD_DIR)/replay.o $(BUI
 	$(LD) $(LDFLAGS) -o "$@" $^
 
 $(BUILD_DIR)/replay.o: replay-rules11-logic.inc replay-rules11-eq.inc replay-rules11-iff-init.inc \
-        replay-rules12-or.inc replay-rules12-signatures.inc replay-prop14.inc
+        replay-rules12-or.inc replay-rules12-signatures.inc replay-prop14.inc replay-signatures18.inc
 $(BUILD_DIR)/replay_test.o: olean_layout.inc replay-rules11-logic-fixture.inc replay-rules11-logic-cases.inc \
-        replay-rules11-eq-fixture.inc replay-rules11-eq-cases.inc statement11-fixture.inc statement11-cases.inc \
+        replay-rules11-eq-fixture.inc replay-rules11-eq-cases.inc statement11-fixture.inc statement11-cases.inc statement18-fixture.inc statement18-cases.inc \
         replay-rules11-iff-init-fixture.inc replay-rules11-iff-init-cases.inc \
         replay-rules12-fixture.inc replay-rules12-cases.inc replay-prop14-fixture.inc replay-prop14-cases.inc
+
+$(BUILD_DIR)/replay_test.o: replay-logic18-fixture.inc replay-logic18-cases.inc
 
 .PHONY: test-replay
 test: test-replay
@@ -44,6 +46,8 @@ test-replay-cli: $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar $(BUILD_DI
 	printf '%s\n' 'three replay commands matched verified, missing, unverified and error cases'
 
 .PHONY: test-replay-rules11-oracle test-replay-rules12-oracle test-replay-rules14-oracle
+.PHONY: test-replay-rules18-oracle
+test-replay-rules18-oracle: test-replay-rules11-oracle
 test-replay-rules14-oracle: test-replay-rules11-oracle
 test-replay-rules12-oracle: test-replay-rules11-oracle
 test-replay-rules11-oracle: $(BUILD_DIR)/mathlib-olean

@@ -75,6 +75,9 @@ as_prop:
     mov r13d, Y_OR
     cmp eax, E_OR
     je .infix
+    mov r13d, Y_IFF
+    cmp eax, E_IFF
+    je .infix
     cmp eax, E_APP
     jne fail_prop
     mov r12, [rbx + 8]
@@ -85,15 +88,9 @@ as_prop:
     jne fail_prop
     mov rdi, [rdi + 8]
     call lookup
-    lea rcx, [rip + and_constructor]
-    mov r13d, Y_AND
-    cmp rax, rcx
-    je .prefix
-    lea rcx, [rip + or_constructor]
-    mov r13d, Y_OR
-    cmp rax, rcx
+    cmp qword ptr [rax], Y_BINARY_CTOR
     jne fail_prop
-.prefix:
+    mov r13d, [rax + 8]
     mov rdi, [r12 + 16]
     jmp .formula
 .infix:
@@ -211,6 +208,8 @@ infer:
     cmp eax, E_AND
     je .infer_formula
     cmp eax, E_OR
+    je .infer_formula
+    cmp eax, E_IFF
     jne fail_type
 .infer_formula:
     call as_prop

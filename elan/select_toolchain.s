@@ -110,13 +110,8 @@ elan_select_installed:
     dec     rcx
     jmp     .Loverride
 .Ltry_project:
-    mov     rsi, r14
-    lea     r8, [rip+.Lproject_file]
-    call    .Lscratch_path
+    call    .Lread_project
     jc      .Llength_error
-    lea     rdi, [rip+.Lscratch]
-    lea     rsi, [rip+.Lproject_text]
-    call    .Lread_regular
     test    eax, eax
     js      .Lproject_read_error
     jnz     .Lproject
@@ -267,6 +262,8 @@ elan_select_installed:
     mov     rsi, r12
     cmp     byte ptr [rsi], '/'
     je      .Labsolute
+    cmp     byte ptr [r14], 0        /* Registry can contain the empty root. */
+    je      .Labsolute
     mov     rsi, r14
     call    elan_append_z
     jc      .Llength_error
@@ -279,7 +276,14 @@ elan_select_installed:
     jc      .Llength_error
     mov     rbx, rdi
     lea     rsi, [rip+.Lbin_lean]
+    lea     rax, [rip+.Lscratch]
+    cmp     rdi, rax
+    jne     .Ljoin_bin
+    call    elan_append_z
+    jmp     .Lprobe_bin
+.Ljoin_bin:
     call    elan_join_component
+.Lprobe_bin:
     jc      .Llength_error
     lea     rdi, [rip+.Lscratch]
     mov     eax, SYS_STAT
@@ -453,6 +457,39 @@ ERROR .Lchannel_error, .Lfloating, 6
     ret
 .size elan_select_installed, .-elan_select_installed
 
+/* Resolve exactly ROOT/lean-toolchain for GC, without walking ancestors or
+ * consulting directory overrides. The caller passes the lexical parent
+ * directory and ELAN_HOME. Result and diagnostic codes match selection. */
+.globl elan_select_project_root
+elan_select_project_root:
+    push    rbx
+    push    r12
+    push    r13
+    push    r14
+    push    r15
+    mov     r14, rdi
+    mov     r13, rsi
+    call    .Lread_project
+    jc      .Llength_error
+    test    eax, eax
+    js      .Lproject_read_error
+    jz      .Lmissing_error
+    jmp     .Lproject
+
+.Lread_project:
+    lea     r8, [rip+.Lproject_file]
+    mov     rsi, r14
+    sub     rsp, 8
+    call    .Lscratch_path
+    jc      .Lproject_path_error
+    lea     rdi, [rip+.Lscratch]
+    lea     rsi, [rip+.Lproject_text]
+    call    .Lread_regular
+    clc
+.Lproject_path_error:
+    lea     rsp, [rsp+8]
+    ret
+
 /* Cache the SettingsFile read for commands such as show that must consult
  * the default even when ELAN_TOOLCHAIN selected a different active toolchain. */
 .globl elan_load_default
@@ -493,6 +530,11 @@ elan_load_default:
 .Lscratch_path:
     lea     rdi, [rip+.Lscratch]
     lea     rdx, [rip+.Lscratch+PATH_CAP]
+    cmp     byte ptr [rsi], 0
+    jne     .Lscratch_join
+    mov     rsi, r8                 /* Path::new("").join(component) */
+    jmp     elan_append_z
+.Lscratch_join:
     sub     rsp, 8
     call    elan_append_z
     lea     rsp, [rsp+8]

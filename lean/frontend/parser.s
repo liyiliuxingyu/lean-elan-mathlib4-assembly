@@ -24,13 +24,7 @@ new_expr:
     mov [rax + 32], rcx
     ret
 
-# All three infixes associate to the right. Application binds more tightly.
-parse_expr:
-    guard
-    cmp dword ptr [rip + token], T_FUN
-    je parse_lambda
-
-.macro right_infix tighter, operator, tag, rhs
+.macro parse_infix tighter, operator, tag, rhs
     push rbx
     call \tighter
     mov rbx, rax
@@ -50,15 +44,25 @@ parse_expr:
     ret
 .endm
 
-    right_infix parse_disjunction, T_ARROW, E_ARROW, parse_expr
+# Iff at precedence 20 takes expressions of strictly greater precedence
+# on both sides. A second unparenthesized Iff remains an unexpected token.
+parse_expr:
+    guard
+    parse_infix parse_arrow, T_IFF, E_IFF, parse_arrow
+
+parse_arrow:
+    guard
+    cmp dword ptr [rip + token], T_FUN
+    je parse_lambda
+    parse_infix parse_disjunction, T_ARROW, E_ARROW, parse_arrow
 
 parse_disjunction:
     guard
-    right_infix parse_conjunction, T_OR, E_OR, parse_disjunction
+    parse_infix parse_conjunction, T_OR, E_OR, parse_disjunction
 
 parse_conjunction:
     guard
-    right_infix parse_application, T_AND, E_AND, parse_conjunction
+    parse_infix parse_application, T_AND, E_AND, parse_conjunction
 
 parse_application:
     push rbx

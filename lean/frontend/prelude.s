@@ -2,21 +2,33 @@
 .intel_syntax noprefix
 .include "defs.inc"
 .section .rodata
-.equ BUILTIN_COUNT, 12
+.equ IFF_NAME, 12
+.equ IFF_INTRO, 13
+.equ IFF_MP, 14
+.equ IFF_MPR, 15
+.equ IFF_SYMM, 16
+.equ IFF_TRANS, 17
+.equ IFF_REFL, 18
+.equ IFF_RFL, 19
+.equ BUILTIN_COUNT, 20
 spellings:
     .asciz "True", "False", "And", "True.intro", "False.elim", "And.intro", "And.left", "And.right"
     .asciz "Or", "Or.inl", "Or.inr", "Or.elim"
+    .asciz "Iff", "Iff.intro", "Iff.mp", "Iff.mpr", "Iff.symm", "Iff.trans", "Iff.refl", "Iff.rfl"
     .asciz "_root_.True", "_root_.False", "_root_.And", "_root_.True.intro", "_root_.False.elim"
     .asciz "_root_.And.intro", "_root_.And.left", "_root_.And.right"
     .asciz "_root_.Or", "_root_.Or.inl", "_root_.Or.inr", "_root_.Or.elim"
-    .asciz "left", "right", "elim"
+    .asciz "_root_.Iff", "_root_.Iff.intro", "_root_.Iff.mp", "_root_.Iff.mpr"
+    .asciz "_root_.Iff.symm", "_root_.Iff.trans", "_root_.Iff.refl", "_root_.Iff.rfl"
+    .asciz "left", "right", "elim", "mp", "mpr", "symm", "trans"
 .align 8
 # Stable identities for the closed propositions, disjoint from local variables.
-.globl prop_true, prop_false, and_constructor, or_constructor
+.globl prop_true, prop_false
 prop_true: .quad Y_VAR, 0, 0, 0, 0
 prop_false: .quad Y_VAR, 0, 0, 0, 0
-and_constructor: .quad Y_AND_CTOR, 0, 0, 0, 0
-or_constructor: .quad Y_OR_CTOR, 0, 0, 0, 0
+and_constructor: .quad Y_BINARY_CTOR, Y_AND, 0, 0, 0
+or_constructor: .quad Y_BINARY_CTOR, Y_OR, 0, 0, 0
+iff_constructor: .quad Y_BINARY_CTOR, Y_IFF, 0, 0, 0
 .section .bss
 .align 8
 names: .skip BUILTIN_COUNT * 8
@@ -24,6 +36,10 @@ rooted_names: .skip BUILTIN_COUNT * 8
 field_left: .quad 0
 field_right: .quad 0
 field_elim: .quad 0
+field_mp: .quad 0
+field_mpr: .quad 0
+field_symm: .quad 0
+field_trans: .quad 0
 names_end:
 .section .text
 .globl init_prelude, prelude_type
@@ -95,12 +111,21 @@ prelude_type:
     lea rax, [rip + prop_true]
     cmp r12d, 3
     je .proof
+    lea rax, [rip + iff_constructor]
+    cmp r12d, IFF_NAME
+    je .proof
+    cmp r12d, IFF_REFL
+    je .explicit_refl
     call fresh_meta
     mov rbx, rax
+    cmp r12d, IFF_RFL
+    je .reflexive
     cmp r12d, 4
     je .false_elim
     call fresh_meta
     mov r13, rax
+    cmp r12d, IFF_INTRO
+    jae .iff_rule
     mov edi, Y_AND
     cmp r12d, 9
     jb .connective
@@ -136,6 +161,52 @@ prelude_type:
     mov rsi, rbx
     mov rdx, rax
     jmp .arrow
+.explicit_refl:
+    call fresh_prop
+    mov rbx, rax
+.reflexive:
+    # Iff.refl explicitly takes a proposition; Iff.rfl infers it.
+    mov edi, Y_IFF
+    mov rsi, rbx
+    mov rdx, rbx
+    call type_node
+    cmp r12d, IFF_RFL
+    je .proof
+    mov edi, Y_FORALL
+    mov rsi, rbx
+    mov rdx, rax
+    call type_node
+    jmp .proof
+.iff_rule:
+    mov edi, Y_IFF
+    mov rsi, rbx
+    mov rdx, r13
+    call type_node
+    mov rbx, rax
+    mov rdi, rbx
+    cmp r12d, IFF_INTRO
+    je .iff_intro
+    mov esi, r12d
+    call iff_field_type
+    # Global projection/theorem takes the equivalence before its field arguments.
+    mov rsi, rbx
+    mov rdx, rax
+    jmp .arrow
+.iff_intro:
+    # (a → b) → (b → a) → (a ↔ b)
+    mov esi, IFF_MPR
+    call iff_field_type
+    mov edi, Y_ARROW
+    mov rsi, rax
+    mov rdx, rbx
+    call type_node
+    mov r13, rax
+    mov rdi, rbx
+    mov esi, IFF_MP
+    call iff_field_type
+    mov rsi, rax
+    mov rdx, r13
+    jmp .arrow
 .and_intro:
     # And.intro : a → b → a ∧ b
     mov rsi, r13
@@ -156,6 +227,48 @@ prelude_type:
 .done:
     pop r13
     pop r12
+    pop rbx
+    ret
+
+# Type after applying the equivalence receiver (rdi). The operation in
+# esi is one of IFF_MP, IFF_MPR, IFF_SYMM or IFF_TRANS.
+iff_field_type:
+    mov ecx, esi
+    cmp ecx, IFF_TRANS
+    je .iff_trans
+    mov rsi, [rdi + 8]
+    mov rdx, [rdi + 16]
+    mov edi, Y_ARROW
+    cmp ecx, IFF_MP
+    je type_node
+    xchg rsi, rdx
+    cmp ecx, IFF_MPR
+    je type_node
+    mov edi, Y_IFF
+    jmp type_node
+.iff_trans:
+    # (b ↔ c) → (a ↔ c) with one fresh implicit proposition c.
+    push rbx
+    push r13
+    push r14
+    mov rbx, rdi
+    call fresh_meta
+    mov r13, rax
+    mov edi, Y_IFF
+    mov rsi, [rbx + 8]
+    mov rdx, r13
+    call type_node
+    mov r14, rax
+    mov edi, Y_IFF
+    mov rsi, [rbx + 16]
+    mov rdx, r13
+    call type_node
+    mov edi, Y_ARROW
+    mov rsi, rax
+    mov rdx, r14
+    call type_node
+    pop r14
+    pop r13
     pop rbx
     ret
 
@@ -239,6 +352,8 @@ local_fields:
     call resolve_type
     cmp qword ptr [rax], Y_AND
     je .from_pair
+    cmp qword ptr [rax], Y_IFF
+    je .from_iff_field
     cmp rbx, [rip + field_elim]
     jne fail_scope
     cmp qword ptr [rax], Y_OR
@@ -252,6 +367,22 @@ local_fields:
     mov rdi, rax
     call or_handlers
 .elim_type:
+    mov r14, rax
+    jmp .selected
+.from_iff_field:
+    mov rdi, rax
+    lea rcx, [rip + field_mp]
+    xor edx, edx
+.iff_select:
+    cmp rbx, [rcx + rdx*8]
+    je .iff_selected
+    inc edx
+    cmp edx, 4
+    jb .iff_select
+    jmp fail_scope
+.iff_selected:
+    lea esi, [rdx + IFF_MP]
+    call iff_field_type
     mov r14, rax
     jmp .selected
 .from_pair:

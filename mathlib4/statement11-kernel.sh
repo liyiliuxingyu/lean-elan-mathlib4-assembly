@@ -147,10 +147,23 @@ mutual
         return none
       if let some bnd := bind? then return isProposition ps (bnd :: ctx) b (depth-1)
       return false
+    | .app (.const n [u]) a =>
+      if n == `Nonempty || n == `Subsingleton then
+        let some ty := simpleType ctx a (depth-1) | return false
+        return simpleLevel ctx ty == some u
+      return localType ps ctx e (depth-1) == some .prop
+    | .app (.app (.const `Exists [u]) a) p =>
+      let some ty := simpleType ctx a (depth-1) | return false
+      if simpleLevel ctx ty != some u then return false
+      if let .lam _ domain body _ := p then
+        return simpleType ctx domain (depth-1) == some ty &&
+          isProposition ps (.term ty :: ctx) body (depth-1)
+      return localType ps ctx p (depth-1) == some (.arrow ty .prop)
     | .app (.app (.const n []) p) q =>
       if [`Or,`And,`Iff].contains n then return recP p && recP q
       return localType ps ctx e (depth-1) == some .prop
-    | .app (.app (.app (.const `Eq [u]) a) x) y =>
+    | .app (.app (.app (.const n [u]) a) x) y =>
+      if n != `Eq && n != `Ne then return localType ps ctx e (depth-1) == some .prop
       let some ty := simpleType ctx a (depth-1) | return false
       return simpleLevel ctx ty == some u && termHasType ps ctx x ty (depth-1) && termHasType ps ctx y ty (depth-1)
     | _ => return localType ps ctx e (depth-1) == some .prop
@@ -212,7 +225,14 @@ unsafe def main (args : List String) : IO Unit := do
   let eqAt := fun ty x y => mkApp3 (mkConst `Eq [u1]) ty x y
   let quantified := fun domain => mkForall .anonymous .default domain (mkConst `True)
   let num := fun index => mkApp3 (mkConst `OfNat.ofNat [.zero]) nat one (mkApp (mkConst `instOfNatNat) index)
+  let predicate := fun name u ty => mkApp (mkConst name [u]) ty
+  let existsAt := fun u ty p => mkApp (predicate `Exists u ty) p
+  let natNe := fun x y => mkApp3 (mkConst `Ne [u1]) nat x y
+  let natLambda := mkLambda `x .default nat (natNe (mkBVar 0) one)
   let positives := #[
+    natNe zero one, predicate `Nonempty u1 nat, predicate `Subsingleton u1 nat,
+    existsAt u1 nat natLambda, existsAt u1 nat (mkApp (mkConst `Nat.lt) zero),
+    mkForall `p .default (mkForall .anonymous .default nat (mkSort .zero)) (existsAt u1 nat (mkBVar 0)),
     eqAt nat (num one) one,
     eqAt listNat (mkApp3 (mkConst `List.cons [.zero]) nat zero nilNat) nilNat,
     quantified (mkApp (mkConst `Decidable) (eqAt nat zero one)),
@@ -220,6 +240,15 @@ unsafe def main (args : List String) : IO Unit := do
   for e in positives do
     unless (kernelCheck env [] e).isOk do throw (IO.userError s!"positive data control rejected {e}")
   let negatives := #[
+    natNe zero (mkConst `Bool.false), mkApp3 (mkConst `Ne [.zero]) nat zero zero,
+    predicate `Nonempty .zero nat, mkApp (mkConst `Nonempty) nat,
+    mkApp (mkConst `Nonempty [u1,u1]) nat, predicate `Nat.Nonempty u1 nat,
+    predicate `Nonempty u1 zero, existsAt .zero nat natLambda,
+    existsAt u1 nat (mkLambda `x .default bool (mkConst `True)),
+    existsAt u1 nat (mkLambda `x .default nat (mkBVar 0)),
+    existsAt u1 nat (mkLambda `x .default nat (mkBVar 1)),
+    existsAt u1 nat (mkForall `x .default nat (mkConst `True)),
+    mkForall `p .default (mkForall .anonymous .default bool (mkSort .zero)) (existsAt u1 nat (mkBVar 0)),
     mkSort .zero, mkBVar 0, mkConst `MissingStatementConstant, mkApp (mkConst `True) (mkConst `True),
     mkApp3 (mkConst `Eq [.zero]) (mkSort .zero) (mkConst `True) (mkConst `False),
     mkForall `A .default (mkSort (.param `undeclared)) (mkConst `True),

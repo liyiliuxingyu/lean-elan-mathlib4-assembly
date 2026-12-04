@@ -1,6 +1,6 @@
 # Elan 本地工具链管理
 
-工程根目录运行 `make` 后，`build/elan/elan` 支持本地工具链安装、链接、列举、卸载、状态显示、默认设置、目录覆盖、命令定位和启动。程序由手写 GNU 汇编构建，直接使用 Linux x86-64 系统调用。固定版本的 `.tar.zst`、`.tar.gz` 和 `.tar` 可通过 `ELAN_DIST_ARCHIVE_DIR` 安装。[从本地发行包安装 Lean](INSTALL.md)
+工程根目录运行 `make` 后，`build/elan/elan` 支持本地工具链安装、链接、列举、卸载、未使用工具链回收、状态显示、默认设置、目录覆盖、命令定位和启动。程序由手写 GNU 汇编构建，直接使用 Linux x86-64 系统调用。固定版本的 `.tar.zst`、`.tar.gz` 和 `.tar` 可通过 `ELAN_DIST_ARCHIVE_DIR` 安装。[从本地发行包安装 Lean](INSTALL.md)
 
 ```sh
 build/elan/elan toolchain link my-build /opt/lean
@@ -43,6 +43,23 @@ build/elan/lake +my-build build
 
 浮动频道可以卸载同名本地链接。其余需要在线解析的频道仍待移植。嵌套命名管道作为叶子直接解除链接，官方 4.2.4 在没有对端时可阻塞。遇到权限错误时，上游和汇编实现都可能已移除同一工具链中的部分文件。
 
+## 查找和回收未使用的工具链
+
+`elan toolchain gc` 列出可回收的工具链，再逐条显示使用者和选定的版本。使用者依次来自 `$ELAN_HOME/known-projects` 中仍可读取的项目、全局默认值、`ELAN_TOOLCHAIN` 及设置文件中的目录覆盖。登记了多次的项目或选择同一工具链的多个使用者，在报告中各占一行。普通项目只检查该目录自身的 `lean-toolchain` 文件。
+
+`elan toolchain gc --json` 输出 `unused_toolchains` 和 `used_toolchains` 两个数组，后者逐项给出 `user` 和 `toolchain`。`elan toolchain gc --delete` 按安装列表顺序删除可回收项，复用按目录描述符卸载的汇编实现。按 4.2.4 的命令语义，同时指定 `--json --delete` 只输出 JSON。已链接的本地自定义名称（包括悬空链接）和显式目录工具链均保留；指向本地目录却以远程发行描述符命名的符号链接，可以作为该发行版的安装条目回收，链接目标继续保留。
+
+默认工具链和环境变量使用浮动频道时，GC 复用同一份安装列表。它按版本选择 `stable` 的正式版、`beta` 的预发布版，并按上游的标签排序选择 `nightly`。缺少匹配的本地发行版时跳过该使用者。
+
+快照、报告和删除均由汇编实现。项目登记损坏、超出受支持的读取范围，或需在线解析项目使用的频道时，程序会在删除前退出并报告错误。注册表、设置和安装目录分开读取，报告反映本次扫描观察到的状态。复验使用临时的 Elan 主目录。27 次可复跑的调用与官方 4.2.4 对照退出码、输出及文件状态，覆盖实际 `which lean` 登记项目后执行回收、三个浮动频道、目录覆盖、符号链接和 JSON 转义。另对 26 组安装目录进行了 234 次离线频道选择对照，含不同来源、重复版本、预发布标识和数字边界。错误用例检查回收失败时已安装目录全部保留。
+
+```sh
+make -C elan test-gc
+make -C elan test-gc-oracle ELAN_ORACLE=/absolute/path/to/elan
+```
+
+[上游使用者与回收候选的判定](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan/gc.rs) · [命令选项与输出](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-cli/elan_mode.rs)
+
 ## 查看当前工具链
 
 `elan show` 显示当前工作目录使用的工具链、选择它的原因，以及执行该工具链的 `bin/lean --version` 得到的首行输出。例如，设置了 `ELAN_TOOLCHAIN=my-build` 时，第一行为 `my-build (environment override by ELAN_TOOLCHAIN)`。选择还可以来自目录覆盖、项目文件、工具链安装目录或全局默认设置。版本查询继承当前环境和工作目录，标准输入为空，十秒超时。工具链未安装、缺少编译器、版本命令失败和超时分别使用上游的提示。
@@ -79,7 +96,7 @@ build/elan/lake +my-build build
 
 ## 范围与验证
 
-设置 `ELAN_HOME` 时可使用绝对或相对目录，未设置时使用 `$HOME/.elan`。管理器会按需创建缺失的主目录，链接命令还可创建 `toolchains` 子目录。文件系统错误返回 1。路径缓冲区上限为 4095 字节。本阶段支持 `toolchain uninstall`、`show`、`default`、`which`、`run` 及 `override` 系列的子命令帮助。其余管理器子命令、通用 Clap 接口和全局选项仍待实现。程序也不查询系统用户数据库来补全缺失的 `HOME`。浮动频道元数据、离线频道缓存和缺失工具链的远程安装都未实现。部分命令行、配置和系统错误使用简化的诊断。对于缺少默认工具链的 `which` 及无效 UTF-8 命令参数，保留官方程序的退出码 101，输出简短错误。
+设置 `ELAN_HOME` 时可使用绝对或相对目录，未设置时使用 `$HOME/.elan`。管理器会按需创建缺失的主目录，链接命令还可创建 `toolchains` 子目录。文件系统错误返回 1。路径缓冲区上限为 4095 字节。本阶段支持 `toolchain uninstall`、`show`、`default`、`which`、`run` 及 `override` 系列的子命令帮助。其余管理器子命令、通用 Clap 接口和全局选项仍待实现。程序也不查询系统用户数据库来补全缺失的 `HOME`。GC 能根据已安装的版本解析默认值和环境中的频道。常规代理的浮动频道解析、远程频道元数据和缺失工具链的远程安装仍待实现。部分命令行、配置和系统错误使用简化的诊断。对于缺少默认工具链的 `which` 及无效 UTF-8 命令参数，保留官方程序的退出码 101，输出简短错误。
 
 `make -C elan test` 在临时目录中验证链接、列举和代理实际启动，覆盖并发竞争、文件类型、错误诊断、权限和语义版本排序。具有写保护特权的 root 运行测试时会跳过权限拒绝用例。另有可复跑的官方程序对照目标。参数指向名为 `elan` 的 4.2.4 官方程序。
 

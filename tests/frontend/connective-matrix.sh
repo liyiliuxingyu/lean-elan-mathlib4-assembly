@@ -32,6 +32,14 @@ p ∨ q → p
 p ∨ q ∧ p
 p ∧ q ∨ p
 p ∨ q ∨ p
+p ↔ q
+q <-> p
+p ↔ p
+q → p
+(p ↔ q) → q → p
+(p ↔ q) → (q ↔ p)
+p → q ↔ q → p
+(p ∨ q) ↔ (p ∨ q)
 EOF
 cat >"$tmp/terms" <<'EOF'
 True.intro
@@ -87,6 +95,35 @@ Or.elim hf (fun x => x) (fun _ => hq)
 disj.left
 Or.inl (False.elim hf)
 Or.inr (False.elim hf)
+Iff.intro f e.mpr
+Iff.intro e.mpr f
+Iff.intro (fun x => x) (fun x => x)
+Iff.intro
+Iff.mp
+Iff.mpr
+Iff.mp e
+Iff.mpr e
+Iff.mp e hp
+e.mpr hq
+e.symm.mp hq
+e.symm.mpr hp
+Iff.refl
+Iff.refl (p ∨ q)
+Iff.rfl
+Iff.symm
+Iff.symm e
+Iff.trans
+e.trans e.symm
+e.symm.trans
+Iff.trans Iff.rfl e
+Iff.trans e Iff.rfl
+Iff.mpr (Iff.intro f e.mpr) hq
+Iff.mp (False.elim hf) hp
+Iff.mp pair
+pair.left.mp
+Iff.intro e.mpr e.mpr
+e.mp hq
+Iff.refl hp
 EOF
 
 awk '
@@ -94,10 +131,24 @@ awk '
     {
         for (g = 1; g <= n; g++) {
             print "theorem matrix" row++ " (p q : Prop) (hp : p) (hq : q) (hf : False)" \
-                " (disj : p ∨ q) (f : p → q) (pair : p ∧ q) (nest : p ∧ q ∧ p) : " goals[g] " := " $0
+                " (e : p ↔ q) (disj : p ∨ q) (f : p → q) (pair : p ∧ q) (nest : p ∧ q ∧ p) : " goals[g] " := " $0
         }
     }
 ' "$tmp/goals" "$tmp/terms" >"$tmp/matrix.lean"
+
+# Cross both bracketings with every pair of surface operators. The binder
+# has a known grouping; its type must agree with the unparenthesized goal.
+awk 'BEGIN {
+    n = split("∧ ∨ → -> ↔ <->", op, " ")
+    for (i = 1; i <= n; i++) for (j = 1; j <= n; j++) {
+        goal = "p " op[i] " q " op[j] " r"
+        left = "(p " op[i] " q) " op[j] " r"
+        right = "p " op[i] " (q " op[j] " r)"
+        prefix = "theorem grouping" i "_" j
+        print prefix "L (p q r : Prop) (h : " left ") : " goal " := h"
+        print prefix "R (p q r : Prop) (h : " right ") : " goal " := h"
+    }
+}' >>"$tmp/matrix.lean"
 
 oracle_status=0
 "$lean" -j1 "$tmp/matrix.lean" >"$tmp/diagnostics" 2>&1 || oracle_status=$?
@@ -109,7 +160,7 @@ awk -F: -v path="$tmp/matrix.lean" '$1 == path && $4 == " error" {print $2}' \
     "$tmp/diagnostics" | sort -nu >"$tmp/rejected"
 # Pin the distribution as well as comparing every case. This catches a
 # broken oracle invocation or a change to the expected diagnostic format.
-if [ "$(wc -l <"$tmp/matrix.lean")" -ne 954 ] || [ "$(wc -l <"$tmp/rejected")" -ne 876 ]; then
+if [ "$(wc -l <"$tmp/matrix.lean")" -ne 2204 ] || [ "$(wc -l <"$tmp/rejected")" -ne 2032 ]; then
     echo 'Unexpected Lean 4.19.0 oracle result for the connective matrix' >&2
     exit 1
 fi
@@ -126,4 +177,4 @@ while read -r expected declaration; do
         exit 1
     fi
 done <"$tmp/classified"
-echo 'Matched Lean 4.19.0 on 954 connective cases (78 accepted, 876 rejected).'
+echo 'Matched Lean 4.19.0 on 2,204 connective cases (172 accepted, 2,032 rejected).'

@@ -97,6 +97,8 @@
     call mathlib_olean_parse
     cmp eax, 1
     jne .Lcache_error
+    cmp r15d, MODE_REPLAY_ALL
+    je .Lreplay_module
     mov rbx, [rip+.Larguments]
     mov r13, [rip+.Larg_count]
     lea rdi, [rip+.Lview]
@@ -204,6 +206,34 @@
     dec r13
     jnz .Lnext_query
     jmp .Lquery_done
+
+.Lreplay_module:
+    lea rdi, [rip+.Lview]
+    lea rsi, [rip+.Lordinal_row]
+    call mathlib_replay_module
+    test eax, eax
+    js .Lcache_error
+    mov r12d, eax
+    call .Lflush
+    mov edi, r12d
+    jmp .Lexit
+
+# emit_row(label, label_length, decimal_ordinal, digit_count) -> 0.
+# The LTAR output routines exit immediately on write failure.
+.Lordinal_row:
+    push rcx
+    push rdx
+    sub rsp, 8
+    mov rdx, rsi
+    mov rsi, rdi
+    call .Lput
+    mov rsi, [rsp+8]
+    mov rdx, [rsp+16]
+    call .Lput
+    call .Lnewline
+    add rsp, 24
+    xor eax, eax
+    ret
 
 .Lstream_next:
     call catalog_input_next

@@ -31,8 +31,9 @@ file        = { declaration }
 declaration = "theorem" name { group } ":" expr ":=" expr
 group       = "(" binderName { binderName } ":" expr ")"
 binderName  = name | "_"
-expr        = "fun" lambdaBinder { lambdaBinder } "=>" expr
-            | disjunction [ ("→" | "->") expr ]
+expr        = arrow [ ("↔" | "<->") arrow ]
+arrow       = "fun" lambdaBinder { lambdaBinder } "=>" expr
+            | disjunction [ ("→" | "->") arrow ]
 lambdaBinder = binderName | group
 disjunction = conjunction [ "∨" disjunction ]
 conjunction = application [ "∧" conjunction ]
@@ -42,10 +43,11 @@ qualifiedName = name "." name { "." name }
 ```
 
 - 名称采用 ASCII 字母或下划线开头，后续也可使用数字和单引号。单独的下划线用于匿名绑定。普通空格、换行（LF 或 CRLF）、`--` 行注释、可嵌套的 `/- ... -/` 块注释均可分隔词。函数与其参数之间需要分隔符，例如 `f (g x)`。
-- 定理的显式参数组可绑定命题 `(p q : Prop)`，也可绑定证明 `(h : p → q)`。命题支持作用域内的变量、常量 `True` 和 `False`、蕴含、合取和析取。`p ∧ q` 和 `And p q` 表示相同的类型。同理，`p ∨ q` 和 `Or p q` 表示相同的类型。从紧到松依次是合取、析取、箭头，三者均向右结合。定理结论必须是命题。较内层的同名绑定遮蔽外层绑定，组内类型标注也按成员顺序解析。
-- 证明支持局部变量、先前定理、左结合的应用和 lambda。检查 lambda 时可以从期望箭头类型获得参数类型，如 `fun f h => f h`。当应用的函数位置本身是 lambda 时，可以给参数加上显式类型，例如 `(fun (x : p) => x) h`。先前定理的命题参数可以实例化为含箭头、合取或析取的复合命题。
+- 定理的显式参数组可绑定命题 `(p q : Prop)`，也可绑定证明 `(h : p → q)`。命题支持作用域内的变量、常量 `True` 和 `False`、蕴含、合取、析取和等价。`p ∧ q` 和 `And p q` 表示相同的类型。同理，`p ∨ q` 和 `Or p q` 表示相同的类型。`p ↔ q`、`p <-> q` 和 `Iff p q` 也表示相同的类型。合取（35）、析取（30）和箭头（25）向右结合。等价（20）结合得最松，嵌套使用需要括号。例如 `p → q ↔ r` 表示 `(p → q) ↔ r`。定理结论必须是命题。较内层的同名绑定遮蔽外层绑定，组内类型标注也按成员顺序解析。
+- 证明支持局部变量、先前定理、左结合的应用和 lambda。检查 lambda 时可以从期望箭头类型获得参数类型，如 `fun f h => f h`。当应用的函数位置本身是 lambda 时，可以给参数加上显式类型，例如 `(fun (x : p) => x) h`。先前定理的命题参数可以实例化为含箭头、合取、析取或等价的复合命题。
 - 内置证明规则包括 `True.intro`、`False.elim`、`And.intro`、`And.left`、`And.right`、`Or.inl`、`Or.inr` 和 `Or.elim`。检查器根据实参和目标推导这些规则的隐式命题参数。例如，`And.intro` 可以直接证明 `p → q → p ∧ q`。使用 `False.elim` 时需要一个 `False` 证明，结论可以是片段中任意命题。
 - 对局部证明可以使用命名投影 `h.left`、`h.right` 或消去式 `h.elim`，也可以写出 `h.right.left` 一类嵌套投影。若 `h : p ∨ q`，则 `h.elim f g` 逐一检查两个分支的函数类型，要求它们得出同一个命题。点号前的局部名称优先于全局命名空间。用 `_root_.And.left` 等完整名称可以选择对应的全局声明。
+- `Iff.intro f g` 分别检查正向和反向的蕴含。对于 `h : p ↔ q`，`Iff.mp h` 和 `h.mp` 的类型是 `p → q`，`Iff.mpr h` 和 `h.mpr` 的方向相反。`Iff.symm` 和 `Iff.trans` 均支持局部字段写法。`Iff.refl p` 显式给出命题，`Iff.rfl` 则需要从上下文推断命题。[Lean 4.19.0 中的定义](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Init/Core.lean)
 - 初始环境使用固定版本默认 `Init` 的关键字和根声明名称来检测保留字及重名。导入模块、一般归纳类型、用户声明的隐式参数、策略证明、通用依赖类型以及生成 `.olean` 均超出这个检查器的范围。
 
 以下证明先取出合取的两个分量，再按相反的顺序构造结论。
@@ -64,8 +66,8 @@ theorem sumSwap (p q : Prop) (h : p ∨ q) : q ∨ p :=
 
 ## 实现与验证
 
-`lexer.s` 对名称进行驻留。`parser.s` 构造带源位置的表达式树。`checker.s` 以预期命题检查证明，并为需要推导的应用计算函数类型。命题变量具有独立身份，因此重名和遮蔽不会造成类型混淆。`prelude.s` 为内置证明规则提供签名。`implicit.s` 求解这些规则的隐式命题参数，检查循环约束，并在发布定理前拒绝仍未确定的参数。`types.s` 共享结构相同的箭头、合取和析取节点。引用先前的多态定理时，它将命题实参代入签名，并缓存当前替换对共享子树的结果。
+`lexer.s` 对名称进行驻留。`parser.s` 构造带源位置的表达式树。`checker.s` 以预期命题检查证明，并为需要推导的应用计算函数类型。命题变量具有独立身份，因此重名和遮蔽不会造成类型混淆。`prelude.s` 为内置证明规则提供签名。`implicit.s` 求解这些规则的隐式命题参数，检查循环约束，并在发布定理前拒绝仍未确定的参数。`types.s` 共享结构相同的箭头、合取、析取和等价节点。引用先前的多态定理时，它将命题实参代入签名，并缓存当前替换对共享子树的结果。
 
 单份源文件上限为 1 MiB。检查器最多同时持有 8,192 个局部绑定，为整个文件预留 131,072 个语法节点和 262,144 个类型节点，并限制递归栈和总工作量。
 
-固定样例同时检验文件及标准输入模式，涵盖高阶应用、先前定理的实例化、由目标推断构造器参数、合取投影、从 `False` 推导任意命题、局部字段的名称遮蔽，以及无解的隐式参数、前向引用和重复声明。`test-frontend-oracle` 还调用官方 Lean 4.19.0 独立判定每份样例，并重新提取 `Init` 的词表，与随源码提供的 `init-words.inc` 逐字节比较。此外，将 53 个候选证明分别与 18 个目标组合，官方 Lean 接受其中 78 条声明，拒绝 876 条。汇编检查器逐条给出相同结果。单独构建时可使用 `make -C lean/frontend BUILD_DIR=/tmp/lean-frontend`，可执行文件为 `/tmp/lean-frontend/lean-check`。
+固定样例同时检验文件及标准输入模式，涵盖高阶应用、先前定理的实例化、由目标推断构造器参数、合取投影、从 `False` 推导任意命题、局部字段的名称遮蔽，以及无解的隐式参数、前向引用和重复声明。`test-frontend-oracle` 还调用官方 Lean 4.19.0 独立判定每份样例，并重新提取 `Init` 的词表，与随源码提供的 `init-words.inc` 逐字节比较。此外，将 82 个候选证明分别与 26 个目标组合，官方 Lean 接受其中 140 条声明，拒绝 1,992 条。另外将 6 个中缀写法两两组合，逐一比较左右两种括号位置，共 72 条，其中官方接受 32 条。汇编检查器逐条给出相同结果。单独构建时可使用 `make -C lean/frontend BUILD_DIR=/tmp/lean-frontend`，可执行文件为 `/tmp/lean-frontend/lean-check`。

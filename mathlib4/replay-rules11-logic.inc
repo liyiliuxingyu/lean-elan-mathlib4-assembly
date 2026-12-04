@@ -6,6 +6,7 @@
 .Land_left11: .asciz "And.left"
 .Land_right11: .asciz "And.right"
 .Liff_intro11: .asciz "Iff.intro"
+.Liff_symm18: .asciz "Iff.symm"
 .Lid11: .asciz "id"
 .Lpropext11: .asciz "propext"
 .popsection
@@ -111,7 +112,8 @@
     mov rbx, rdi                        # A
     mov rbp, rsi                        # B
     mov r15, rdx
-    mov rsi, rdx
+.Liff_witness_again:
+    mov rsi, r15
     mov edx, BINDERS
     call .Llocal_type
     test rax, rax
@@ -175,6 +177,23 @@
     call .Lcheck_arrow
     jmp .Liff_done
 .Liff_witness_refl:
+    cmp dword ptr [rsp+ARGC], 3
+    jne .Liff_test_refl
+    lea rdi, [rsp+NAME]
+    lea rsi, [rip+.Liff_symm18]
+    call .Lsame_name
+    jne .Liff_init_rule
+    # @Iff.symm A B h proves B ↔ A only when h proves A ↔ B.
+    cmp rbp, [rsp+16]
+    jne .Liff_fail
+    cmp rbx, [rsp+8]
+    jne .Liff_fail
+    sub dword ptr [r13+FUEL], 1
+    js .Liff_fail
+    xchg rbx, rbp
+    mov r15, [rsp]
+    jmp .Liff_witness_again
+.Liff_test_refl:
     cmp dword ptr [rsp+ARGC], 1
     jne .Liff_init_rule
     lea rdi, [rsp+NAME]

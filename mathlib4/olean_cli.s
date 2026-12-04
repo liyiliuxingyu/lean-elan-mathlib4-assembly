@@ -71,6 +71,11 @@ _start:
     repe cmpsb
     je .Lreplay_arguments
     mov rsi, [rsp+16]
+    lea rdi, [rip+.Lreplay_all_option]
+    mov ecx, OFFSET FLAT:.Lreplay_all_length
+    repe cmpsb
+    je .Lreplay_all_arguments
+    mov rsi, [rsp+16]
     lea rdi, [rip+.Ldecide_option]
     mov ecx, OFFSET FLAT:.Ldecide_option_length
     repe cmpsb
@@ -101,6 +106,12 @@ _start:
     jne .Lterm_usage_error
     mov byte ptr [rip + .Lterm_mode], 1
     mov r13d, 1             # A single theorem query with expression output.
+    jmp .Lterm_file_arguments
+.Lreplay_all_arguments:
+    cmp r13, 1
+    jne .Lreplay_usage_error
+    mov byte ptr [rip+.Lterm_mode], 6
+    mov byte ptr [rip+.Lbuffered_output], 1
     jmp .Lterm_file_arguments
 .Lcertify_arguments:
     cmp r13, 2
@@ -181,7 +192,17 @@ _start:
     cmp eax, 1
     jne .Lcache_error
     mov qword ptr [rsp + single_index], 0
-    jmp .Lregular_mode
+    cmp byte ptr [rip+.Lterm_mode], 6
+    jne .Lregular_mode
+    mov rdi, rsp
+    lea rsi, [rip+.Lwrite_record]
+    call mathlib_replay_module
+    cmp eax, -2
+    je .Loutput_error
+    test eax, eax
+    js .Lcache_error
+    mov r12d, eax
+    jmp .Lfinish
 .Lterm_found:
     cmp qword ptr [rsp + VIEW_BYTES + RESULT_KIND], 2
     jne .Lnot_theorem_error
@@ -752,6 +773,8 @@ OLEAN_STRING .Limports_prefix, "imports\t"
 .equ .Ldecide_option_length, .-.Ldecide_option
 .Lcertify_option: .asciz "--certify-prop"
 .equ .Lcertify_option_length, .-.Lcertify_option
+.Lreplay_all_option: .asciz "--replay-all"
+.equ .Lreplay_all_length, .-.Lreplay_all_option
 .Lreplay_option: .asciz "--replay"
 .Lterms_option:
     .asciz "--terms"
@@ -763,13 +786,13 @@ OLEAN_STRING .Limports_prefix, "imports\t"
     .ascii "LEAN_PATH="
 .equ .Llean_path_prefix_length, . - .Llean_path_prefix
 
-OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n       mathlib-olean --stdin0 --lookup FILE.olean\n"
+OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n       mathlib-olean --stdin0 --lookup FILE.olean\n       mathlib-olean --replay-all FILE.olean\n"
 OLEAN_STRING .Lstdin_usage_message, "usage: mathlib-olean --stdin0 --lookup FILE.olean\n"
 OLEAN_STRING .Lstdin_read_message, "mathlib-olean: cannot read standard input\n"
 OLEAN_STRING .Lstdin_nul_message, "mathlib-olean: expected a final NUL after the last name\n"
 OLEAN_STRING .Lterm_usage_message, "usage: mathlib-olean --term FILE.olean QUALIFIED_THEOREM\n"
 OLEAN_STRING .Lcertify_usage_message, "usage: mathlib-olean --certify-prop FILE.olean QUALIFIED_THEOREM\n"
-OLEAN_STRING .Lreplay_usage_message, "usage: mathlib-olean {--replay|--decide-prop} FILE.olean QUALIFIED_THEOREM [...]\n"
+OLEAN_STRING .Lreplay_usage_message, "usage: mathlib-olean --replay-all FILE.olean\n       mathlib-olean {--replay|--decide-prop} FILE.olean QUALIFIED_THEOREM [...]\n"
 OLEAN_STRING .Lterms_usage_message, "usage: mathlib-olean --terms FILE.olean QUALIFIED_THEOREM [...]\n"
 OLEAN_STRING .Lnot_theorem_message, "mathlib-olean: --term requires a theorem declared in this file\n"
 OLEAN_STRING .Lterm_data_message, "mathlib-olean: invalid or unsupported cached term data\n"

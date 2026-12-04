@@ -60,3 +60,58 @@ KERNEL_MODULE_BATCH=8192 LEAN=/path/to/lean MATHLIB_OLEAN_ROOT=/path/to/olean-ro
 第十四阶段新增的 619 条请求来自 388 个模块。只导入 Init 时，官方内核接受了其中 569 条。其余 50 条来自 38 个模块，在导入这些模块及其依赖后全部通过。每条请求都重新检查了原有类型和原有证明。两阶段输入的计数以模块和完整定理名去重。
 
 对当前全部通过汇编重放的 6,591 条请求也执行了同一检查，共涉及 1,797 个源模块。官方内核在只导入 Init 时接受 3,237 条，剩下的 3,354 条在导入 774 个源模块及其依赖后全部通过。在独立拒绝测试中，给出真实模块里不存在的定理全名会导致检查器失败。将上例的输入文件替换为 `mathlib4/proof-results.tsv` 即可复验这 6,591 条。
+
+## 第十八阶段
+
+从第十七阶段的 6,591 条已通过记录逐条对照，176 条首次通过存储证明重放，分布在 124 个模块。另有 370 条此前为 `verified-relative`，本次同时通过封闭声明类型检查，分布在 256 个模块。两组共涉及 347 个不同模块，每条均使用缓存中原有的宇宙参数、类型和证明，在仅导入官方 `Init` 的环境中以新名称重新检查。
+
+| 请求范围 | 定理记录 | 模块数 | 只导入 Init 通过 | 补入源模块和依赖后通过 |
+| --- | ---: | ---: | ---: | ---: |
+| 首次通过汇编重放 | 176 | 124 | 176 | 0 |
+| 从相对验证升为封闭验证 | 370 | 256 | 370 | 0 |
+| 全部通过汇编重放 | 6,767 | 1,827 | 3,413 | 3,354 |
+
+全量复核的后一步导入了 774 个不同的源模块及其依赖。6,767 条中有 2,791 条 `verified-closed` 和 3,976 条 `verified-relative`。这些分类记录汇编端检查声明类型和存储证明的范围。官方内核另以 `addDeclCore` 逐条检查，并在检查前排除原始声明直接引用自身的情形。其余未通过汇编重放的定理仍待处理。
+
+在本仓库根目录准备全量和增量输入。所列提交是第十七阶段的基线。
+
+```sh
+project=$PWD
+work=$(mktemp -d)
+results=$project/mathlib4/proof-results.tsv
+git show 0921c7af4efc57063552a421dcf31a2d69317d4d:mathlib4/proof-results.tsv > "$work/prior.tsv"
+awk -F '\t' -v new="$work/new.tsv" -v promoted="$work/promoted.tsv" '
+  NR == FNR { if ($2 ~ /^verified-(closed|relative)$/) before[$1 FS $3] = $2; next }
+  $2 ~ /^verified-(closed|relative)$/ {
+    key = $1 FS $3
+    if (!(key in before)) print > new
+    else if (before[key] == "verified-relative" && $2 == "verified-closed") print > promoted
+  }
+' "$work/prior.tsv" "$results"
+export LEAN=/path/to/lean-4.19.0-linux/bin/lean
+mathlib_src=/path/to/mathlib4
+for input in "$work/new.tsv" "$work/promoted.tsv" "$results"; do
+  KERNEL_MODULE_BATCH=8192 sh "$project/mathlib4/replay-mathlib-kernel.sh" "$input" "$mathlib_src" || exit 1
+done
+```
+
+### 原始声明的传递公理依赖
+
+[ReplayAxioms.lean](ReplayAxioms.lean) 按模块和完整声明名选出两类已通过的定理，核对原模块中的宇宙参数、类型和证明与导入环境中的定理一致，拒绝直接自引用。随后用固定 Lean 的 `CollectAxioms.collect` 遍历依赖并输出所选定理的公理并集。各条定理可能只依赖其中一部分。该检查以已经导入的上游声明为前提。[上游公理收集实现](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Lean/Util/CollectAxioms.lean)
+
+| 输入 | 实测传递公理并集 |
+| --- | --- |
+| 首次通过的 176 条 | `propext` |
+| 升为封闭验证的 370 条 | `Classical.choice`、`Quot.sound`、`propext` |
+| 全部 6,767 条 | `Classical.choice`、`Quot.sound`、`propext` |
+
+延用上面设置的路径。使用固定版 Mathlib 工作树和已填充的 Lake 依赖缓存。
+
+```sh
+export PATH="$(dirname "$LEAN"):$PATH"
+(cd "$mathlib_src" &&
+  test "$(git rev-parse HEAD)" = c44e0c8ee63ca166450922a373c7409c5d26b00b &&
+  for input in "$work/new.tsv" "$work/promoted.tsv" "$results"; do
+    lake env "$LEAN" --run "$project/mathlib4/ReplayAxioms.lean" "$input" || exit 1
+  done)
+```

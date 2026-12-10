@@ -12,6 +12,7 @@
 .Ldesterr:  .asciz "mathlib-ltar: cannot open destination parent or stage a new directory\n"
 .Lexists:   .asciz "mathlib-ltar: restore destination already exists\n"
 .Larchive:  .asciz "mathlib-ltar: invalid archive or unreadable restore input\n"
+.Lselection: .asciz "mathlib-ltar: expected one LGZ .olean member in each archive\n"
 .Lpatherr:  .asciz "mathlib-ltar: invalid, duplicate, or inaccessible archive member path\n"
 .Ldecode:   .asciz "mathlib-ltar: cannot decode archive member\n"
 .Lwriteerr: .asciz "mathlib-ltar: cannot write restored member\n"
@@ -25,21 +26,46 @@
 .Ltarget: .skip 4096
 .Lmember: .skip 4096
 .Lstage_fd: .skip 8
+.Lcheck_image: .skip 8
 .Lmember_error: .skip 8
 
 .text
 .globl mathlib_ltar_restore
 .type mathlib_ltar_restore,@function
-# (destination, NULL-terminated array of archive paths) -> NULL on success
+# (destination, NULL-terminated array of archive paths, olean_only) -> NULL on success
 # or a static diagnostic. This is a single-use command entry point.
 mathlib_ltar_restore:
+    lea rcx, [rip+.Lmap_file]
+    xor r8d, r8d
+    jmp mathlib_ltar_restore_custom
+.size mathlib_ltar_restore,.-mathlib_ltar_restore
+
+.Lmap_file:
+    sub rsp, 8
+    call mathlib_ltar_map
+    add rsp, 8
+    xor edx, edx                    # use the generic input diagnostic
+    ret
+
+.globl mathlib_ltar_restore_custom
+.hidden mathlib_ltar_restore_custom
+.type mathlib_ltar_restore_custom,@function
+# (destination, NULL-terminated worklist, olean_only, load, check_image_or_null).
+# load(entry, &mmap, &len) may append to the worklist. On success ownership
+# transfers to the restorer. On failure rdx may name a more specific diagnostic.
+# With olean_only, check_image(image, len) may also append to the worklist and
+# returns NULL or a diagnostic before the module bytes are written.
+mathlib_ltar_restore_custom:
     push rbp
     push rbx
     push r12
     push r13
     push r14
     push r15
-    sub rsp, 152                    # syscall stat, archive mmap pair, random
+    sub rsp, 168                    # syscall stat, archive mmap pair, mode, loader
+    mov [rsp+144], edx              # survives the 144-byte stat buffer
+    mov [rsp+152], rcx
+    mov [rip+.Lcheck_image], r8
     mov r12, rsi
     mov rsi, rdi
     lea rdi, [rip+.Ltarget]
@@ -147,14 +173,32 @@ mathlib_ltar_restore:
     jz .Lpublish
     mov rsi, rsp
     lea rdx, [rsp+8]
-    call mathlib_ltar_map
+    call [rsp+152]
     test eax, eax
-    jnz .Lbad_archive
+    jnz .Lload_failure
     mov rdi, [rsp]
     mov rsi, [rsp+8]
+    xor ecx, ecx                    # null callback context selects all members
+    cmp dword ptr [rsp+144], 0
+    je .Lwalk_members
+    lea rdx, [rsp+16]
+    lea rcx, [rsp+24]
+    call mathlib_ltar_find_olean
+    cmp eax, -1                     # malformed directory
+    je .Lafter_walk
+    test eax, eax
+    jz .Lselected
+    lea rdx, [rip+.Lselection]
+    mov [rip+.Lmember_error], rdx
+    jmp .Lafter_walk
+.Lselected:
+    mov rcx, [rsp+16]               # callback matches this borrowed payload
+    mov rdi, [rsp]
+    mov rsi, [rsp+8]
+.Lwalk_members:
     lea rdx, [rip+.Lrestore_member]
-    xor ecx, ecx
     call mathlib_ltar_walk
+.Lafter_walk:
     mov ebx, eax
     mov rdi, [rsp]
     mov rsi, [rsp+8]
@@ -165,6 +209,11 @@ mathlib_ltar_restore:
     jnz .Lrollback
     test ebx, ebx
     jz .Lnext_archive
+    jmp .Lbad_archive
+.Lload_failure:
+    mov r15, rdx
+    test r15, r15
+    jnz .Lrollback
 .Lbad_archive:
     lea r15, [rip+.Larchive]
     jmp .Lrollback
@@ -225,7 +274,7 @@ mathlib_ltar_restore:
 .Lbad_destination:
     lea rax, [rip+.Ldesterr]
 .Lreturn:
-    add rsp, 152
+    add rsp, 168
     pop r15
     pop r14
     pop r13
@@ -233,13 +282,20 @@ mathlib_ltar_restore:
     pop rbx
     pop rbp
     ret
-.size mathlib_ltar_restore,.-mathlib_ltar_restore
+.size mathlib_ltar_restore_custom,.-mathlib_ltar_restore_custom
 
 # LTAR directory callback. Finish each member and release its decoding mmap
 # before taking the next, including zero-byte ordinary compressed streams.
 .Lrestore_member:
     cmp esi, 5                      # archive comment
     je .Lskip_member
+    test rdi, rdi
+    jz .Lwanted
+    cmp esi, 1                      # only the selected LGZ module
+    jne .Lskip_member
+    cmp r8, rdi
+    jne .Lskip_member
+.Lwanted:
     cmp qword ptr [rip+.Lmember_error], 0
     jne .Lskip_member
     push rbx
@@ -290,6 +346,17 @@ mathlib_ltar_restore:
     call mathlib_ltar_member_bytes
     test eax, eax
     jnz .Linvalid_data
+    mov rax, [rip+.Lcheck_image]
+    test rax, rax
+    jz .Lwrite_member
+    mov rdi, [rsp]
+    mov rsi, [rsp+8]
+    call rax
+    test rax, rax
+    jz .Lwrite_member
+    mov [rip+.Lmember_error], rax
+    jmp .Lrelease
+.Lwrite_member:
     mov rsi, [rsp]
     mov rdx, [rsp+8]
 .Lwrite:

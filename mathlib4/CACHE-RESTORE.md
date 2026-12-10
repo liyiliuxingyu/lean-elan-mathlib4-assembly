@@ -27,6 +27,19 @@ done
 
 也可以使用本仓库的 Elan 来选择已安装的官方工具链。将上面命令的编译器替换为 `/path/to/build/elan/lean +4.19.0`。仓库自带的受限源码检查器所覆盖的语言范围见[Lean 前端](../lean/frontend/README.md)。
 
+## 只恢复编译所需的模块
+
+`--restore-olean` 从每份归档选择唯一的 LGZ 编码 `.olean`，按成员的原始相对路径发布整棵树。需要运行编辑器、检查 Lake 构建记录或使用生成的 C 源码时，可以用上面的 `--restore` 取得全部成员。两个模式都要求目标目录尚未存在。
+
+```bash
+build/mathlib4/mathlib-ltar --restore-olean modules-only /path/to/archives/*.ltar
+bash mathlib4/test-restored-mathlib.sh modules-only /absolute/path/to/lean
+```
+
+对固定的 6,641 份归档实测，精简树含 6,641 个模块文件，合计 4,381,906,320 字节。与完整恢复相比，少写 39,846 个文件、586,451,922 字节。用 leantar 0.1.15 独立解包后逐一比较了模块路径和全部文件内容。精简树的清单摘要为 `49032b45b3ca454832e5621a64ff637ac291804a81dc61b33f26e1085fffd86e`。官方 Lean 从该树导入顶层 `Mathlib` 并编译文末的三个证明，输出的 `FullCache.olean` 与完整恢复时逐字节相同。
+
+选择模块前会验证每份归档的整个目录。缺失模块、多个候选模块、选中的模块损坏、输出路径冲突或写出失败都会撤销整批恢复。未选成员仅检查目录记录和存储边界，跳过其压缩内容。要复验已发布的精简树，可在下文的全库核对命令中增加 `--olean-only` 并传入精简树目录。
+
 ## 从官方站点取得相同归档
 
 从汇编工程根目录运行以下 Bash 命令。下载目录使用平坦的哈希文件名。清单同时固定源码导出的缓存标识和官方压缩字节的 SHA-256。[源码重算及各依赖数量](../verification/inventory/cache-closure.md)

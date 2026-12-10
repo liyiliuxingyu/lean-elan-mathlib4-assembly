@@ -27,9 +27,9 @@ $(BUILD_DIR)/selftest: $(objects) $(BUILD_DIR)/selftest.o
 $(BUILD_DIR)/export-lean: $(objects) $(BUILD_DIR)/export_lean.o
 	$(LD) $(LDFLAGS) -o "$@" $^
 
-$(BUILD_DIR)/replay_module.o: olean_layout.inc
+$(BUILD_DIR)/replay_module.o $(BUILD_DIR)/olean_imports.o $(BUILD_DIR)/cache_import_visit.o: olean_layout.inc
 
-$(BUILD_DIR)/mathlib-olean: $(BUILD_DIR)/replay_module.o $(cache_cli) $(cache_reader) $(cache_graph) $(cache_term) $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
+$(BUILD_DIR)/mathlib-olean: $(BUILD_DIR)/replay_module.o $(BUILD_DIR)/olean_imports.o $(cache_cli) $(cache_reader) $(cache_graph) $(cache_term) $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
 	$(LD) $(LDFLAGS) -o "$@" $^
 
 $(BUILD_DIR)/olean-test: $(cache_test) $(cache_reader)
@@ -153,7 +153,8 @@ $(BUILD_DIR)/ltar_zstd_stream.o: zstd.inc
 $(BUILD_DIR)/ltar-rmdir.o: ../elan/remove_directory.s | $(BUILD_DIR)
 	$(AS) --64 $(ASFLAGS) -o $@ $<
 
-$(BUILD_DIR)/mathlib-ltar: $(BUILD_DIR)/replay_module.o $(BUILD_DIR)/ltar.o $(BUILD_DIR)/ltar_restore.o $(BUILD_DIR)/ltar_member.o $(BUILD_DIR)/ltar-rmdir.o $(archive_reader) $(cache_term)
+closure_objects := $(addprefix $(BUILD_DIR)/,cache_restore_module.o cache_core.o cache_manifest.o cache_snapshot.o sha256.o cache_import_visit.o)
+$(BUILD_DIR)/mathlib-ltar: $(closure_objects) $(BUILD_DIR)/replay_module.o $(BUILD_DIR)/olean_imports.o $(BUILD_DIR)/ltar.o $(BUILD_DIR)/ltar_restore.o $(BUILD_DIR)/ltar_member.o $(BUILD_DIR)/ltar-rmdir.o $(archive_reader) $(cache_term)
 	$(LD) $(LDFLAGS) -o "$@" $^
 
 .PHONY: test-ltar
@@ -208,3 +209,46 @@ test-replay-module: $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar
 	$(AS) --64 -I . $(ASFLAGS) --defsym LTAR_FIXTURE_ORDINAL=1 -o "$$tmp/fixture.o" ltar_payload_fixture.s; \
 	$(OBJCOPY) -O binary -j .ltar_payload "$$tmp/fixture.o" "$$tmp/module.ltar"; \
 	sh replay-module-test.sh "$(abspath $(BUILD_DIR))" "$$tmp/module.ltar"
+
+.PHONY: test-imports test-imports-corpus
+test-cache: test-imports
+$(BUILD_DIR)/cache-import-visit-test.so: $(BUILD_DIR)/cache_import_visit.o $(BUILD_DIR)/olean_imports.o $(cache_reader)
+	$(LD) $(LDFLAGS) -shared -Bsymbolic -o "$@" $^
+
+test-imports: $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/cache-import-visit-test.so
+	python3 test_imports.py "$(abspath $(BUILD_DIR))"
+
+# Compile the optional reference program with the same official Lean runtime
+# that opens the restored files. Keep generated C and its executable temporary.
+test-imports-corpus: test-imports
+	@set -eu; : "$${FULL_CORPUS:?set FULL_CORPUS}" "$${RESTORED_ROOT:?set RESTORED_ROOT}"; \
+	tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; \
+	prefix=$$("$(LEAN)" --print-prefix); \
+	test "$$("$(LEAN)" --githash)" = 6caaee842e9495688c1567e78c0e68dbb96942aa; \
+	"$(LEAN)" --c="$$tmp/ImportOracle.c" ImportOracle.lean; \
+	"$$prefix/bin/leanc" -leanshared -O2 -o "$$tmp/import-oracle" "$$tmp/ImportOracle.c" -lleanshared; \
+	export LD_LIBRARY_PATH="$$prefix/lib/lean$${LD_LIBRARY_PATH:+:$$LD_LIBRARY_PATH}"; \
+	printf '%s\n' 'import runtime Lean.Elab.Term' 'import Lean.Data.Json' > "$$tmp/RuntimeDep.lean"; \
+	(cd "$$tmp" && "$$prefix/bin/lean" -o RuntimeDep.olean RuntimeDep.lean); \
+	"$$tmp/import-oracle" "$$tmp/RuntimeDep.olean" > "$$tmp/official"; \
+	printf 'import\tInit.olean\nruntime-only\tLean/Elab/Term.olean\nimport\tLean/Data/Json.olean\n' | cmp - "$$tmp/official"; \
+	"$(abspath $(BUILD_DIR))/mathlib-olean" --imports "$$tmp/RuntimeDep.olean" | cmp - "$$tmp/official"; \
+	python3 import-corpus-test.py "$(abspath $(BUILD_DIR))" "$$tmp/import-oracle" "$$FULL_CORPUS" "$$RESTORED_ROOT"
+
+.PHONY: test-cache-closure
+test-cache: test-cache-closure
+test-cache-closure: $(BUILD_DIR)/test-cache-snapshot.so
+	python3 -B cache-closure-test.py
+	python3 -B cache-manifest-test.py
+	python3 -B test_cache_snapshot.py "$<"
+
+$(BUILD_DIR)/test-cache-snapshot.so: $(BUILD_DIR)/cache_snapshot.o $(BUILD_DIR)/sha256.o
+	$(LD) -shared -Bsymbolic $(LDFLAGS) -o "$@" $^
+
+.PHONY: test-native-closure-oracle
+test-native-closure-oracle: $(BUILD_DIR)/mathlib-ltar
+	bash cache-closure-oracle.sh "$<" "$(FULL_CORPUS)" "$(LEAN)"
+	python3 -B native-closure-test.py "$<" "$(FULL_CORPUS)" "$(LEAN)"
+
+$(BUILD_DIR)/cache_manifest.o: catalog-full-corpus.tsv cache-dependencies.tsv
+include sha256.mk

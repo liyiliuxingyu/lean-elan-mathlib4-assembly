@@ -109,6 +109,39 @@ def test_restore(root, module, legacy):
     assert set(root.iterdir()) == initial | {dest}
 
 
+def test_restore_olean(root, module, legacy):
+    source = module.read_bytes()
+    module_path = b"lib/Tiny.olean\0"
+    second = root / "second.ltar"
+    # Add an unrelated Zstd member whose directory is valid but whose payload
+    # cannot be decompressed. A selective restore never needs that payload.
+    bad_zstd = b"irrelevant.bin\0\x00" + struct.pack("<Q", 3) + b"bad"
+    # A legacy LTAR starts with a trace filename and uses the same subsequent records.
+    records = source[source.index(module_path):]
+    second.write_bytes(b"LTAR" + bytes(8) + b"legacy.trace\0" +
+                       records.replace(module_path, b"./pkg/Other.olean\0") + bad_zstd)
+    dest = root / "imports"
+    invoke("--restore-olean", dest, module, second)
+    expected = invoke("--cat", module, "lib/Tiny.olean")
+    files = {p.relative_to(dest).as_posix(): p.read_bytes() for p in dest.rglob("*") if p.is_file()}
+    assert files == {"lib/Tiny.olean": expected, "pkg/Other.olean": expected}
+    invoke("--restore-olean", dest, module, status=2)
+    assert (dest / "pkg/Other.olean").read_bytes() == expected
+    dest = root / "unpublished-olean"
+    before = set(root.iterdir())
+    for bad in [
+        legacy.read_bytes(),                       # no LGZ .olean
+        source + records,                          # two LGZ .olean members
+        source,                                    # duplicates first archive's selected path
+        source.replace(module_path, b"../Bad.olean\0"),
+        source + b"unterminated",                   # malformed unselected directory entry
+        archive(b"broken.olean\0\x01" + struct.pack("<Q", 3) + b"bad"),
+    ]:
+        second.write_bytes(bad)
+        invoke("--restore-olean", dest, module, second, status=2)
+        assert set(root.iterdir()) == before
+
+
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     module, legacy = root / "module.ltar", root / "legacy.ltar"
@@ -117,4 +150,5 @@ with tempfile.TemporaryDirectory() as temp:
         subprocess.run([objcopy, "-O", "binary", "-j", section, obj, target], check=True)
     test_stream(module)
     test_restore(root, module, legacy)
-    print("LTAR streamed queries, restored member bytes and atomic publication passed")
+    test_restore_olean(root, module, legacy)
+    print("LTAR streamed queries, complete and module-only restore, and atomic publication passed")

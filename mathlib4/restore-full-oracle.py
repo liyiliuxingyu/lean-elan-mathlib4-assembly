@@ -67,7 +67,7 @@ def compare_content(expected, actual):
             total += len(chunk)
 
 
-def verify_module(row, reader, leantar, published):
+def verify_module(row, reader, leantar, published, olean_only):
     module, archive, checksum = row
     digest = hashlib.sha256()
     with archive.open("rb") as source:
@@ -96,8 +96,9 @@ def verify_module(row, reader, leantar, published):
                        check=True, stdout=subprocess.DEVNULL)
         official, _ = walk_tree(reference)
         compare_paths(f"{module}: reader listing vs leantar", official, names)
+        selected = oleans if olean_only else official
         return [(path, *compare_content(reference / path, published / path))
-                for path in official]
+                for path in selected]
 
 
 def main():
@@ -108,6 +109,8 @@ def main():
     parser.add_argument("published_root", type=Path)
     parser.add_argument("deps_manifest", nargs="?", type=Path)
     parser.add_argument("deps_corpus", nargs="?", type=Path)
+    parser.add_argument("--olean-only", action="store_true",
+                        help="verify a tree produced by --restore-olean")
     args = parser.parse_args()
     if bool(args.deps_manifest) != bool(args.deps_corpus):
         parser.error("supply both DEPS_MANIFEST and DEPS_CORPUS")
@@ -126,7 +129,8 @@ def main():
     actual_files, actual_dirs = walk_tree(published)
     records = {}
     with ThreadPoolExecutor(max_workers=min(3, len(rows))) as pool:
-        for members in pool.map(lambda row: verify_module(row, reader, leantar, published), rows):
+        for members in pool.map(
+                lambda row: verify_module(row, reader, leantar, published, args.olean_only), rows):
             for path, size, digest in members:
                 if path in records:
                     raise ValueError(f"multiple archives supply {path}")

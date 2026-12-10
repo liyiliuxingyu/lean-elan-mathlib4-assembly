@@ -26,15 +26,22 @@ mkdir stock
 "$leantar" --jobs 1 -f -C stock -x "${archives[@]}"
 "$reader" --restore restored "${archives[@]}"
 diff -qr stock restored
+"$reader" --restore-olean modules "${archives[@]}"
+(cd modules && find . -type f | sort) > modules.list
+(cd stock && find . -type f -name '*.olean' | sort) > stock.list
+cmp stock.list modules.list
+while IFS= read -r path; do cmp "stock/$path" "modules/$path"; done < stock.list
 cat > Consume.lean <<'LEAN'
 import Mathlib.Tactic.DeclarationNames
 #check Mathlib.Linter.getNamesFrom
 #check Mathlib.Linter.firstNonImport?
 example : (Lean.Name.anonymous.prefixes).contains Lean.Name.anonymous = true := by decide
 LEAN
-for tree in stock restored; do
+for tree in stock restored modules; do
     LEAN_PATH="$PWD/$tree/.lake/build/lib/lean" "$lean" -o "$tree.olean" Consume.lean > "$tree.out"
 done
 cmp stock.out restored.out
 cmp stock.olean restored.olean
+cmp stock.out modules.out
+cmp stock.olean modules.olean
 sha256sum restored.olean

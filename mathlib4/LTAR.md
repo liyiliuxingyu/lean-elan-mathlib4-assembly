@@ -34,6 +34,32 @@ build/mathlib4/mathlib-ltar --term SetDefs.ltar Set.ext
 
 [leangz v0.1.15 的 LTAR 格式实现](https://github.com/digama0/leangz/blob/c9266d97703277b680be72bc77226c2b62d1d38d/src/ltar.rs)
 
+## 从缓存读取直接导入
+
+`mathlib-ltar --imports FILE.ltar` 在内存中解码归档内的模块，输出模块声明的直接导入项。已解包文件可使用 `mathlib-olean --imports FILE.olean`。两者都按原数组顺序输出，两行相同的导入会各自保留。每行由种类、制表符和相对路径组成。种类 `import` 表示普通导入，`runtime-only` 表示运行时专用导入。路径保留名称分量中的字面点，以斜杠分隔不同分量。
+
+例如对固定版本的 `Mathlib.Data.Set.Defs` 运行以下命令。
+
+```sh
+build/mathlib4/mathlib-ltar --imports cache-input/archives/0ecfd22f815cc1b7.ltar
+```
+
+```text
+import	Init.olean
+import	Mathlib/Init.olean
+import	Batteries/Util/ExtendedBinder.olean
+import	Lean/Elab/Term.olean
+```
+
+读取成功返回 0，空导入列表产生零行输出。路径按 Linux 相对模块路径处理，含后缀最多 4,095 字节。空分量、单独的 `.` 或 `..`、分量内的斜杠、ASCII 控制字符及 DEL 均拒绝。遇到无法表示的路径、错误的导入记录或读写错误时返回 2，标准输出中可能已有先前的完整记录。
+
+在固定版本的 6,306 个 Mathlib 归档和 335 个外部包归档上，两种入口的每一行均已同官方 Lean 4.19.0 对照。累计读取 33,342 项普通导入。此批缓存的运行时专用导入为 0。另用官方 Lean 编译含有 `import runtime Lean.Elab.Term` 的文件，确认该行保留了运行时标记。离线用例还覆盖重复项、上限和错误路径。官方对照程序通过 `Lean.readModuleData` 读取与源模块相同的导入序列，用 `Lean.modToFilePath` 构造相对路径。按模块名排序后，各模块的名称、NUL、输出行和 NUL 依次连接，SHA-256 为 `5e8dff21eee058a1db8f2d711afaed31f06754edcc71a65b5196c7e521848660`。在工程根目录运行以下命令可重做对照，`RESTORED_ROOT` 指向已恢复的 Lake 项目目录。
+
+```sh
+make -C mathlib4 test-imports-corpus FULL_CORPUS=/path/to/archives \
+    RESTORED_ROOT=/path/to/restored LEAN=/path/to/lean-4.19.0-linux/bin/lean
+```
+
 ## 批量恢复与流式查询
 
 `mathlib-ltar --restore NEW_DIR FILE.ltar...` 在一个新目录中还原整批归档，保留 Lake 所需的文件路径和依赖包层次。固定版本顶层 `import Mathlib` 需要的 6,641 份归档已完成恢复及编译验证。[用法、全库验证与复验](CACHE-RESTORE.md)

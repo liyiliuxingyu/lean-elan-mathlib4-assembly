@@ -12,10 +12,13 @@
 .equ MODE_DECIDE, 8
 .equ MODE_CERTIFY, 9
 .equ MODE_REPLAY_ALL, 10
+.equ MODE_IMPORTS, 11
 .equ OUT_CAP, 8192
 
 .section .rodata
 .Lflag_restore:  .asciz "--restore"
+.Lflag_restore_olean: .asciz "--restore-olean"
+.Lflag_restore_module: .asciz "--restore-module"
 .Lflag_comments: .asciz "-k"
 .Lflag_list:     .asciz "--list"
 .Lflag_cat:      .asciz "--cat"
@@ -27,17 +30,21 @@
 .Lflag_certify:  .asciz "--certify-prop"
 .Lflag_replay:   .asciz "--replay"
 .Lflag_replay_all: .asciz "--replay-all"
+.Lflag_imports:    .asciz "--imports"
 .Lusage:         .ascii "usage: mathlib-ltar {-k|--list} FILE.ltar\n"
                  .ascii "       mathlib-ltar --cat FILE.ltar MEMBER\n"
                  .ascii "       mathlib-ltar --lookup FILE.ltar NAME [NAME ...]\n"
                  .ascii "       mathlib-ltar --stdin0 {--lookup|--terms|--replay|--decide-prop} FILE.ltar\n"
                  .ascii "       mathlib-ltar --term FILE.ltar THEOREM\n"
                  .ascii "       mathlib-ltar --terms FILE.ltar THEOREM...\n"
+                 .ascii "       mathlib-ltar --imports FILE.ltar\n"
                  .ascii "       mathlib-ltar --replay-all FILE.ltar\n"
                  .ascii "       mathlib-ltar --replay FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --decide-prop FILE.ltar THEOREM...\n"
                  .ascii "       mathlib-ltar --certify-prop FILE.ltar THEOREM\n"
                  .ascii "       mathlib-ltar --restore NEW_DIR FILE.ltar [FILE.ltar ...]\n"
+                 .ascii "       mathlib-ltar --restore-olean NEW_DIR FILE.ltar [FILE.ltar ...]\n"
+                 .ascii "       mathlib-ltar --restore-module NEW_DIR ARCHIVE_DIR LEAN_LIB_DIR MODULE [MODULE ...]\n"
 .equ USAGE_LEN, . - .Lusage
 .Lbad_input:     .ascii "mathlib-ltar: invalid archive or unreadable input\n"
 .equ ERROR_LEN, . - .Lbad_input
@@ -72,10 +79,19 @@ _start:
     lea rsi, [rip+.Lflag_restore]
     call .Lequal
     test eax, eax
-    jz .Lread_arguments
+    mov edx, 0                        # restore all members
+    jnz .Lrestore
+    mov rdi, [rsp+16]
+    lea rsi, [rip+.Lflag_restore_olean]
+    call .Lequal
+    test eax, eax
+    jz .Lmaybe_module
+    mov edx, 1                        # restore each module's LGZ .olean only
+.Lrestore:
     mov rdi, [rsp+24]                 # fresh destination directory
     lea rsi, [rsp+32]                 # NULL-terminated archive paths
     call mathlib_ltar_restore
+.Lrestore_result:
     test rax, rax
     jz .Lrestore_done
     mov rsi, rax
@@ -88,6 +104,20 @@ _start:
 .Lrestore_done:
     xor edi, edi
     jmp .Lexit
+.Lmaybe_module:
+    mov rdi, [rsp+16]
+    lea rsi, [rip+.Lflag_restore_module]
+    call .Lequal
+    test eax, eax
+    jz .Lread_arguments
+    cmp qword ptr [rsp], 6
+    jb .Lusage_error
+    mov rdi, [rsp+24]                 # destination
+    mov rsi, [rsp+32]                 # directory of pinned archives
+    mov rdx, [rsp+40]                 # pinned toolchain's lib/lean
+    lea rcx, [rsp+48]                 # one or more root module names
+    call mathlib_cache_restore_modules
+    jmp .Lrestore_result
 .Lread_arguments:
     lea r14, [rsp+16]                 # option, followed by archive path
     cmp qword ptr [rsp], 3
@@ -97,6 +127,12 @@ _start:
     lea rsi, [rip + .Lflag_comments]
     call .Lequal
     mov ecx, MODE_COMMENTS
+    test eax, eax
+    jnz .Lopen
+    mov rdi, [rsp+16]
+    lea rsi, [rip+.Lflag_imports]
+    call .Lequal
+    mov ecx, MODE_IMPORTS
     test eax, eax
     jnz .Lopen
     mov rdi, [rsp+16]

@@ -54,7 +54,32 @@ parse_arrow:
     guard
     cmp dword ptr [rip + token], T_FUN
     je parse_lambda
-    parse_infix parse_disjunction, T_ARROW, E_ARROW, parse_arrow
+    parse_infix parse_arrow_domain, T_ARROW, E_ARROW, parse_arrow
+
+parse_arrow_domain:
+    call parse_disjunction
+    cmp dword ptr [rip + token], T_ARROW
+    jne .domain_ready
+    cmp qword ptr [rax], E_ASCR
+    jne .domain_ready
+    cmp qword ptr [rax + 24], 0
+    je .domain_ready
+    # Lean first recognizes "(p q : T) → R" as a binder telescope.
+    # Keep this dependent-arrow syntax outside the fragment. An extra
+    # parenthesis, as in "((p : Prop)) → R", forces expression parsing.
+    mov rcx, [rax + 8]
+.binder_spine:
+    cmp qword ptr [rcx], E_NAME
+    je fail_syntax
+    cmp qword ptr [rcx], E_APP
+    jne .domain_ready
+    mov rdx, [rcx + 16]
+    cmp qword ptr [rdx], E_NAME
+    jne .domain_ready
+    mov rcx, [rcx + 8]
+    jmp .binder_spine
+.domain_ready:
+    ret
 
 parse_disjunction:
     guard
@@ -75,6 +100,8 @@ parse_application:
     cmp eax, T_QUAL
     je .app
     cmp eax, T_PROP
+    je .app
+    cmp eax, T_NOT
     je .app
     cmp eax, T_LP
     jne .app_done
@@ -100,6 +127,8 @@ parse_atom:
     mov eax, [rip + token]
     cmp eax, T_LP
     je .paren
+    cmp eax, T_NOT
+    je .negation
     mov edi, E_NAME
     mov rsi, [rip + token_name]
     cmp eax, T_ID
@@ -115,10 +144,40 @@ parse_atom:
     mov rbx, rax
     call next_token
     jmp .atom_done
+.negation:
+    # Init declares notation:max "¬" p:40. Its operand includes function
+    # application and nested negation, stopping before every supported infix.
+    guard
+    mov edi, E_NOT
+    xor esi, esi
+    xor edx, edx
+    call new_expr
+    mov rbx, rax
+    call next_token
+    call parse_application
+    mov [rbx + 16], rax
+    jmp .atom_done
 .paren:
     call next_token
     call parse_expr
     mov rbx, rax
+    cmp dword ptr [rip + token], T_COLON
+    je .ascribe
+    cmp qword ptr [rbx], E_ASCR
+    jne .close_paren
+    mov qword ptr [rbx + 24], 0
+    jmp .close_paren
+.ascribe:
+    mov edi, E_ASCR
+    mov rsi, rbx
+    xor edx, edx
+    call new_expr
+    mov rbx, rax
+    mov qword ptr [rbx + 24], 1
+    call next_token
+    call parse_expr
+    mov [rbx + 16], rax
+.close_paren:
     expect T_RP
 .atom_done:
     mov rax, rbx

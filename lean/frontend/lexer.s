@@ -179,6 +179,8 @@ next_token:
 .else
     cmp al, '<'
     je .ascii_iff
+    cmp al, 0xc2
+    je .unicode_not
 .endif
     cmp al, '/'
     je .slash
@@ -397,6 +399,11 @@ next_token:
 .iff:
     mov eax, T_IFF
     jmp .connective
+.unicode_not:
+    cmp byte ptr [rdi + 1], 0xac      # U+00AC
+    jne fail_syntax
+    mov eax, T_NOT
+    jmp .double
 .try_arrow:
 .endif
     cmp word ptr [rdi + 1], 0x9286

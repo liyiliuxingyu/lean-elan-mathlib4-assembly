@@ -345,7 +345,7 @@ elan_select_installed:
     mov     edx, 1
     jmp     .Lreturn
 .Lremote:
-    /* Floating channels require upstream release metadata. */
+    /* Mark floating channels for the manager's installed-release fallback. */
     lea     rbx, [rip+.Lchannels]
 .Lchannel:
     mov     rsi, [rbx]
@@ -447,7 +447,9 @@ ERROR .Linvalid_name, .Lbad_name, 1
     lea     r8, [rip+.Lscratch]
     lea     r9, [rip+.Lproject_text]
 ERROR .Linvalid_path, .Lbad_path, 2
-ERROR .Lchannel_error, .Lfloating, 6
+.Lchannel_error:
+    mov     r8, r12                 /* manager can try the already installed releases */
+ERROR .Lchannel_message, .Lfloating, 6
 .Lreturn:
     pop     r15
     pop     r14

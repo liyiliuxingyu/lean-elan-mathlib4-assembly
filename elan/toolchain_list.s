@@ -47,7 +47,7 @@ elan_list_toolchains:
     ret
 .size elan_list_toolchains, .-elan_list_toolchains
 
-/* Collect once per process; RAX=head, zero for empty. Nodes carry the next
+/* Collect into a fresh arena; RAX=head, zero for empty. Nodes carry the next
  * pointer at offset 0 and a decoded NUL-terminated name pointer at offset 16. */
 .globl elan_collect_toolchains
 .type elan_collect_toolchains,@function
@@ -216,8 +216,11 @@ elan_collect_toolchains:
     syscall
     cmp rax, -4095
     jae .Lresource_error
-    mov rdi, rax
-    lea rax, [rdi+CHUNK]
+    mov rdi, [rip+.Lchunks]
+    mov [rax], rdi                  /* first word links arena mappings for release */
+    mov [rip+.Lchunks], rax
+    lea rdi, [rax+8]
+    add rax, CHUNK
     mov [rip+.Llimit], rax
     lea rax, [rdi+rbx]
 .Lhave_space:
@@ -249,6 +252,29 @@ elan_collect_toolchains:
     pop r13
     pop r12
     pop rbx
+    ret
+
+/* Discard all nodes and sort bins before taking another snapshot. */
+.globl elan_release_toolchain_list
+elan_release_toolchain_list:
+    mov rdi, [rip+.Lchunks]
+.Lrelease:
+    test rdi, rdi
+    jz .Lreset
+    mov r8, [rdi]
+    mov esi, CHUNK
+    mov eax, 11                     /* munmap */
+    syscall
+    mov rdi, r8
+    jmp .Lrelease
+.Lreset:
+    xor eax, eax
+    mov [rip+.Lchunks], rax
+    mov [rip+.Larena], rax
+    mov [rip+.Llimit], rax
+    lea rdi, [rip+.Lbins]
+    mov ecx, 64
+    rep stosq
     ret
 
 /* (rdi = earlier run, rsi = later run) -> rax = merged head. */
@@ -296,6 +322,7 @@ elan_collect_toolchains:
 .section .bss
 .balign 8
 .Lbins:    .skip 64*8
+.Lchunks:  .skip 8
 .Larena:   .skip 8
 .Llimit:   .skip 8
 .Lstat:    .skip 144

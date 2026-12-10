@@ -25,12 +25,12 @@ elan_show:
     call elan_join_component
     jc .Lfull
     lea rdi, [rip+.Lpath]
-    call elan_collect_toolchains
+    call elan_installed_snapshot
     mov [rip+.Linstalled], rax
     xor edi, edi
     mov rsi, r13
     mov rdx, r12
-    call elan_select_for_command
+    call elan_select_cached_for_command
     test rax, rax
     jz .Lsave_error
     mov [rip+.Lkind], edx
@@ -68,7 +68,7 @@ elan_show:
     jz .Lheaders
     xor esi, esi
     mov rdx, r12
-    call elan_select_for_command
+    call elan_select_cached_for_command
     test rax, rax
     jz elan_command_selection_error
     mov [rip+.Lresolved_default], rax

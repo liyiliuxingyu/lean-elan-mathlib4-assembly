@@ -21,7 +21,7 @@ elan_override_main:
     mov rdi, rsi
     xor esi, esi
     mov rdx, r12
-    call elan_select_for_command   /* resolve the explicit name, do not install */
+    call elan_select_cached_for_command   /* resolve the explicit name, do not install */
     test rax, rax
     jz elan_command_selection_error
     mov [rip+.Ldescriptor], rax

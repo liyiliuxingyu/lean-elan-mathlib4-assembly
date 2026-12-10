@@ -1,6 +1,6 @@
 # 从本地发行包安装 Lean
 
-`elan toolchain install TOOLCHAIN...` 和 `elan install TOOLCHAIN...` 按顺序处理每个参数。已经存在的工具链直接报告 `is already installed`。对于尚未安装的固定发行版，此移植可从 `ELAN_DIST_ARCHIVE_DIR` 指定的本地目录读取归档，解包到 Elan 主目录。该环境变量是本项目提供的离线入口。安装后即可移走原归档。
+`elan toolchain install TOOLCHAIN...` 和 `elan install TOOLCHAIN...` 按顺序处理每个参数。已经存在的工具链直接报告 `is already installed`。对于尚未安装的固定发行版，此移植可从 `ELAN_DIST_ARCHIVE_DIR` 指定的本地目录读取归档，解包到 Elan 主目录。该环境变量是本项目提供的离线入口。安装后即可移走原归档。使用浮动频道时，管理器按已安装目录解析。一次安装多个参数时，前面安装的版本可被后面的频道选中。
 
 例如，已取得 Lean 4.19.0 的 Linux x86-64 包时，从工程根目录执行以下命令。归档目录中的文件名使用解析后的工具链目录编码。
 

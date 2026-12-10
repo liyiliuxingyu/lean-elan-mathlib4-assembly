@@ -32,6 +32,7 @@
 .equ T_AND, 65
 .equ T_OR, 66
 .equ T_IFF, 67
+.equ T_NOT, 68
 
 .equ E_NAME, 1
 .equ E_APP, 2
@@ -41,6 +42,8 @@
 .equ E_AND, 6
 .equ E_OR, 7
 .equ E_IFF, 8
+.equ E_NOT, 9
+.equ E_ASCR, 10
 .equ Y_VAR, 1
 .equ Y_ARROW, 2
 .equ Y_FORALL, 3
@@ -50,6 +53,7 @@
 .equ Y_BINARY_CTOR, 7
 .equ Y_OR, 8
 .equ Y_IFF, 9
+.equ Y_NOT_CTOR, 10
 .equ MAX_SOURCE, 1048576
 .equ MAX_NAMES, 65536
 .equ MAX_AST, 131072

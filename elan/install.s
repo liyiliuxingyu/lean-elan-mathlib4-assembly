@@ -9,6 +9,7 @@ elan_install:
     mov r13, rsi
     mov rbp, rdx
 .Lnext:
+    call elan_drop_installed_snapshot  /* earlier arguments may have changed installs */
     mov rdi, [r13]
     test rdi, rdi
     jz .Ldone
@@ -21,7 +22,7 @@ elan_install:
     add r13, 8
     xor esi, esi
     mov rdx, r12
-    call elan_select_for_command
+    call elan_select_cached_for_command
     test rax, rax
     jz elan_command_selection_error
     mov r14, rax

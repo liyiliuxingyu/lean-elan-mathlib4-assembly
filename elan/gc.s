@@ -25,7 +25,7 @@ elan_gc:
     call elan_join_component
     jc .Llong
     lea rdi, [rip+.Lpath]
-    call elan_gc_inventory
+    call elan_installed_snapshot
     mov rbx, rax
     lea r14, [rip+.Lunused]
 .Lfilter:

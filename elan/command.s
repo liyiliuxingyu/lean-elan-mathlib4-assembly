@@ -17,7 +17,7 @@ elan_command_main:
     mov rsi, r8
     mov rdx, r14
     mov rcx, r9
-    call elan_select_for_proxy
+    call elan_select_cached_for_proxy
     jmp .Lstate
 .Lvalidate:
     /* Clap's value_of/values_of requires every selected argument to be UTF-8. */
@@ -44,7 +44,7 @@ elan_command_main:
     pop rsi
     mov rdi, rbx
     mov rdx, r14
-    call elan_select_for_command
+    call elan_select_cached_for_command
 .Lstate:
     /* Only the manager persists missing default settings and GC roots.
      * Keep the selection result and its full error tuple across this call. */

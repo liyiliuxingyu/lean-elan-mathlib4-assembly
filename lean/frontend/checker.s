@@ -66,6 +66,10 @@ as_prop:
     mov eax, [rbx]
     cmp eax, E_NAME
     je .prop_name
+    cmp eax, E_NOT
+    je .prop_negation
+    cmp eax, E_ASCR
+    je .prop_ascription
     mov r13d, Y_ARROW
     cmp eax, E_ARROW
     je .infix
@@ -81,6 +85,8 @@ as_prop:
     cmp eax, E_APP
     jne fail_prop
     mov r12, [rbx + 8]
+    cmp qword ptr [r12], E_NAME
+    je .unary_application
     cmp qword ptr [r12], E_APP
     jne fail_prop
     mov rdi, [r12 + 8]
@@ -104,6 +110,25 @@ as_prop:
     mov rsi, r12
     mov rdx, rax
     call type_node
+    jmp .prop_done
+.unary_application:
+    mov rdi, [r12 + 8]
+    call lookup
+    cmp qword ptr [rax], Y_NOT_CTOR
+    jne fail_prop
+.prop_negation:
+    mov rdi, [rbx + 16]
+    call as_prop
+    mov rsi, rax
+    call negate_type
+    jmp .prop_done
+.prop_ascription:
+    # An ascription in proposition position must itself have type Prop.
+    mov rdi, [rbx + 16]
+    cmp qword ptr [rdi], E_SORT
+    jne fail_prop
+    mov rdi, [rbx + 8]
+    call as_prop
     jmp .prop_done
 .prop_name:
     mov rdi, [rbx + 8]
@@ -199,6 +224,8 @@ infer:
     mov eax, [rbx]
     cmp eax, E_NAME
     je .infer_name
+    cmp eax, E_ASCR
+    je .infer_ascription
     cmp eax, E_APP
     je .infer_app
     cmp eax, E_LAM
@@ -209,6 +236,8 @@ infer:
     je .infer_formula
     cmp eax, E_OR
     je .infer_formula
+    cmp eax, E_NOT
+    je .infer_formula
     cmp eax, E_IFF
     jne fail_type
 .infer_formula:
@@ -218,6 +247,22 @@ infer:
 .infer_name:
     mov rdi, [rbx + 8]
     call lookup
+    jmp .inferred
+.infer_ascription:
+    mov rdi, [rbx + 16]
+    cmp qword ptr [rdi], E_SORT
+    jne .proof_ascription
+    mov rdi, [rbx + 8]
+    call as_prop
+    lea rax, [rip + sort_prop]
+    jmp .inferred
+.proof_ascription:
+    call as_prop
+    mov r12, rax
+    mov rdi, [rbx + 8]
+    mov rsi, r12
+    call check_proof
+    mov rax, r12
     jmp .inferred
 .infer_app:
     xor esi, esi

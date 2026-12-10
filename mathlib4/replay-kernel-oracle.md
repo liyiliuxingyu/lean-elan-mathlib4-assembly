@@ -115,3 +115,7 @@ export PATH="$(dirname "$LEAN"):$PATH"
     lake env "$LEAN" --run "$project/mathlib4/ReplayAxioms.lean" "$input" || exit 1
   done)
 ```
+
+## 第十九阶段的整模块复核
+
+对 `Mathlib.Data.Nat.*` 和 `Mathlib.Logic.*` 的全部 134 个模块，新的对照程序从各模块的直接导入重新构造环境，用官方内核检查了 6,100 条原始定理，其中 5,956 条超出汇编规则。两种检查的计数和逐模块复现命令见[整模块内核复核](REPLAY-MODULE-KERNEL.md)。

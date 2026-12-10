@@ -52,3 +52,8 @@ test-replay-rules14-oracle: test-replay-rules11-oracle
 test-replay-rules12-oracle: test-replay-rules11-oracle
 test-replay-rules11-oracle: $(BUILD_DIR)/mathlib-olean
 	@LEAN="$(LEAN)" $(SHELL) replay-rules11-oracle.sh "$(abspath $(BUILD_DIR))/mathlib-olean"
+
+.PHONY: test-replay-cache-module-oracle
+test-lean: test-replay-cache-module-oracle
+test-replay-cache-module-oracle: $(BUILD_DIR)/mathlib-olean
+	@LEAN="$(LEAN)" $(SHELL) replay-cache-module-test.sh "$(abspath $(BUILD_DIR))/mathlib-olean"

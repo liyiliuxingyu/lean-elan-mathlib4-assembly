@@ -17,10 +17,12 @@
     .ascii "6caaee842e9495688c1567e78c0e68dbb96942aa"
 
 .text
-.globl mathlib_olean_parse
-.type mathlib_olean_parse, @function
-# rdi = image, rsi = image size, rdx = view. Returns 1 or 0.
-mathlib_olean_parse:
+.globl mathlib_olean_valid_header
+.hidden mathlib_olean_valid_header
+.type mathlib_olean_valid_header, @function
+# rdi = image, rsi = available header bytes. Return 1 for the pinned
+# format and build, 0 otherwise. Preserve rdi, rsi and rdx for the parser.
+mathlib_olean_valid_header:
     cmp rsi, HEADER_BYTES
     jb .Lbad_header
     cmp dword ptr [rdi], 0x61656c6f   # "olea"
@@ -38,15 +40,30 @@ mathlib_olean_parse:
     add ecx, 8
     cmp ecx, 40
     jb .Lcommit_check
+    mov eax, 1
+    ret
+.Lbad_header:
+    xor eax, eax
+    ret
+.size mathlib_olean_valid_header, . - mathlib_olean_valid_header
 
+.globl mathlib_olean_parse
+.type mathlib_olean_parse, @function
+# rdi = image, rsi = image size, rdx = view. Returns 1 or 0.
+mathlib_olean_parse:
+    sub rsp, 8
+    call mathlib_olean_valid_header
+    add rsp, 8
+    test eax, eax
+    jz .Linvalid_image
     mov rax, rdi
     add rax, rsi
-    jc .Lbad_header
+    jc .Linvalid_image
     mov rax, [rdi + 80]
     test rax, rax
-    jz .Lbad_header
+    jz .Linvalid_image
     test al, 7
-    jnz .Lbad_header
+    jnz .Linvalid_image
     mov [rdx + VIEW_MAPPING], rdi
     mov [rdx + VIEW_SIZE], rsi
     mov [rdx + VIEW_BASE], rax
@@ -93,7 +110,7 @@ mathlib_olean_parse:
 .Lview_done:
     pop r12
     ret
-.Lbad_header:
+.Linvalid_image:
     xor eax, eax
     ret
 .size mathlib_olean_parse, . - mathlib_olean_parse
@@ -156,6 +173,16 @@ mathlib_olean_object:
 # Returns length excluding NUL, -1 for index/capacity, -2 for malformed
 # metadata, or -3 for a runtime-only import. Output is defined on success.
 mathlib_olean_import_path:
+    xor r8d, r8d
+    jmp mathlib_olean_import_entry
+.size mathlib_olean_import_path, . - mathlib_olean_import_path
+
+.globl mathlib_olean_import_entry
+.hidden mathlib_olean_import_entry
+.type mathlib_olean_import_entry, @function
+# Same arguments plus r8 = address of one flag byte. When supplied, also
+# render runtime-only imports; the flag is defined on success.
+mathlib_olean_import_entry:
     push rbx
     push r12
     push r13
@@ -178,8 +205,15 @@ mathlib_olean_import_path:
     jne .Limport_malformed
     movzx ecx, byte ptr [rax + 16]
     cmp ecx, 1
-    je .Limport_runtime
     ja .Limport_malformed
+    test r8, r8
+    jz .Limport_ordinary_only
+    mov [r8], cl
+    jmp .Limport_name
+.Limport_ordinary_only:
+    test ecx, ecx
+    jnz .Limport_runtime
+.Limport_name:
     mov rbx, [rax + 8]
 
     # Name prefixes are stored from leaf to root. Build the path in the
@@ -294,7 +328,7 @@ mathlib_olean_import_path:
     pop r12
     pop rbx
     ret
-.size mathlib_olean_import_path, . - mathlib_olean_import_path
+.size mathlib_olean_import_entry, . - mathlib_olean_import_entry
 
 .globl mathlib_olean_lookup
 .type mathlib_olean_lookup, @function

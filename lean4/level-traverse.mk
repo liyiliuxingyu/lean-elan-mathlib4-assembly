@@ -11,7 +11,7 @@ test-level-traverse: $(runtime)/level-traverse-test
 	"$<"
 	@status=0; "$<" oom || status=$$?; test "$$status" -eq 73
 
-test-level-traverse-oracle: $(runtime)/level-traverse-oracle.o $(runtime)/level-traverse.o
+test-level-traverse-oracle: $(runtime)/level-traverse-oracle.o $(runtime)/level-traverse.o $(runtime)/liblean-asm-runtime.a
 	@set -eu; \
 	commit=$$("$(LEAN)" --githash); \
 	test "$$commit" = 6caaee842e9495688c1567e78c0e68dbb96942aa || \
@@ -22,7 +22,7 @@ test-level-traverse-oracle: $(runtime)/level-traverse-oracle.o $(runtime)/level-
 	$(CC) $(LDFLAGS) -o "$(runtime)/level-traverse-stock" \
 	  "$(runtime)/level-traverse-oracle.o" -L"$$libdir" -Wl,-rpath,"$$libdir" -lleanshared; \
 	$(CC) $(LDFLAGS) -o "$(runtime)/level-traverse-asm" \
-	  "$(runtime)/level-traverse-oracle.o" "$(runtime)/level-traverse.o" \
+	  "$(runtime)/level-traverse-oracle.o" "$(runtime)/level-traverse.o" "$(runtime)/liblean-asm-runtime.a" \
 	  -L"$$libdir" -Wl,-rpath,"$$libdir" -lleanshared; \
 	"$(runtime)/level-traverse-stock" > "$(runtime)/level-traverse-stock.txt"; \
 	"$(runtime)/level-traverse-asm" > "$(runtime)/level-traverse-asm.txt"; \

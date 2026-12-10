@@ -10,16 +10,27 @@
 .equ IFF_TRANS, 17
 .equ IFF_REFL, 18
 .equ IFF_RFL, 19
-.equ BUILTIN_COUNT, 20
+.equ NOT_NAME, 20
+.equ NOT_FALSE, 21
+.equ NOT_INTRO, 22
+.equ NOT_NOT_INTRO, 23
+.equ ABSURD, 24
+.equ NOT_ELIM, 25
+.equ MT, 26
+.equ NOT_IMP, 27
+.equ BUILTIN_COUNT, 28
 spellings:
     .asciz "True", "False", "And", "True.intro", "False.elim", "And.intro", "And.left", "And.right"
     .asciz "Or", "Or.inl", "Or.inr", "Or.elim"
     .asciz "Iff", "Iff.intro", "Iff.mp", "Iff.mpr", "Iff.symm", "Iff.trans", "Iff.refl", "Iff.rfl"
+    .asciz "Not", "not_false", "Not.intro", "not_not_intro", "absurd", "Not.elim", "mt", "Not.imp"
     .asciz "_root_.True", "_root_.False", "_root_.And", "_root_.True.intro", "_root_.False.elim"
     .asciz "_root_.And.intro", "_root_.And.left", "_root_.And.right"
     .asciz "_root_.Or", "_root_.Or.inl", "_root_.Or.inr", "_root_.Or.elim"
     .asciz "_root_.Iff", "_root_.Iff.intro", "_root_.Iff.mp", "_root_.Iff.mpr"
     .asciz "_root_.Iff.symm", "_root_.Iff.trans", "_root_.Iff.refl", "_root_.Iff.rfl"
+    .asciz "_root_.Not", "_root_.not_false", "_root_.Not.intro", "_root_.not_not_intro"
+    .asciz "_root_.absurd", "_root_.Not.elim", "_root_.mt", "_root_.Not.imp"
     .asciz "left", "right", "elim", "mp", "mpr", "symm", "trans"
 .align 8
 # Stable identities for the closed propositions, disjoint from local variables.
@@ -29,6 +40,7 @@ prop_false: .quad Y_VAR, 0, 0, 0, 0
 and_constructor: .quad Y_BINARY_CTOR, Y_AND, 0, 0, 0
 or_constructor: .quad Y_BINARY_CTOR, Y_OR, 0, 0, 0
 iff_constructor: .quad Y_BINARY_CTOR, Y_IFF, 0, 0, 0
+not_constructor: .quad Y_NOT_CTOR, 0, 0, 0, 0
 .section .bss
 .align 8
 names: .skip BUILTIN_COUNT * 8
@@ -114,6 +126,13 @@ prelude_type:
     lea rax, [rip + iff_constructor]
     cmp r12d, IFF_NAME
     je .proof
+    cmp r12d, NOT_NAME
+    jb .old_rule
+    lea rax, [rip + not_constructor]
+    je .proof
+    call negation_rule
+    jmp .proof
+.old_rule:
     cmp r12d, IFF_REFL
     je .explicit_refl
     call fresh_meta
@@ -228,6 +247,77 @@ prelude_type:
     pop r13
     pop r12
     pop rbx
+    ret
+
+# Not p definitionally reduces to p → False, including under substitution.
+# Use the canonical arrow node for both the notation and the Init rules.
+.globl negate_type
+negate_type:
+    lea rdx, [rip + prop_false]
+    mov edi, Y_ARROW
+    jmp type_node
+
+# r12d selects the rule. Instantiate only the proposition parameters required
+# by that rule. For absurd and Not.elim the result universe is limited to Prop.
+negation_rule:
+    cmp r12d, NOT_FALSE
+    jne .parametric_not
+    lea rsi, [rip + prop_false]
+    jmp negate_type
+.parametric_not:
+    push r14
+    call fresh_meta
+    mov rbx, rax                        # a
+    mov rsi, rbx
+    call negate_type
+    mov r14, rax                        # ¬a
+    mov rsi, r14
+    mov rdx, r14
+    cmp r12d, NOT_INTRO
+    je .not_arrow                       # ¬a → ¬a
+    cmp r12d, NOT_NOT_INTRO
+    jne .two_parameters
+    call negate_type                    # ¬¬a
+    mov rsi, rbx
+    mov rdx, rax
+    jmp .not_arrow
+.two_parameters:
+    call fresh_meta
+    mov r13, rax                        # b
+    cmp r12d, MT
+    jae .contrapositive
+    mov rsi, rbx
+    mov rdx, r14
+    cmp r12d, ABSURD
+    je .two_domains
+    xchg rsi, rdx                       # Not.elim takes ¬a before a
+    jmp .two_domains
+.contrapositive:
+    mov edi, Y_ARROW
+    mov rsi, rbx
+    mov rdx, r13
+    call type_node
+    mov rbx, rax                        # a → b
+    mov rsi, r13
+    call negate_type
+    mov rsi, rbx
+    mov rdx, rax
+    mov r13, r14                        # both rules conclude ¬a
+    cmp r12d, MT
+    je .two_domains
+    xchg rsi, rdx                       # Not.imp takes ¬b before a → b
+.two_domains:
+    mov rbx, rsi
+    mov rsi, rdx
+    mov rdx, r13
+    mov edi, Y_ARROW
+    call type_node
+    mov rsi, rbx
+    mov rdx, rax
+.not_arrow:
+    mov edi, Y_ARROW
+    call type_node
+    pop r14
     ret
 
 # Type after applying the equivalence receiver (rdi). The operation in

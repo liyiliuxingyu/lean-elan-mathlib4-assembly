@@ -38,7 +38,8 @@ lambdaBinder = binderName | group
 disjunction = conjunction [ "∨" disjunction ]
 conjunction = application [ "∧" conjunction ]
 application = atom { separation atom }
-atom        = name | qualifiedName | "Prop" | "(" expr ")"
+atom        = name | qualifiedName | "Prop" | "¬" application
+            | "(" expr ")" | "(" expr ":" expr ")"
 qualifiedName = name "." name { "." name }
 ```
 
@@ -48,6 +49,8 @@ qualifiedName = name "." name { "." name }
 - 内置证明规则包括 `True.intro`、`False.elim`、`And.intro`、`And.left`、`And.right`、`Or.inl`、`Or.inr` 和 `Or.elim`。检查器根据实参和目标推导这些规则的隐式命题参数。例如，`And.intro` 可以直接证明 `p → q → p ∧ q`。使用 `False.elim` 时需要一个 `False` 证明，结论可以是片段中任意命题。
 - 对局部证明可以使用命名投影 `h.left`、`h.right` 或消去式 `h.elim`，也可以写出 `h.right.left` 一类嵌套投影。若 `h : p ∨ q`，则 `h.elim f g` 逐一检查两个分支的函数类型，要求它们得出同一个命题。点号前的局部名称优先于全局命名空间。用 `_root_.And.left` 等完整名称可以选择对应的全局声明。
 - `Iff.intro f g` 分别检查正向和反向的蕴含。对于 `h : p ↔ q`，`Iff.mp h` 和 `h.mp` 的类型是 `p → q`，`Iff.mpr h` 和 `h.mpr` 的方向相反。`Iff.symm` 和 `Iff.trans` 均支持局部字段写法。`Iff.refl p` 显式给出命题，`Iff.rfl` 则需要从上下文推断命题。[Lean 4.19.0 中的定义](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Init/Core.lean)
+- `¬p`、`Not p` 和 `p → False` 具有相同的内部类型。否定的操作数包含紧随其后的函数应用，遇到合取、析取、箭头或等价时结束。例如，`¬ And p q` 表示 `¬(p ∧ q)`，`¬p ∧ q` 表示 `(¬p) ∧ q`。支持 `not_false`、`Not.intro`、`not_not_intro`、`mt`、`Not.imp`、`absurd` 和 `Not.elim`。后两者的结论限于命题。使用全名 `Not.elim h hp` 消去否定。
+- 子表达式可用 `(t : P)` 指定预期类型。检查器先验证 `t` 是否具有类型 `P`，再检查它在外层表达式中的用法。例如，`(fun h => h : p → p) hp` 用标注确定了 lambda 的参数类型。命题本身可以写作 `(p : Prop)`。在箭头左侧，Lean 将 `(p : Prop) → R` 读作显式绑定参数的函数类型，本片段保留这种语法供后续实现。要把已绑定命题 `p` 的类型标注用作箭头左侧，请写 `((p : Prop)) → R`。
 - 初始环境使用固定版本默认 `Init` 的关键字和根声明名称来检测保留字及重名。导入模块、一般归纳类型、用户声明的隐式参数、策略证明、通用依赖类型以及生成 `.olean` 均超出这个检查器的范围。
 
 以下证明先取出合取的两个分量，再按相反的顺序构造结论。
@@ -70,4 +73,4 @@ theorem sumSwap (p q : Prop) (h : p ∨ q) : q ∨ p :=
 
 单份源文件上限为 1 MiB。检查器最多同时持有 8,192 个局部绑定，为整个文件预留 131,072 个语法节点和 262,144 个类型节点，并限制递归栈和总工作量。
 
-固定样例同时检验文件及标准输入模式，涵盖高阶应用、先前定理的实例化、由目标推断构造器参数、合取投影、从 `False` 推导任意命题、局部字段的名称遮蔽，以及无解的隐式参数、前向引用和重复声明。`test-frontend-oracle` 还调用官方 Lean 4.19.0 独立判定每份样例，并重新提取 `Init` 的词表，与随源码提供的 `init-words.inc` 逐字节比较。此外，将 82 个候选证明分别与 26 个目标组合，官方 Lean 接受其中 140 条声明，拒绝 1,992 条。另外将 6 个中缀写法两两组合，逐一比较左右两种括号位置，共 72 条，其中官方接受 32 条。汇编检查器逐条给出相同结果。单独构建时可使用 `make -C lean/frontend BUILD_DIR=/tmp/lean-frontend`，可执行文件为 `/tmp/lean-frontend/lean-check`。
+77 个固定样例同时检验文件及标准输入模式，涵盖高阶应用、先前定理的实例化、由目标推断构造器参数、合取投影、从 `False` 推导任意命题、局部字段的名称遮蔽，以及无解的隐式参数、前向引用和重复声明。`test-frontend-oracle` 还调用官方 Lean 4.19.0 独立判定每份样例，并重新提取 `Init` 的词表，与随源码提供的 `init-words.inc` 逐字节比较。生成式对照包含 2,204 条原有联结词与优先级样例、334 条否定样例、252 条子表达式类型标注样例。官方 Lean 在 2,790 条声明中接受 233 条，拒绝 2,557 条。单独构建时可使用 `make -C lean/frontend BUILD_DIR=/tmp/lean-frontend`，可执行文件为 `/tmp/lean-frontend/lean-check`。

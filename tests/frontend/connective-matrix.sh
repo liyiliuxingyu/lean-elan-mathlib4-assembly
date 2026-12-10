@@ -150,6 +150,77 @@ awk 'BEGIN {
     }
 }' >>"$tmp/matrix.lean"
 
+# Negation is definitionally an arrow to False. Compare implicit arguments,
+# parameter order, partial application and both directions of conversion.
+cat >"$tmp/not-goals" <<'EOF'
+p
+q
+False
+¬p
+¬¬p
+p → False
+¬False
+p → ¬¬p
+¬p → p → q
+p → ¬p → q
+(p → q) → ¬q → ¬p
+¬q → (p → q) → ¬p
+¬p → ¬p
+¬(p ∧ q)
+EOF
+cat >"$tmp/not-terms" <<'EOF'
+np
+np hp
+fun h => np h
+not_false
+Not.intro
+Not.intro np
+not_not_intro
+not_not_intro hp
+not_not_intro np
+mt
+mt f
+mt f nq
+mt f np
+Not.imp
+Not.imp nq
+Not.imp nq f hp
+absurd
+absurd hp np
+absurd np hp
+Not.elim
+Not.elim np hp
+Not.elim hp np
+Iff.mp (Iff.refl (¬p)) np
+EOF
+awk 'NR == FNR { goals[++n] = $0; next } {
+    for (i = 1; i <= n; i++) print "theorem negCase" row++ \
+        " (p q : Prop) (hp : p) (np : ¬p) (nq : q → False) (f : p → q) : " goals[i] " := " $0
+}' "$tmp/not-goals" "$tmp/not-terms" >>"$tmp/matrix.lean"
+
+# Verify how far the operand of ¬ extends in both notations for every
+# supported infix. Compare unbracketed syntax with each candidate grouping.
+awk 'BEGIN {
+    n = split("∧ ∨ → -> ↔ <->", op, " ")
+    for (i = 1; i <= n; i++) {
+        goal = "¬p " op[i] " q"
+        print "theorem negGroup" i "L (p q : Prop) (h : (¬p) " op[i] " q) : " goal " := h"
+        print "theorem negGroup" i "R (p q : Prop) (h : ¬(p " op[i] " q)) : " goal " := h"
+    }
+}' >>"$tmp/matrix.lean"
+
+# Check the annotation against the proof and against the outer goal. Include
+# missing lambda parameter types and partially applied polymorphic constants.
+awk 'BEGIN {
+    ns = split("p|q|Prop|p → p|p → q|p → q → p ∧ q|¬p", ann, "|")
+    nt = split("hp|hq|p|fun x => x|And.intro|np", term, "|")
+    ng = split("p|q|p → p|p → q|p → q → p ∧ q|¬p", goal, "|")
+    for (s = 1; s <= ns; s++) for (t = 1; t <= nt; t++) for (g = 1; g <= ng; g++) {
+        print "theorem annotated" row++ " (p q : Prop) (hp : p) (hq : q) (np : ¬p) : " \
+            goal[g] " := (" term[t] " : " ann[s] ")"
+    }
+}' >>"$tmp/matrix.lean"
+
 oracle_status=0
 "$lean" -j1 "$tmp/matrix.lean" >"$tmp/diagnostics" 2>&1 || oracle_status=$?
 if [ "$oracle_status" -ne 1 ]; then
@@ -160,7 +231,7 @@ awk -F: -v path="$tmp/matrix.lean" '$1 == path && $4 == " error" {print $2}' \
     "$tmp/diagnostics" | sort -nu >"$tmp/rejected"
 # Pin the distribution as well as comparing every case. This catches a
 # broken oracle invocation or a change to the expected diagnostic format.
-if [ "$(wc -l <"$tmp/matrix.lean")" -ne 2204 ] || [ "$(wc -l <"$tmp/rejected")" -ne 2032 ]; then
+if [ "$(wc -l <"$tmp/matrix.lean")" -ne 2790 ] || [ "$(wc -l <"$tmp/rejected")" -ne 2557 ]; then
     echo 'Unexpected Lean 4.19.0 oracle result for the connective matrix' >&2
     exit 1
 fi
@@ -177,4 +248,4 @@ while read -r expected declaration; do
         exit 1
     fi
 done <"$tmp/classified"
-echo 'Matched Lean 4.19.0 on 2,204 connective cases (172 accepted, 2,032 rejected).'
+echo 'Matched Lean 4.19.0 on 2,790 connective and ascription cases (233 accepted, 2,557 rejected).'

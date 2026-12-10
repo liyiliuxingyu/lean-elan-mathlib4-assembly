@@ -1,12 +1,12 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-本仓库记录三个项目的第十八阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
+本仓库记录三个项目的第十九阶段汇编移植。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
 
 | 项目 | 此版本实现 | 上游基线 |
 | --- | --- | --- |
-| Lean 4 | 独立检查含蕴含、合取、析取和双向蕴含的部分命题逻辑源码，并将部分 UInt64 算术与位运算定义编译到 x86-64。运行时已实现任意精度自然数比较、Name 的一组基本操作、`hash_str` 和 `src/runtime/utf8.cpp` 的全部 19 个公开符号，另含 8 个 Expr 和 4 个 Level 数据访问器、18 个 Expr.Data 原生或装箱入口，函数应用链的 8 个定义、13 个原生入口，松散绑定变量的升降下标操作，以及 18 个表达式形状谓词和对应的 18 个装箱入口，另含五个元数据或全称量词遍历函数、六个宇宙层级遍历函数及其装箱入口，以及判断应用头部能否进行 β 归约的四个入口。 | [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
-| Elan | 通过 `lean`、`lake` 等六个标准命令名代理已安装工具链，解析工具链描述符和目录名，可从本地 tar、tar.gz 和 tar.zst 发行归档安装固定工具链，从参数、环境、项目文件和本机设置选择工具链并启动命令，支持设置默认工具链、列举、链接和卸载工具链，设置目录覆盖、显示当前选择及版本、定位或运行所选工具链上的命令。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
-| Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，支持流式接收声明名称，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可批量恢复完整 Mathlib 缓存供官方 Lean 导入，直接读取 `.ltar`、建立跨归档声明索引并以流式输入复用同一索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数对数的向下、向上取整，整数平方根及余数计算、二进制置位索引及可寻址索引的斐波那契数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
+| Lean 4 | 独立检查含蕴含、合取、析取、双向蕴含和否定的部分命题逻辑源码，并将部分 UInt64 算术与位运算定义编译到 x86-64。运行时已实现任意精度自然数比较、Name 的一组基本操作、`hash_str` 和 `src/runtime/utf8.cpp` 的全部 19 个公开符号，另含 8 个 Expr 和 4 个 Level 数据访问器、18 个 Expr.Data 原生或装箱入口，函数应用链的 8 个定义、13 个原生入口，松散绑定变量的升降下标操作，以及 18 个表达式形状谓词和对应的 18 个装箱入口，另含五个元数据或全称量词遍历函数、六个宇宙层级遍历函数及其装箱入口，以及判断应用头部能否进行 β 归约的四个入口，以及宇宙层级结构相等、构造器查询及其装箱入口。 | [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
+| Elan | 通过 `lean`、`lake` 等六个标准命令名代理已安装工具链，解析工具链描述符和目录名，可从本地 tar、tar.gz 和 tar.zst 发行归档安装固定工具链，从参数、环境、项目文件和本机设置选择工具链并启动命令，支持设置默认工具链、列举、链接和卸载工具链，设置目录覆盖、显示当前选择及版本、定位或运行所选工具链上的命令。可离线解析本机已安装的 stable、beta 和 nightly 频道。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
+| Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，支持流式接收声明名称，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可直接从压缩缓存列出导入关系，按模块恢复所需依赖或批量恢复完整 Mathlib 缓存供官方 Lean 导入，直接读取 `.ltar`、建立跨归档声明索引并以流式输入复用同一索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数对数的向下、向上取整，整数平方根及余数计算、二进制置位索引及可寻址索引的斐波那契数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
 
 对固定版本的 6,306 个 Mathlib 模块运行了受限证明检查，319,670 条定理记录的分类与验证范围见[证明重放实测](mathlib4/REPLAY.md)。存放已编译模块的 `.olean` 和压缩的 `.ltar` 均可批量读取。[全库模块清单与复现](mathlib4/CATALOG-FULL.md) · [模块缓存配置与发布版耗时](mathlib4/CATALOG-ASSOCIATIVITY.md)
 
@@ -37,6 +37,14 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 ```
 
 `make test` 运行独立的汇编测试。`make test-lean` 需要官方 Lean v4.19.0。它把证明证书转换为 Lean 源码，再由官方 Lean 检查该命题的证明。`make test-upstream` 还会用系统链接驱动和官方 Lean 动态库分别链接对照程序，逐行比较原生数据访问器、函数应用链以及松散绑定变量位移入口的结果。
+
+## 第十九阶段
+
+- `mathlib-ltar --restore-module NEW_DIR ARCHIVE_DIR LEAN_LIB_DIR MODULE...` 从本地压缩缓存计算指定模块的依赖，验证每份归档的 SHA-256，只恢复需要的 `.olean`。从固定版本的 6,641 份归档读取的 33,342 项直接导入与官方 Lean 全部一致。`Mathlib.Tactic.DeclarationNames` 只需 3 份归档，`Batteries.Data.List.Basic` 只需 6 份，两者均已独立编译验证。[按模块使用与复验](mathlib4/CACHE-CLOSURE.md)
+- 对已有归档列表，`--restore-olean` 可以只发布编译模块。顶层 `Mathlib` 的精简树含 6,641 个文件，合计 4,381,906,320 字节，逐文件与官方 leantar 相同。使用官方 Lean 编译 `import Mathlib` 后，测试输出与完整缓存恢复结果一致。[全库复验](mathlib4/CACHE-RESTORE.md)
+- 汇编 Lean 前端增加否定和子表达式类型标注。77 份固定样例及 2,790 组证明和语法组合均与官方 Lean 4.19.0 判定一致。运行时移植了 20 个与宇宙层级相等、构造器查询有关的 ABI 入口，新增 4,755 条结果及引用计数等对照记录。[前端支持范围](lean/frontend/README.md) · [运行时验证](lean4/LEVEL-COMPARE.md)
+- 汇编 elan 从本机安装目录解析 `stable`、`beta` 和 `nightly`。89 次命令与官方 elan 4.2.4 的离线行为一致，另从项目的 `stable` 配置实际选中 Lean 4.19.0 并编译证明。[工具链选择](elan/SELECTION.md)
+- 官方 Lean 内核从直接依赖环境重新检查了 134 个 `Mathlib.Data.Nat.*` 和 `Mathlib.Logic.*` 模块中的全部 6,100 条定理。汇编规则在这批记录中验证了 144 条，全库仍累计通过 6,767 条。[模块重建的范围、计数与反例](mathlib4/REPLAY-MODULE-KERNEL.md)
 
 ## 第十八阶段
 

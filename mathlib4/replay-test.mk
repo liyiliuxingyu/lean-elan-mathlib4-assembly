@@ -14,6 +14,10 @@ $(BUILD_DIR)/replay_test.o: replay-logic18-fixture.inc replay-logic18-cases.inc
 $(BUILD_DIR)/replay_test.o: replay-logic20-fixture.inc replay-logic20-cases.inc
 $(BUILD_DIR)/replay_test.o: statement20-fixture.inc statement20-cases.inc
 
+$(BUILD_DIR)/replay_test.o: replay-logic21-fixture.inc replay-logic21-cases.inc statement21-fixture.inc statement21-cases.inc
+$(BUILD_DIR)/replay.o: replay-signatures21.inc replay-defeq21.inc replay-truth21.inc
+$(BUILD_DIR)/replay_statement.o: statement21.inc
+
 .PHONY: test-replay
 test: test-replay
 test-replay: $(BUILD_DIR)/replay-test
@@ -49,6 +53,8 @@ test-replay-cli: $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar $(BUILD_DI
 
 .PHONY: test-replay-rules11-oracle test-replay-rules12-oracle test-replay-rules14-oracle
 .PHONY: test-replay-rules18-oracle
+.PHONY: test-replay-rules21-oracle
+test-replay-rules21-oracle: test-replay-rules11-oracle
 .PHONY: test-replay-rules20-oracle
 test-replay-rules20-oracle: test-replay-rules11-oracle
 test-replay-rules18-oracle: test-replay-rules11-oracle
@@ -64,15 +70,32 @@ test-replay-cache-module-oracle: $(BUILD_DIR)/mathlib-olean
 
 # Pinned LTARs only. Compare the single-process native traversal to raw
 # replay, official declaration ordinals and kernel checks in fresh Init.
-.PHONY: test-replay-closure-full
-test-replay-closure-full: $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/mathlib-olean
+# The kernel target also retries every proof that needs external constants.
+# Supplying just the classical rows as the reference yields the full list.
+.PHONY: test-replay-closure-full test-replay-closure-kernel test-recheck-dependencies
+test-replay-closure-full test-replay-closure-kernel: $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/mathlib-olean
 	@set -eu; test -d "$(FULL_CORPUS)"; \
 	tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; \
 	libdir=$$("$(LEAN)" --print-libdir); status=0; \
 	"$<" --replay-module "$(FULL_CORPUS)" "$$libdir" Mathlib > "$$tmp/rows" || status=$$?; \
 	test "$$status" -eq 1; \
+	previous=proof-results.tsv; \
+	if test "$@" = test-replay-closure-kernel; then \
+	    previous="$$tmp/classical"; \
+	    awk -F '\t' '$$2=="classical-tautology"' proof-results.tsv > "$$previous"; \
+	fi; \
 	python3 replay-closure-oracle.py --lean "$(LEAN)" --leantar "$(LEANTAR)" \
 	    --archives "$(FULL_CORPUS)" --rows "$$tmp/rows" --output "$$tmp/results" \
-	    --olean "$(BUILD_DIR)/mathlib-olean" --jobs "$(or $(FULL_JOBS),3)"; \
+	    --olean "$(BUILD_DIR)/mathlib-olean" --jobs "$(or $(FULL_JOBS),3)" \
+	    --previous "$$previous" > "$$tmp/all"; \
 	cmp proof-results.tsv "$$tmp/results"; \
-	printf '%s\n' 'pinned closure, raw replay, official ordinals and recorded proof ledger match'
+	printf '%s\n' 'pinned closure, raw replay, official ordinals and recorded proof ledger match'; \
+	if test "$@" = test-replay-closure-full; then exit 0; fi; \
+	python3 replay-closure-oracle.py --lean "$(LEAN)" --archives "$(FULL_CORPUS)" \
+	    --ltar "$<" --changes "$$tmp/all" --batch-size "$(or $(KERNEL_MODULE_BATCH),64)" > "$$tmp/checked"; \
+	awk -F '\t' '$$5=="deferred"{print $$1 "\t" $$4 "\taccepted"}' "$$tmp/all" > "$$tmp/requested"; \
+	LC_ALL=C sort "$$tmp/requested" | cmp - "$$tmp/checked"; \
+	printf 'official kernel rechecked %s stored proofs (%s using external imports)\n' \
+	  "$$(wc -l < "$$tmp/all")" "$$(wc -l < "$$tmp/checked")"
+test-recheck-dependencies: $(BUILD_DIR)/mathlib-ltar
+	@bash recheck-dependencies-test.sh "$<" "$(FULL_CORPUS)" "$(LEAN)"

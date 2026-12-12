@@ -37,6 +37,9 @@
 .equ T_HAVE, 70
 .equ T_SEMI, 71
 .equ T_BY, 72
+.equ T_BULLET, 73
+.equ T_LBRACE, 74
+.equ T_RBRACE, 75
 
 .equ E_NAME, 1
 .equ E_APP, 2
@@ -54,6 +57,11 @@
 .equ E_BY, 14
 .equ E_TACTIC_LET, 15
 .equ E_TACTIC_HAVE, 16
+.equ E_EXACT, 17
+.equ E_CONSTRUCTOR, 18
+.equ E_LEFT, 19
+.equ E_RIGHT, 20
+.equ E_FOCUS, 21
 .equ Y_VAR, 1
 .equ Y_ARROW, 2
 .equ Y_FORALL, 3

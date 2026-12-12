@@ -23,11 +23,18 @@ _start:
 .Ldispatch:
     mov rdi, r13
     call elan_parse_proxy_args
+    cmp rax, -1
+    je .Lsetup
     test rax, rax
     jz .Lmanager_args
     mov byte ptr [rip+elan_invoked_as_proxy], 1
     mov [rip+.Lcommand_args], rax
     mov [rip+.Lexplicit], rdx
+    jmp .Lhome_path
+.Lsetup:
+    lea rdi, [r13+8]
+    call elan_setup_args
+    mov [rip+.Lsetup_default], rax
     jmp .Lhome_path
 .Lmanager_args:
     cmp r12, 2
@@ -216,6 +223,13 @@ _start:
     call .Lmkdir_all
     test eax, eax
     js .Lcannot_home
+    mov rdx, [rip+.Lsetup_default]
+    test rdx, rdx
+    jz .Lnot_setup
+    lea rdi, [rip+.Lhome]
+    mov rsi, [rip+.Luser_home]
+    jmp elan_setup
+.Lnot_setup:
     cmp byte ptr [rip+.Lshow_selected], 0
     je .Lother_commands
     lea rdi, [rip+.Lhome]
@@ -700,6 +714,7 @@ elan_invoked_as_proxy: .skip 1
 .Lcommand_args: .skip 8
 .Lexplicit: .skip 8
 .Ltoolchain_env: .skip 8
+.Lsetup_default: .skip 8
 .Lname_arg: .skip 8
 .Lroot_arg: .skip 8
 .Lelan_home: .skip 8

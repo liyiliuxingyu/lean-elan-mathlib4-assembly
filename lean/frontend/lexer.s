@@ -184,6 +184,12 @@ next_token:
     cmp al, '~'
     je .triple
 .else
+    cmp al, '.'
+    je .bullet
+    cmp al, '{'
+    je .open_brace
+    cmp al, '}'
+    je .close_brace
     cmp al, ';'
     je .semicolon
     cmp al, '<'
@@ -409,10 +415,23 @@ next_token:
     mov eax, T_IFF
     jmp .connective
 .unicode_not:
+    cmp byte ptr [rdi + 1], 0xb7      # U+00B7 tactic bullet
+    je .utf8_bullet
     cmp byte ptr [rdi + 1], 0xac      # U+00AC
     jne fail_syntax
     mov eax, T_NOT
     jmp .double
+.utf8_bullet:
+    inc rdi
+.bullet:
+    mov eax, T_BULLET
+    jmp .single
+.open_brace:
+    mov eax, T_LBRACE
+    jmp .single
+.close_brace:
+    mov eax, T_RBRACE
+    jmp .single
 .semicolon:
     mov eax, T_SEMI
     jmp .single

@@ -11,6 +11,8 @@
 
 `elan toolchain install` 可将调用方提供的固定版本发行包原子安装至 Elan 主目录。名称代理和 `elan run` 支持通过同一归档目录按需安装。[归档命名、格式和验证](INSTALL.md)
 
+从工程根目录执行 `build/elan/elan-init -y --no-modify-path --default-toolchain none` 可将管理器和六个代理安装到 Elan 主目录，保持 shell 启动文件不变。已有安装时会替换同名程序。[离线安装管理器](MANAGER.md#离线安装管理器)
+
 构建后的 `lean`、`lake`、`leanc`、`leanchecker`、`leanmake` 和 `leanpkg` 可直接按项目配置启动本地工具链。例如从工程根目录执行 `build/elan/lean +my-build --version`。[直接运行 Lean 和 Lake](MANAGER.md#直接运行-lean-和-lake)
 
 可用 `build/elan/elan dump-state --no-net` 以 JSON 读取安装列表、默认和当前目录使用的工具链、覆盖来源及本机频道候选。[字段含义与复验](MANAGER.md#离线查询工具链状态)

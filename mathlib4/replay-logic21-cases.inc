@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+    proof nnGoal21, nnTerm21, 1
+    proof nnGoal21, wrongNnTerm21, 0
+    proof fakeDecGoal21, fakeDecTerm21, 0
+    proof badDecGoal21, badDecTerm21, 0
+    proof extGoal21, extTerm21, 1
+    proof extGoal21, permTerm21, 0
+    proof extGoal21, badLevelTerm21, 0
+    proof permGoal21, extTerm21, 0
+    proof badLevelGoal21, extTerm21, 0
+    proof memGoal21, memProof21, 1
+    proof memGoal21, swappedMem21, 0
+    proof memBadUGoal21, memProof21, 0
+    proof memInstGoal21, memInstProof21, 0
+    proof idEq21, rtt, 1
+    proof badIdEq21, rtt, 0
+    proof loopEq21, rtt, 0
+    proof selectEq21, rtt, 1
+    proof badSelectEq21, rtt, 0
+    proof cyclicEq21, rtt, 0
+    proof etaGoal21, etaProof21, 1
+    proof etaWrong21, etaProof21, 0
+    proof emGoal21, emProof21, 1
+    proof emOther21, emProof21, 0

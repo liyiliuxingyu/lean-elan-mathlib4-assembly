@@ -24,6 +24,7 @@ test: all
 test-upstream: all test-vocabulary
 	../../tests/frontend/check.sh "$(out)/lean-check" "$(LEAN)"
 	../../tests/frontend/connective-matrix.sh "$(out)/lean-check" "$(LEAN)"
+	python3 ../../tests/frontend/goal-matrix.py "$(out)/lean-check" "$(LEAN)"
 
 test-vocabulary: | $(out)
 	LEAN="$(LEAN)" ./vocabulary.sh >"$(out)/init-words-reference.inc"

@@ -30,6 +30,10 @@ scope_msg: .asciz "unknown identifier"
 prop_msg: .asciz "expected a proposition"
 type_msg: .asciz "proof type mismatch"
 implicit_msg: .asciz "could not infer an implicit proposition argument"
+.ifndef U64_COMPILER
+unsolved_msg: .asciz "unsolved goal"
+extra_msg: .asciz "no goals to be solved"
+.endif
 infer_msg: .asciz "lambda needs an argument type in this position"
 app_msg: .asciz "application requires a function"
 dup_msg: .asciz "declaration name already exists"
@@ -133,6 +137,15 @@ fail_prop:
 fail_type:
     lea r12, [rip + type_msg]
     jmp .at_expr
+.ifndef U64_COMPILER
+.globl fail_unsolved_goal, fail_extra_tactic
+fail_unsolved_goal:
+    lea r12, [rip + unsolved_msg]
+    jmp .at_expr
+fail_extra_tactic:
+    lea r12, [rip + extra_msg]
+    jmp .at_expr
+.endif
 fail_implicit:
     lea r12, [rip + implicit_msg]
     jmp .at_expr

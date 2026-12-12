@@ -327,8 +327,10 @@ parse_binding:
     pop rbx
     ret
 
-# Lower a single-goal script to ordinary proof nodes. Tactic words remain
-# legal identifiers in terms. Only the tactic head treats them specially.
+# The continuation of every tactic lives at +16. Exact terms and focused
+# scripts live at +8. The checker consumes these nodes in goal order, so
+# parsing does not need to predict a constructor's arity. Tactic names
+# remain ordinary identifiers in term positions.
 parse_by:
     push rbx
     mov edi, E_BY
@@ -339,10 +341,6 @@ parse_by:
     call next_token
     mov rdi, [rip + token_start]
     call parse_tactic
-    # A following ';' continues this script. After its final tactic the
-    # goal has closed. An outer separator needs parentheses around 'by'.
-    cmp dword ptr [rip + token], T_SEMI
-    je fail_syntax
     mov [rbx + 16], rax
     mov rax, rbx
     pop rbx
@@ -354,29 +352,110 @@ parse_tactic:
     je parse_binding
     cmp eax, T_HAVE
     je parse_binding
+    cmp eax, T_BULLET
+    je .focus
+    cmp eax, T_LBRACE
+    je .focus
     cmp eax, T_ID
     jne fail_syntax
     mov rax, [rip + token_name]
     cmp rax, [rip + word_intro]
     je .intro
+    mov ecx, E_EXACT
     cmp rax, [rip + word_exact]
-    je .exact
+    je .statement
+    mov ecx, E_CONSTRUCTOR
+    cmp rax, [rip + word_constructor]
+    je .statement
+    mov ecx, E_LEFT
+    cmp rax, [rip + field_left]
+    je .statement
+    mov ecx, E_RIGHT
+    cmp rax, [rip + field_right]
+    je .statement
+    mov ecx, E_ASSUMPTION
     cmp rax, [rip + word_assumption]
     jne fail_syntax
-    mov edi, E_ASSUMPTION
+    jmp .statement
+.focus:
+    mov ecx, E_FOCUS
+.statement:
+    push rbx
+    push r12
+    push r13
+    mov r12, rdi
+    mov r13d, [rip + token]
+    mov edi, ecx
     xor esi, esi
     xor edx, edx
     call new_expr
-    push rax
+    mov rbx, rax
     call next_token
-    pop rax
-    ret
+    cmp qword ptr [rbx], E_EXACT
+    je .exact
+    cmp qword ptr [rbx], E_FOCUS
+    jne .following
+    cmp r13d, T_LBRACE
+    je .child
+    # A bullet after ';' may be far to the right of this script's
+    # column. A child on the next line must indent past the script.
+    mov rdi, r12
+    call layout_break
+    test eax, eax
+    jnz fail_syntax
+.child:
+    mov rdi, [rip + token_start]
+    call parse_tactic
+    mov [rbx + 8], rax
+    cmp r13d, T_LBRACE
+    jne .following
+    expect T_RBRACE
+    jmp .following
 .exact:
-    push qword ptr [rip + layout_start]
-    mov [rip + layout_start], rdi
-    call next_token
+    mov r13, [rip + layout_start]
+    mov [rip + layout_start], r12
     call parse_expr
-    pop qword ptr [rip + layout_start]
+    mov [rip + layout_start], r13
+    mov [rbx + 8], rax
+.following:
+    cmp dword ptr [rip + token], T_SEMI
+    je .explicit_separator
+    mov rdi, r12
+    call layout_break
+    cmp eax, 1
+    jne .script_done
+    jmp .next_statement
+.explicit_separator:
+    call next_token
+    # Lean permits a final semicolon before a dedent or closing delimiter.
+    mov rdi, r12
+    call layout_break
+    test eax, eax
+    js .script_done
+.next_statement:
+    mov eax, [rip + token]
+    # A trailing ';' in a focused script may be followed by the
+    # enclosing script's separator. Leave that second ';' untouched.
+    cmp eax, T_SEMI
+    je .script_done
+    cmp eax, T_EOF
+    je .script_done
+    cmp eax, T_THEOREM
+    je .script_done
+    cmp eax, T_RP
+    je .script_done
+    cmp eax, T_RBRACE
+    je .script_done
+    cmp eax, T_COLON
+    je .script_done
+    mov rdi, r12
+    call parse_tactic
+    mov [rbx + 16], rax
+.script_done:
+    mov rax, rbx
+    pop r13
+    pop r12
+    pop rbx
     ret
 .intro:
     push rbx

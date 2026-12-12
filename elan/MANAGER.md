@@ -14,13 +14,47 @@ build/elan/lean +my-build --version
 build/elan/lake +my-build build
 ```
 
+## 离线安装管理器
+
+从工程根目录运行以下命令，可在独立目录安装汇编管理器，并将已有的 Lean 发行目录注册为本地工具链。示例中的 `/opt/lean` 需要指向含有 `bin/lean` 的目录。
+
+```sh
+export ELAN_HOME="$HOME/elan-asm"
+build/elan/elan-init -y --no-modify-path --default-toolchain none
+. "$ELAN_HOME/env"
+elan toolchain link local /opt/lean
+elan default local
+lean --version
+lake --version
+```
+
+安装器识别以 `elan-init` 或 `elan-setup` 开头的文件名，支持非交互参数 `-y --no-modify-path`。未指定 `ELAN_HOME` 时使用 `$HOME/.elan`。它读取 `/proc/self/exe`，在主目录的 `bin` 中安装一份独立的可执行文件 `elan`，并为六个标准命令创建硬链接。文件系统不允许硬链接时，尝试相对符号链接。安装后的程序不需要原来的构建目录。安装会替换同名的普通文件或符号链接，保留链接指向的外部文件。请选用单独的 `ELAN_HOME`，以免更换已有的官方程序。
+
+| 选项 | 对默认设置的影响 |
+| --- | --- |
+| `--default-toolchain none` | 保留已有设置，首次安装时不创建设置文件。 |
+| `--default-toolchain 4.19.0` | 验证名称后将原始拼写写入 `settings.toml`。此步骤不会下载 Lean。也可指定有效的本地工具链路径。 |
+| 省略工具链选项 | 使用 `stable`。离线时需要已有可解析的本机安装。 |
+
+管理器和代理先安装，默认选择验证成功后才写入设置及 `env`。如果默认选择无效，安装器返回 1，已安装的程序仍可用。程序按目录加锁，并使用临时文件和重命名逐个发布。整个安装过程分多次写入，中途失败可能保留已完成的步骤。安装器拒绝将符号链接用作 `bin` 目录，或用程序替换目录和特殊文件。
+
+`env` 为当前 shell 提供 PATH 设置，使用自定义主目录时需保留 `ELAN_HOME`。汇编版会转义目录名中的双引号、美元符号、反引号和反斜杠。当前未实现交互安装、自动修改 shell 启动文件、系统用户数据库检查、清理旧格式工具链和自更新。帮助和版本标识对应兼容目标 Elan 4.2.4，参数出错时使用简化提示。上游参考为 [安装入口](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-cli/setup_mode.rs) 和 [安装流程](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-cli/self_update.rs)。
+
+```sh
+make -C elan test-setup
+make -C elan test-setup-oracle ELAN_ORACLE=/absolute/path/to/elan
+make -C elan test-setup-lean LEAN_DIST=/absolute/path/to/lean-4.19.0-linux
+```
+
+在隔离主目录中，22 次调用的退出码、标准输出、标准错误、环境脚本及设置和项目登记文件与官方 4.2.4 一致。测试还核对每次安装得到的二进制内容及硬链接关系，检查六个并发安装进程、写入中断、路径冲突、配置文件链接和 shell 转义。另一次测试在空 PATH 下用已安装的管理器链接官方 Lean 4.19.0，核对 Lake 版本，编译导入 `Std` 的加零定理，再解除链接。代理编译与直接编译得到的 19,896 字节 `.olean` 逐字节一致。
+
 ## 直接运行 Lean 和 Lake
 
 构建目录中的 `lean`、`lake`、`leanc`、`leanchecker`、`leanmake` 和 `leanpkg` 都是指向同目录 `elan` 的相对符号链接。管理器根据启动时的文件名选择要执行的工具。把该目录加入 `PATH` 后，即可在有 `lean-toolchain` 的项目里直接运行 `lean --version` 或 `lake build`。使用自己的 Elan 主目录时，也可将管理器及这六个链接一起放在 `$ELAN_HOME/bin`，供工具链里的子进程通过 `PATH` 调用。
 
 首个参数按 UTF-8 读取，以 `+` 开头时选用指定工具链，其余情况将它交给子进程。后续参数逐字节传递，包括空字符串、带空格的路径、加号参数和非 UTF-8 字节。未指定工具链时按环境、目录覆盖、项目文件、安装目录和全局默认值选择。首次读取配置可创建设置文件，读到有效的 `lean-toolchain` 时登记项目。使用目录覆盖时会提示覆盖所在目录，设置 `ELAN_NO_OVERRIDE_NOTICE` 可关闭提示。找不到工具链内的命令时，代理会按更新后的 `PATH` 查找，并使用与 `elan run` 相同的递归上限。
 
-当前可直接启动已安装的固定版本、已链接的本地名称和含 `bin/lean` 的目录。编译、检查和构建工作由所选工具链中的程序执行。缺失发行版的下载、在线频道查询、`elan-init` 安装和自更新仍待移植。如果代理在启动前因其他原因失败，且后续参数含无效 UTF-8，汇编程序返回原错误，官方错误报告器在部分情况下会发生 Rust panic 并退出 101。
+当前可直接启动已安装的固定版本、已链接的本地名称和含 `bin/lean` 的目录。编译、检查和构建工作由所选工具链中的程序执行。缺失发行版的下载、在线频道查询和自更新仍待移植。如果代理在启动前因其他原因失败，且后续参数含无效 UTF-8，汇编程序返回原错误，官方错误报告器在部分情况下会发生 Rust panic 并退出 101。
 
 ## 离线查询工具链状态
 

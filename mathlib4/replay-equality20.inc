@@ -76,6 +76,11 @@
     mov rbx, [rsp+8]
     cmp rbx, [rsp+SPINE+8]
     jne .Lunknown
+    mov rdi, rsp
+    mov esi, 0
+    call .Lcheck_truth21
+    test eax, eax
+    jnz .Lverified
     mov rsi, [rsp]
     mono20 0, .Lfalse, 0
     mov rsi, rbx

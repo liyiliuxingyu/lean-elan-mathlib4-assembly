@@ -36,9 +36,10 @@ arrow       = "fun" lambdaBinder { lambdaBinder } "=>" expr
             | binding separator expr | "by" script
             | disjunction [ ("→" | "->") arrow ]
 binding     = ("let" binderName | "have" [binderName]) [":" expr] ":=" expr
-script      = "intro" { binderName } separator script
-            | binding separator script
-            | "exact" expr | "assumption"
+script      = tactic { separator tactic } [ ";" ]
+tactic      = "intro" { binderName } | binding | "exact" expr | "assumption"
+            | "constructor" | "left" | "right"
+            | ("·" | ".") script | "{" script "}"
 separator   = ";" | alignedLineBreak
 lambdaBinder = binderName | group
 disjunction = conjunction [ "∨" disjunction ]
@@ -57,7 +58,7 @@ qualifiedName = name "." name { "." name }
 - `Iff.intro f g` 分别检查正向和反向的蕴含。对于 `h : p ↔ q`，`Iff.mp h` 和 `h.mp` 的类型是 `p → q`，`Iff.mpr h` 和 `h.mpr` 的方向相反。`Iff.symm` 和 `Iff.trans` 均支持局部字段写法。`Iff.refl p` 显式给出命题，`Iff.rfl` 则需要从上下文推断命题。[Lean 4.19.0 中的定义](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Init/Core.lean)
 - `¬p`、`Not p` 和 `p → False` 具有相同的内部类型。否定的操作数包含紧随其后的函数应用，遇到合取、析取、箭头或等价时结束。例如，`¬ And p q` 表示 `¬(p ∧ q)`，`¬p ∧ q` 表示 `(¬p) ∧ q`。支持 `not_false`、`Not.intro`、`not_not_intro`、`mt`、`Not.imp`、`absurd` 和 `Not.elim`。后两者的结论限于命题。使用全名 `Not.elim h hp` 消去否定。
 - 子表达式可用 `(t : P)` 指定预期类型。检查器先验证 `t` 是否具有类型 `P`，再检查它在外层表达式中的用法。例如，`(fun h => h : p → p) hp` 用标注确定了 lambda 的参数类型。命题本身可以写作 `(p : Prop)`。在箭头左侧，Lean 将 `(p : Prop) → R` 读作显式绑定参数的函数类型，本片段保留这种语法供后续实现。要把已绑定命题 `p` 的类型标注用作箭头左侧，请写 `((p : Prop)) → R`。
-- 初始环境使用固定版本默认 `Init` 的关键字和根声明名称来检测保留字及重名。导入模块、一般归纳类型、用户声明的隐式参数、多目标策略、通用依赖类型以及生成 `.olean` 均超出这个检查器的范围。
+- 初始环境使用固定版本默认 `Init` 的关键字和根声明名称来检测保留字及重名。导入模块、一般归纳类型、用户声明的隐式参数、通用策略组合、通用依赖类型以及生成 `.olean` 均超出这个检查器的范围。
 
 以下证明先取出合取的两个分量，再按相反的顺序构造结论。
 
@@ -73,7 +74,7 @@ theorem sumSwap (p q : Prop) (h : p ∨ q) : q ∨ p :=
   h.elim (fun hp => Or.inr hp) (fun hq => Or.inl hq)
 ```
 
-## 局部绑定和单目标策略
+## 局部绑定和策略
 
 `let` 和 `have` 支持用名称保存中间证明。右侧只能使用绑定之前作用域内的名字。后续证明可为未标注的 `let x := (by assumption); x` 提供预期类型。检查这个延后执行的脚本时会先移除新名字及后续引入的所有假设，避免自引用。即使后文没有引用此名称，类型错误或未确定的隐式实参也会使检查失败。省略 `have` 后的名字时，使用 `this` 引用刚引入的证明。`let Q : Prop := p ∧ q` 可以为一个命题取局部别名。此片段中 `have` 的绑定值限于证明，命题别名使用 `let`。
 
@@ -84,7 +85,7 @@ theorem localExample (p q : Prop) (hp : p) (f : p → q) : q ∧ p :=
   And.intro this.right this.left
 ```
 
-单目标 `by` 块支持 `intro`、`exact`、`assumption`、`let` 和 `have`。`intro h k` 依次引入两个蕴含的前提，单独的 `intro` 或 `intro _` 引入一个匿名假设。`assumption` 从内向外寻找与目标类型相同的局部证明，可以使用匿名假设和被遮蔽的假设。每一步局部声明的类型都必须在该步骤结束时确定。相邻语句可以使用分号，或在下一行对齐开头。表达式换行续写时向右缩进。内层 `by` 块和外层语句之间若要使用分号，可用括号包住整个内层块。
+`by` 块中的基础策略包括 `intro`、`exact`、`assumption`、`let` 和 `have`。`intro h k` 依次引入两个蕴含的前提，单独的 `intro` 或 `intro _` 引入一个匿名假设。`assumption` 从内向外寻找与目标类型相同的局部证明，可以使用匿名假设和被遮蔽的假设。每一步局部声明的类型都必须在该步骤结束时确定。相邻语句可以使用分号，或在下一行对齐开头。表达式换行续写时向右缩进。内层 `by` 块和外层语句之间若要使用分号，可用括号包住整个内层块。
 
 ```lean
 theorem tacticExample (p q : Prop) (e : p ↔ q) : ¬q → ¬p := by
@@ -96,7 +97,36 @@ theorem tacticExample (p q : Prop) (e : p ↔ q) : ¬q → ¬p := by
 theorem tacticHiddenExample (p : Prop) : p → p := by intro; assumption
 ```
 
-`intro` 复用 lambda 参数检查，`exact` 复用预期类型检查。对于已知的目标，`assumption` 比较已解析的命题结构，试探其他假设时保留原有类型约束。整个目标类型尚未确定时，可以先用内层假设的类型确定该命题。支持的片段要求每个脚本以 `exact` 或 `assumption` 解决当前目标。
+`intro` 要求当前目标是蕴含，`exact` 按当前目标检查证明项。对于已知的目标，`assumption` 比较已解析的命题结构，试探其他假设时保留原有类型约束。整个目标类型尚未确定时，可以先用内层假设的类型确定该命题。
+
+## 多目标证明
+
+`constructor` 根据当前目标的外层联结词选择构造器。它能直接证明 `True`，遇到 `p ∧ q` 时依次要求证明 `p` 和 `q`，遇到 `p ↔ q` 时依次要求证明 `p → q` 和 `q → p`。遇到 `p ∨ q` 时，`constructor` 和 `left` 都选择左支，`right` 选择右支。选择左支后若证明失败，不会自动尝试右支。目标为 `False`、蕴含或尚未确定的命题时，`constructor` 失败。
+
+```lean
+theorem splitEquivalence (p q : Prop) : p ∧ q ↔ q ∧ p := by
+  constructor
+  · intro h
+    constructor
+    · exact h.right
+    · exact h.left
+  · intro h
+    constructor
+    · exact h.right
+    · exact h.left
+```
+
+每个 `·`、`.` 或 `{ ... }` 块只处理当前目标。块内必须解决它产生的所有子目标，不能提前处理外层的下一个目标。圆点后的第一条策略可以紧随圆点或另起一行向右缩进。后续策略与块内第一条策略对齐。使用分号在同一行书写多个独立块时可用花括号。也可以省略这些标记，按顺序逐个解决目标。
+
+```lean
+theorem splitChoices (p q : Prop) (hp : p) : (p ∨ q) ∧ (q ∨ p) := by
+  constructor; { left; exact hp }; { right; assumption }
+
+theorem splitSequence (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
+  constructor; exact hp; exact hq
+```
+
+`intro`、`let` 和 `have` 引入的名称只在当前目标及其子目标中有效，省略圆点也遵守此限制。遗留未解决的目标或在目标全部解决后继续执行策略，都会使检查失败。此片段尚不支持 `case`、`all_goals`、`<;>` 和自动化证明搜索。
 
 ## 实现与验证
 
@@ -104,4 +134,4 @@ theorem tacticHiddenExample (p : Prop) : p → p := by intro; assumption
 
 单份源文件上限为 1 MiB。检查器最多同时持有 8,192 个局部绑定，为整个文件预留 131,072 个语法节点和 262,144 个类型节点，并限制递归栈和总工作量。
 
-101 个固定样例同时检验文件及标准输入模式，涵盖高阶应用、先前定理的实例化、由目标推断构造器参数、合取投影、从 `False` 推导任意命题、局部字段的名称遮蔽，以及无解的隐式参数、前向引用和重复声明。`test-frontend-oracle` 还调用官方 Lean 4.19.0 独立判定每份样例，并重新提取 `Init` 的词表，与随源码提供的 `init-words.inc` 逐字节比较。生成式对照包含 2,204 条原有联结词与优先级样例、334 条否定样例、252 条子表达式类型标注样例，以及 772 条局部绑定与单目标策略样例。官方 Lean 在 3,562 条声明中接受 312 条，拒绝 3,250 条。单独构建时可使用 `make -C lean/frontend BUILD_DIR=/tmp/lean-frontend`，可执行文件为 `/tmp/lean-frontend/lean-check`。
+120 个固定样例同时检验文件及标准输入模式，涵盖高阶应用、先前定理的实例化、由目标推断构造器参数、合取投影、从 `False` 推导任意命题、局部字段的名称遮蔽、嵌套策略块、分支之间的名字隔离，以及无解的隐式参数、前向引用和重复声明。`test-frontend-oracle` 还调用官方 Lean 4.19.0 独立判定每份样例，并重新提取 `Init` 的词表，与随源码提供的 `init-words.inc` 逐字节比较。生成式对照包含 2,204 条原有联结词与优先级样例、334 条否定样例、252 条子表达式类型标注样例、772 条局部绑定与单目标策略样例，以及 1,080 条多目标策略样例。多目标对照脚本使用 Python 3，逐条比较相同声明在官方 Lean 和汇编检查器中的结果。官方 Lean 在 4,642 条声明中接受 364 条，拒绝 4,278 条。单独构建时可使用 `make -C lean/frontend BUILD_DIR=/tmp/lean-frontend`，可执行文件为 `/tmp/lean-frontend/lean-check`。

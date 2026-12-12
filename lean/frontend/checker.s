@@ -144,6 +144,11 @@ as_prop:
     jmp .prop_done
 .prop_tactic:
     mov rdi, [rbx + 16]
+    cmp qword ptr [rdi], E_EXACT
+    jne fail_prop
+    cmp qword ptr [rdi + 16], 0
+    jne fail_extra_tactic
+    mov rdi, [rdi + 8]
     call as_prop
     jmp .prop_done
 .prop_name:
@@ -279,12 +284,6 @@ check_proof:
     je .check_binding
     cmp qword ptr [rbx], E_HAVE
     je .check_binding
-    cmp qword ptr [rbx], E_TACTIC_LET
-    je .check_tactic_binding
-    cmp qword ptr [rbx], E_TACTIC_HAVE
-    je .check_tactic_binding
-    cmp qword ptr [rbx], E_ASSUMPTION
-    je .assumption
     cmp qword ptr [rbx], E_BY
     je .check_tactic
     cmp qword ptr [rbx], E_LAM
@@ -312,42 +311,13 @@ check_proof:
     jmp .checked
 .check_binding:
     call bind_value
-.bound_body:
     mov rdi, [rbx + 16]
     mov rsi, r12
     jmp .check_scoped_body
-.check_tactic_binding:
-    push qword ptr [rip + metas]
-    call bind_value
-    pop rdi
-    call check_implicits_until
-    jmp .bound_body
 .check_tactic:
     mov rdi, [rbx + 16]
     mov rsi, r12
-    call check_proof
-    jmp .checked
-.assumption:
-    mov rbx, [rip + local_count]
-    imul rbx, rbx, 24
-.candidate:
-    test rbx, rbx
-    jz fail_type
-    sub rbx, 24
-    lea rax, [rip + locals]
-    mov rdi, [rax + rbx + 8]
-    mov rsi, r12
-    cmp qword ptr [r12], Y_META
-    jne .known_goal
-    # For a wholly undetermined proposition, the first proof suffices.
-    cmp qword ptr [rdi], Y_SORT
-    je .candidate
-    call unify_types
-    jmp .checked
-.known_goal:
-    call same_proposition
-    test eax, eax
-    jz .candidate
+    call run_script
     jmp .checked
 .check_app:
     mov rdi, rbx
@@ -363,6 +333,154 @@ check_proof:
     mov rsi, r12
     call unify_types
 .checked:
+    pop r12
+    pop rbx
+    ret
+
+# A complete 'by' block or a focused bullet has exactly one incoming
+# goal. No tactic inside that boundary can act on an enclosing sibling.
+run_script:
+    call run_goal
+    test rax, rax
+    jz .script_complete
+    mov rcx, [rax + 32]
+    mov [rip + error_pos], rcx
+    jmp fail_extra_tactic
+.script_complete:
+    ret
+
+# (tactic, goal) -> first unconsumed tactic or NULL. Introduction and
+# local declarations extend the context just for this goal. When it is
+# solved its sibling resumes with the original context, even without bullets.
+run_goal:
+    guard
+    test rdi, rdi
+    jz fail_unsolved_goal
+    push rbx
+    push r12
+    push r13
+    mov rbx, rdi
+    mov rax, rsi
+    call resolve_type
+    mov r12, rax
+    mov rax, [rbx + 32]
+    mov [rip + error_pos], rax
+    mov eax, [rbx]
+    cmp eax, E_EXACT
+    je .goal_exact
+    cmp eax, E_ASSUMPTION
+    je .goal_assumption
+    cmp eax, E_FOCUS
+    je .goal_focus
+    cmp eax, E_LAM
+    je .goal_intro
+    cmp eax, E_TACTIC_LET
+    je .goal_binding
+    cmp eax, E_TACTIC_HAVE
+    je .goal_binding
+    cmp eax, E_CONSTRUCTOR
+    je .goal_constructor
+    cmp qword ptr [r12], Y_OR
+    jne fail_type
+    cmp eax, E_LEFT
+    je .goal_left
+    cmp eax, E_RIGHT
+    jne fail_type
+    mov rsi, [r12 + 16]
+    jmp .single_branch
+.goal_constructor:
+    lea rax, [rip + prop_true]
+    cmp r12, rax
+    je .consume
+    cmp qword ptr [r12], Y_OR
+    je .goal_left                     # first constructor is Or.inl
+    cmp qword ptr [r12], Y_AND
+    je .goal_pair
+    cmp qword ptr [r12], Y_IFF
+    jne fail_type
+    # Iff.intro expects one implication in each direction.
+    mov edi, Y_ARROW
+    mov rsi, [r12 + 16]
+    mov rdx, [r12 + 8]
+    call type_node
+    mov r13, rax
+    mov edi, Y_ARROW
+    mov rsi, [r12 + 8]
+    mov rdx, [r12 + 16]
+    call type_node
+    mov rsi, rax
+    jmp .two_branches
+.goal_pair:
+    mov rsi, [r12 + 8]
+    mov r13, [r12 + 16]
+.two_branches:
+    mov rdi, [rbx + 16]
+    call run_goal
+    mov rdi, rax
+    mov rsi, r13
+    call run_goal
+    jmp .goal_done
+.goal_left:
+    mov rsi, [r12 + 8]
+.single_branch:
+    mov rdi, [rbx + 16]
+    call run_goal
+    jmp .goal_done
+.goal_focus:
+    mov rdi, [rbx + 8]
+    mov rsi, r12
+    call run_script
+    jmp .consume
+.goal_exact:
+    mov rdi, [rbx + 8]
+    mov rsi, r12
+    call check_proof
+    jmp .consume
+.goal_intro:
+    cmp qword ptr [r12], Y_ARROW
+    jne fail_type
+    mov rdi, [rbx + 8]
+    mov rsi, [r12 + 8]
+    xor edx, edx
+    call push_local
+    mov rsi, [r12 + 16]
+    jmp .scoped_goal
+.goal_binding:
+    mov r13, [rip + metas]
+    mov rdi, rbx
+    call bind_value
+    mov rdi, r13
+    call check_implicits_until
+    mov rsi, r12
+.scoped_goal:
+    mov rdi, [rbx + 16]
+    call run_goal
+    dec qword ptr [rip + local_count]
+    jmp .goal_done
+.goal_assumption:
+    imul r13, [rip + local_count], 24
+.candidate:
+    test r13, r13
+    jz fail_type
+    sub r13, 24
+    lea rax, [rip + locals]
+    mov rdi, [rax + r13 + 8]
+    mov rsi, r12
+    cmp qword ptr [r12], Y_META
+    jne .known_goal
+    # For a wholly undetermined proposition, the first proof suffices.
+    cmp qword ptr [rdi], Y_SORT
+    je .candidate
+    call unify_types
+    jmp .consume
+.known_goal:
+    call same_proposition
+    test eax, eax
+    jz .candidate
+.consume:
+    mov rax, [rbx + 16]
+.goal_done:
+    pop r13
     pop r12
     pop rbx
     ret

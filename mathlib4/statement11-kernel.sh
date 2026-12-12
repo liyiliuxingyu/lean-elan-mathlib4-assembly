@@ -38,6 +38,9 @@ inductive Simple where
   | arrow (arg result : Simple)
   | listOf (element : Simple)
   | optionOf (element : Simple)
+  | pair (left right : Simple)
+  | family (ctor : Name) (domain : Simple) (pred : Nat)
+  | evidence (pred witness : Nat)
   | dictionary (cls : Name) (element : Simple)
   deriving Inhabited, BEq
 inductive Binding where
@@ -59,11 +62,23 @@ def simpleLevel (ctx : Scope) : Simple → Option Level
     let .sort u ← ctx[ctx.length-1-slot]? | none
     return u
   | .listOf a | .optionOf a | .dictionary _ a => simpleLevel ctx a
-  | .arrow .. => none
+  | .arrow .. | .pair .. | .family .. | .evidence .. => none
 
 def arity : Simple → Nat
   | .arrow _ r => 1 + arity r
   | _ => 0
+
+def predicateSlot (ctx : Scope) (domain : Simple) (e : Expr) : Option Nat := do
+  let .bvar i := e | none
+  let .term ty ← ctx[i]? | none
+  guard (ty == .arrow domain .prop)
+  return ctx.length-1-i
+
+def witnessEvidence (ctx : Scope) (p x : Expr) : Option Simple := do
+  let .bvar i := x | none
+  let .term ty ← ctx[i]? | none
+  guard (arity ty == 0)
+  return .evidence (← predicateSlot ctx ty p) (ctx.length-1-i)
 
 def simpleType (ctx : Scope) : Expr → Nat → Option Simple
   | _, 0 => none
@@ -79,6 +94,22 @@ def simpleType (ctx : Scope) : Expr → Nat → Option Simple
     let result ← simpleType (.unused :: ctx) b depth
     guard (arity a == 0 && arity result < 3)
     return .arrow a result
+  | .app (.bvar p) x, _ => witnessEvidence ctx (.bvar p) x
+  | .app (.app (.const `Prod [u,v]) a) b, depth+1 => do
+    let left ← simpleType ctx a depth
+    let right ← simpleType ctx b depth
+    guard (simpleLevel ctx left == some (.succ u) && simpleLevel ctx right == some (.succ v))
+    return .pair left right
+  | .app (.app (.const n [u]) a) p, depth+1 => do
+    guard (n == `Subtype || n == `Exists)
+    let ty ← simpleType ctx a depth
+    guard (simpleLevel ctx ty == some u)
+    let slot ← match p with
+      | .lam _ dom (.app f (.bvar 0)) _ => do
+        guard (simpleType ctx dom depth == some ty)
+        predicateSlot (.term ty :: ctx) ty f
+      | _ => predicateSlot ctx ty p
+    return .family n ty slot
   | .app (.const n [u]) a, depth+1 => do
     let elem ← simpleType ctx a depth
     guard (simpleLevel ctx elem == some (.succ u))
@@ -133,6 +164,21 @@ mutual
         if ty == `Nat && dictionary == `instOfNatNat then return .nat
         if ty == `Int && dictionary == `instOfNat then return .integer
         none
+      | .app (.app (.const `Prod.mk [u,v]) a) b =>
+        let pair ← simpleType ctx (mkApp2 (mkConst `Prod [u,v]) a b) (depth-1)
+        let .pair left right := pair | none
+        return .arrow left (.arrow right pair)
+      | .app (.app (.app (.const n [u]) a) p) (.bvar i) =>
+        if n == `Subtype.mk || n == `Exists.intro then
+          let ctor := if n == `Subtype.mk then `Subtype else `Exists
+          let result ← simpleType ctx (mkApp2 (mkConst ctor [u]) a p) (depth-1)
+          let .family _ domain slot := result | none
+          let .term ty ← ctx[i]? | none
+          guard (ty == domain)
+          return .arrow (.evidence slot (ctx.length-1-i)) result
+        let .arrow arg result ← localType ps ctx (mkApp2 (mkConst n [u]) a p) (depth-1) | none
+        guard (termHasType ps ctx (.bvar i) arg (depth-1))
+        return result
       | .app (.app (.app (.const n [u,v,w]) a) b) c =>
         guard (u == v && v == w && a == b && b == c)
         let ty ← simpleType ctx a (depth-1)
@@ -171,7 +217,10 @@ mutual
       let bind? : Option Binding := Id.run do
         if let .sort .zero := d then return some (.term .prop)
         if let .sort u := d then return if supportedLevel ps u 32 then some (.sort u) else none
-        if recP d then return some .unused
+        if recP d then
+          if d.isApp then
+            if let some ty := simpleType ctx d (depth-1) then return some (.term ty)
+          return some .unused
         if let some ty := simpleType ctx d (depth-1) then return some (.term ty)
         if let .app (.const `Decidable []) p := d then
           if recP p then return some .unused
@@ -286,7 +335,29 @@ unsafe def main (args : List String) : IO Unit := do
     eqAt ty (mkApp6 (mkConst op us) ty middle ty lifted x y) x
   let plus (us : List Level) (liftLevel : Level) (d : Name) (mid rhs : Expr) :=
     binary `HAdd.hAdd us `instHAdd liftLevel (mkConst d) nat mid zero rhs
+  let bind (ty body : Expr) := mkForall .anonymous .default ty body
+  let b := mkBVar
+  let pairLevels : List Level := [.zero, .zero]
+  let pair (us : List Level) (right x y : Expr) :=
+    let pairTy := mkApp2 (mkConst `Prod pairLevels) nat bool
+    bind (bind pairTy prop) (mkApp (b 0) (mkApp4 (mkConst `Prod.mk us) nat right x y))
+  let eta (ty : Expr) (i j : Nat) := mkLambda .anonymous .default ty (mkApp (b i) (b j))
+  let family (f introName : Name) (us : List Level) (p : Expr) (x h pr arg : Nat) :=
+    let dom := mkApp2 (mkConst f [u1]) nat (eta nat 2 0)
+    let witness := mkApp4 (mkConst introName us) nat p (b x) (b h)
+    let goal := bind (mkApp (b pr) (b arg)) (mkApp (b 3) witness)
+    let pred := bind nat prop
+    bind pred (bind pred (bind (bind dom prop) (bind nat (bind nat goal))))
+  let passExists (idx : Nat) :=
+    let R := bind (existsAt u1 nat (b 0)) prop
+    bind (bind nat prop) (bind R (bind (existsAt u1 nat (b idx)) (mkApp (b 1) (b 0))))
+  let etaP := eta nat 6 0
   let positives := #[
+    pair pairLevels bool zero boolTrue,
+    family `Subtype `Subtype.mk [u1] etaP 2 0 4 1,
+    family `Exists `Exists.intro [u1] etaP 2 0 4 1,
+    family `Exists `Exists.intro [u1] (b 5) 2 0 4 1,
+    passExists 1,
     rel `LE.le `instLENat one, rel `LT.lt `instLTNat one,
     eqAt integer (intNumber `instOfNat) intZero,
     plus zeros .zero `instAddNat nat one,
@@ -306,6 +377,21 @@ unsafe def main (args : List String) : IO Unit := do
   for e in positives do
     unless (kernelCheck env [] e).isOk do throw (IO.userError s!"positive data control rejected {e}")
   let negatives := #[
+    pair [.zero] bool zero boolTrue, pair zeros bool zero boolTrue,
+    pair [.zero, u1] bool zero boolTrue, pair pairLevels nat zero zero,
+    pair pairLevels bool boolTrue boolTrue, pair pairLevels bool zero zero,
+    family `Subtype `Exists.intro [u1] etaP 2 0 4 1,
+    family `Exists `Subtype.mk [u1] etaP 2 0 4 1,
+    family `Subtype `Subtype.mk [u1] (b 4) 2 0 3 1,
+    family `Exists `Exists.intro [u1] (b 5) 2 0 3 1,
+    family `Subtype `Subtype.mk [u1] etaP 1 0 4 1,
+    family `Exists `Exists.intro [u1] etaP 2 0 4 0,
+    family `Exists `Exists.intro [u1] etaP 2 1 4 1,
+    family `Subtype `Subtype.mk [u1] (eta bool 6 0) 2 0 4 1,
+    family `Subtype `Subtype.mk [u1] (eta nat 6 2) 2 0 4 1,
+    family `Subtype `Subtype.mk [.zero] etaP 2 0 4 1,
+    family `Exists `Exists.intro [.zero, u1] etaP 2 0 4 1,
+    passExists 0,
     rel `LE.le `instLTNat one, rel `LE.le `instLENat boolTrue,
     eqAt integer (intNumber `instOfNatNat) intZero,
     binary `HAdd.hAdd zeros `instHMul .zero (mkConst `instMulNat) nat nat zero one,

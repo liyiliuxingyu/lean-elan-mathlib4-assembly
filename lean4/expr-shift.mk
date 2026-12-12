@@ -24,7 +24,7 @@ test-expr-shift-oracle: $(runtime)/expr-shift-oracle.o $(runtime)/expr-shift.o
 	test "$$(wc -l < "$(runtime)/expr-shift-stock.txt")" -eq 4320; \
 	echo 'Lean v4.19.0 binder-aware index shifts: 4,320 comparisons passed'
 
-test-expr-shift-corpus: $(runtime)/expr-shift-module.o $(runtime)/expr-instantiate-renamed.o
+test-expr-shift-corpus: $(runtime)/expr-shift-module.o $(runtime)/expr-instantiate-renamed.o lean4/expr-abstract-oracle.c
 	@set -eu; $(shift_lean_environment); \
 	test -n "$(LTAR_CORPUS)" || { echo 'set LTAR_CORPUS to the pinned archive directory' >&2; exit 1; }; \
 	test "$$("$(LEANTAR)" --version)" = 'leantar 0.1.15'; \
@@ -34,12 +34,12 @@ test-expr-shift-corpus: $(runtime)/expr-shift-module.o $(runtime)/expr-instantia
 	while read -r digest file; do \
 	  "$(LEANTAR)" --jobs 1 -f -C "$$tmp/modules" -x "$$corpus/$$file"; \
 	done < "$$manifest"; \
-	$(CC) $(LDFLAGS) -o "$(runtime)/expr-shift-module" $^ \
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -DEXPR_CORPUS -I"$$prefix/include" -o "$(runtime)/expr-shift-module" $^ \
 	  -L"$$libdir" -Wl,-rpath,"$$libdir" -lleanshared; \
 	find "$$tmp/modules" -type f -name '*.olean' | LC_ALL=C sort > "$$tmp/list"; \
 	while IFS= read -r module; do \
 	  "$(runtime)/expr-shift-module" "$$module" >> "$$tmp/rows"; \
 	done < "$$tmp/list"; \
-	awk '{ t+=$$1; n+=$$2; c+=$$3; h+=$$4; s+=$$5 } \
-	   END { if (NR!=13 || t!=61 || n!=3197 || c!=57546 || h!=26805 || s!=16722) exit 1 }' "$$tmp/rows"; \
-	echo '13 modules, 61 theorems, 3,197 nodes: 38,364 shift and 19,182 substitution comparisons passed'
+	awk '{ t+=$$1; n+=$$2; c+=$$3; h+=$$4; s+=$$5; a+=$$6 } \
+	   END { if (NR!=13 || t!=61 || n!=3197 || c!=57546 || h!=26805 || s!=16722 || a!=2076) exit 1 }' "$$tmp/rows"; \
+	echo '13 modules, 61 theorems, 3,197 nodes: 38,364 shift, 19,182 substitution and 6,394 abstraction comparisons passed'

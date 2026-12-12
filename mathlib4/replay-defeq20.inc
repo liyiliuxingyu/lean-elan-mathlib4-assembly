@@ -10,6 +10,9 @@
 .equ D20_EXPR, 0
 .equ D20_ENV, 8
 .equ D20_NEXT, 16
+# A pending cell stores 0 (ordinary expression), 1 (fresh variable with
+# identity EXPR), or a private pointer to an extra argument for composition.
+# On return only a neutral head uses KEY, for its final variable identity.
 .equ D20_KEY, 24
 .equ D20_CELL, 32
 .equ D20_POOL, D20_CELL*256
@@ -39,6 +42,10 @@
     push rbp
     mov rbp, rdi
     mov qword ptr [rbp+D20_NEXT], 0
+    jmp .Lactivate21
+.Lresume21:
+    push rbp
+    mov rbp, rdi
 .Lhead_loop20:
     sub dword ptr [r13+FUEL], 1
     js .Lhead_fail20
@@ -49,6 +56,8 @@
     movzx ecx, byte ptr [rax+7]
     test ecx, ecx
     jz .Lvariable20
+    cmp ecx, 4
+    je .Lconstant_head21
     cmp ecx, 5
     je .Lapply20
     cmp ecx, 6
@@ -73,6 +82,7 @@
 .Lapply20:
     cmp r15, rbx
     jae .Lhead_fail20
+    mov qword ptr [r15+D20_KEY], 0
     mov rcx, [rax+16]                 # unevaluated argument
     mov [r15+D20_EXPR], rcx
     mov rcx, [rbp+D20_ENV]
@@ -100,6 +110,7 @@
 .Llet20:
     cmp r15, rbx
     jae .Lhead_fail20
+    mov qword ptr [r15+D20_KEY], 0
     mov rcx, [rax+24]                 # let value, captured outside its binder
     mov [r15+D20_EXPR], rcx
     mov rcx, [rbp+D20_ENV]
@@ -125,15 +136,12 @@
     jmp .Lbinding20
 .Lbound20:
     mov rax, [rcx+D20_EXPR]
-    test rax, rax
-    jz .Lneutral20
     mov [rbp+D20_EXPR], rax
     mov rax, [rcx+D20_ENV]
     mov [rbp+D20_ENV], rax
-    jmp .Lhead_loop20
-.Lneutral20:
-    mov rdx, [rcx+D20_KEY]             # even, distinct from all outer indices
-    jmp .Lsave_key20
+    mov rax, [rcx+D20_KEY]
+    mov [rbp+D20_KEY], rax
+    jmp .Lactivate21
 .Louter20:
     mov rax, rdx
     shr rax, 1
@@ -149,12 +157,17 @@
 .equ D20_B, D20_CELL
 .equ D20_DEPTH, 2*D20_CELL
 .Lcompare20:
+    xor r9d, r9d
+    xor r10d, r10d
+.Lcompare_cells21:
     test r8d, r8d
     jz .Ldepth20
     push r15
     sub rsp, 2*D20_CELL+16
     dec r8d
     mov [rsp+D20_DEPTH], r8d
+    mov [rsp+D20_A+D20_KEY], r9
+    mov [rsp+D20_B+D20_KEY], r10
     mov [rsp+D20_A+D20_EXPR], rdi
     mov [rsp+D20_A+D20_ENV], rsi
     mov [rsp+D20_B+D20_EXPR], rdx
@@ -167,22 +180,23 @@
     call .Lhead20
     test eax, eax
     jz .Lcompare_no20
+.Lheads_ready21:
     mov rdi, [rsp+D20_A+D20_EXPR]
     mov rdx, [rsp+D20_B+D20_EXPR]
     test rdi, rdi
     jnz .Lnode20
     test rdx, rdx
-    jnz .Lcompare_no20
+    jnz .Leta_right21
     mov rax, [rsp+D20_A+D20_KEY]
     cmp rax, [rsp+D20_B+D20_KEY]
     jne .Lcompare_no20
     jmp .Larguments20
 .Lnode20:
     test rdx, rdx
-    jz .Lcompare_no20
+    jz .Leta_left21
     movzx eax, byte ptr [rdi+7]
     cmp al, [rdx+7]
-    jne .Lcompare_no20
+    jne .Leta_mismatch21
     cmp eax, 7
     je .Lbinder20
     cmp eax, 6
@@ -218,10 +232,12 @@
     mov rsi, r15
     lea rcx, [r15+D20_CELL]
     mov r15, rax
-    mov qword ptr [rsi+D20_EXPR], 0
-    mov qword ptr [rcx+D20_EXPR], 0
-    mov [rsi+D20_KEY], rsi             # one fresh variable for both binders
-    mov [rcx+D20_KEY], rsi
+    mov [rsi+D20_EXPR], rsi            # one fresh variable for both binders
+    mov [rcx+D20_EXPR], rsi
+    mov qword ptr [rsi+D20_ENV], 0
+    mov qword ptr [rcx+D20_ENV], 0
+    mov qword ptr [rsi+D20_KEY], 1
+    mov qword ptr [rcx+D20_KEY], 1
     mov rdi, [rsp+D20_A+D20_ENV]
     mov rdx, [rsp+D20_B+D20_ENV]
     mov [rsi+D20_NEXT], rdi
@@ -245,12 +261,15 @@
     mov rsi, [rax+D20_ENV]
     mov rdx, [r9+D20_EXPR]
     mov rcx, [r9+D20_ENV]
+    mov r10, [r9+D20_KEY]
+    mov r11, [rax+D20_KEY]
     mov rax, [rax+D20_NEXT]
     mov r9, [r9+D20_NEXT]
     mov [rsp+D20_A+D20_NEXT], rax
     mov [rsp+D20_B+D20_NEXT], r9
     mov r8d, [rsp+D20_DEPTH]
-    call .Lcompare20
+    mov r9, r11
+    call .Lcompare_cells21
     test eax, eax
     jnz .Larguments20
     jmp .Lcompare_done20
@@ -268,3 +287,5 @@
 .Ldepth20:
     xor eax, eax
     ret
+
+.include "replay-defeq21.inc"

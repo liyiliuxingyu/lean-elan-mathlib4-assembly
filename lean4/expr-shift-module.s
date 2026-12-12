@@ -4,7 +4,7 @@
 # same borrowed compacted object, without interposing on the stock DSO.
 .intel_syntax noprefix
 .section .rodata
-.Lsummary: .asciz "%lu %lu %lu %lu %lu\n"
+.Lsummary: .asciz "%lu %lu %lu %lu %lu %lu\n"
 .Lmismatch: .asciz "Expr mismatch at node %lu, tag %u, operation %u (0=lift, 1=lower, 2=instantiate1), parameters %u,%u\n"
 .Lusage: .asciz "usage: expr-shift-module FILE.olean\n"
 .Lbad_tag: .asciz "invalid expression tag in compacted theorem\n"
@@ -28,6 +28,7 @@
 .Lcomparisons: .skip 8
 .Lchanged: .skip 8
 .Lsubstituted: .skip 8
+.Labstracted: .skip 8
 .Lreader: .skip 8
 .Lregion: .skip 8
 .Lfilename: .skip 8
@@ -113,6 +114,11 @@ main:
     dec r15d
     jmp .Lchild
 .Lqueries:
+    mov rdi, r12
+    mov rsi, r13
+    call check_abstract_node@PLT
+    mov eax, eax
+    add [rip + .Labstracted], rax
     xor r14d, r14d
 .Lop:
     xor r15d, r15d
@@ -137,8 +143,12 @@ main:
     mov rcx, [rip + .Lcomparisons]
     mov r8, [rip + .Lchanged]
     mov r9, [rip + .Lsubstituted]
+    sub rsp, 16
+    mov rax, [rip + .Labstracted]
+    mov [rsp], rax
     xor eax, eax
     call printf@PLT
+    add rsp, 16
     mov ebx, eax
     shr ebx, 31
     jmp .Lfinish_module

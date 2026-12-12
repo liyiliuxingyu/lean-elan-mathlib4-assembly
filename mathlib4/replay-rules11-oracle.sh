@@ -510,6 +510,163 @@ def equalityCases20 : List Candidate := Id.run do
     candidate "zeroWrongTerminal" false [nat] (eqn (eq suc z) t)
       (mkApp2 (c ``eq_false) (eq suc z) no)]
 
+-- Keep the declared dependent domains in their original order. Each actual
+-- argument is a distinct local variable. This permits counterexamples that
+-- replace just one argument, including the decision and relation instances.
+def signatures21 (env : Environment) : IO (List Candidate) := do
+  let laws := [``gt_iff_lt, ``ge_iff_le, ``ite_eq_left_iff, ``ite_eq_right_iff,
+    ``dite_eq_left_iff, ``dite_eq_right_iff, ``funext_iff, ``forall_apply_eq_imp_iff,
+    ``forall_apply_eq_imp_iff₂, ``exists_eq_right_right, ``exists_true_left,
+    ``exists_prop_of_true, ``Eq.comm, ``Subtype.exists, ``Subtype.ext_iff, ``Prod.exists,
+    ``Prod.ext_iff, ``Sum.forall, ``Sum.exists, ``List.mem_cons, ``List.mem_singleton,
+    ``List.mem_map, ``List.mem_reverse, ``List.nodup_cons, ``List.forall_mem_cons,
+    ``Option.mem_def, ``Option.some_inj, ``Fin.ext_iff, ``Fin.lt_iff_val_lt_val,
+    ``Nat.lt_succ_iff, ``Nat.lt_succ, ``Nat.succ_le_succ_iff, ``Nat.succ_lt_succ_iff,
+    ``Bool.forall_bool, ``Bool.exists_bool,
+    ``Classical.skolem, ``forall_prop_of_true, ``Decidable.not_not, ``or_iff_right_iff_imp,
+    ``or_iff_left_iff_imp, ``not_and', ``imp_not_comm, ``and_right_comm,
+    ``and_and_and_comm, ``not_and_self_iff, ``nonempty_prop, ``iff_self_or,
+    ``iff_iff_implies_and_implies, ``exists_prop', ``Option.forall, ``Option.exists,
+    ``List.mem_flatMap, ``List.mem_filter, ``List.pairwise_cons, ``List.pairwise_map,
+    ``List.forall_mem_ne, ``List.mem_append, ``List.mem_range, ``List.length_eq_zero_iff,
+    ``Fin.lt_def, ``Nat.pos_iff_ne_zero, ``Nat.lt_one_iff, ``Nat.le_zero,
+    ``Nat.succ_le, ``Nat.sub_eq_zero_iff_le, ``Nat.mul_eq_zero, ``Nat.lt_add_one_iff,
+    ``Nat.add_one_le_iff, ``Nat.add_lt_add_iff_right, ``Nat.add_le_add_iff_right, ``Nat.add_le_add_iff_left]
+  let mut out := []
+  for name in laws do
+    let some ci := env.find? name | throw (IO.userError s!"unknown rule {name}")
+    let levels := List.replicate ci.levelParams.length one
+    let mut ty := ci.type.instantiateLevelParams ci.levelParams levels
+    let mut ctx := []
+    while ty.isForall do
+      ctx := ctx ++ [ty.bindingDomain!]
+      ty := ty.bindingBody!
+    let args := ((List.range ctx.length).reverse.map v).toArray
+    let lhs := ty.appFn!.appArg!
+    let rhs := ty.appArg!
+    let proof := mkAppN (c name levels) args
+    let check := fun suffix ok goal term =>
+      candidate (name.toString ++ "S21" ++ suffix) ok ctx goal term
+    out := out ++ [
+      check "Direct" true ty proof,
+      check "Propext" true (eqn lhs rhs) (mkApp3 (c ``propext) lhs rhs proof),
+      check "BadConclusion" false (iffTy lhs (if rhs.isConstOf ``False then c ``True else c ``False)) proof,
+      check "MissingArg" false ty proof.appFn!,
+      check "ExtraArg" false ty (mkApp proof (v 0)),
+      check "ExtraLevel" false ty (mkAppN (c name (levelZero :: levels)) args)]
+    for i in [0:args.size] do
+      out := out ++ [check s!"BadArg{i}" false ty (mkAppN (c name levels) (args.set! i (c ``False)))]
+    for i in [0:levels.length] do
+      out := out ++ [check s!"BadLevel{i}" false ty (mkAppN (c name (levels.set i levelZero)) args)]
+  return out
+
+-- Kernel comparisons use the stored application with all arguments and
+-- levels explicit. A proof of P and one of Not P dispatch to separate tables.
+def truthCases21 (env : Environment) : IO (List Candidate) := do
+  let positive := [``Classical.em, ``exists_eq, ``exists_apply_eq_apply, ``Fin.is_lt,
+    ``Nat.zero_le, ``Nat.le_refl, ``Nat.le_succ, ``Nat.lt_succ_self,
+    ``Nat.lt_add_one, ``Nat.zero_lt_succ, ``Nat.le_add_right]
+  let negative := [``and_not_self, ``not_and_self, ``exists_false, ``List.not_mem_nil,
+    ``Nat.not_lt_zero, ``Nat.lt_irrefl]
+  let mut out := []
+  for name in positive ++ negative do
+    let some ci := env.find? name | throw (IO.userError s!"unknown Init declaration {name}")
+    let levels := if ci.levelParams.length == 2 then [one, levelZero]
+      else List.replicate ci.levelParams.length one
+    let mut ty := ci.type.instantiateLevelParams ci.levelParams levels
+    let mut ctx := []
+    while ty.isForall do
+      ctx := ctx ++ [ty.bindingDomain!]
+      ty := ty.bindingBody!
+    let args := ((List.range ctx.length).reverse.map v).toArray
+    let pos := positive.contains name
+    let prop := if pos then ty else ty.appArg!
+    let finish := fun b => c (if b then ``True else ``False)
+    let wrap := fun b h => mkApp2 (c (if b then ``eq_true else ``eq_false)) prop h
+    let proof := mkAppN (c name levels) args
+    let goal := eqn prop (finish pos)
+    let test := fun suffix ok target term =>
+      candidate (name.toString ++ "Truth" ++ suffix) ok ctx target term
+    out := out ++ [
+      test "Good" true goal (wrap pos proof),
+      test "Conclusion" false (eqn prop (finish (!pos))) (wrap pos proof),
+      test "Direction" false goal (wrap (!pos) proof),
+      test "Missing" false goal (wrap pos proof.appFn!),
+      test "Level" false goal (wrap pos (mkAppN (c name (one :: levels)) args))]
+    for i in [0:args.size] do
+      out := out ++ [test s!"Operand{i}" false goal
+        (wrap pos (mkAppN (c name levels) (args.set! i (c ``False))))]
+    if levels.length == 2 then
+      out := out ++ [test "UniverseOrder" false goal (wrap pos (mkAppN (c name levels.reverse) args))]
+  return out
+
+def extraConversion21 : List Candidate := Id.run do
+  let t := c ``True
+  let f := c ``False
+  let neg := c ``Not
+  let lam := fun x => mkLambda `x .default p x
+  let unary := arrow p p
+  let test := fun s ok ctx ty a b =>
+    candidate ("Conversion" ++ s) ok ctx (mkApp3 (c ``Eq [one]) ty a b)
+      (mkApp2 (c ``Eq.refl [one]) ty a)
+  let comp := mkApp3 (c ``Function.comp [one,one,one]) p p p
+  let doubleNeg := mkApp2 comp neg neg
+  let propId := mkApp (c ``id [one]) p
+  let constT := mkApp3 (c ``Function.const [one,one]) p p t
+  let rev := mkApp4 (c ``flip [one,one,one]) p p p (c ``And)
+  let repeatArg := mkApp2 comp (lam (conj (v 0) (v 0))) neg
+  let eta := lam (mkApp (v 1) (v 0))
+  let typePair := [levelZero, levelZero]
+  let pair := mkApp4 (c ``Prod.mk typePair) p p t f
+  let fst := mkApp2 (c ``Prod.fst typePair) p p
+  let ret := mkApp3 (c ``Prod.fst typePair) unary p (mkApp4 (c ``Prod.mk typePair) unary p neg f)
+  let sub := mkApp4 (c ``Subtype.mk [one]) p (lam t) t (c ``True.intro)
+  let val := mkApp3 (c ``Subtype.val [one]) p (lam t) sub
+  let mut out := [
+    test "Id" true [] p (mkApp propId t) t,
+    test "IdBad" false [] p (mkApp propId t) f,
+    test "Const" true [] p (mkApp constT f) t,
+    test "ConstBad" false [] p (mkApp constT f) f,
+    test "Flip" true [] p (mkApp2 rev t f) (conj f t),
+    test "FlipBad" false [] p (mkApp2 rev t f) (conj t f),
+    test "Compose" true [] p (mkApp doubleNeg t) (mkApp neg (mkApp neg t)),
+    test "ComposeBad" false [] p (mkApp doubleNeg t) (mkApp neg t),
+    test "SharedThunk" true [] p (mkApp repeatArg t) (conj (mkApp neg t) (mkApp neg t)),
+    test "EtaLeft" true [unary] unary eta (v 0),
+    test "EtaRight" true [unary] unary (v 0) eta,
+    test "EtaCaptured" false [unary,p] unary (v 1) (lam (mkApp (v 2) (v 1))),
+    test "EtaConst" true [] unary constT (lam t),
+    test "EtaComp" true [] unary doubleNeg (lam (mkApp neg (mkApp neg (v 0)))),
+    test "EtaOpen" true [unary,unary] unary (mkApp2 comp (v 1) (v 0))
+      (lam (mkApp (v 2) (mkApp (v 1) (v 0)))),
+    test "EtaSwap" false [unary,unary] unary (mkApp2 comp (v 1) (v 0))
+      (lam (mkApp (v 1) (mkApp (v 2) (v 0)))),
+    test "Projection" true [] p (mkApp fst pair) t,
+    test "ProjectionWrong" false [] p (mkApp fst pair) f,
+    test "ProjectionApplied" true [] p (mkApp ret t) (mkApp neg t),
+    test "ProjectionAppliedBad" false [] p (mkApp ret t) (mkApp neg f),
+    test "Subtype" true [] p val t,
+    test "SubtypeBad" false [] p val f,
+    test "EtaNested" true [arrow p unary] (arrow p unary)
+      (lam (lam (mkApp2 (v 2) (v 1) (v 0)))) (v 0),
+    test "EtaNestedBad" false [arrow p unary] (arrow p unary)
+      (lam (lam (mkApp2 (v 2) (v 0) (v 1)))) (v 0)]
+  for (mk, first, second, levels, ty) in [
+      (``Prod.mk, ``Prod.fst, ``Prod.snd, typePair, p),
+      (``PProd.mk, ``PProd.fst, ``PProd.snd, [one, one], p),
+      (``Sigma.mk, ``Sigma.fst, ``Sigma.snd, typePair, lam p),
+      (``PSigma.mk, ``PSigma.fst, ``PSigma.snd, [one, one], lam p)] do
+    let data := mkApp4 (c mk levels) p ty t f
+    for (proj, expected, other) in [(first,t,f), (second,f,t)] do
+      let value := mkApp3 (c proj levels) p ty data
+      out := out ++ [test proj.toString true [] p value expected,
+        test (proj.toString ++ "Mismatch") false [] p value other]
+  for (mk, pr, us) in [(``ULift.up, ``ULift.down, typePair), (``PLift.up, ``PLift.down, [one])] do
+    let expr := mkApp2 (c pr us) p (mkApp2 (c mk us) p f)
+    out := out ++ [test pr.toString true [] p expr f,
+      test (pr.toString ++ "Mismatch") false [] p expr t]
+  return out
+
 def main (args : List String) : IO Unit := do
   let [sysroot] := args | throw <| IO.userError "expected Lean sysroot"
   searchPathRef.set [System.FilePath.mk sysroot / "lib" / "lean"]
@@ -518,7 +675,9 @@ def main (args : List String) : IO Unit := do
   let mut constants : Array ConstantInfo := #[]
   let sig18 ← signatureCases18 env
   let quant20 ← quantifiedCases20 env
-  for test in cases ++ cases12 ++ cases14 ++ quantCases14 ++ symmCases18 ++ sig18 ++ quant20 ++ conversionCases20 ++ equalityCases20 do
+  let sig21 ← signatures21 env
+  let truth21 ← truthCases21 env
+  for test in cases ++ cases12 ++ cases14 ++ quantCases14 ++ symmCases18 ++ sig18 ++ quant20 ++ conversionCases20 ++ equalityCases20 ++ sig21 ++ truth21 ++ extraConversion21 do
     let name := Name.str `Rules11 test.label
     if env.contains name then throw <| IO.userError s!"nonfresh {name}"
     let val : TheoremVal := { name, type := test.type, value := test.proof, levelParams := [], all := [name] }

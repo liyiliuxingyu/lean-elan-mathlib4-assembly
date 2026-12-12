@@ -4,7 +4,7 @@
 .intel_syntax noprefix
 .text
 .globl elan_parse_proxy_args
-/* rdi=argv. Return zero for elan mode, otherwise rax=child argv, rdx=optional
+/* rdi=argv. Return zero for elan mode, -1 for setup, otherwise rax=child argv, rdx=optional
  * explicit toolchain. The first child argument is inspected as UTF-8, while
  * the rest are forwarded as native Unix strings. */
 elan_parse_proxy_args:
@@ -114,7 +114,8 @@ elan_parse_proxy_args:
     lea rsi, [rip+.Lno_name_text]
     jmp .Lfail
 .Linstaller:
-    lea rsi, [rip+.Linstaller_text]
+    mov rax, -1
+    jmp .Ldone
 .Lfail:
     mov edi, 2
     call elan_manage_write
@@ -124,5 +125,4 @@ elan_parse_proxy_args:
 .Linit: .asciz "-init"
 .Lsetup: .asciz "-setup"
 .Lno_name_text: .asciz "error: couldn't determine self executable name\n"
-.Linstaller_text: .asciz "error: elan self-installation is unavailable in this build\n"
 .section .note.GNU-stack,"",@progbits

@@ -1,12 +1,13 @@
 BUILD_DIR ?= build
 proxy_names := lean lake leanc leanchecker leanmake leanpkg
 proxy_bins := $(addprefix $(BUILD_DIR)/,$(proxy_names))
+setup_bin := $(BUILD_DIR)/elan-init
 
 .PHONY: all test test-run-proxy test-selection clean
-all: $(BUILD_DIR)/elan $(proxy_bins) $(BUILD_DIR)/elan-asm-descriptor $(BUILD_DIR)/elan-asm-run $(BUILD_DIR)/elan-asm-proxy
+all: $(BUILD_DIR)/elan $(proxy_bins) $(setup_bin) $(BUILD_DIR)/elan-asm-descriptor $(BUILD_DIR)/elan-asm-run $(BUILD_DIR)/elan-asm-proxy
 
 # Relative links keep the manager and its proxy entry points relocatable.
-$(proxy_bins): | $(BUILD_DIR)/elan
+$(proxy_bins) $(setup_bin): | $(BUILD_DIR)/elan
 	ln -s elan $@
 
 test: all $(BUILD_DIR)/test-toolchain-desc $(BUILD_DIR)/test-settings-default test-run-proxy test-selection test-manager
@@ -45,7 +46,7 @@ binary_objs := $(addprefix $(BUILD_DIR)/,binary_path.o lowercase.o selection_utf
 manager_objs := $(addprefix $(BUILD_DIR)/,manager.o cached_channel.o gc.o gc_args.o gc_roots.o dump_state.o proxy_args.o command_args.o command.o command_state.o \
 	manager_launch.o manager_exec.o install.o release_archive.o release_tar.o uninstall.o remove_directory.o toolchain_list.o toolchain_order.o set_default.o settings_write.o override.o override_args.o show.o show_version.o show_terminal.o) $(selection_objs) $(binary_objs)
 release_codec := $(addprefix $(BUILD_DIR)/,ltar_zstd_stream.o zstd.o zstd_fse.o zstd_huff.o zstd_sequences.o zstd_xxh64.o)
-manager_objs += $(release_codec) $(BUILD_DIR)/gzip.o $(BUILD_DIR)/inflate.o
+manager_objs += $(release_codec) $(BUILD_DIR)/gzip.o $(BUILD_DIR)/inflate.o $(BUILD_DIR)/setup.o
 $(release_codec): $(BUILD_DIR)/%.o: ../mathlib4/%.s ../mathlib4/zstd.inc | $(BUILD_DIR)
 	$(AS) --64 $(ASFLAGS) -I ../mathlib4 -o $@ $<
 $(BUILD_DIR)/elan: $(manager_objs)
@@ -87,7 +88,7 @@ $(BUILD_DIR):
 	mkdir -p $@
 
 clean:
-	$(RM) $(proxy_bins)
+	$(RM) $(proxy_bins) $(setup_bin)
 	$(RM) $(BUILD_DIR)/elan $(manager_objs)
 	$(RM) $(BUILD_DIR)/test-settings-default $(BUILD_DIR)/test_settings_default.o
 	$(RM) $(BUILD_DIR)/elan-asm-proxy $(BUILD_DIR)/proxy_entry.o $(BUILD_DIR)/select_toolchain.o
@@ -216,3 +217,13 @@ test-dump-state: $(BUILD_DIR)/elan
 test-dump-state-oracle: $(BUILD_DIR)/elan
 	@set -eu; ref=$$(command -v "$(ELAN_ORACLE)"); \
 	python3 test_dump_state.py "$<" "$$ref"
+
+.PHONY: test-setup test-setup-oracle test-setup-lean
+test: test-setup
+test-setup: $(setup_bin) $(BUILD_DIR)/test-run-probe
+	@python3 test_setup.py "$<" "$(BUILD_DIR)/test-run-probe"
+test-setup-oracle: $(setup_bin) $(BUILD_DIR)/test-run-probe
+	@set -eu; ref=$$(command -v "$(ELAN_ORACLE)"); \
+	python3 test_setup.py "$<" "$(BUILD_DIR)/test-run-probe" "$$ref"
+test-setup-lean: $(setup_bin)
+	@python3 test_setup_lean.py "$<" "$(LEAN_DIST)"

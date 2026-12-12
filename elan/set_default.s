@@ -23,6 +23,21 @@ elan_set_default:
     jz elan_command_selection_error
 
     jmp .Lsettings
+/* Setup has already resolved the supplied name. Publish its original spelling
+ * through the same transaction, then return so setup can write its env file. */
+.globl elan_setup_default
+elan_setup_default:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 8                    /* jump targets below expect an aligned stack */
+    mov byte ptr [rip+.Lsetup], 1
+    mov r12, rsi
+    mov r13, rdi
+    jmp .Lsettings
 /* Called from the override manager after resolving the descriptor and path.
  * rdi=absolute home, edx=operation, handled under the same folder lock. */
 .globl elan_edit_override_settings
@@ -266,6 +281,17 @@ elan_edit_override_settings:
     lea rsi, [rip+.Lquote]
     call elan_manage_write
 .Lsuccess:
+    cmp byte ptr [rip+.Lsetup], 0
+    je .Lexit
+    add rsp, 8
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
+.Lexit:
     xor edi, edi
     mov eax, 60
     syscall
@@ -401,4 +427,5 @@ elan_edit_override_settings:
 .Loutput: .skip FILE_CAP+1
 .Lxnames: .skip FILE_CAP
 .Lxvalue: .skip FILE_CAP
+.Lsetup: .skip 1
 .section .note.GNU-stack,"",@progbits

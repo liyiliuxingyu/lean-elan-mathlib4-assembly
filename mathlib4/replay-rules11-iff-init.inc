@@ -19,6 +19,7 @@
 .include "replay-rules12-signatures.inc"
 .include "replay-signatures18.inc"
 .include "replay-signatures20.inc"
+.include "replay-signatures21.inc"
 .balign 4
 .Lif_rules:
 .macro iff_init_rule name, pattern, argc, levels, extra=0
@@ -32,13 +33,17 @@
     rules12_entries
     iff18_entries
     iff20_entries
+    iff21_entries
 .Lif_rules_end:
 .Lprop_eq_rules:
     prop_eq18_entries
 .Lprop_eq_rules_end:
+.include "replay-truth21.inc"
 .purgem signature18
 .purgem poly20
 .purgem iff20_entries
+.purgem iff21_entries
+.purgem law21
 .purgem prop_eq18_entries
 .purgem iff18_entries
 .purgem rules12_entries
@@ -92,7 +97,11 @@
     jne .Lif_levels
     cmp rsi, 1
     jne .Lif_failure
-    jmp .Lif_match_sides
+    movzx ecx, byte ptr [rbp+10]
+    test ecx, ecx
+    jz .Lif_match_sides
+    mov edx, 1                      # Sort 0 for forall_prop_of_true
+    jmp .Lif_extra_call21
 .Lif_levels:
     mov rdi, r12
     mov edx, 24
@@ -103,6 +112,8 @@
     jne .Lif_failure
     cmp byte ptr [rbp+9], 2
     jne .Lif_last_level
+    mov rdx, [rax+8]
+    mov [rsp+24], rdx
     mov rsi, [rax+16]
     mov rdi, r12
     mov edx, 24
@@ -118,6 +129,11 @@
     test ecx, ecx
     jz .Lif_match_sides
     mov rdx, [rax+8]
+    cmp ecx, SORT_FIRST21
+    jne .Lif_extra_call21
+    mov rdx, [rsp+24]
+    mov ecx, SORT20
+.Lif_extra_call21:
     call .Lif_extra20
     test eax, eax
     jz .Lif_failure
@@ -155,6 +171,8 @@
     inc rsi
     cmp al, IF20_ARG3
     je .Lif_arg3
+    cmp al, IF21_ARG4
+    je .Lif_arg4
     cmp al, IF11_AND
     jae .Lif_constructor
 .Lif_argument:
@@ -166,6 +184,9 @@
     ret
 .Lif_arg3:
     mov eax, 3
+    jmp .Lif_argument
+.Lif_arg4:
+    mov eax, 4
     jmp .Lif_argument
 .Lif_lifted_leaf:
     push rsi
@@ -200,10 +221,20 @@
     je .Lif_var20
     cmp r15d, IF20_B1
     je .Lif_var20
+    cmp r15d, IF21_B2
+    je .Lif_outer_var21
+    cmp r15d, IF21_B3
+    je .Lif_outer_var21
+    cmp r15d, IF21_LITERAL0
+    je .Lif_literal21
+    cmp r15d, IF21_LITERAL1
+    je .Lif_literal21
     mov rdi, rsp
     call .Lspine
     test eax, eax
     jz .Lif_node_fail
+    cmp r15d, IF21_HEAD
+    jae .Lif_node21
     cmp r15d, IF20_EXINTRO
     jae .Lif_poly_head20
     mov edx, 1
@@ -355,6 +386,8 @@
     mov [rsp], rdx
     mov r15d, 2
     jmp .Lif_children
+.Lif_outer_var21:
+    sub r15d, IF21_B2-IF20_B0-2
 .Lif_var20:
     call .Lexpr
     test rax, rax
@@ -438,6 +471,8 @@
     xor r15d, r15d
     cmp ecx, NONEMPTY20
     je .Lif_get_instance20
+    cmp ecx, DECIDABLE21
+    je .Lif_get_instance20
     mov r15d, 2
 .Lif_get_instance20:
     mov rsi, [rbx+r15*8]
@@ -456,6 +491,9 @@
     mov rax, [rsp+UNIV]
     cmp rax, [rbx+UNIV]
     jne .Lif_extra_fail20
+    lea rsi, [rip+.Ldecidable21]
+    cmp byte ptr [rbp+10], DECIDABLE21
+    je .Lif_instance_type20
     lea rsi, [rip+.Lnonempty20]
     test r15d, r15d
     jz .Lif_instance_type20

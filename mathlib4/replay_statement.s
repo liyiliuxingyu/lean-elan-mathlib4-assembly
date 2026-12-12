@@ -33,6 +33,14 @@
 .equ EXISTENTIAL, 13
 .equ FIXED_INSTANCE, 14
 .equ HOMOGENEOUS_OP, 15
+.equ PRODUCT, 16
+.equ PRODUCT_MK, 17
+.equ SUBTYPE, 18
+.equ FAMILY_MK, 19
+.equ PAIR_TYPE, 32
+.equ SUB_TYPE, 33
+.equ EXISTS_PROOF, 34
+.equ PRED_PROOF, 35
 
 .equ LIST, 1
 .equ OPTION, 2
@@ -190,7 +198,20 @@ mathlib_replay_closed_decl:
     xor eax, eax                    # binder is well-typed, unused as evidence
     jmp .Lbind
 .Lbind_logical:
-    dec eax                         # proof -> 0, proposition variable -> PROP
+    dec eax                         # proposition variable -> PROP
+    jnz .Lbind
+    # Keep evidence for predicate applications and existential statements.
+    mov rsi, [rbx+16]
+    call .Lexpr
+    test rax, rax
+    jz .Lreject
+    cmp byte ptr [rax+7], 5
+    jne .Lunused_proof
+    mov rsi, [rbx+16]
+    call .Lsimple_type
+    jmp .Lbind
+.Lunused_proof:
+    xor eax, eax
     jmp .Lbind
 .Lbind_carrier:
     mov [r13+LEVELS+r14*4], edx
@@ -436,6 +457,10 @@ mathlib_replay_closed_decl:
     call .Lexpr
     test rax, rax
     jz .Ldone
+    cmp byte ptr [rax+7], 0
+    je .Lpredicate_evidence
+    cmp byte ptr [rax+7], 5
+    je .Lbinary_type
     cmp byte ptr [rax+7], 4
     jne .Lreject
     mov rbp, rax
@@ -475,8 +500,8 @@ mathlib_replay_closed_decl:
     jmp .Ldone
 
 # Infer the simple type of a local term, literal or supported Init name. An application
-# consumes one simple argument. Carrier declarations and proof binders have
-# no simple term type and cannot be used as data or as predicates.
+# consumes one simple argument. Evidence has a distinct type key where
+# supported. Carrier declarations and untracked proofs cannot serve as terms.
 .Llocal:
     test r15d, r15d
     jz .Lzero
@@ -982,6 +1007,8 @@ mathlib_replay_closed_decl:
     call .Lexpr
     test rax, rax
     jz .Lof_done
+    cmp byte ptr [rax+7], 4
+    je .Lprod_mk
     cmp byte ptr [rax+7], 5
     jne .Lof_bad
     mov rsi, [rax+8]
@@ -994,6 +1021,8 @@ mathlib_replay_closed_decl:
     jne .Lof_bad
     mov [rsp+8], rax
     call .Lshort_name
+    cmp eax, FAMILY_MK
+    je .Lfamily_mk
     cmp eax, HOMOGENEOUS_OP
     je .Lhomogeneous
     cmp eax, OF_NAT
@@ -1070,6 +1099,8 @@ mathlib_replay_closed_decl:
     add rsp, 16
     pop rbp
     ret
+
+.include "statement21.inc"
 
 # A homogeneous application consumes precisely three identical universe levels.
 .Lthree_levels:
@@ -1220,7 +1251,12 @@ sig Eq, EQUALITY
 sig Ne, EQUALITY
 sig Nonempty, SORT_PREDICATE
 sig Subsingleton, SORT_PREDICATE
-sig Exists, EXISTENTIAL
+sig Exists, EXISTENTIAL, EXISTS_PROOF
+sig Subtype, SUBTYPE, SUB_TYPE
+sig Subtype.mk, FAMILY_MK, SUB_TYPE
+sig Exists.intro, FAMILY_MK, EXISTS_PROOF
+sig Prod, PRODUCT
+sig Prod.mk, PRODUCT_MK
 sig Nat, BASE_TYPE, NAT
 sig Bool, BASE_TYPE, BOOL
 sig Int, BASE_TYPE, INT

@@ -20,6 +20,23 @@ bvar .Lhigh, 8
     .word 0
     .byte 1,3
     .quad 1,0
+.Lfree:
+    .long 0
+    .word 0
+    .byte 1,1
+    .quad 1,1<<40
+.LmetaVar:
+    .long 0
+    .word 0
+    .byte 1,2
+    .quad 1,1<<41
+.LfreeBinder:
+    .long 0
+    .word 0
+    .byte 3,6
+    .quad 1,.Lsort,.Lfree,1<<40,0
+.Lkeys:
+    .quad 0,4,4,.Lfree,.Lsort,.LmetaVar,.Lfree
 .Lbinder:
     .long 0
     .word 0
@@ -51,6 +68,31 @@ bvar .Lhigh, 8
 .text
 .globl _start
 _start:
+    # Descending prefix search counts every slot, including non-variable keys.
+    lea rdi, [rip+.LfreeBinder]
+    mov esi, 7
+    lea rdx, [rip+.Lkeys]
+    call lean_expr_abstract_range
+    mov rcx, [rax+24]
+    cmp qword ptr [rcx+8], 7             # #3 under a binder
+    jne .Lfail
+    lea rdi, [rip+.Lfree]
+    lea rsi, [rip+.Lkeys]
+    call lean_expr_abstract
+    cmp qword ptr [rax+8], 1             # rightmost match wins
+    jne .Lfail
+    lea rdi, [rip+.LmetaVar]
+    lea rsi, [rip+.Lkeys]
+    call l_Lean_Expr_abstract___boxed
+    cmp qword ptr [rax+8], 3             # same name, different tag
+    jne .Lfail
+    lea rdi, [rip+.LmetaVar]
+    mov esi, 5
+    lea rdx, [rip+.Lkeys]
+    call l_Lean_Expr_abstractRange___boxed
+    lea rcx, [rip+.LmetaVar]
+    cmp rax, rcx                         # no match within the selected prefix
+    jne .Lfail
     # Forward and reverse slices choose different terms from the same window.
     lea rdi, [rip+.Lx]
     mov esi, 3

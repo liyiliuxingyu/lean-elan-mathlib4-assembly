@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Binder-aware de Bruijn shifts and substitution, Lean 4.19.0 / System V AMD64.
+# Binder-aware shifts, substitution and abstraction, Lean 4.19.0 / System V AMD64.
 .intel_syntax noprefix
 
 # Per-call cache. The stack context lives in r14 across recursive visits.
@@ -12,6 +12,7 @@
 .equ SUBSTITUTIONS, 40
 .equ INSTANTIATE, 2
 .equ REVERSE, 3
+.equ ABSTRACT, 4
 .equ INLINE_TABLE, 48
 .equ INLINE_SLOTS, 16
 .equ CONTEXT_BYTES, INLINE_TABLE + INLINE_SLOTS * 24
@@ -84,6 +85,39 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
 
 .include "lean4/expr-instantiate.inc"
 
+# The keys are borrowed. The range API clamps a prefix length to the array
+# size, so a heap-sized Nat and a bound past the end both mean "all keys".
+.globl lean_expr_abstract_range
+.type lean_expr_abstract_range,@function
+lean_expr_abstract_range:
+    mov rax, rsi
+    mov rsi, rdx
+    test al, 1
+    jz lean_expr_abstract
+    shr rax, 1
+    cmp rax, [rsi+8]
+    jae lean_expr_abstract
+    mov rdx, rax
+    jmp .Labstract_prefix
+.size lean_expr_abstract_range,.-lean_expr_abstract_range
+
+.globl lean_expr_abstract
+.type lean_expr_abstract,@function
+lean_expr_abstract:
+    mov rdx, [rsi+8]
+.Labstract_prefix:
+    lea r8, [rsi+24]
+    movzx eax, byte ptr [rdi+6]
+    test byte ptr [rdi+rax*8+13], 3    # Expr.Data bits 40,41: fvar or expr mvar
+    jz .Lretain
+    xor esi, esi
+    mov ecx, ABSTRACT
+    jmp .Lstart_walk
+.size lean_expr_abstract,.-lean_expr_abstract
+
+instantiate_boxed abstract, lean_expr_abstract
+boxed l_Lean_Expr_abstractRange___boxed, lean_expr_abstract_range
+
 .Lshift:
     .cfi_startproc
     test sil, 1
@@ -103,6 +137,7 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
     cmp esi, eax
     jae .Lretain
 
+.Lstart_walk:
     push rbx
     .cfi_adjust_cfa_offset 8
     .cfi_offset rbx,-16
@@ -197,6 +232,8 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
     call .Lretain
     jmp .Lreturn
 .Lfilter:
+    cmp dword ptr [r14 + OPERATION], ABSTRACT
+    je .Labstract
     mov edx, [r14 + CUTOFF]
     add edx, r13d
     jc .Lsame
@@ -208,6 +245,7 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
     movzx eax, byte ptr [r12 + 7]
     test eax, eax
     jz .Lbvar
+.Ldescend:
     lea r15, [rip + .Llayout]
     lea r15, [r15 + rax*4]
     xor ebx, ebx
@@ -246,6 +284,37 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
     mov rdi, r12
     call .Lretain
     jmp .Lsave
+
+.Labstract:
+    movzx eax, byte ptr [r12+6]
+    test byte ptr [r12+rax*8+13], 3
+    jz .Lsame
+    movzx eax, byte ptr [r12+7]
+    test eax, eax
+    jz .Lsame
+    cmp eax, 2                         # 1 = fvar, 2 = mvar
+    ja .Ldescend
+    mov r15, [r14+SUBSTITUTIONS]
+    mov rbx, [r14+DELTA]
+.Lsearch_key:
+    test rbx, rbx
+    jz .Lsame
+    dec rbx                            # last matching array entry binds innermost
+    mov rax, [r15+rbx*8]
+    movzx edx, byte ptr [r12+7]
+    cmp dl, [rax+7]                    # a same-named metavariable is distinct
+    jne .Lsearch_key
+    mov rdi, [r12+8]
+    mov rsi, [rax+8]
+    call lean_name_eq@PLT
+    test al, al
+    jz .Lsearch_key
+    mov eax, [r14+DELTA]
+    sub eax, ebx
+    add eax, r13d
+    dec eax                            # mk_bvar narrows to C++ unsigned
+    lea rax, [rax*2+1]                 # lean_box(depth + prefixLength - i - 1)
+    jmp .Lmake_index
 
 .Lbvar:
     mov rdi, [r12 + 8]                 # Nat, borrowed from the BVar node

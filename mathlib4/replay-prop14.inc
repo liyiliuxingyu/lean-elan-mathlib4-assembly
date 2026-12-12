@@ -68,6 +68,11 @@
     mov rbx, [rsp+8]
     cmp rbx, [rsp+SPINE+8]
     jne .Lunknown
+    mov rdi, rsp
+    mov esi, 1
+    call .Lcheck_truth21
+    test eax, eax
+    jnz .Lverified
     mov rsi, [rsp]                    # right endpoint must be exactly True
     mov rdi, rsp
     call .Lspine

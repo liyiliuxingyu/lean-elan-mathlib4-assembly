@@ -33,6 +33,10 @@
 .equ T_OR, 66
 .equ T_IFF, 67
 .equ T_NOT, 68
+.equ T_LET, 69
+.equ T_HAVE, 70
+.equ T_SEMI, 71
+.equ T_BY, 72
 
 .equ E_NAME, 1
 .equ E_APP, 2
@@ -44,6 +48,12 @@
 .equ E_IFF, 8
 .equ E_NOT, 9
 .equ E_ASCR, 10
+.equ E_LET, 11
+.equ E_HAVE, 12
+.equ E_ASSUMPTION, 13
+.equ E_BY, 14
+.equ E_TACTIC_LET, 15
+.equ E_TACTIC_HAVE, 16
 .equ Y_VAR, 1
 .equ Y_ARROW, 2
 .equ Y_FORALL, 3

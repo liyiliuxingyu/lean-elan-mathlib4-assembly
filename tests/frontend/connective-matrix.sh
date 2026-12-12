@@ -221,6 +221,34 @@ awk 'BEGIN {
     }
 }' >>"$tmp/matrix.lean"
 
+# Cross inferred and explicit local proof declarations with both term and
+# tactic continuations. Check the value even if the body never reads it.
+awk 'BEGIN {
+    nt = split("hp|hq|f hp|And.intro hp hq|fun z => z|Or.inl hp|not_not_intro hp", rhs, "|")
+    na = split("infer|p|q|p ∧ q|p → p|p ∨ q", ann, "|")
+    nb = split("x|hp|x.left|x hp", body, "|")
+    nk = split("let have", kind, " ")
+    for (k = 1; k <= nk; k++) for (a = 1; a <= na; a++) for (t = 1; t <= nt; t++) {
+        binder = kind[k] " x" (a == 1 ? "" : " : " ann[a]) " := " rhs[t] "; "
+        for (b = 1; b <= nb; b++) {
+            prefix = "theorem localCase" row++
+            context = " (p q : Prop) (hp : p) (hq : q) (f : p → q) : p := "
+            print prefix "Term" context binder body[b]
+            print prefix "Script" context "by " binder "exact " body[b]
+        }
+    }
+}' >>"$tmp/matrix.lean"
+
+# Intro must consume exactly the available implications. Assumption may
+# use shadowed or anonymous hypotheses but cannot discard residual goals.
+awk 'BEGIN {
+    ng = split("p|q|True|¬p|p → p|p → q|p → q → p|p ∧ q → p|p → q → p ∧ q|p → q → q", goal, "|")
+    ns = split("assumption|exact hp|intro; assumption|intro h; assumption|intro h; exact h|intro h; exact h.left|intro x y; exact x|intro x y; exact y|intro x; intro y; assumption|intro x y; exact And.intro x y", script, "|")
+    for (g = 1; g <= ng; g++) for (s = 1; s <= ns; s++) {
+        print "theorem tacticCase" row++ " (p q : Prop) (hp : p) : " goal[g] " := by " script[s]
+    }
+}' >>"$tmp/matrix.lean"
+
 oracle_status=0
 "$lean" -j1 "$tmp/matrix.lean" >"$tmp/diagnostics" 2>&1 || oracle_status=$?
 if [ "$oracle_status" -ne 1 ]; then
@@ -231,7 +259,7 @@ awk -F: -v path="$tmp/matrix.lean" '$1 == path && $4 == " error" {print $2}' \
     "$tmp/diagnostics" | sort -nu >"$tmp/rejected"
 # Pin the distribution as well as comparing every case. This catches a
 # broken oracle invocation or a change to the expected diagnostic format.
-if [ "$(wc -l <"$tmp/matrix.lean")" -ne 2790 ] || [ "$(wc -l <"$tmp/rejected")" -ne 2557 ]; then
+if [ "$(wc -l <"$tmp/matrix.lean")" -ne 3562 ] || [ "$(wc -l <"$tmp/rejected")" -ne 3250 ]; then
     echo 'Unexpected Lean 4.19.0 oracle result for the connective matrix' >&2
     exit 1
 fi
@@ -248,4 +276,4 @@ while read -r expected declaration; do
         exit 1
     fi
 done <"$tmp/classified"
-echo 'Matched Lean 4.19.0 on 2,790 connective and ascription cases (233 accepted, 2,557 rejected).'
+echo 'Matched Lean 4.19.0 on 3,562 proof and syntax cases (312 accepted, 3,250 rejected).'

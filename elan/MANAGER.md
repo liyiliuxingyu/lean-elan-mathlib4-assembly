@@ -7,6 +7,7 @@ build/elan/elan toolchain link my-build /opt/lean
 build/elan/elan toolchain list
 build/elan/elan default my-build
 build/elan/elan show
+build/elan/elan dump-state --no-net
 ELAN_TOOLCHAIN=my-build build/elan/elan which lean
 build/elan/elan run my-build lean --version
 build/elan/lean +my-build --version
@@ -20,6 +21,24 @@ build/elan/lake +my-build build
 首个参数按 UTF-8 读取，以 `+` 开头时选用指定工具链，其余情况将它交给子进程。后续参数逐字节传递，包括空字符串、带空格的路径、加号参数和非 UTF-8 字节。未指定工具链时按环境、目录覆盖、项目文件、安装目录和全局默认值选择。首次读取配置可创建设置文件，读到有效的 `lean-toolchain` 时登记项目。使用目录覆盖时会提示覆盖所在目录，设置 `ELAN_NO_OVERRIDE_NOTICE` 可关闭提示。找不到工具链内的命令时，代理会按更新后的 `PATH` 查找，并使用与 `elan run` 相同的递归上限。
 
 当前可直接启动已安装的固定版本、已链接的本地名称和含 `bin/lean` 的目录。编译、检查和构建工作由所选工具链中的程序执行。缺失发行版的下载、在线频道查询、`elan-init` 安装和自更新仍待移植。如果代理在启动前因其他原因失败，且后续参数含无效 UTF-8，汇编程序返回原错误，官方错误报告器在部分情况下会发生 Rust panic 并退出 101。
+
+## 离线查询工具链状态
+
+`elan dump-state --no-net` 将当前目录的工具链选择结果写为 JSON。可以在调用 Lean 或 Lake 之前检查 `toolchains.active_override` 的来源，以及 `toolchains.resolved_active.cached` 中实际解析到的本地选择。命令不运行工具链里的程序。首次读取设置和登记包含 `lean-toolchain` 的项目沿用管理器已有逻辑。
+
+| 字段 | 含义 |
+| --- | --- |
+| `elan_version` | 兼容的 Elan 版本和禁用网络后的最新版本查询结果 |
+| `toolchains.installed` | 按上游规则排序的已安装描述符和安装路径 |
+| `toolchains.default` | 默认设置对应的描述符及解析结果，未配置时为 `null` |
+| `toolchains.active_override` | 环境变量、目录覆盖、项目文件、旧式项目清单或所在安装目录提供的选择及来源 |
+| `toolchains.resolved_active` | 优先采用覆盖项，其次采用默认值。两者皆无时为 `null` |
+
+对固定版本、链接和路径，`live.Ok` 与 `cached` 都给出解析后的名称。缺少对应的安装时，固定版本也能解析，因此要用 `installed` 判断是否已安装。对浮动频道，`live.Err` 显示离线原因，`cached` 按本机安装列表给出可选版本或 `null`。自定义仓库的 `beta` 频道沿用上游的专用错误。选择时可用相对路径、显式仓库及多个频道，已解析的目录覆盖按记录的描述符输出。
+
+汇编版目前要求显式使用 `--no-net`。省略它需要在线查询最新版本。引用其他仓库的 `owner/repo:lean-toolchain` 需要下载远程文件，遇到这种描述符会直接报错。路径包含无效 UTF-8 时，汇编程序在写出 JSON 前报错。
+
+`make -C elan test-dump-state-oracle ELAN_ORACLE=/absolute/path/to/elan` 对照官方 4.2.4。64 次调用的标准输出、标准错误、退出状态、设置文件和项目登记字节均相同，覆盖五种覆盖来源、无可用版本、不同频道、特殊字符、无效参数和 256 个安装条目。另有本地输出失败和无效路径测试。[上游状态格式](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-cli/json_dump.rs)
 
 ## 链接已有编译器
 

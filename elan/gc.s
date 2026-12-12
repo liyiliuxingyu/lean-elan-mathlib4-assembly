@@ -287,6 +287,8 @@ elan_gc_add:
 
 /* Stream a JSON-quoted UTF-8 string. Escape ASCII controls and pass complete
  * non-ASCII byte sequences through unchanged, as serde_json does. */
+.globl elan_json_string
+elan_json_string:
 .Lstring:
     push rbx
     push r12

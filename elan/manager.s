@@ -33,6 +33,10 @@ _start:
     cmp r12, 2
     jb .Lusage
     mov rdi, [r13+8]
+    lea rsi, [rip+.Ldump]
+    call .Lmatches
+    je .Lparse_dump
+    mov rdi, [r13+8]
     lea rsi, [rip+.Linstall]
     call .Lmatches
     je .Linstall_top
@@ -152,6 +156,11 @@ _start:
     call elan_gc_parse
     mov [rip+.Lgc_flags], eax
     jmp .Lhome_path
+.Lparse_dump:
+    lea rdi, [r13+16]
+    call elan_dump_args
+    mov byte ptr [rip+.Ldump_selected], 1
+    jmp .Lhome_path
 .Lparse_override:
     lea rdi, [r13+8]
     call elan_parse_override_args
@@ -214,6 +223,12 @@ _start:
     mov rdx, [rip+.Lenvp]
     jmp elan_show
 .Lother_commands:
+    cmp byte ptr [rip+.Ldump_selected], 0
+    je .Lnot_dump
+    lea rdi, [rip+.Lhome]
+    mov rsi, [rip+.Ltoolchain_env]
+    jmp elan_dump_state
+.Lnot_dump:
     mov edx, [rip+.Lgc_flags]
     test edx, edx
     jz .Lnot_gc
@@ -602,6 +617,7 @@ elan_manage_write:
 .Lremove: .asciz "remove"
 .Loverride: .asciz "override"
 .Lshow: .asciz "show"
+.Ldump: .asciz "dump-state"
 .Ldefault: .asciz "default"
 .Lrun: .asciz "run"
 .Lwhich: .asciz "which"
@@ -646,7 +662,7 @@ elan_manage_write:
 .Lpath_error: .asciz "error: toolchain path exceeds 4095 bytes\n"
 .Lhome_error: .asciz "error: could not resolve Elan home directory\n"
 .Lutf8_error: .asciz "error: command arguments must be UTF-8\n"
-.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain gc [--json] [--delete] | elan toolchain install NAME... | elan toolchain uninstall NAME... | elan toolchain link [--] NAME PATH | elan override list/set/unset | elan show | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
+.Lusage_text: .asciz "usage: elan toolchain list | elan toolchain gc [--json] [--delete] | elan toolchain install NAME... | elan toolchain uninstall NAME... | elan toolchain link [--] NAME PATH | elan override list/set/unset | elan show | elan dump-state --no-net | elan default TOOLCHAIN | elan which COMMAND | elan run [--install] TOOLCHAIN COMMAND [ARG ...]\n"
 .Lnot_found: .asciz "No such file or directory"
 .Lfd_limit: .asciz "No file descriptors available"
 .Lpermission: .asciz "Permission denied"
@@ -675,6 +691,7 @@ elan_dist_archive_dir: .skip 8
 .Loverride_mode: .skip 4
 .Lgc_flags: .skip 4
 .Lshow_selected: .skip 1
+.Ldump_selected: .skip 1
 .globl elan_invoked_as_proxy
 elan_invoked_as_proxy: .skip 1
 .Lset_default: .skip 1

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Integration tests for native module-closure restoration on four pinned archives."""
+"""Integration tests for native restoration and read-only replay of pinned module closures."""
 import argparse
 import hashlib
 import os
@@ -18,6 +18,10 @@ LEAF = "Mathlib.Tactic.Linter.DirectoryDependency"
 BATTERIES = "Batteries.Data.Nat.Basic"
 ROOTS = [BATTERIES, DECL, HEADER, DECL]
 MODULES = {DECL, HEADER, LEAF, BATTERIES}
+LIST_BASIC = "Batteries.Data.List.Basic"
+LIST_LEAF = "Batteries.CodeAction.Attr"
+LIST_ORDER = [LIST_BASIC, "Batteries.Data.List.Init.Lemmas", "Batteries.Tactic.Alias",
+              "Batteries.CodeAction.Deprecated", "Batteries.CodeAction.Basic", LIST_LEAF]
 
 
 def tree_state(root):
@@ -42,16 +46,21 @@ def checked(condition, message):
 def exercise(work, reader, corpus, lean):
     libdir = subprocess.check_output([lean, "--print-libdir"], text=True).strip()
     oracle = [sys.executable, HERE / "cache-closure.py", "--reader", reader, "--lean", lean]
-    # Restrict all restores to precisely four archives. The Python traversal must
-    # discover the intermediate/leaf when only DeclarationNames is specified.
-    listing = subprocess.check_output([*oracle, "--archives", corpus, "list", BATTERIES, DECL],
-                                      text=True)
-    records = {mod: name for mod, name, _ in (line.split("\t") for line in listing.splitlines())}
-    checked(set(records) == MODULES, f"unexpected oracle closure: {records}")
     archives = work / "selected archives"
     archives.mkdir()
-    for name in records.values():
-        shutil.copyfile(corpus / name, archives / name)
+
+    def select(modules, *roots):
+        listing = subprocess.check_output([*oracle, "--archives", corpus, "list", *roots],
+                                          text=True)
+        selected = {m: f for m, f, _ in (line.split("\t") for line in listing.splitlines())}
+        checked(set(selected) == set(modules), f"unexpected oracle closure: {selected}")
+        for name in selected.values():
+            shutil.copyfile(corpus / name, archives / name)
+        return selected
+
+    # Restrict all restores to precisely four archives. The Python traversal must
+    # discover the intermediate/leaf when only DeclarationNames is specified.
+    records = select(MODULES, BATTERIES, DECL)
     originals = tree_state(archives)
 
     reference = work / "reference"
@@ -63,7 +72,7 @@ def exercise(work, reader, corpus, lean):
              for mod in MODULES}
     checked({p for p, value in expected.items() if value is not None} == files,
             "unexpected oracle file paths")
-    env = dict(os.environ, PATH=str(work / "no-programs"), LEAN_PATH="")
+    env = dict(os.environ, PATH="", LEAN_PATH="", TMPDIR=str(work))
     publish = work / "publish"
     publish.mkdir()
 
@@ -76,6 +85,57 @@ def exercise(work, reader, corpus, lean):
         checked(run.returncode == 2 and run.stderr,
                 f"{label}: expected a diagnostic and exit 2, got {run.returncode}, {run.stderr!r}")
         checked(tree_state(publish) == before, f"{label}: altered output or left a staging tree")
+
+    # The per-archive command supplies the row bytes and exit status. Specify
+    # the expected breadth-first order independently of the native traversal.
+    rows = {}
+
+    def read_rows(modules):
+        for mod, name in modules.items():
+            run = subprocess.run([reader, "--replay-all", archives / name], cwd=work,
+                                 env=env, capture_output=True)
+            checked(run.returncode in (0, 1) and not run.stderr,
+                    f"individual replay of {mod} failed: {run.stderr!r}")
+            rows[mod] = b"".join(mod.encode() + b"\t" + line
+                                 for line in run.stdout.splitlines(keepends=True))
+            checked(run.returncode == int(b"\tunverified\t" in rows[mod]),
+                    f"unexpected individual replay status for {mod}")
+
+    def state():
+        # ctime also detects same-byte overwrites and temporary staging trees
+        # removed before the command returns. Reads can change atime only.
+        return {p: p.lstat().st_ctime_ns for p in [work, *work.rglob("*")]}
+
+    def replay(roots, order=(), *, error=None, toolchain=libdir, out=subprocess.PIPE):
+        expected_rows = b"".join(rows[m] for m in order)
+        before = state()
+        run = subprocess.run([reader, "--replay-module", archives, toolchain, *roots],
+                             cwd=work, env=env, stdout=out, stderr=subprocess.PIPE)
+        checked(state() == before, f"replay of {roots} modified the working tree")
+        if error is None:
+            status = int(b"\tunverified\t" in expected_rows)
+            checked(run.returncode == status and not run.stderr and run.stdout == expected_rows,
+                    f"replay of {roots} differs from individual replays in {order}: "
+                    f"exit {run.returncode}, {run.stderr!r}")
+        else:
+            checked(run.returncode == 2 and error in run.stderr,
+                    f"replay of {roots}: expected {error!r}, got {run.returncode}, {run.stderr!r}")
+            if run.stdout:
+                checked(expected_rows.startswith(run.stdout) and run.stdout.endswith(b"\n"),
+                        f"replay of {roots} emitted invalid rows before failure")
+
+    read_rows(records)
+    checked(rows[HEADER] and rows[BATTERIES] and not rows[LEAF], "unexpected replay fixtures")
+    replay([LEAF], [LEAF])  # No theorems, exit 0.
+    replay([DECL, BATTERIES, DECL], [DECL, BATTERIES, HEADER, LEAF])
+    replay(ROOTS, [BATTERIES, DECL, HEADER, LEAF])
+    replay([HEADER, BATTERIES, HEADER], [HEADER, BATTERIES, LEAF])
+    replay([], error=b"usage:")
+    replay([BATTERIES, "Missing.Root"], error=b"Missing.Root")
+    replay(["Mathlib/../Init"], error=b"unknown pinned cache module")
+    replay(["Init"], error=b"unknown pinned cache module")
+    with open("/dev/full", "wb") as full:
+        replay([BATTERIES], error=b"output error", out=full)
 
     # Repeated roots must be deduplicated while external package paths stay intact.
     dest = publish / "compiled library"
@@ -96,6 +156,8 @@ def exercise(work, reader, corpus, lean):
     leaf = archives / records[LEAF]
     saved = leaf.read_bytes()
     leaf.unlink()
+    replay([BATTERIES], [BATTERIES])
+    replay([BATTERIES, DECL], [BATTERIES, DECL, HEADER], error=records[LEAF].encode())
     limited = publish / "batteries only"
     subprocess.run(command(limited, BATTERIES), check=True, cwd=work, env=env)
     checked({p: v for p, v in tree_state(limited).items() if v is not None}
@@ -109,11 +171,14 @@ def exercise(work, reader, corpus, lean):
     leaf.write_bytes(annotated)
     subprocess.run([reader, "--imports", leaf], check=True, stdout=subprocess.DEVNULL, env=env)
     reject("valid module with altered archive checksum", *command(pending, BATTERIES, DECL))
+    replay([DECL], [DECL, HEADER], error=b"SHA-256 mismatch")
     leaf.write_bytes(saved)
 
     partial_lib = work / "partial toolchain"
     partial_lib.mkdir()
     shutil.copyfile(Path(libdir, "Init.olean"), partial_lib / "Init.olean")
+    replay([BATTERIES, DECL], [BATTERIES], error=b"Lean/DeclarationRange.olean",
+           toolchain=partial_lib)
     reject("missing transitive toolchain input", *command(pending, BATTERIES, DECL,
                                                           toolchain=partial_lib))
     init_file = partial_lib / "Init.olean"
@@ -121,10 +186,12 @@ def exercise(work, reader, corpus, lean):
     wrong_version = data.replace(b"4.19.0", b"4.18.0", 1)
     checked(wrong_version != data, "missing expected version in toolchain fixture")
     init_file.write_bytes(wrong_version)
+    replay([BATTERIES], error=b"Init.olean", toolchain=partial_lib)
     reject("toolchain version mismatch", *command(pending, BATTERIES, toolchain=partial_lib))
     wrong_commit = data.replace(b"6caaee842e9495688c1567e78c0e68dbb96942aa", b"0" * 40, 1)
     checked(wrong_commit != data, "missing expected commit in toolchain fixture")
     init_file.write_bytes(wrong_commit)
+    replay([BATTERIES], error=b"Init.olean", toolchain=partial_lib)
     reject("toolchain commit mismatch", *command(pending, BATTERIES, toolchain=partial_lib))
     init_file.unlink()
     (partial_lib / "Init.olean").mkdir()
@@ -153,6 +220,22 @@ def exercise(work, reader, corpus, lean):
     checked((work / "consume-0.olean").read_bytes() == (work / "consume-1.olean").read_bytes(),
             "Lean compiler products differ")
 
+    # A six-module package closure crosses the 8 KiB output buffer, with
+    # theorem rows in the root, an intermediate module and a transitive leaf.
+    package = select(LIST_ORDER, LIST_BASIC)
+    read_rows(package)
+    checked(sum(len(rows[m]) for m in LIST_ORDER) > 8192 and rows[LIST_LEAF],
+            "package fixture lacks a second output block or leaf rows")
+    replay([LIST_BASIC, BATTERIES, LIST_BASIC], [LIST_BASIC, BATTERIES, *LIST_ORDER[1:]])
+    replay([LIST_LEAF, LIST_BASIC, LIST_LEAF], [LIST_LEAF, *LIST_ORDER[:-1]])
+    with open("/dev/full", "wb") as full:
+        replay([LIST_BASIC], error=b"output error", out=full)
+    package_leaf = archives / package[LIST_LEAF]
+    shutil.copyfile(archives / records[BATTERIES], package_leaf)
+    replay([LIST_BASIC], LIST_ORDER[:-1], error=b"SHA-256 mismatch")
+    package_leaf.unlink()
+    replay([LIST_BASIC], LIST_ORDER[:-1], error=package_leaf.name.encode())
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
@@ -165,4 +248,5 @@ if __name__ == "__main__":
         parser.error(f"cannot find Lean: {opts.lean}")
     with tempfile.TemporaryDirectory(prefix="native-closure-") as temporary:
         exercise(Path(temporary), opts.reader.resolve(), opts.archives.resolve(), Path(stock).resolve())
-    print("native module restoration matched four pinned modules and stock Lean; failure and publication checks passed")
+    print("native restoration matched stock Lean, read-only replay matched ten pinned modules, "
+          "failure and publication checks passed")

@@ -24,15 +24,7 @@ test-expr-shift-oracle: $(runtime)/expr-shift-oracle.o $(runtime)/expr-shift.o
 	test "$$(wc -l < "$(runtime)/expr-shift-stock.txt")" -eq 4320; \
 	echo 'Lean v4.19.0 binder-aware index shifts: 4,320 comparisons passed'
 
-# A private copy with distinct symbols lets the module driver call both versions
-# on the very same compacted input objects in one process.
-$(runtime)/expr-shift-renamed.o: $(runtime)/expr-shift.o
-	$(OBJCOPY) --redefine-sym lean_expr_lift_loose_bvars=asm_expr_lift_loose_bvars \
-	  --redefine-sym lean_expr_lower_loose_bvars=asm_expr_lower_loose_bvars \
-	  --redefine-sym l_Lean_Expr_liftLooseBVars___boxed=asm_expr_lift_boxed \
-	  --redefine-sym l_Lean_Expr_lowerLooseBVars___boxed=asm_expr_lower_boxed "$<" "$@"
-
-test-expr-shift-corpus: $(runtime)/expr-shift-module.o $(runtime)/expr-shift-renamed.o
+test-expr-shift-corpus: $(runtime)/expr-shift-module.o $(runtime)/expr-instantiate-renamed.o
 	@set -eu; $(shift_lean_environment); \
 	test -n "$(LTAR_CORPUS)" || { echo 'set LTAR_CORPUS to the pinned archive directory' >&2; exit 1; }; \
 	test "$$("$(LEANTAR)" --version)" = 'leantar 0.1.15'; \
@@ -48,6 +40,6 @@ test-expr-shift-corpus: $(runtime)/expr-shift-module.o $(runtime)/expr-shift-ren
 	while IFS= read -r module; do \
 	  "$(runtime)/expr-shift-module" "$$module" >> "$$tmp/rows"; \
 	done < "$$tmp/list"; \
-	awk '{ t+=$$1; n+=$$2; c+=$$3; h+=$$4 } \
-	   END { if (NR!=13 || t!=61 || n!=3197 || c!=38364 || h!=26805) exit 1 }' "$$tmp/rows"; \
-	echo '13 modules, 61 theorems, 3,197 nodes: 38,364 shift comparisons passed (26,805 changed roots)'
+	awk '{ t+=$$1; n+=$$2; c+=$$3; h+=$$4; s+=$$5 } \
+	   END { if (NR!=13 || t!=61 || n!=3197 || c!=57546 || h!=26805 || s!=16722) exit 1 }' "$$tmp/rows"; \
+	echo '13 modules, 61 theorems, 3,197 nodes: 38,364 shift and 19,182 substitution comparisons passed'

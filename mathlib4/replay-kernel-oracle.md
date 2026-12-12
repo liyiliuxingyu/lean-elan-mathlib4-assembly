@@ -119,3 +119,53 @@ export PATH="$(dirname "$LEAN"):$PATH"
 ## 第十九阶段的整模块复核
 
 对 `Mathlib.Data.Nat.*` 和 `Mathlib.Logic.*` 的全部 134 个模块，新的对照程序从各模块的直接导入重新构造环境，用官方内核检查了 6,100 条原始定理，其中 5,956 条超出汇编规则。两种检查的计数和逐模块复现命令见[整模块内核复核](REPLAY-MODULE-KERNEL.md)。
+
+## 第二十阶段的压缩缓存与逐条复核
+
+以 `Mathlib` 为根，[汇编遍历](CACHE-CLOSURE.md)输出 323,901 条定理记录。用 leantar 0.1.15 独立解包，并用官方 Lean 4.19.0 从原始模块枚举声明序号和名称。对 6,641 个模块，逐行核对压缩缓存重放与 `.olean` 重放的结果。Mathlib 与外部依赖分别有 790,502 和 51,297 条声明。
+
+| Mathlib 汇编分类 | 数量 | 仅导入 Init 后官方内核接受 | 需要外部常量 |
+| --- | ---: | ---: | ---: |
+| 同时检查声明类型和证明 | 4,678 | 4,678 | 0 |
+| 以声明类型良构为前提检查证明 | 3,780 | 425 | 3,355 |
+| 合计 | 8,458 | 5,103 | 3,355 |
+
+[对照程序](ReplayClosureOracle.lean)读取原始定理的宇宙参数、类型和证明，排除直接自引用，换用新名称逐一提交给只导入 Init、信任级别为零的内核。每条复核后丢弃扩展环境。[驱动程序](replay-closure-oracle.py)按 24 个模块一批解包，只有遇到未知常量才记录为需要外部环境。任何封闭记录无法通过，或先前通过的证明丢失，都会导致失败。命题恒真记录从原清单保留，由 `test-catalog-full-corpus` 单独验证。
+
+逐条比较第十九阶段清单，有 530 条原先相对通过的记录升级为封闭验证，均在 Init 中通过。新增的 1,691 条证明中，1,690 条在 Init 中通过。`Finset.forall_coe` 在含 `Mathlib.Data.Finset.Defs` 的环境中换名复验通过。另从其直接导入开始重建该模块，官方内核接受了全部 87 条定理。其余 3,354 条需要外部常量的旧记录与先前完整环境复核对应的声明相同，本阶段未重新导入全部外部依赖逐条复验。
+
+从项目根目录运行，需要固定版压缩缓存、官方 Lean 4.19.0 及 leantar 0.1.15。
+
+```bash
+cache=/absolute/path/to/archives
+toolchain=/absolute/path/to/lean-4.19.0-linux
+leantar=/absolute/path/to/leantar
+make
+make -C mathlib4 test-replay-closure-full FULL_CORPUS="$cache" \
+  LEAN="$toolchain/bin/lean" LEANTAR="$leantar" FULL_JOBS=3
+make -C mathlib4 test-catalog-full-corpus FULL_CORPUS="$cache" \
+  LEAN="$toolchain/bin/lean" LEANTAR="$leantar" FULL_JOBS=4 FULL_REPLAY=1
+```
+
+要重新生成增量清单并独立复核最后一个模块，可接着运行以下命令。请使用新的临时目录。
+
+```bash
+work=$(mktemp -d)
+git show bde2fc5f3ae214d508ccecb9e3e28899cef99f3b:mathlib4/proof-results.tsv > "$work/previous.tsv"
+reader="$PWD/build/mathlib4/mathlib-ltar"
+rc=0
+"$reader" --replay-module "$cache" "$toolchain/lib/lean" Mathlib > "$work/rows.tsv" || rc=$?
+test "$rc" -eq 1 || exit 2
+python3 mathlib4/replay-closure-oracle.py --lean "$toolchain/bin/lean" \
+  --leantar "$leantar" --archives "$cache" --rows "$work/rows.tsv" \
+  --olean build/mathlib4/mathlib-olean --previous "$work/previous.tsv" \
+  --output "$work/results.tsv" > "$work/changes.tsv"
+cmp "$work/results.tsv" mathlib4/proof-results.tsv
+tree="$work/finset"
+"$reader" --restore-module "$tree" "$cache" "$toolchain/lib/lean" Mathlib.Data.Finset.Defs
+export LEAN_PATH=$(find "$tree" -type d -path '*/build/lib/lean' | paste -sd : -)
+python3 mathlib4/replay-cache-modules.py --lean "$toolchain/bin/lean" \
+  --ltar "$reader" --archives "$cache" --jobs 1 Mathlib.Data.Finset.Defs
+```
+
+每行增量依次为模块、变化类别、当前分类、定理全名和 Init 复核结果。顶层模块重放输出的 SHA-256 为 `b5af6af326b2b99bb3f7f29162d93401ce63e2f1e179c15df37dc54b649e8ad1`。包含 8,458 条存储证明与 59 条经典判定的[结果清单](proof-results.tsv)的 SHA-256 为 `b005d8a2ab546b351a1d87c4129a28d92f30ca6e1cb836d084d3cd6d20a535ad`。

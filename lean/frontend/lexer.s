@@ -25,6 +25,13 @@ special_words:
 .ifdef U64_COMPILER
     .byte T_UINT64
     .asciz "UInt64"
+.else
+    .byte T_LET
+    .asciz "let"
+    .byte T_HAVE
+    .asciz "have"
+    .byte T_BY
+    .asciz "by"
 .endif
     .byte T_FUN
     .asciz "fun"
@@ -177,6 +184,8 @@ next_token:
     cmp al, '~'
     je .triple
 .else
+    cmp al, ';'
+    je .semicolon
     cmp al, '<'
     je .ascii_iff
     cmp al, 0xc2
@@ -404,6 +413,9 @@ next_token:
     jne fail_syntax
     mov eax, T_NOT
     jmp .double
+.semicolon:
+    mov eax, T_SEMI
+    jmp .single
 .try_arrow:
 .endif
     cmp word ptr [rdi + 1], 0x9286

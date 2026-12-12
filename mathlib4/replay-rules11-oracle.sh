@@ -288,7 +288,9 @@ def quantCases14 : List Candidate := Id.run do
 -- For each recognized fixed signature, instantiate the actual type in the
 -- pinned Init environment. The assembly's signature tables are independent.
 def signatureCases18 (env : Environment) : IO (List Candidate) := do
-  let names := [``imp_false, ``true_imp_iff, ``false_imp_iff, ``eq_iff_iff, ``or_self_iff, ``or_assoc, ``or_left_comm, ``iff_comm, ``and_or_left,
+  let names := [``and_congr_right_iff, ``and_congr_left_iff, ``and_iff_left_iff_imp, ``and_iff_right_iff_imp,
+    ``iff_self_and, ``iff_and_self, ``iff_def, ``Iff.comm, ``Classical.not_imp, ``Classical.or_iff_not_imp_left,
+    ``Classical.or_iff_not_imp_right, ``imp_false, ``true_imp_iff, ``false_imp_iff, ``eq_iff_iff, ``or_self_iff, ``or_assoc, ``or_left_comm, ``iff_comm, ``and_or_left,
     ``or_and_right, ``or_and_left, ``and_or_right, ``and_true, ``true_and, ``and_false,
     ``false_and, ``and_self, ``or_true, ``true_or, ``or_false, ``false_or, ``or_self,
     ``iff_self, ``iff_true, ``true_iff, ``iff_false, ``false_iff, ``false_implies,
@@ -353,6 +355,161 @@ def symmCases18 : List Candidate := Id.run do
     candidate "symmPropext" true [] (eqn k g) (mkApp3 (c ``propext) k g reverseComm),
     candidate "symmBadSource" false [] (iffTy k g) (symm g k (mkApp2 (c ``and_comm) f t))]
 
+-- These quantifier tests read the original theorem signature and substitute all
+-- arguments. The source type is kept independent of the assembly shape table.
+def quantifiedCases20 (env : Environment) : IO (List Candidate) := do
+  let pred := fun n => arrow (v n) p
+  let ctx := [mkSort one, mkSort one, pred 1, pred 2, v 3, v 4, p, p,
+              mkApp (c ``Nonempty [one]) (v 7), mkApp (c ``Subsingleton [one]) (v 8)]
+  let a := v 9
+  let f := v 7
+  let g := v 6
+  let x := v 5
+  let y := v 4
+  let b := v 3
+  let laws : List (Name × Array Expr) := [
+    (``ne_comm, #[a,x,y]), (``ne_self_iff_false, #[a,x]),
+    (``imp_true_iff, #[a]), (``forall_const, #[b,a,v 1]), (``exists_const, #[b,a,v 1]),
+    (``eq_iff_true_of_subsingleton, #[a,v 0,x,y]),
+    (``forall_and, #[a,f,g]), (``exists_or, #[a,f,g]),
+    (``exists_and_left, #[a,f,b]), (``exists_and_right, #[a,f,b]),
+    (``exists_imp, #[a,f,b]), (``exists_eq_left, #[a,f,x]), (``exists_eq_right, #[a,f,x]),
+    (``exists_eq_left', #[a,f,x]), (``exists_eq_right', #[a,f,x]),
+    (``forall_eq, #[a,f,x]), (``forall_eq', #[a,f,x]), (``forall_eq_or_imp, #[a,f,g,x]),
+    (``exists_eq_or_imp, #[a,f,g,x])]
+  let mut out := []
+  for (name, args) in laws do
+    let some ci := env.find? name | throw (IO.userError s!"unknown rule {name}")
+    let mut ty := ci.type.instantiateLevelParams ci.levelParams [one]
+    for arg in args do
+      ty := ty.bindingBody!.instantiate1 arg
+    let lhs := ty.appFn!.appArg!
+    let rhs := ty.appArg!
+    let proof := mkAppN (c name [one]) args
+    let check := fun suffix ok goal term =>
+      candidate (name.toString ++ suffix) ok ctx goal term
+    out := out ++ [
+      check "Match" true ty proof,
+      check "Lifted" true (eqn lhs rhs) (mkApp3 (c ``propext) lhs rhs proof),
+      check "Swap" false (iffTy rhs lhs) proof,
+      check "BadLevel" false ty (mkAppN (c name [levelZero]) args),
+      check "BadArity" false ty proof.appFn!,
+      check "BadFirst" false ty (mkAppN (c name [one]) (args.set! 0 (v 8)))]
+    if args.size > 1 then
+      let last := args.size - 1
+      let other := if args[last]! == x then y else x
+      out := out ++ [check "BadLast" false ty (mkAppN (c name [one]) (args.set! last other))]
+    if name == ``eq_iff_true_of_subsingleton then
+      out := out ++ [check "BadEvidence" false ty (mkAppN (c name [one]) (args.set! 1 (v 1)))]
+  for name in [``forall_exists_index, ``Subtype.forall, ``Prod.forall] do
+    let some ci := env.find? name | throw (IO.userError s!"unknown rule {name}")
+    let product := name == ``Prod.forall
+    let levels := if product then [levelZero,levelZero] else [one]
+    let carrier := if product then mkApp2 (c ``Prod levels) (v 1) (v 0)
+      else mkApp2 (c (if name == ``Subtype.forall then ``Subtype else ``Exists) levels) (v 1)
+        (mkLambda `x .default (v 1) (mkApp (v 1) (v 0)))
+    let domains := [mkSort one, if product then mkSort one else pred 0, arrow carrier p]
+    let args := #[v 2,v 1,v 0]
+    let mut ty := ci.type.instantiateLevelParams ci.levelParams levels
+    for arg in args do
+      ty := ty.bindingBody!.instantiate1 arg
+    let lhs := ty.appFn!.appArg!
+    let rhs := ty.appArg!
+    let proof := mkAppN (c name levels) args
+    let check := fun suffix ok goal term =>
+      candidate (name.toString ++ suffix) ok domains goal term
+    out := out ++ [
+      check "Match" true ty proof,
+      check "Lifted" true (eqn lhs rhs) (mkApp3 (c ``propext) lhs rhs proof),
+      check "Swap" false (iffTy rhs lhs) proof,
+      check "BadLevel" false ty (mkAppN (c name (if product then [levelZero,one] else [levelZero])) args),
+      check "FewerLevels" false ty (mkAppN (c name levels.tail) args),
+      check "MoreLevels" false ty (mkAppN (c name (levelZero :: levels)) args),
+      check "BadArity" false ty proof.appFn!,
+      check "BadPredicate" false ty (mkAppN (c name levels) (args.set! 2 (v 1)))]
+  return out
+
+-- In these tests the endpoints are both kernel-typed. The final two tests
+-- deliberately use ill-typed witnesses which reduce to valid endpoints.
+def conversionCases20 : List Candidate := Id.run do
+  let t := c ``True
+  let f := c ``False
+  let lam := fun body => mkLambda `z .default p body
+  let applied := fun x => mkApp (lam (v 0)) x
+  let letTerm := fun val body => mkLet `z p val body
+  let witness := fun x => mkApp2 (c ``Eq.refl [one]) p x
+  let compareEq := fun label ok ctx l r x => candidate label ok ctx (eqn l r) (witness x)
+  let compareIff := fun label ok l r x =>
+    candidate label ok [] (iffTy l r) (mkApp (c ``Iff.rfl) x)
+  let higher := mkApp (mkLambda `k .default (arrow p p) (mkApp (v 0) t)) (lam (v 0))
+  let below := mkForall `q .default p (v 1)
+  let under := mkApp (lam below) (v 0)
+  let incorrect := mkForall `q .default p (v 0)
+  let dependent := mkForall `q .default p (conj (v 1) (v 0))
+  let bad := mkApp (lam t) (c ``True.intro)
+  return [
+    compareEq "betaLeft" true [] (applied t) t (applied t),
+    compareEq "betaRight" true [] t (applied t) t,
+    compareEq "betaFalse" false [] (applied t) f f,
+    compareIff "betaIff" true t (applied t) (applied t),
+    compareIff "betaIffWrong" false f (applied t) f,
+    compareEq "betaHigher" true [] higher t t,
+    compareEq "betaOpen" true [p] under below below,
+    compareEq "betaCapture" false [p] under incorrect under,
+    compareEq "betaTwoArgs" true [] (mkApp2 (lam (lam (v 1))) t f) t t,
+    compareEq "betaTwoArgsSwapped" false [] (mkApp2 (lam (lam (v 1))) f t) t t,
+    compareEq "zeta" true [] (letTerm t (v 0)) t t,
+    compareEq "zetaWrong" false [] (letTerm f (v 0)) t t,
+    compareEq "zetaUnderBinder" true [p] (letTerm (v 0) dependent) dependent dependent,
+    compareEq "zetaCapture" false [p] (letTerm (v 0) dependent) (arrow p (conj (v 0) (v 0))) dependent,
+    compareEq "zetaBeta" true [] (letTerm t (applied (v 0))) t t,
+    compareEq "betaCongr" true [] (conj (applied t) f) (conj t (applied f)) (conj t (applied f)),
+    compareEq "betaBadCongr" false [] (conj (applied t) t) (conj t (applied f)) (conj t (applied f)),
+    compareEq "badRawOperand" false [] (applied t) t bad,
+    compareIff "badRawIffOperand" false (applied t) t bad]
+
+-- These candidates exercise the stored proof, including arguments that
+-- elaboration would normally synthesize. All invalid cases reach both readers.
+def equalityCases20 : List Candidate := Id.run do
+  let t := c ``True
+  let f := c ``False
+  let nat := c ``Nat
+  let eq := mkApp3 (c ``Eq [one]) nat
+  let ext := mkApp3 (c ``propext) (conj t f) (conj f t) (mkApp2 (c ``and_comm) t f)
+  let swap := fun s ok a b h => candidate s ok [] (eqn (conj f t) (conj t f)) (sym a b h)
+  let numeral := fun x y => mkApp3 (c ``OfNat.ofNat [levelZero]) nat (mkRawNatLit x)
+                                       (mkApp (c ``instOfNatNat) (mkRawNatLit y))
+  let z := numeral 0 0
+  let o := numeral 1 1
+  let suc := mkApp (c ``Nat.succ) (v 0)
+  let no := mkApp (c ``Nat.succ_ne_zero) (v 0)
+  let notOne := c ``Nat.one_ne_zero
+  let falseEq := fun s ok a b h => candidate s ok [nat] (eqn (eq a b) f)
+    (mkApp2 (c ``eq_false) (eq a b) h)
+  return [
+    candidate "symmPropextBadLevel" false [] (eqn (conj f t) (conj t f))
+      (mkApp4 (c ``Eq.symm [levelZero]) p (conj t f) (conj f t) ext),
+    candidate "symmPropextBadCarrier" false [] (eqn (conj f t) (conj t f))
+      (mkApp4 (c ``Eq.symm [one]) nat (conj t f) (conj f t) ext),
+    swap "symmPropext" true (conj t f) (conj f t) ext,
+    swap "symmPropextWrong" false (conj f t) (conj t f) ext,
+    swap "symmPropextMalformed" false (conj t f) (conj f t)
+      (mkApp3 (c ``propext) (conj t f) (conj f t) (mkApp2 (c ``and_comm) t t)),
+    falseEq "zeroSucc" true suc z no,
+    falseEq "zeroOne" true o z notOne,
+    falseEq "zeroSuccWrong" false suc z (mkApp (c ``Nat.succ_ne_zero) z),
+    falseEq "zeroOneWrong" false z z notOne,
+    falseEq "zeroSuccRhs" false suc o no,
+    falseEq "zeroOneRhs" false o o notOne,
+    falseEq "zeroTwo" false (numeral 2 2) z notOne,
+    falseEq "zeroWrongInstance" false (numeral 1 0) z notOne,
+    falseEq "zeroWrongRhsInstance" false suc (numeral 0 1) no,
+    falseEq "zeroWrongWitness" false suc z notOne,
+    candidate "zeroWrongProofProp" false [nat] (eqn (eq suc z) f)
+      (mkApp2 (c ``eq_false) (eq o z) notOne),
+    candidate "zeroWrongTerminal" false [nat] (eqn (eq suc z) t)
+      (mkApp2 (c ``eq_false) (eq suc z) no)]
+
 def main (args : List String) : IO Unit := do
   let [sysroot] := args | throw <| IO.userError "expected Lean sysroot"
   searchPathRef.set [System.FilePath.mk sysroot / "lib" / "lean"]
@@ -360,7 +517,8 @@ def main (args : List String) : IO Unit := do
   unless env.header.trustLevel == 0 do throw <| IO.userError "unexpected trust level"
   let mut constants : Array ConstantInfo := #[]
   let sig18 ← signatureCases18 env
-  for test in cases ++ cases12 ++ cases14 ++ quantCases14 ++ symmCases18 ++ sig18 do
+  let quant20 ← quantifiedCases20 env
+  for test in cases ++ cases12 ++ cases14 ++ quantCases14 ++ symmCases18 ++ sig18 ++ quant20 ++ conversionCases20 ++ equalityCases20 do
     let name := Name.str `Rules11 test.label
     if env.contains name then throw <| IO.userError s!"nonfresh {name}"
     let val : TheoremVal := { name, type := test.type, value := test.proof, levelParams := [], all := [name] }

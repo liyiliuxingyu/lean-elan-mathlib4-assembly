@@ -206,10 +206,20 @@
     jne .Liff_init_rule
 .Liff_witness_same:
     cmp rbx, rbp
-    jne .Liff_fail
+    jne .Liff_compare20
     cmp rbx, [rsp]
     sete al
     movzx eax, al
+    jmp .Liff_done
+.Liff_compare20:
+    cmp rbx, [rsp]
+    je .Liff_endpoints20
+    cmp rbp, [rsp]
+    jne .Liff_fail
+.Liff_endpoints20:
+    mov rdi, rbx
+    mov rsi, rbp
+    call .Ldefeq20
     jmp .Liff_done
 .Liff_init_rule:
     mov rdi, rbx

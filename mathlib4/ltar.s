@@ -19,6 +19,7 @@
 .Lflag_restore:  .asciz "--restore"
 .Lflag_restore_olean: .asciz "--restore-olean"
 .Lflag_restore_module: .asciz "--restore-module"
+.Lflag_replay_module:  .asciz "--replay-module"
 .Lflag_comments: .asciz "-k"
 .Lflag_list:     .asciz "--list"
 .Lflag_cat:      .asciz "--cat"
@@ -45,6 +46,7 @@
                  .ascii "       mathlib-ltar --restore NEW_DIR FILE.ltar [FILE.ltar ...]\n"
                  .ascii "       mathlib-ltar --restore-olean NEW_DIR FILE.ltar [FILE.ltar ...]\n"
                  .ascii "       mathlib-ltar --restore-module NEW_DIR ARCHIVE_DIR LEAN_LIB_DIR MODULE [MODULE ...]\n"
+                 .ascii "       mathlib-ltar --replay-module ARCHIVE_DIR LEAN_LIB_DIR MODULE [MODULE ...]\n"
 .equ USAGE_LEN, . - .Lusage
 .Lbad_input:     .ascii "mathlib-ltar: invalid archive or unreadable input\n"
 .equ ERROR_LEN, . - .Lbad_input
@@ -109,7 +111,7 @@ _start:
     lea rsi, [rip+.Lflag_restore_module]
     call .Lequal
     test eax, eax
-    jz .Lread_arguments
+    jz .Lmaybe_replay_closure
     cmp qword ptr [rsp], 6
     jb .Lusage_error
     mov rdi, [rsp+24]                 # destination
@@ -118,6 +120,42 @@ _start:
     lea rcx, [rsp+48]                 # one or more root module names
     call mathlib_cache_restore_modules
     jmp .Lrestore_result
+.Lmaybe_replay_closure:
+    mov rdi, [rsp+16]
+    lea rsi, [rip+.Lflag_replay_module]
+    call .Lequal
+    test eax, eax
+    jz .Lread_arguments
+    cmp qword ptr [rsp], 5
+    jb .Lusage_error
+    mov rdi, [rsp+24]
+    mov rsi, [rsp+32]
+    lea rdx, [rsp+40]
+    lea rcx, [rip+.Lclosure_row]
+    call mathlib_cache_replay_modules
+    mov r12, rax
+    mov ebx, edx
+    call .Lflush
+    mov rax, r12
+    test rax, rax
+    jnz .Lrestore_result
+    mov edi, ebx
+    jmp .Lexit
+.Lclosure_row:
+    push rdi
+    push rsi
+    push rdx
+    push rcx
+    sub rsp, 8
+    mov rsi, r8
+    mov rdx, r9
+    call .Lput
+    add rsp, 8
+    pop rcx
+    pop rdx
+    pop rsi
+    pop rdi
+    jmp .Lmodule_row
 .Lread_arguments:
     lea r14, [rsp+16]                 # option, followed by archive path
     cmp qword ptr [rsp], 3

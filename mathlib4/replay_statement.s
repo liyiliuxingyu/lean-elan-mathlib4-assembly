@@ -31,6 +31,8 @@
 .equ NAT_INSTANCE, 11
 .equ SORT_PREDICATE, 12
 .equ EXISTENTIAL, 13
+.equ FIXED_INSTANCE, 14
+.equ HOMOGENEOUS_OP, 15
 
 .equ LIST, 1
 .equ OPTION, 2
@@ -38,6 +40,14 @@
 .equ OPTION_SOME, 4
 .equ LIST_LENGTH, 5
 .equ IDENTITY, 6
+.equ CLASS_ADD, 7
+.equ CLASS_SUB, 8
+.equ CLASS_MUL, 9
+.equ CLASS_LT, 10
+.equ CLASS_LE, 11
+# Keep homogeneous HAdd/HSub/HMul dictionaries distinct from Add/Sub/Mul.
+.equ HCLASS_OFFSET, 8
+.equ RELATION_OFFSET, 16
 .equ TYPES, 0
 .equ LEVELS, 4*DEPTH_LIMIT
 .equ VISITS, LEVELS+4*DEPTH_LIMIT
@@ -246,7 +256,7 @@ mathlib_replay_closed_decl:
     jne .Lreject
     mov rax, rbp
     mov rsi, [rbx+16]
-    call .Lcarrier_at_level
+    call .Lpredicate_domain
     test eax, eax
     setnz al
     movzx eax, al
@@ -255,9 +265,11 @@ mathlib_replay_closed_decl:
     # @Exists.{u} A p requires A : Sort u and p : A → Prop.
     mov rax, rdx
     mov rsi, rbp
-    call .Lcarrier_at_level
+    call .Lpredicate_domain
     test eax, eax
     jz .Ldone
+    cmp eax, -1
+    je .Lproof_exists
     mov ebp, eax                    # checked type code for A
     mov rsi, [rbx+16]
     call .Lexpr
@@ -281,11 +293,30 @@ mathlib_replay_closed_decl:
     call .Lsimple_type
     cmp eax, ebp
     jne .Lreject
+.Llambda_body:
     mov [r13+TYPES+r14*4], ebp
     inc r14d
     mov rsi, [rbx+24]
     call .Lclassify
     jmp .Lmust_be_prop
+.Lproof_exists:
+    # Exists.{0} p (fun _ : p => q). The domain and the lambda annotation
+    # share a checked Expr in this scope. The new proof occupies a binder
+    # slot but cannot be used in place of a proposition or a data term.
+    mov rsi, [rbx+16]
+    call .Lexpr
+    test rax, rax
+    jz .Ldone
+    cmp byte ptr [rax+7], 6
+    jne .Lreject
+    cmp [rax+16], rbp
+    jne .Lreject
+    mov rbx, rax
+    call .Lbinder_name
+    test eax, eax
+    jz .Ldone
+    xor ebp, ebp
+    jmp .Llambda_body
 .Llocal_predicate:
     mov ecx, eax
     shr ecx, 8
@@ -474,9 +505,18 @@ mathlib_replay_closed_decl:
     jmp .Ldone
 .Lfixed_term:
     call .Lconstant
+    cmp eax, FIXED_INSTANCE
+    je .Lfixed_instance
     cmp eax, FIXED_TERM
     jne .Lreject
     mov eax, edx
+    jmp .Ldone
+.Lfixed_instance:
+    movzx eax, dl                   # Nat or Int
+    mov ecx, edx
+    shr ecx, 8                      # dictionary constructor
+    mov edx, 2                      # Sort 1
+    call .Lintern
     jmp .Ldone
 .Lnat_literal:
     mov rsi, [rbx+8]
@@ -512,7 +552,7 @@ mathlib_replay_closed_decl:
     test rax, rax
     jz .Ldone
     cmp byte ptr [rax+7], 5
-    je .Ltry_of_nat
+    je .Ltry_three_args
     cmp byte ptr [rax+7], 4
     jne .Lreject
     mov rbp, rax
@@ -523,8 +563,8 @@ mathlib_replay_closed_decl:
     mov rsi, [rbx+16]
     call .Lspecialize
     jmp .Ldone
-.Ltry_of_nat:
-    call .Lof_nat                   # rbx=whole application, rax=its function
+.Ltry_three_args:
+    call .Lthree_args               # rbx=whole application, rax=its function
     jmp .Ldone
 .Lmatches:
     cmp edx, PROP
@@ -710,12 +750,29 @@ mathlib_replay_closed_decl:
     mov rsi, [rax+8]
     jmp .Llevel
 
+# Predicates accepting Sort u also allow a proposition as their domain at
+# universe zero. Return -1 for this case, 0 on failure, or a simple type code.
+.Lpredicate_domain:
+    push rsi
+    call .Lone_level
+    pop rsi
+    cmp eax, 1                      # the encoded Level.zero
+    jne .Lcheck_carrier
+    sub rsp, 8
+    call .Lclassify
+    add rsp, 8
+    cmp eax, 1
+    jne .Lzero
+    mov eax, -1
+    ret
+
 # RAX=constant, RSI=raw carrier expression. Require exactly one declared
 # universe argument, and check the carrier's inferred sort against it.
 .Lcarrier_at_level:
     push rsi
     call .Lone_level
     pop rsi
+.Lcheck_carrier:
     test eax, eax
     jz .Lreturn
     push rax
@@ -779,6 +836,7 @@ mathlib_replay_closed_decl:
     mov r14d, eax                   # element type code
     cmp ebx, IDENTITY
     je .Lidentity_type
+    ja .Lclass_application
     mov ecx, LIST
     cmp ebx, OPTION
     je .Loption_key
@@ -787,25 +845,9 @@ mathlib_replay_closed_decl:
 .Loption_key:
     mov ecx, OPTION
 .Lmake_key:
-    shl rbp, 32                     # level, constructor, scoped element type
-    shl ecx, 8
-    or ecx, eax
-    or rbp, rcx
-    xor ecx, ecx
-.Lfind_type:
-    cmp ecx, [r13+APPLIED_COUNT]
-    jae .Lnew_type
-    cmp [r13+APPLIED_TYPES+rcx*8], rbp
-    je .Lfound_type
-    inc ecx
-    jmp .Lfind_type
-.Lnew_type:
-    cmp ecx, APPLIED_LIMIT
-    jae .Lspecialize_bad
-    mov [r13+APPLIED_TYPES+rcx*8], rbp
-    inc dword ptr [r13+APPLIED_COUNT]
-.Lfound_type:
-    lea eax, [rcx+FIRST_APPLIED]
+    call .Lintern
+    test eax, eax
+    jz .Lspecialize_done
     cmp ebx, LIST_LENGTH
     je .Llength_type
     cmp ebx, LIST_CONS
@@ -824,12 +866,65 @@ mathlib_replay_closed_decl:
 .Llength_type:
     or eax, NAT<<8                  # List A → Nat
     jmp .Lspecialize_done
+.Lclass_application:
+    mov ecx, ebx
+    cmp ebx, CLASS_LT+RELATION_OFFSET
+    jae .Lrelation
+    call .Lintern
+    test eax, eax
+    jz .Lspecialize_done
+    cmp ebx, CLASS_ADD+HCLASS_OFFSET
+    jb .Lspecialize_done            # Add A / Mul A / Sub A / LT A / LE A
+    # instHAdd A : Add A → HAdd A A A, similarly for subtraction and product.
+    mov ebp, eax
+    lea ecx, [rbx-HCLASS_OFFSET]
+    mov eax, r14d
+    call .Lintern
+    test eax, eax
+    jz .Lspecialize_done
+    shl ebp, 8
+    or eax, ebp
+    jmp .Lspecialize_done
+.Lrelation:
+    sub ecx, RELATION_OFFSET
+    call .Lintern
+    test eax, eax
+    jz .Lspecialize_done
+    imul r14d, r14d, 0x010100
+    or eax, r14d
+    or eax, PROP<<24                # LE A → A → A → Prop or LT A → A → A → Prop
+    jmp .Lspecialize_done
 .Lspecialize_bad:
     xor eax, eax
 .Lspecialize_done:
     pop r14
     pop rbp
     pop rbx
+    ret
+
+# Intern (universe EDX, constructor ECX, element type EAX), preserving EDX.
+# Both inferred and explicitly written dictionary types share these keys.
+.Lintern:
+    mov r8d, edx
+    shl r8, 32
+    shl ecx, 8
+    or ecx, eax
+    or r8, rcx
+    xor ecx, ecx
+.Lfind_type:
+    cmp ecx, [r13+APPLIED_COUNT]
+    jae .Lnew_type
+    cmp [r13+APPLIED_TYPES+rcx*8], r8
+    je .Lfound_type
+    inc ecx
+    jmp .Lfind_type
+.Lnew_type:
+    cmp ecx, APPLIED_LIMIT
+    jae .Lzero
+    mov [r13+APPLIED_TYPES+rcx*8], r8
+    inc dword ptr [r13+APPLIED_COUNT]
+.Lfound_type:
+    lea eax, [rcx+FIRST_APPLIED]
     ret
 
 # Accept a Decidable P or DecidableEq A declaration as a binder domain.
@@ -878,9 +973,8 @@ mathlib_replay_closed_decl:
     pop rbx
     ret
 
-# OfNat.ofNat.{0} Nat n (instOfNatNat n). Require identical serialized
-# indices, and type-check n as Nat. The dictionary is a dependent argument.
-.Lof_nat:
+# Specialize an Init operator which consumes three explicit parameters.
+.Lthree_args:
     push rbp
     sub rsp, 16
     mov rbp, [rax+16]               # n
@@ -900,8 +994,12 @@ mathlib_replay_closed_decl:
     jne .Lof_bad
     mov [rsp+8], rax
     call .Lshort_name
+    cmp eax, HOMOGENEOUS_OP
+    je .Lhomogeneous
     cmp eax, OF_NAT
     jne .Lof_bad
+    # OfNat.ofNat.{0} A n (inst n) for A = Nat or Int. The index n must
+    # be the same expression in the same scope, and must have type Nat.
     mov rax, [rsp+8]
     call .Lone_level
     cmp eax, 1
@@ -909,7 +1007,11 @@ mathlib_replay_closed_decl:
     mov rsi, [rsp]
     call .Lsimple_type
     cmp eax, NAT
+    je .Lnumeric
+    cmp eax, INT
     jne .Lof_bad
+.Lnumeric:
+    mov [rsp], eax
     mov rsi, [rbx+16]               # the dictionary
     call .Lexpr
     test rax, rax
@@ -927,18 +1029,84 @@ mathlib_replay_closed_decl:
     call .Lconstant
     cmp eax, NAT_INSTANCE
     jne .Lof_bad
+    cmp edx, [rsp]
+    jne .Lof_bad
     mov rsi, rbp
     mov edx, NAT
     call .Lmatches
     test eax, eax
     jz .Lof_done
-    mov eax, NAT
+    mov eax, [rsp]
+    jmp .Lof_done
+.Lhomogeneous:
+    # @HAdd.hAdd.{u,u,u} A A A : HAdd A A A → A → A → A.
+    # All three carrier occurrences must share one expression. Compare all
+    # universe codes independently even for equal but separately stored levels.
+    cmp rbp, [rsp]
+    jne .Lof_bad
+    cmp rbp, [rbx+16]
+    jne .Lof_bad
+    mov [rsp], edx                  # carrier remains in RBP
+    mov rax, [rsp+8]
+    call .Lthree_levels
+    test eax, eax
+    jz .Lof_done
+    inc eax                        # A : Type u
+    mov rsi, rbp
+    call .Lcheck_carrier
+    test eax, eax
+    jz .Lof_done
+    mov ebp, eax
+    mov ecx, [rsp]
+    call .Lintern
+    test eax, eax
+    jz .Lof_done
+    imul ebp, ebp, 0x01010100
+    or eax, ebp
     jmp .Lof_done
 .Lof_bad:
     xor eax, eax
 .Lof_done:
     add rsp, 16
     pop rbp
+    ret
+
+# A homogeneous application consumes precisely three identical universe levels.
+.Lthree_levels:
+    push rbx
+    push rbp
+    push r14
+    mov rbx, [rax+16]
+    mov ebp, 3
+    xor r14d, r14d
+.Lnext_level:
+    mov rdi, r12
+    mov rsi, rbx
+    mov edx, 24
+    call mathlib_olean_object
+    test rax, rax
+    jz .Lthree_return
+    cmp dword ptr [rax+4], 0x01020018
+    jne .Lthree_bad
+    mov rbx, [rax+16]
+    mov rsi, [rax+8]
+    call .Llevel
+    test eax, eax
+    jz .Lthree_return
+    test r14d, r14d
+    cmovz r14d, eax
+    cmp r14d, eax
+    jne .Lthree_bad
+    dec ebp
+    jnz .Lnext_level
+    cmp rbx, 1
+    je .Lthree_return
+.Lthree_bad:
+    xor eax, eax
+.Lthree_return:
+    pop r14
+    pop rbp
+    pop rbx
     ret
 
 # Match exact Name components in the pinned Init signature. Component lengths,
@@ -1092,7 +1260,29 @@ sig id, SPECIAL_TERM, IDENTITY
 sig Decidable, DECIDABLE
 sig DecidableEq, DECIDABLE_EQ
 sig OfNat.ofNat, OF_NAT
-sig instOfNatNat, NAT_INSTANCE
+sig instOfNatNat, NAT_INSTANCE, NAT
+sig instOfNat, NAT_INSTANCE, INT
+sig Add, TYPE_CONSTRUCTOR, CLASS_ADD
+sig Sub, TYPE_CONSTRUCTOR, CLASS_SUB
+sig Mul, TYPE_CONSTRUCTOR, CLASS_MUL
+sig LT, TYPE_CONSTRUCTOR, CLASS_LT
+sig LE, TYPE_CONSTRUCTOR, CLASS_LE
+sig instAddNat, FIXED_INSTANCE, CLASS_ADD<<8|NAT
+sig instSubNat, FIXED_INSTANCE, CLASS_SUB<<8|NAT
+sig instMulNat, FIXED_INSTANCE, CLASS_MUL<<8|NAT
+sig instLENat, FIXED_INSTANCE, CLASS_LE<<8|NAT
+sig instLTNat, FIXED_INSTANCE, CLASS_LT<<8|NAT
+sig Int.instAdd, FIXED_INSTANCE, CLASS_ADD<<8|INT
+sig Int.instSub, FIXED_INSTANCE, CLASS_SUB<<8|INT
+sig Int.instMul, FIXED_INSTANCE, CLASS_MUL<<8|INT
+sig instHAdd, SPECIAL_TERM, CLASS_ADD+HCLASS_OFFSET
+sig instHSub, SPECIAL_TERM, CLASS_SUB+HCLASS_OFFSET
+sig instHMul, SPECIAL_TERM, CLASS_MUL+HCLASS_OFFSET
+sig HAdd.hAdd, HOMOGENEOUS_OP, CLASS_ADD+HCLASS_OFFSET
+sig HSub.hSub, HOMOGENEOUS_OP, CLASS_SUB+HCLASS_OFFSET
+sig HMul.hMul, HOMOGENEOUS_OP, CLASS_MUL+HCLASS_OFFSET
+sig LT.lt, SPECIAL_TERM, CLASS_LT+RELATION_OFFSET
+sig LE.le, SPECIAL_TERM, CLASS_LE+RELATION_OFFSET
 .Lsignature_end:
 .popsection
 

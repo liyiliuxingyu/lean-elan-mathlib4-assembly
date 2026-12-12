@@ -9,7 +9,10 @@
 
 # Entry from .Lgoal_spine for a goal with three arguments. All unrelated
 # candidate heads use the original Eq.refl/rfl rule and its existing behavior.
+.include "replay-equality20.inc"
 .Lstage11_equality:
+    cmp dword ptr [rsp+SPINE+ARGC], 2
+    je .Ltry_eq_false20
     cmp dword ptr [rsp+SPINE+ARGC], 4
     je .Leq_outer_symm
     cmp dword ptr [rsp+SPINE+ARGC], 6
@@ -27,6 +30,9 @@
     call .Lsame_name
     jne .Lunknown
 
+    cmp dword ptr [rsp+SPINE+ARGC], 4
+    je .Ltry_prop_symm20
+.Loriginal_eq20:
     # A valid goal supplies the universe once. Every recursive witness must
     # instantiate its Eq or Eq rule with this same single-element list.
     mov rsi, [rsp+UNIV]

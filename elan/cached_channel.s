@@ -62,7 +62,8 @@ elan_select_cached_for_proxy:
     mov edx, 2
     ret
 
-/* (raw floating descriptor, home) -> installed descriptor, zero or errno. */
+/* (raw floating descriptor, home) -> installed descriptor, zero or errno.
+ * edx=1 only for a custom beta origin, for dump-state's precise error. */
 .globl elan_cached_channel_warn
 elan_cached_channel_warn:
     push rbx
@@ -203,13 +204,16 @@ elan_cached_channel:
     jmp .Lresolved
 .Lno_channel:
     xor eax, eax
-    jmp .Lresolved
+    mov edx, 1
+    jmp .Lreturn
 .Lnetwork:
     mov rax, -95
     jmp .Lresolved
 .Lchannel_path_long:
     mov rax, -36
 .Lresolved:
+    xor edx, edx
+.Lreturn:
     pop r14
     pop r13
     pop r12

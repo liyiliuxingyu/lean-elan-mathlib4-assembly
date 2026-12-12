@@ -3,7 +3,7 @@ $(BUILD_DIR)/replay-test: $(BUILD_DIR)/replay_test.o $(BUILD_DIR)/replay.o $(BUI
         $(BUILD_DIR)/olean_term_data.o $(cache_reader)
 	$(LD) $(LDFLAGS) -o "$@" $^
 
-$(BUILD_DIR)/replay.o: replay-rules11-logic.inc replay-rules11-eq.inc replay-rules11-iff-init.inc \
+$(BUILD_DIR)/replay.o: replay-defeq20.inc replay-signatures20.inc replay-rules11-logic.inc replay-rules11-eq.inc replay-equality20.inc replay-rules11-iff-init.inc \
         replay-rules12-or.inc replay-rules12-signatures.inc replay-prop14.inc replay-signatures18.inc
 $(BUILD_DIR)/replay_test.o: olean_layout.inc replay-rules11-logic-fixture.inc replay-rules11-logic-cases.inc \
         replay-rules11-eq-fixture.inc replay-rules11-eq-cases.inc statement11-fixture.inc statement11-cases.inc statement18-fixture.inc statement18-cases.inc \
@@ -11,6 +11,8 @@ $(BUILD_DIR)/replay_test.o: olean_layout.inc replay-rules11-logic-fixture.inc re
         replay-rules12-fixture.inc replay-rules12-cases.inc replay-prop14-fixture.inc replay-prop14-cases.inc
 
 $(BUILD_DIR)/replay_test.o: replay-logic18-fixture.inc replay-logic18-cases.inc
+$(BUILD_DIR)/replay_test.o: replay-logic20-fixture.inc replay-logic20-cases.inc
+$(BUILD_DIR)/replay_test.o: statement20-fixture.inc statement20-cases.inc
 
 .PHONY: test-replay
 test: test-replay
@@ -47,6 +49,8 @@ test-replay-cli: $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar $(BUILD_DI
 
 .PHONY: test-replay-rules11-oracle test-replay-rules12-oracle test-replay-rules14-oracle
 .PHONY: test-replay-rules18-oracle
+.PHONY: test-replay-rules20-oracle
+test-replay-rules20-oracle: test-replay-rules11-oracle
 test-replay-rules18-oracle: test-replay-rules11-oracle
 test-replay-rules14-oracle: test-replay-rules11-oracle
 test-replay-rules12-oracle: test-replay-rules11-oracle
@@ -57,3 +61,18 @@ test-replay-rules11-oracle: $(BUILD_DIR)/mathlib-olean
 test-lean: test-replay-cache-module-oracle
 test-replay-cache-module-oracle: $(BUILD_DIR)/mathlib-olean
 	@LEAN="$(LEAN)" $(SHELL) replay-cache-module-test.sh "$(abspath $(BUILD_DIR))/mathlib-olean"
+
+# Pinned LTARs only. Compare the single-process native traversal to raw
+# replay, official declaration ordinals and kernel checks in fresh Init.
+.PHONY: test-replay-closure-full
+test-replay-closure-full: $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/mathlib-olean
+	@set -eu; test -d "$(FULL_CORPUS)"; \
+	tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; \
+	libdir=$$("$(LEAN)" --print-libdir); status=0; \
+	"$<" --replay-module "$(FULL_CORPUS)" "$$libdir" Mathlib > "$$tmp/rows" || status=$$?; \
+	test "$$status" -eq 1; \
+	python3 replay-closure-oracle.py --lean "$(LEAN)" --leantar "$(LEANTAR)" \
+	    --archives "$(FULL_CORPUS)" --rows "$$tmp/rows" --output "$$tmp/results" \
+	    --olean "$(BUILD_DIR)/mathlib-olean" --jobs "$(or $(FULL_JOBS),3)"; \
+	cmp proof-results.tsv "$$tmp/results"; \
+	printf '%s\n' 'pinned closure, raw replay, official ordinals and recorded proof ledger match'

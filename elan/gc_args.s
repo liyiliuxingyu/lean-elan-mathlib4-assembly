@@ -1,15 +1,21 @@
 /* SPDX-License-Identifier: MIT OR Apache-2.0 */
-/* Argument handling for the pinned Elan 4.2.4 toolchain gc subcommand. */
+/* Argument handling for Elan's report commands with boolean flags. */
 .intel_syntax noprefix
 .text
 .globl elan_gc_parse
 /* rdi = argv after "toolchain gc"; result = 4 | delete (1) | json (2). */
 elan_gc_parse:
+    mov eax, 4
+    jmp .Lparse
+.globl elan_dump_args
+elan_dump_args:
+    mov eax, 8
+.Lparse:
     push rbx
     push r12
     push r13
     mov r12, rdi
-    mov ebx, 4
+    mov ebx, eax
 .Lnext:
     mov r13, [r12]
     add r12, 8
@@ -31,17 +37,25 @@ elan_gc_parse:
 .Lterminate:
     mov byte ptr [rdi], 0           /* Clap ignores values on boolean flags */
 .Loption:
+    test bl, 8
+    jz .Lgc_option
+    lea rsi, [rip+.Lno_net]
+    call .Lmatch
+    je .Lfirst_flag
+    jmp .Lhelp_option
+.Lgc_option:
     lea rsi, [rip+.Ldelete]
     call .Lmatch
-    je .Ldelete_flag
+    je .Lfirst_flag
     lea rsi, [rip+.Ljson]
     call .Lmatch
     je .Ljson_flag
+.Lhelp_option:
     lea rsi, [rip+.Lhelp]
     call .Lmatch
     je .Lprint_help
     jmp .Lunexpected
-.Ldelete_flag:
+.Lfirst_flag:                       /* --delete for gc, --no-net for dump-state */
     mov eax, 1
     jmp .Lflag
 .Ljson_flag:
@@ -65,6 +79,8 @@ elan_gc_parse:
     test r13, r13
     jnz .Lunexpected
 .Ldone:
+    cmp ebx, 8
+    je .Lneeds_flag
     mov eax, ebx
     pop r13
     pop r12
@@ -84,6 +100,10 @@ elan_gc_parse:
 .Lprint_help:
     mov edi, 1
     lea rsi, [rip+.Lhelp_text]
+    test bl, 8
+    jz .Lhelp_output
+    lea rsi, [rip+.Ldump_help]
+.Lhelp_output:
     call elan_manage_write
     xor edi, edi
     mov eax, 60
@@ -102,16 +122,39 @@ elan_gc_parse:
     call elan_manage_write
     mov rsi, r12
     call elan_manage_write
+    test bl, 8
+    jnz .Ldump_usage
     lea rsi, [rip+.Lusage]
     call elan_manage_write
     and ebx, 3
     lea rax, [rip+.Lusages]
     mov rsi, [rax+rbx*8]
+    jmp .Lusage_option
+.Ldump_usage:
+    lea rsi, [rip+.Ldump_usage_text]
+    call elan_manage_write
+    lea rsi, [rip+.Lgeneric]
+    test bl, 1
+    jz .Lusage_option
+    lea rsi, [rip+.Lno_net]
+.Lusage_option:
     call elan_manage_write
     lea rsi, [rip+.Lfooter]
     call elan_manage_write
     jmp elan_manage_fail
+.Lneeds_flag:
+    mov edi, 2
+    lea rsi, [rip+.Loffline]
+    call elan_manage_write
+    jmp elan_manage_fail
 .section .rodata
+.Loffline: .asciz "error: online release queries are unavailable; use 'elan dump-state --no-net'\n"
+.Lno_net: .asciz "--no-net"
+.Ldump_usage_text: .asciz "\n\nUSAGE:\n    elan dump-state "
+.Ldump_help:
+    .ascii "elan-dump-state \n\nUSAGE:\n    elan dump-state [FLAGS]\n\nFLAGS:\n"
+    .ascii "    -h, --help      Prints help information\n"
+    .asciz "        --no-net    Make network operations for resolving channels fail immediately\n"
 .Ldelete: .asciz "--delete"
 .Ljson: .asciz "--json"
 .Lhelp: .asciz "--help"

@@ -5,6 +5,9 @@
 .align 16
 exprs: .skip MAX_AST * 48
 expr_next: .quad 0
+# The start of the statement enclosing the current RHS, if any. A new
+# line at this indentation ends its argument list.
+layout_start: .quad 0
 .section .text
 .globl parse_expr, parse_group
 # Source node: tag, name/left, body/right, annotation, source position,
@@ -52,9 +55,19 @@ parse_expr:
 
 parse_arrow:
     guard
-    cmp dword ptr [rip + token], T_FUN
+    mov eax, [rip + token]
+    cmp eax, T_FUN
     je parse_lambda
+    cmp eax, T_BY
+    je parse_by
+    cmp eax, T_LET
+    je .term_binding
+    cmp eax, T_HAVE
+    je .term_binding
     parse_infix parse_arrow_domain, T_ARROW, E_ARROW, parse_arrow
+.term_binding:
+    xor edi, edi
+    jmp parse_binding
 
 parse_arrow_domain:
     call parse_disjunction
@@ -106,6 +119,13 @@ parse_application:
     cmp eax, T_LP
     jne .app_done
 .app:
+    mov rdi, [rip + layout_start]
+    test rdi, rdi
+    jz .separated
+    call layout_break
+    test eax, eax
+    jnz .app_done
+.separated:
     mov rax, [rip + token_start]
     cmp rax, [rip + previous_end]
     je fail_syntax
@@ -181,6 +201,231 @@ parse_atom:
     expect T_RP
 .atom_done:
     mov rax, rbx
+    pop rbx
+    ret
+
+# Compare columns only for separate lines. Return 1 for a sibling, -1 for
+# a dedent, and 0 for an argument on the same line or a continuation.
+layout_break:
+    mov rcx, [rip + previous_end]
+    mov rdx, [rip + token_start]
+.gap:
+    cmp rcx, rdx
+    jae .continuation
+    inc rcx
+    cmp byte ptr [rcx-1], 10
+    jne .gap
+    lea r8, [rip + source]
+    call .column
+    mov r9, rax
+    mov rdi, rdx
+    call .column
+    cmp rax, r9
+    je .sibling
+    jb .dedent
+.continuation:
+    xor eax, eax
+    ret
+.sibling:
+    mov eax, 1
+    ret
+.dedent:
+    mov eax, -1
+    ret
+.column:
+    xor eax, eax
+.back:
+    cmp rdi, r8
+    jbe .column_done
+    dec rdi
+    cmp byte ptr [rdi], 10
+    je .column_done
+    sub qword ptr [rip + fuel], 1
+    jz fail_limit
+    # Count Unicode codepoints, skipping UTF-8 continuation bytes.
+    mov cl, [rdi]
+    and cl, 0xc0
+    cmp cl, 0x80
+    je .back
+    inc rax
+    jmp .back
+.column_done:
+    ret
+
+statement_separator:
+    cmp dword ptr [rip + token], T_SEMI
+    je next_token
+    call layout_break
+    cmp eax, 1
+    jne fail_syntax
+    ret
+
+# Each local binding stores its name, body, optional annotation and RHS
+# in slots 8, 16, 24 and 40. In tactic mode rdi is the first tactic's
+# start. The next statement is parsed as a tactic instead of a term.
+parse_binding:
+    guard
+    push rbx
+    push r12
+    push r13
+    mov r12, rdi
+    mov edi, E_LET
+    cmp dword ptr [rip + token], T_LET
+    je .allocate_binding
+    mov edi, E_HAVE
+.allocate_binding:
+    xor esi, esi
+    xor edx, edx
+    call new_expr
+    mov rbx, rax
+    call next_token
+    mov eax, [rip + token]
+    cmp eax, T_ID
+    je .named_binding
+    cmp eax, T_ANON
+    je .named_binding
+    cmp qword ptr [rbx], E_HAVE
+    jne fail_syntax
+    mov rax, [rip + word_this]
+    mov [rbx + 8], rax
+    jmp .binding_annotation
+.named_binding:
+    mov rax, [rip + token_name]
+    mov [rbx + 8], rax
+    call next_token
+.binding_annotation:
+    cmp dword ptr [rip + token], T_COLON
+    jne .binding_value
+    call next_token
+    call parse_expr
+    mov [rbx + 24], rax
+.binding_value:
+    expect T_ASSIGN
+    mov r13, [rip + layout_start]
+    mov rax, [rbx + 32]
+    test r12, r12
+    cmovnz rax, r12
+    mov [rip + layout_start], rax
+    call parse_expr
+    mov [rbx + 40], rax
+    mov rdi, [rip + layout_start]
+    mov [rip + layout_start], r13
+    call statement_separator
+    test r12, r12
+    jz .term_body
+    add qword ptr [rbx], E_TACTIC_LET - E_LET
+    mov rdi, r12
+    call parse_tactic
+    jmp .bound
+.term_body:
+    call parse_expr
+.bound:
+    mov [rbx + 16], rax
+    mov rax, rbx
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# Lower a single-goal script to ordinary proof nodes. Tactic words remain
+# legal identifiers in terms. Only the tactic head treats them specially.
+parse_by:
+    push rbx
+    mov edi, E_BY
+    xor esi, esi
+    xor edx, edx
+    call new_expr
+    mov rbx, rax
+    call next_token
+    mov rdi, [rip + token_start]
+    call parse_tactic
+    # A following ';' continues this script. After its final tactic the
+    # goal has closed. An outer separator needs parentheses around 'by'.
+    cmp dword ptr [rip + token], T_SEMI
+    je fail_syntax
+    mov [rbx + 16], rax
+    mov rax, rbx
+    pop rbx
+    ret
+parse_tactic:
+    guard
+    mov eax, [rip + token]
+    cmp eax, T_LET
+    je parse_binding
+    cmp eax, T_HAVE
+    je parse_binding
+    cmp eax, T_ID
+    jne fail_syntax
+    mov rax, [rip + token_name]
+    cmp rax, [rip + word_intro]
+    je .intro
+    cmp rax, [rip + word_exact]
+    je .exact
+    cmp rax, [rip + word_assumption]
+    jne fail_syntax
+    mov edi, E_ASSUMPTION
+    xor esi, esi
+    xor edx, edx
+    call new_expr
+    push rax
+    call next_token
+    pop rax
+    ret
+.exact:
+    push qword ptr [rip + layout_start]
+    mov [rip + layout_start], rdi
+    call next_token
+    call parse_expr
+    pop qword ptr [rip + layout_start]
+    ret
+.intro:
+    push rbx
+    push r12
+    push r13
+    mov r12, rdi
+    xor ebx, ebx
+    call next_token
+.intro_next:
+    mov rdi, r12
+    call layout_break
+    test eax, eax
+    jnz .intro_end
+    mov eax, [rip + token]
+    cmp eax, T_ID
+    je .intro_binder
+    cmp eax, T_ANON
+    jne .intro_end
+.intro_binder:
+    call bare_binder
+    test rbx, rbx
+    jz .intro_first
+    mov [r13 + 16], rax
+    jmp .intro_link
+.intro_first:
+    mov rbx, rax
+.intro_link:
+    mov r13, rax
+    jmp .intro_next
+.intro_end:
+    test rbx, rbx
+    jnz .intro_body
+    # A bare intro still introduces one hypothesis, inaccessible by name.
+    mov edi, E_LAM
+    xor esi, esi
+    xor edx, edx
+    call new_expr
+    mov [rax + 40], rax
+    mov rbx, rax
+    mov r13, rax
+.intro_body:
+    mov rdi, r12
+    call statement_separator
+    mov rdi, r12
+    call parse_tactic
+    mov [r13 + 16], rax
+    mov rax, rbx
+    pop r13
+    pop r12
     pop rbx
     ret
 

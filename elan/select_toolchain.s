@@ -30,6 +30,12 @@
 elan_validate_default:
     mov     byte ptr [rip+.Lvalidate_only], 1
     jmp     elan_select_for_command
+/* dump-state needs the normalized origin and release *before* resolution.
+ * Keep whether the name was a floating channel, unlike stored overrides. */
+.globl elan_select_unresolved
+elan_select_unresolved:
+    mov     byte ptr [rip+.Lunresolved], 1
+    mov     qword ptr [rip+elan_selection_channel], 0
 .globl elan_select_for_command
 elan_select_for_command:
     mov     ecx, 1                  /* manager never emits the proxy override notice */
@@ -448,6 +454,12 @@ ERROR .Linvalid_name, .Lbad_name, 1
     lea     r9, [rip+.Lproject_text]
 ERROR .Linvalid_path, .Lbad_path, 2
 .Lchannel_error:
+    cmp     byte ptr [rip+.Lunresolved], 0
+    je      .Lresolve_channel
+    mov     rax, [rbx]
+    mov     [rip+elan_selection_channel], rax
+    jmp     .Lorigin
+.Lresolve_channel:
     mov     r8, r12                 /* manager can try the already installed releases */
 ERROR .Lchannel_message, .Lfloating, 6
 .Lreturn:
@@ -878,6 +890,7 @@ elan_selection_directory:
 .Lsettings_text:   .skip FILE_CAP+1
 .Lproject_text:    .skip FILE_CAP+1
 .Lvalidate_only:   .skip 1
+.Lunresolved:      .skip 1
 .Linvalid_text:    .skip 1
 .globl elan_settings_utf8_error
 elan_settings_utf8_error: .skip 1
@@ -894,5 +907,7 @@ elan_selection_from_default: .skip 1
 elan_selection_missing_settings: .skip 1
 .balign 8
 elan_selection_project_root: .skip 8
+.globl elan_selection_channel
+elan_selection_channel: .skip 8
 
 .section .note.GNU-stack,"",@progbits

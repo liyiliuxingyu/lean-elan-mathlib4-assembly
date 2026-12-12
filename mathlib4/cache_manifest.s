@@ -35,7 +35,8 @@ mathlib_cache_manifest_lookup_path:
 .type mathlib_cache_manifest_lookup_utf8,@function
 # (ptr, len): exact UTF-8 dot-separated manifest key. On success rax points
 # to 21 filename bytes, rdx points to 64 digest bytes, ecx is the zero-based
-# concatenated row ordinal. These spans are not NUL-terminated. Zero rax on miss.
+# concatenated row ordinal. r8 points to the start of the module name (ending at
+# rax-2, before the tab). Spans are not NUL-terminated. Zero rax on miss.
 mathlib_cache_manifest_lookup_utf8:
     xor r9d, r9d
 .Llookup:

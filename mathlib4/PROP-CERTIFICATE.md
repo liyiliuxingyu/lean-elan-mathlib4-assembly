@@ -19,7 +19,7 @@ lean -o Peirce.olean Peirce.lean
 
 ## 实测与复现
 
-固定全库中的 59 条 `classical-tautology` 均从三个输入入口生成了相同的 Lean 文件。在只导入 `Init` 的官方 Lean 4.19.0 环境中，以原声明类型逐条重新检查，59 份新证明全部通过。此分类与存储证明重放有 2 条重合。额外测试覆盖全称命题的真、假反例，命题变量的嵌套作用域，证明文件大小上限，以及把正确证明交给另一个命题时内核的拒绝行为。
+固定全库中的 59 条 `classical-tautology` 均从三个输入入口生成了相同的 Lean 文件。在只导入 `Init` 的官方 Lean 4.19.0 环境中，以原声明类型逐条重新检查，59 份新证明全部通过。第二十阶段与存储证明重放有 [3 条重合](REPLAY.md)。额外测试覆盖全称命题的真、假反例，命题变量的嵌套作用域，证明文件大小上限，以及把正确证明交给另一个命题时内核的拒绝行为。
 
 ```sh
 make -C mathlib4 test-certify-kernel LEAN=/path/to/lean-4.19.0-linux/bin/lean

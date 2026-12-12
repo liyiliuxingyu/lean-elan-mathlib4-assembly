@@ -49,6 +49,48 @@ mathlib_ltar_decode_olean:
     ret
 .size mathlib_ltar_decode_olean,.-mathlib_ltar_decode_olean
 
+.globl mathlib_ltar_open_view
+.hidden mathlib_ltar_open_view
+.type mathlib_ltar_open_view,@function
+# (archive, length, view) -> 0 or -1. Borrow the archive, transfer the
+# reconstructed .olean mapping to the caller only on success.
+mathlib_ltar_open_view:
+    push r12
+    sub rsp, 32
+    mov r12, rdx
+    mov rdx, rsp
+    lea rcx, [rsp+8]
+    call mathlib_ltar_find_olean
+    test eax, eax
+    jnz .Lview_error
+    mov rdi, [rsp]
+    mov rsi, [rsp+8]
+    lea rdx, [rsp+16]
+    lea rcx, [rsp+24]
+    call mathlib_ltar_decode_olean
+    test eax, eax
+    jnz .Lview_error
+    mov rdi, [rsp+16]
+    mov rsi, [rsp+24]
+    mov rdx, r12
+    call mathlib_olean_parse
+    cmp eax, 1
+    jne .Lbad_image
+    xor eax, eax
+.Lview_return:
+    add rsp, 32
+    pop r12
+    ret
+.Lbad_image:
+    mov rdi, [rsp+16]
+    mov rsi, [rsp+24]
+    mov eax, 11
+    syscall
+.Lview_error:
+    mov eax, -1
+    jmp .Lview_return
+.size mathlib_ltar_open_view,.-mathlib_ltar_open_view
+
 .globl catalog_open_module
 .type catalog_open_module,@function
 # (archive_path, view[64], &archive_hash) -> 0 or -1.
@@ -58,7 +100,7 @@ catalog_open_module:
     push rbx
     push r12
     push r13
-    sub rsp, 48                      # three (address, length) pairs
+    sub rsp, 16                      # mapped archive
     mov r12, rsi                     # caller's view
     mov r13, rdx                     # caller's hash
     lea rsi, [rsp]                   # archive
@@ -68,35 +110,16 @@ catalog_open_module:
     jnz .Lclear
     mov rdi, [rsp]
     mov rsi, [rsp+8]
-    lea rdx, [rsp+16]                # selected compressed span
-    lea rcx, [rsp+24]
-    call mathlib_ltar_find_olean
-    test eax, eax
-    jnz .Lfailed_archive
-    mov rdi, [rsp+16]
-    mov rsi, [rsp+24]
-    lea rdx, [rsp+32]                # reconstructed .olean
-    lea rcx, [rsp+40]
-    call mathlib_ltar_decode_olean
-    test eax, eax
-    jnz .Lfailed_archive
-    mov rdi, [rsp+32]
-    mov rsi, [rsp+40]
     mov rdx, r12
-    call mathlib_olean_parse
-    cmp eax, 1
-    jne .Lfailed_image
+    call mathlib_ltar_open_view
+    test eax, eax
+    jnz .Lfailed_archive
     mov rdi, [rsp]
     mov rsi, [rsp+8]
     call asm_zstd_xxh64
     mov [r13], rax
     xor ebx, ebx                     # view now owns the image
     jmp .Lunmap_archive
-.Lfailed_image:
-    mov rdi, [rsp+32]
-    mov rsi, [rsp+40]
-    mov eax, 11
-    syscall
 .Lfailed_archive:
     mov ebx, -1
 .Lunmap_archive:
@@ -115,7 +138,7 @@ catalog_open_module:
     mov ebx, -1
 .Lopen_return:
     mov eax, ebx
-    add rsp, 48
+    add rsp, 16
     pop r13
     pop r12
     pop rbx

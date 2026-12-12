@@ -70,6 +70,12 @@ as_prop:
     je .prop_negation
     cmp eax, E_ASCR
     je .prop_ascription
+    cmp eax, E_LET
+    je .prop_binding
+    cmp eax, E_HAVE
+    je .prop_binding
+    cmp eax, E_BY
+    je .prop_tactic
     mov r13d, Y_ARROW
     cmp eax, E_ARROW
     je .infix
@@ -130,6 +136,16 @@ as_prop:
     mov rdi, [rbx + 8]
     call as_prop
     jmp .prop_done
+.prop_binding:
+    call bind_value
+    mov rdi, [rbx + 16]
+    call as_prop
+    call close_binding
+    jmp .prop_done
+.prop_tactic:
+    mov rdi, [rbx + 16]
+    call as_prop
+    jmp .prop_done
 .prop_name:
     mov rdi, [rbx + 8]
     call lookup
@@ -160,6 +176,91 @@ binder_type:
     pop rbx
     ret
 
+# Check the value in the old scope. A let-bound proposition is an alias
+# for its actual formula, never a new proposition variable. An opaque
+# have-bound proposition would need a fresh identity and scope checks.
+bind_value:
+    guard
+    push rbx
+    push r12
+    mov rbx, rdi
+    mov rdi, [rbx + 24]
+    test rdi, rdi
+    jz .infer_value
+    cmp qword ptr [rdi], E_SORT
+    je .prop_alias
+    call as_prop
+    mov r12, rax
+    mov rdi, [rbx + 40]
+    mov rsi, r12
+    call check_proof
+    mov rsi, r12
+    jmp .proof_value
+.infer_value:
+    mov rdi, [rbx + 40]
+    cmp qword ptr [rdi], E_BY
+    jne .infer_rhs
+    # A term-level binding can learn the expected type of a 'by' block
+    # from its body. A tactic declaration must finish before the next step.
+    call fresh_meta
+    mov rsi, rax
+    cmp qword ptr [rbx], E_TACTIC_LET
+    jb .proof_value
+    mov r12, rax
+    mov rdi, [rbx + 40]
+    mov rsi, rax
+    call check_proof
+    mov rsi, r12
+    jmp .proof_value
+.infer_rhs:
+    call infer
+    mov rsi, rax
+    lea rcx, [rip + sort_prop]
+    cmp rax, rcx
+    je .prop_alias
+.proof_value:
+    xor edx, edx
+    jmp .publish_local
+.prop_alias:
+    cmp qword ptr [rbx], E_LET
+    je .alias_value
+    cmp qword ptr [rbx], E_TACTIC_LET
+    jne fail_type
+.alias_value:
+    mov rdi, [rbx + 40]
+    call as_prop
+    mov rdx, rax
+    lea rsi, [rip + sort_prop]
+.publish_local:
+    mov rdi, [rbx + 8]
+    call push_local
+    pop r12
+    pop rbx
+    ret
+
+# Pop first, so a postponed proof cannot use its own name or any locals
+# from its continuation. Preserve the type inferred for the body in rax.
+close_binding:
+    dec qword ptr [rip + local_count]
+    cmp qword ptr [rbx], E_LET
+    je .check_deferred
+    cmp qword ptr [rbx], E_HAVE
+    jne .closed
+.check_deferred:
+    cmp qword ptr [rbx + 24], 0
+    jne .closed
+    mov rdi, [rbx + 40]
+    cmp qword ptr [rdi], E_BY
+    jne .closed
+    push rax
+    imul rcx, [rip + local_count], 24
+    lea rsi, [rip + locals]
+    mov rsi, [rsi + rcx + 8]
+    call check_proof
+    pop rax
+.closed:
+    ret
+
 # Check a proof against its expected type. Lambda parameter types come from
 # the expected arrow, including lambdas passed as higher-order arguments.
 check_proof:
@@ -174,6 +275,18 @@ check_proof:
     mov [rip + error_pos], rax
     cmp qword ptr [rbx], E_APP
     je .check_app
+    cmp qword ptr [rbx], E_LET
+    je .check_binding
+    cmp qword ptr [rbx], E_HAVE
+    je .check_binding
+    cmp qword ptr [rbx], E_TACTIC_LET
+    je .check_tactic_binding
+    cmp qword ptr [rbx], E_TACTIC_HAVE
+    je .check_tactic_binding
+    cmp qword ptr [rbx], E_ASSUMPTION
+    je .assumption
+    cmp qword ptr [rbx], E_BY
+    je .check_tactic
     cmp qword ptr [rbx], E_LAM
     jne .synthesize
     cmp qword ptr [r12], Y_META
@@ -193,8 +306,48 @@ check_proof:
     call push_local
     mov rdi, [rbx + 16]
     mov rsi, [r12 + 16]
+.check_scoped_body:
     call check_proof
-    dec qword ptr [rip + local_count]
+    call close_binding
+    jmp .checked
+.check_binding:
+    call bind_value
+.bound_body:
+    mov rdi, [rbx + 16]
+    mov rsi, r12
+    jmp .check_scoped_body
+.check_tactic_binding:
+    push qword ptr [rip + metas]
+    call bind_value
+    pop rdi
+    call check_implicits_until
+    jmp .bound_body
+.check_tactic:
+    mov rdi, [rbx + 16]
+    mov rsi, r12
+    call check_proof
+    jmp .checked
+.assumption:
+    mov rbx, [rip + local_count]
+    imul rbx, rbx, 24
+.candidate:
+    test rbx, rbx
+    jz fail_type
+    sub rbx, 24
+    lea rax, [rip + locals]
+    mov rdi, [rax + rbx + 8]
+    mov rsi, r12
+    cmp qword ptr [r12], Y_META
+    jne .known_goal
+    # For a wholly undetermined proposition, the first proof suffices.
+    cmp qword ptr [rdi], Y_SORT
+    je .candidate
+    call unify_types
+    jmp .checked
+.known_goal:
+    call same_proposition
+    test eax, eax
+    jz .candidate
     jmp .checked
 .check_app:
     mov rdi, rbx
@@ -226,6 +379,10 @@ infer:
     je .infer_name
     cmp eax, E_ASCR
     je .infer_ascription
+    cmp eax, E_LET
+    je .infer_binding
+    cmp eax, E_HAVE
+    je .infer_binding
     cmp eax, E_APP
     je .infer_app
     cmp eax, E_LAM
@@ -247,6 +404,12 @@ infer:
 .infer_name:
     mov rdi, [rbx + 8]
     call lookup
+    jmp .inferred
+.infer_binding:
+    call bind_value
+    mov rdi, [rbx + 16]
+    call infer
+    call close_binding
     jmp .inferred
 .infer_ascription:
     mov rdi, [rbx + 16]
@@ -271,7 +434,11 @@ infer:
 .infer_lambda:
     call binder_type
     test rax, rax
-    jz fail_infer
+    jnz .typed_lambda
+    # A later application may constrain an unannotated binder. At the
+    # declaration boundary every such metavariable must be solved.
+    call fresh_meta
+.typed_lambda:
     lea rcx, [rip + sort_prop]
     cmp rax, rcx
     je fail_infer

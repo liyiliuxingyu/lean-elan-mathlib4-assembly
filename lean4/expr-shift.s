@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Loose de Bruijn index shifts, Lean 4.19.0 / System V AMD64.
+# Binder-aware de Bruijn shifts and substitution, Lean 4.19.0 / System V AMD64.
 .intel_syntax noprefix
 
 # Per-call cache. The stack context lives in r14 across recursive visits.
@@ -7,8 +7,11 @@
 .equ CAPACITY, 8
 .equ COUNT, 16
 .equ CUTOFF, 24
-.equ DELTA, 28
-.equ LOWER, 32
+.equ OPERATION, 28
+.equ DELTA, 32                     # shift amount or substitution count (size_t)
+.equ SUBSTITUTIONS, 40
+.equ INSTANTIATE, 2
+.equ REVERSE, 3
 .equ INLINE_TABLE, 48
 .equ INLINE_SLOTS, 16
 .equ CONTEXT_BYTES, INLINE_TABLE + INLINE_SLOTS * 24
@@ -79,6 +82,8 @@ lean_expr_lift_loose_bvars:
 boxed l_Lean_Expr_lowerLooseBVars___boxed, lean_expr_lower_loose_bvars
 boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
 
+.include "lean4/expr-instantiate.inc"
+
 .Lshift:
     .cfi_startproc
     test sil, 1
@@ -88,7 +93,10 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
     shr rdx, 1
     test edx, edx
     jz .Lretain
+    mov edx, edx                       # shift APIs narrow the Nat to unsigned
     shr rsi, 1
+    xor r8d, r8d
+.Lwalk:
     movzx eax, byte ptr [rdi + 6]
     mov rax, [rdi + rax*8 + 8]
     shr rax, 44                        # cached exclusive upper bound
@@ -111,8 +119,9 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
     mov qword ptr [r14 + CAPACITY], 0
     mov qword ptr [r14 + COUNT], 0
     mov [r14 + CUTOFF], esi
-    mov [r14 + DELTA], edx
-    mov [r14 + LOWER], ecx
+    mov [r14 + DELTA], rdx
+    mov [r14 + OPERATION], ecx
+    mov [r14 + SUBSTITUTIONS], r8
     xor esi, esi
     call .Lvisit
     mov rbx, rax
@@ -240,18 +249,40 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
 
 .Lbvar:
     mov rdi, [r12 + 8]                 # Nat, borrowed from the BVar node
-    mov esi, [r14 + DELTA]
+    mov rsi, [r14 + DELTA]
     test dil, 1
     jz .Lbig_index
     shr rdi, 1
     cmp rdi, rdx
     jb .Lsame
-    cmp dword ptr [r14 + LOWER], 0
+    cmp dword ptr [r14 + OPERATION], INSTANTIATE
+    jae .Lsubstitute
+    cmp dword ptr [r14 + OPERATION], 0
     jne .Lsubtract
     add rdi, rsi
     jns .Lbox_index
     call lean_big_uint64_to_nat@PLT    # index crossed the immediate Nat boundary
     jmp .Lmake_index
+.Lsubstitute:
+    # The d binders inside the term shadow indices < d. Slots beyond the
+    # substitution window shift down by its width. Lift inserted terms by d
+    # with a fresh walker so their own loose variables remain uncaptured.
+    mov rcx, rdi
+    sub rcx, rdx
+    cmp rcx, rsi
+    jae .Lsubtract
+    cmp dword ptr [r14 + OPERATION], REVERSE
+    jne .Lindexed
+    dec rsi
+    sub rsi, rcx
+    mov rcx, rsi
+.Lindexed:
+    mov rax, [r14 + SUBSTITUTIONS]
+    mov rdi, [rax + rcx*8]
+    mov esi, 1                         # boxed cutoff 0
+    lea rdx, [rdx*2 + 1]               # boxed depth d
+    call lean_expr_lift_loose_bvars
+    jmp .Lsave
 .Lsubtract:
     sub rdi, rsi
     jae .Lbox_index
@@ -261,7 +292,7 @@ boxed l_Lean_Expr_liftLooseBVars___boxed,  lean_expr_lift_loose_bvars
     jmp .Lmake_index
 .Lbig_index:
     lea rsi, [rsi*2 + 1]
-    cmp dword ptr [r14 + LOWER], 0
+    cmp dword ptr [r14 + OPERATION], 0
     jne .Lbig_subtract
     call lean_nat_big_add@PLT
     jmp .Lmake_index

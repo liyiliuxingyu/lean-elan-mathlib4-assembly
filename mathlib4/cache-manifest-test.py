@@ -23,10 +23,11 @@ probe:
 .Lpath:
     call mathlib_cache_manifest_lookup_path@PLT
 .Lsave:
-    pop r8
-    mov [r8], rax
-    mov [r8+8], rdx
-    mov [r8+16], rcx
+    pop r9
+    mov [r9], rax
+    mov [r9+8], rdx
+    mov [r9+16], rcx
+    mov [r9+24], r8
     ret
 .section .note.GNU-stack,"",@progbits
 """
@@ -45,10 +46,12 @@ with tempfile.TemporaryDirectory() as work:
     probe.restype = None
 
     def lookup(key, path, length=None):
-        out = (ctypes.c_size_t * 3)()
+        out = (ctypes.c_size_t * 4)()
         probe(key, len(key) if length is None else length, path, out)
         if out[0]:
-            return ctypes.string_at(out[0], 21), ctypes.string_at(out[1], 64), out[2]
+            assert 0 < out[0] - out[3] <= len(key) + 1
+            return (ctypes.string_at(out[0], 21), ctypes.string_at(out[1], 64), out[2],
+                    ctypes.string_at(out[3], out[0] - out[3]))
         return None
 
     rows = []
@@ -58,7 +61,7 @@ with tempfile.TemporaryDirectory() as work:
 
     def verify(i):
         key, name, digest = rows[i]
-        expected = name, digest, i
+        expected = name, digest, i, key + b"\t"
         path = key.replace(b".", b"/") + b".olean"
         assert lookup(key + b"extra", 0, len(key)) == expected
         assert lookup(path + b"extra", 1, len(path)) == expected

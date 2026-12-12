@@ -32,6 +32,7 @@ spellings:
     .asciz "_root_.Not", "_root_.not_false", "_root_.Not.intro", "_root_.not_not_intro"
     .asciz "_root_.absurd", "_root_.Not.elim", "_root_.mt", "_root_.Not.imp"
     .asciz "left", "right", "elim", "mp", "mpr", "symm", "trans"
+    .asciz "intro", "exact", "assumption", "this"
 .align 8
 # Stable identities for the closed propositions, disjoint from local variables.
 .globl prop_true, prop_false
@@ -52,6 +53,11 @@ field_mp: .quad 0
 field_mpr: .quad 0
 field_symm: .quad 0
 field_trans: .quad 0
+.globl word_intro, word_exact, word_assumption, word_this
+word_intro: .quad 0
+word_exact: .quad 0
+word_assumption: .quad 0
+word_this: .quad 0
 names_end:
 .section .text
 .globl init_prelude, prelude_type

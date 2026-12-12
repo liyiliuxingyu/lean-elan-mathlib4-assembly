@@ -50,6 +50,23 @@ def test_stream(module):
     invoke("--stdin0", "--replay", module.with_name("missing.ltar"), status=2)
 
 
+def test_replay_module(root, module):
+    # Exercise the manifest and digest checks without a toolchain or a corpus.
+    # The fixture is a readable archive but must not pass for a pinned module.
+    manifest = Path(__file__).with_name("cache-dependencies.tsv")
+    name, filename, _ = manifest.read_text(encoding="utf-8").splitlines()[0].split("\t")
+    archive = root / filename
+    args = ["--replay-module", root, root]
+    invoke(*args, status=2)
+    invoke(*args, "", status=2)
+    invoke(*args, "Missing.Root", status=2)
+    invoke(*args, name, status=2)
+    archive.write_bytes(module.read_bytes())
+    run = subprocess.run([reader, *args, name], capture_output=True)
+    assert run.returncode == 2 and not run.stdout and b"SHA-256 mismatch" in run.stderr
+    assert filename.encode() in run.stderr and archive.read_bytes() == module.read_bytes()
+
+
 def test_restore(root, module, legacy):
     # Independent file bytes for both supported headers, all four encodings,
     # empty output, embedded control bytes, multi-frame streams and nested paths.
@@ -149,6 +166,8 @@ with tempfile.TemporaryDirectory() as temp:
                                  (legacy, ".ltar_v1", legacy_object)]:
         subprocess.run([objcopy, "-O", "binary", "-j", section, obj, target], check=True)
     test_stream(module)
+    test_replay_module(root, module)
     test_restore(root, module, legacy)
     test_restore_olean(root, module, legacy)
-    print("LTAR streamed queries, complete and module-only restore, and atomic publication passed")
+    print("LTAR streamed queries, replay input checks, complete and module-only restore, "
+          "and atomic publication passed")

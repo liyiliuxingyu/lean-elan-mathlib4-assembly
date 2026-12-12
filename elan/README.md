@@ -13,6 +13,8 @@
 
 构建后的 `lean`、`lake`、`leanc`、`leanchecker`、`leanmake` 和 `leanpkg` 可直接按项目配置启动本地工具链。例如从工程根目录执行 `build/elan/lean +my-build --version`。[直接运行 Lean 和 Lake](MANAGER.md#直接运行-lean-和-lake)
 
+可用 `build/elan/elan dump-state --no-net` 以 JSON 读取安装列表、默认和当前目录使用的工具链、覆盖来源及本机频道候选。[字段含义与复验](MANAGER.md#离线查询工具链状态)
+
 ## 构建和运行
 
 在 Linux x86-64 上使用 GNU `as`、`ld` 和 `make`。

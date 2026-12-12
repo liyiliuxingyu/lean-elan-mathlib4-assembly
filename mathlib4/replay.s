@@ -10,7 +10,7 @@
 .equ ARGC, 48
 .equ UNIV, 56
 .equ NAME, 64
-.equ SPINE, 88
+.equ SPINE, 104
 .section .rodata
 .Lsizes: .byte 24,24,24,24,32,32,48,48,56,24,32,40
 .Lfields: .byte 1,1,1,1,2,2,3,3,4,1,2,3
@@ -452,7 +452,12 @@ mathlib_replay:
 .Lrefl_level14:
     cmp rcx, 1                        # at Sort 0 both endpoints prove α
     je .Lverified
-    jmp .Lunknown
+    # One endpoint is literally the witness. Both endpoints have the
+    # required type because the enclosing statement is well formed.
+    mov rdi, [rsp+8]
+    mov rsi, [rsp]
+    call .Ldefeq20
+    jmp .Lchecked_return
 .Lprop_eq_signature18:
     mov rdi, rsp
     call .Lprop_eq14
@@ -468,6 +473,7 @@ mathlib_replay:
 .include "replay-prop14.inc"
 .include "replay-rules11-eq.inc"
 .include "replay-rules11-iff-init.inc"
+.include "replay-defeq20.inc"
 .Lverified:
     mov eax, 1
     jmp .Lchecked_return

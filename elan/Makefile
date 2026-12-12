@@ -42,7 +42,7 @@ test-run-proxy: $(BUILD_DIR)/elan-asm-run $(BUILD_DIR)/test-run-probe
 
 selection_objs := $(addprefix $(BUILD_DIR)/,select_toolchain.o leanpkg_version.o settings_default.o)
 binary_objs := $(addprefix $(BUILD_DIR)/,binary_path.o lowercase.o selection_utf8.o toolchain_desc.o path.o)
-manager_objs := $(addprefix $(BUILD_DIR)/,manager.o cached_channel.o gc.o gc_args.o gc_roots.o proxy_args.o command_args.o command.o command_state.o \
+manager_objs := $(addprefix $(BUILD_DIR)/,manager.o cached_channel.o gc.o gc_args.o gc_roots.o dump_state.o proxy_args.o command_args.o command.o command_state.o \
 	manager_launch.o manager_exec.o install.o release_archive.o release_tar.o uninstall.o remove_directory.o toolchain_list.o toolchain_order.o set_default.o settings_write.o override.o override_args.o show.o show_version.o show_terminal.o) $(selection_objs) $(binary_objs)
 release_codec := $(addprefix $(BUILD_DIR)/,ltar_zstd_stream.o zstd.o zstd_fse.o zstd_huff.o zstd_sequences.o zstd_xxh64.o)
 manager_objs += $(release_codec) $(BUILD_DIR)/gzip.o $(BUILD_DIR)/inflate.o
@@ -208,3 +208,11 @@ test-cached-channels: $(BUILD_DIR)/elan
 test-cached-channels-oracle: $(BUILD_DIR)/elan
 	@set -eu; ref=$$(command -v "$(ELAN_ORACLE)"); \
 	python3 test_cached_channels.py "$(abspath $(BUILD_DIR))/elan" "$$ref"
+
+.PHONY: test-dump-state test-dump-state-oracle
+test: test-dump-state
+test-dump-state: $(BUILD_DIR)/elan
+	@python3 test_dump_state.py "$<"
+test-dump-state-oracle: $(BUILD_DIR)/elan
+	@set -eu; ref=$$(command -v "$(ELAN_ORACLE)"); \
+	python3 test_dump_state.py "$<" "$$ref"

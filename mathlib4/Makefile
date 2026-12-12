@@ -27,7 +27,7 @@ $(BUILD_DIR)/selftest: $(objects) $(BUILD_DIR)/selftest.o
 $(BUILD_DIR)/export-lean: $(objects) $(BUILD_DIR)/export_lean.o
 	$(LD) $(LDFLAGS) -o "$@" $^
 
-$(BUILD_DIR)/replay_module.o $(BUILD_DIR)/olean_imports.o $(BUILD_DIR)/cache_import_visit.o: olean_layout.inc
+$(BUILD_DIR)/replay_module.o $(BUILD_DIR)/olean_imports.o $(BUILD_DIR)/cache_import_visit.o $(BUILD_DIR)/cache_restore_module.o: olean_layout.inc
 
 $(BUILD_DIR)/mathlib-olean: $(BUILD_DIR)/replay_module.o $(BUILD_DIR)/olean_imports.o $(cache_cli) $(cache_reader) $(cache_graph) $(cache_term) $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
 	$(LD) $(LDFLAGS) -o "$@" $^

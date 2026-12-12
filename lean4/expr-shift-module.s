@@ -4,8 +4,8 @@
 # same borrowed compacted object, without interposing on the stock DSO.
 .intel_syntax noprefix
 .section .rodata
-.Lsummary: .asciz "%lu %lu %lu %lu\n"
-.Lmismatch: .asciz "shift mismatch at node %lu, tag %u, operation %u (0=lift), cutoff %u, delta %u\n"
+.Lsummary: .asciz "%lu %lu %lu %lu %lu\n"
+.Lmismatch: .asciz "Expr mismatch at node %lu, tag %u, operation %u (0=lift, 1=lower, 2=instantiate1), parameters %u,%u\n"
 .Lusage: .asciz "usage: expr-shift-module FILE.olean\n"
 .Lbad_tag: .asciz "invalid expression tag in compacted theorem\n"
 .Lalloc_error: .asciz "cannot allocate expression worklist\n"
@@ -15,8 +15,9 @@
 .Lchildren: .byte 0,0, 0,0, 0,0, 0,0, 0,0, 8,2, 16,2, 16,2, 16,3, 0,0, 16,1, 24,1
 .section .data.rel.ro
 .balign 8
-.Lops: .quad lean_expr_lift_loose_bvars, asm_expr_lift_loose_bvars
-       .quad lean_expr_lower_loose_bvars, asm_expr_lower_loose_bvars
+.Lops: .quad lean_expr_lift_loose_bvars, asm_lean_expr_lift_loose_bvars
+       .quad lean_expr_lower_loose_bvars, asm_lean_expr_lower_loose_bvars
+       .quad lean_expr_instantiate1, asm_lean_expr_instantiate1
 .bss
 .balign 8
 .Lseen: .skip 8
@@ -26,6 +27,7 @@
 .Ltheorems: .skip 8
 .Lcomparisons: .skip 8
 .Lchanged: .skip 8
+.Lsubstituted: .skip 8
 .Lreader: .skip 8
 .Lregion: .skip 8
 .Lfilename: .skip 8
@@ -123,7 +125,7 @@ main:
     cmp r15d, NPARAM
     jb .Lparams_loop
     inc r14d
-    cmp r14d, 2
+    cmp r14d, 3
     jb .Lop
     inc r13
     jmp .Lnode
@@ -134,6 +136,7 @@ main:
     mov rdx, [rip + .Lcount]
     mov rcx, [rip + .Lcomparisons]
     mov r8, [rip + .Lchanged]
+    mov r9, [rip + .Lsubstituted]
     xor eax, eax
     call printf@PLT
     mov ebx, eax
@@ -275,6 +278,14 @@ main:
     movzx edx, byte ptr [rax + r15*2 + 1]
     lea esi, [rsi*2 + 1]
     lea edx, [rdx*2 + 1]
+    cmp r14d, 2
+    jne .Lprepared
+    # A fresh #i exercises substitution beneath binders. The observer keeps
+    # the replacement alive across both calls without counting its allocation.
+    lea rdi, [r15*2 + 1]
+    call lean_expr_mk_bvar@PLT
+    mov rsi, rax
+.Lprepared:
     mov [rsp], rsi
     mov [rsp + 8], rdx
     call _ZN4lean18get_num_heartbeatsEv@PLT
@@ -308,7 +319,13 @@ main:
     cmp cl, dl
     jne .Lrelease
     movzx ecx, cl
+    cmp r14d, 2
+    je .Lcount_substitution
     add [rip + .Lchanged], rcx
+    jmp .Lequality
+.Lcount_substitution:
+    add [rip + .Lsubstituted], rcx
+.Lequality:
     call lean_expr_equal@PLT
     movzx ebx, al
 .Lrelease:
@@ -316,6 +333,11 @@ main:
     call .Ldrop
     mov rdi, [rsp + 40]
     call .Ldrop
+    cmp r14d, 2
+    jne .Lcompared
+    mov rdi, [rsp]
+    call .Ldrop
+.Lcompared:
     mov eax, ebx
     add rsp, 48
     pop rbx

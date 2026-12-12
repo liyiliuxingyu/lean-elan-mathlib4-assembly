@@ -315,8 +315,10 @@ binder reverseTerm, 6, iffFT, reverseProof
 .include "replay-rules12-fixture.inc"
 .include "replay-prop14-fixture.inc"
 .include "replay-logic18-fixture.inc"
+.include "replay-logic20-fixture.inc"
 .include "statement11-fixture.inc"
 .include "statement18-fixture.inc"
+.include "statement20-fixture.inc"
 
 # Closed-proposition boundary and malformed inputs.
 binder trueImpliesTrue, 7, truth, truth
@@ -473,8 +475,10 @@ _start:
     .include "replay-rules12-cases.inc"
     .include "replay-prop14-cases.inc"
     .include "replay-logic18-cases.inc"
+    .include "replay-logic20-cases.inc"
     .include "statement11-cases.inc"
     .include "statement18-cases.inc"
+    .include "statement20-cases.inc"
     # Eq.refl was replayed, but equality of proofs lies outside the
     # closed propositional grammar. The CLI wrapper must preserve that label.
     lea rdi, [rip+.Lview]

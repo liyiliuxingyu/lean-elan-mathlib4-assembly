@@ -21,6 +21,7 @@ work = Path(sys.argv[3]).resolve()
 lean = executable(sys.argv[4])
 counts = Counter()
 cases = []
+BAD_REFERENCE = "dependency rejected while reconstructing expression"
 
 
 def check(status, *args):
@@ -39,6 +40,10 @@ def run_case(status, args):
     else:
         p = subprocess.run([binary, *args], cwd=work, env={"PATH": ""},
                            capture_output=True, timeout=5)
+    if status == BAD_REFERENCE:
+        if b"unsupported or malformed term" not in p.stderr:
+            raise RuntimeError(f"{args} did not reject a dependency at reconstruction: {p.stderr!r}")
+        status = 1
     codes = status if isinstance(status, tuple) else (status,)
     if p.returncode not in codes or p.stdout or (not p.returncode and p.stderr):
         raise RuntimeError(f"{args} expected {codes}, got {p.returncode}, "
@@ -60,9 +65,10 @@ compress("CacheCases", "Modern.ltar")
 keep = "CacheCore.keep"
 for path in ("CacheCases.olean", "CacheCases.ltar", "Modern.ltar"):
     for tag in ("keep", "first", "apply", "compose", "localStep", "betaArg", "dependent",
-                "higher", "abstractLevel", "twoLevels"):
+                "higher", "abstractLevel", "twoLevels", "usesPrior", "usesNested",
+                "usesTwice", "usesLevel", "usesNumeric", "usesPerm", "usesEqual"):
         check(0, path, "CacheCore." + tag)
-    for tag in ("usesPrior", "usesTrue", "notTheorem", "missing"):
+    for tag in ("usesTrue", "notTheorem", "missing"):
         check(1, path, "CacheCore." + tag)
     for bad_name in ("", "CacheCore..keep", ".CacheCore.keep", "CacheCore.keep."):
         check(2, path, bad_name)
@@ -91,6 +97,9 @@ def ptr(at):
     return value
 
 
+decl_names = {}
+
+
 def slots():
     module = ptr(88)
     names, constants = ptr(module + 16), ptr(module + 24)
@@ -99,6 +108,7 @@ def slots():
         name = ptr(names + 24 + 8*i)
         start = ptr(name + 16) + 32
         leaf = raw[start:raw.index(0, start)].decode()
+        decl_names[leaf] = name
         info = ptr(constants + 24 + 8*i)
         if raw[info + 7] == 2:
             theorem = ptr(info + 8)
@@ -138,6 +148,64 @@ change_proof = redirect(proof_slot, ptr(other_proof))
 mutate("WrongType", 1, [change_type], archive=True)
 mutate("WrongProof", 1, [change_proof], archive=True)
 mutate("Paired", 0, [change_type, change_proof], archive=True)
+
+# Unlike checking a root by itself, an ill-typed imported proof must be
+# rejected while reifying its constant. Do not trust the declared type alone.
+for stem in ("WrongType", "WrongProof"):
+    for suffix in ("olean", "ltar"):
+        for child in ("usesPrior", "usesNested", "usesTwice"):
+            check(BAD_REFERENCE, f"{stem}.{suffix}", "CacheCore." + child)
+        check(0, f"{stem}.{suffix}", "CacheCore.usesLevel")
+
+
+def referenced_constant(caller, callee):
+    term = ptr(roots[caller][1])
+    while raw[term + 7] == 6:          # lambda body
+        term = ptr(term + 24)
+    while raw[term + 7] == 5:          # application head
+        term = ptr(term + 8)
+    assert raw[term + 7] == 4 and ptr(term + 8) == decl_names[callee]
+    return term
+
+
+prior = referenced_constant("usesPrior", "keep")
+referenced_constant("usesNested", "usesPrior")
+twice = referenced_constant("usesTwice", "usesNested")
+poly = referenced_constant("usesLevel", "abstractLevel")
+numeric = referenced_constant("usesNumeric", "abstractLevel")
+assert word(prior + 16) == word(twice + 16) == 1
+assert raw[ptr(ptr(poly + 16) + 8) + 7] == 4
+assert raw[ptr(ptr(numeric + 16) + 8) + 7] == 1
+# The module name table, theorem record and reference can all point at
+# the same malformed Name. Check payloads and prefixes as well as identity.
+name_table = ptr(ptr(88) + 16)
+name_slots = {ptr(name_table + 24 + 8*i): name_table + 24 + 8*i
+              for i in range(word(name_table + 8))}
+keep_name = decl_names["keep"]
+mutate("DuplicateLocalName", BAD_REFERENCE,
+       [redirect(name_slots[decl_names["higher"]], keep_name)],
+       theorem="CacheCore.usesPrior")
+mutate("InvalidLocalPrefix", (1, 2), [redirect(keep_name + 8, keep_name)],
+       theorem="CacheCore.usesPrior")
+mutate("InvalidLocalPayload", (1, 2), [redirect(keep_name + 16, ty)],
+       theorem="CacheCore.usesPrior")
+for label, name in (("SelfRef", decl_names["usesPrior"]),
+                    ("RefCycle", decl_names["usesNested"]),
+                    ("RefDefinition", decl_names["notTheorem"]),
+                    ("MissingRef", ptr(decl_names["keep"] + 8))):
+    # MissingRef points to the existing namespace Name, not a declaration.
+    assert name < prior
+    mutate(label, BAD_REFERENCE, [redirect(prior + 8, name)],
+           archive=True, theorem="CacheCore.usesPrior")
+mutate("MissingArgument", BAD_REFERENCE, [(poly + 16, struct.pack("<Q", 1))],
+       archive=True, theorem="CacheCore.usesLevel")
+mutate("MissingNumericArgument", BAD_REFERENCE, [(numeric + 16, struct.pack("<Q", 1))],
+       archive=True, theorem="CacheCore.usesNumeric")
+mutate("ExtraArgument", BAD_REFERENCE, [redirect(twice + 16, ptr(numeric + 16))],
+       archive=True, theorem="CacheCore.usesTwice")
+mutate("WrongSpecialization", 1, [(ptr(numeric + 16) + 8, struct.pack("<Q", 1))],
+       archive=True, theorem="CacheCore.usesNumeric")
+
 # The two domain levels are distinct parameters, not interchangeable
 # metavariables. Only change the proof's first lambda domain, not the type.
 two = "CacheCore.twoLevels"
@@ -154,6 +222,18 @@ for domain, entry in ((domain_u, first_param), (domain_v, second_param)):
     assert raw[domain + 7] == 3 and raw[level + 7] == 4
     assert ptr(level + 8) == ptr(entry + 8)
 mutate("WrongUniverse", 1, [redirect(fn + 16, domain_v)], archive=True, theorem=two)
+# Both arguments are 1 in this caller. Checking only after specialization
+# would mask the deliberate u-v mixup in the generic dependency.
+equal_levels = ptr(referenced_constant("usesEqual", "twoLevels") + 16)
+assert ptr(equal_levels + 8) == ptr(ptr(equal_levels + 16) + 8)
+for suffix in ("olean", "ltar"):
+    check(BAD_REFERENCE, f"WrongUniverse.{suffix}", "CacheCore.usesEqual")
+
+args_vu = ptr(referenced_constant("usesPerm", "twoLevels") + 16)
+arg_v, arg_u = args_vu + 8, ptr(args_vu + 16) + 8
+assert ptr(arg_v) == ptr(domain_v + 8) and ptr(arg_u) == ptr(domain_u + 8)
+mutate("SwappedArguments", 1, [redirect(arg_v, ptr(arg_u)), redirect(arg_u, ptr(arg_v))],
+       archive=True, theorem="CacheCore.usesPerm")
 mutate("NoLevelParams", 1, [(params_slot, struct.pack("<Q", 1))], archive=True, theorem=two)
 mutate("MissingLevel", 1, [redirect(params_slot, second_param)], archive=True, theorem=two)
 mutate("ParamCycle", (1, 2), [redirect(first_param + 16, first_param)], theorem=two)
@@ -167,11 +247,17 @@ with (work / "Cap.lean").open("w") as cap:
         domains = " ".join(f"(_a{i} : Sort {u})" for i, u in enumerate(levels))
         print(f"theorem cap{n}.{{{','.join(levels)}}} {domains} (p : Prop) (h : p) : p := h",
               file=cap)
+    # The root counts as the first active declaration.
+    print("theorem chain1 (p : Prop) (h : p) : p := h", file=cap)
+    for n in range(2, 34):
+        print(f"theorem chain{n} (p : Prop) (h : p) : p := chain{n-1} p h", file=cap)
 subprocess.run([lean, "-j1", "-o", "Cap.olean", "Cap.lean"], cwd=work, check=True)
 compress("Cap", "Cap.ltar")
 for path in ("Cap.olean", "Cap.ltar"):
     check(0, path, "cap64")
     check(1, path, "cap65")
+    check(0, path, "chain32")
+    check(BAD_REFERENCE, path, "chain33")
 # Sort 0 : Sort 1 holds, but Sort 1 is not a proposition.
 prop = ptr(ty + 16)
 type0 = ptr(ptr(roots["dependent"][0]) + 16)

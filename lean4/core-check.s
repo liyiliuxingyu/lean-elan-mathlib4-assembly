@@ -1,21 +1,27 @@
 # SPDX-License-Identifier: Apache-2.0
-# A closed, constant-free fragment of Lean 4.19's dependent type checker.
+# A closed fragment of Lean 4.19's dependent type checker.
 # SysV AMD64. All public inputs are borrowed native Lean Expr objects.
-# Internal calls share r15 (remaining visits) and r14 (stack floor).
+# Internal calls share r15 (remaining visits), r14 (stack floor) and rbp
+# (the current check's borrowed constant table and entry count).
 .intel_syntax noprefix
 .text
 
 .macro enter_check
+    push rbp
     push r14
     push r15
-    sub rsp,24
+    sub rsp,48
+    lea rbp,[rsp+24]
+    mov [rbp],rdx
+    mov [rbp+8],rcx
     lea r14,[rsp-262144]
     mov r15d,100000
 .endm
 .macro leave_check
-    add rsp,24
+    add rsp,48
     pop r15
     pop r14
+    pop rbp
     ret
 .endm
 .macro guard fail
@@ -49,6 +55,8 @@
 .type asm_core_infer,@function
 asm_core_infer:
     closed rdi
+    xor edx,edx
+    xor ecx,ecx
     enter_check
     xor esi,esi
     call .Linfer
@@ -58,6 +66,31 @@ asm_core_infer:
 .globl asm_core_check
 .type asm_core_check,@function
 asm_core_check:
+    xor edx,edx
+    xor ecx,ecx
+    jmp asm_core_check_env
+.size asm_core_check,.-asm_core_check
+
+# Internal ABI: (term, expected, table, count) -> 0 or 1.
+# Each table entry is two borrowed pointers: a particular Expr.const object
+# and its already checked, closed type at that universe instantiation.
+# The caller owns and validates the environment, including dependency order.
+.globl asm_core_check_env
+.hidden asm_core_check_env
+.type asm_core_check_env,@function
+asm_core_check_env:
+    test rcx,rcx
+    jz .Lenv_ready
+    test rdx,rdx
+    jz .Lno
+    mov rax,rcx
+    shr rax,60
+    jnz .Lno
+    mov rax,rcx
+    shl rax,4
+    add rax,rdx
+    jc .Lno
+.Lenv_ready:
     closed rdi
     closed rsi
     enter_check
@@ -88,7 +121,7 @@ asm_core_check:
     xor eax,eax
 .Lchecked:
     leave_check
-.size asm_core_check,.-asm_core_check
+.size asm_core_check_env,.-asm_core_check_env
 
 .Lno:
     xor eax,eax
@@ -178,6 +211,7 @@ asm_core_check:
     je .Lzeta
     cmp eax,5
     je .Lreduce_app
+.Lretain_expr:
     push rdi
     call lean_inc
     pop rax
@@ -494,6 +528,8 @@ asm_core_check:
     je .Lbound
     cmp eax,3
     je .Luniverse
+    cmp eax,4
+    je .Lconstant
     cmp eax,5
     je .Lapp
     cmp eax,6
@@ -506,6 +542,22 @@ asm_core_check:
     jne .Lno
     mov rdi,[rdi+16]
     jmp .Linfer
+.Lconstant:
+    mov r8,[rbp]
+    mov r9,[rbp+8]
+.Lnext_const:
+    test r9,r9
+    jz .Lno
+    guard .Lno
+    cmp rdi,[r8]
+    je .Lconst_type
+    add r8,16
+    dec r9
+    jmp .Lnext_const
+.Lconst_type:
+    mov rdi,[r8+8]
+    closed rdi
+    jmp .Lretain_expr                  # closed types need no binder lift
 .Lbound:
     mov rdx,[rdi+8]
     test dl,1

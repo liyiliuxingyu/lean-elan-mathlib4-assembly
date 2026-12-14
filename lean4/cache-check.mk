@@ -40,3 +40,8 @@ test-cache-check-real: $(runtime)/lean-cache-check $(runtime)/cache-names.o
 	$(CC) $(LDFLAGS) -o "$(runtime)/cache-names" "$(runtime)/cache-names.o" \
 	  -L"$$libdir" -Wl,-rpath,"$$libdir" -lleanshared; \
 	sh tests/core-check/mathlib.sh "$<" "$(runtime)/cache-names" "$(LEANTAR)" "$(LTAR_CORPUS)"
+
+.PHONY: test-cache-dependencies
+test-cache-dependencies:
+	@set -eu; $(shift_lean_environment); \
+	python3 tests/core-check/dependencies.py toolchain "$$libdir"

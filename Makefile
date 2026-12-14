@@ -109,6 +109,7 @@ test-installed-assembly-toolchain: elan frontend $(runtime)/lean-u64-compile $(r
 	sh tests/frontend/installed-toolchain.sh "$(elan_out)/elan" "$(output)/lean4/frontend/lean-check" "$(runtime)/lean-u64-compile" "$(runtime)/lean"
 
 include lean4/core-check.mk
+include lean4/env-test.mk
 include lean4/standalone-memory.mk
 include lean4/array-core.mk
 include lean4/nat-arith.mk

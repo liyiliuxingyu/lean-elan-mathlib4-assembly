@@ -96,7 +96,7 @@ test-catalog-input: $(BUILD_DIR)/mathlib-catalog
 
 # Expose the existing reader to the standalone Lean kernel without pulling
 # in catalog or replay commands and their entry points.
-$(BUILD_DIR)/lean-cache-reader.o: $(archive_reader)
+$(BUILD_DIR)/lean-cache-reader.o: $(archive_reader) $(BUILD_DIR)/olean_term_data.o
 	$(LD) -r $(LDFLAGS) -o "$@" $^
 .PHONY: lean-cache-reader
 lean-cache-reader: $(BUILD_DIR)/lean-cache-reader.o

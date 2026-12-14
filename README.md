@@ -1,10 +1,10 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-本仓库记录三个项目的第二十二阶段汇编移植。完整移植仍在进行。[接续说明](CONTINUE_HERE.md)列出复验步骤和优先缺口。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
+本仓库记录三个项目的第二十三阶段汇编移植。完整移植仍在进行。[接续说明](CONTINUE_HERE.md)列出复验步骤和优先缺口。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
 
 | 项目 | 此版本实现 | 上游基线 |
 | --- | --- | --- |
-| Lean 4 | 独立静态程序可检查部分命题策略和依赖类型源码，可把部分 UInt64 函数编译成 x86-64 汇编。原生运行时覆盖内存、自然数算术、对象数组、表达式和层级构造、抽象、代入与归约等。缓存命令可直接重建检查部分闭证明。| [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
+| Lean 4 | 独立静态程序可检查部分命题策略和依赖类型源码，可把部分 UInt64 函数编译成 x86-64 汇编。原生运行时覆盖内存、自然数算术、对象数组、表达式和层级构造、抽象、代入与归约等。缓存命令可直接检查部分闭证明，并递归验证同模块定理引用。| [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
 | Elan | 可离线安装管理器和六个代理，通过 `lean`、`lake` 等六个标准命令名代理已安装工具链，解析工具链描述符和目录名，可从本地 tar、tar.gz 和 tar.zst 发行归档安装固定工具链，从参数、环境、项目文件和本机设置选择工具链并启动命令，支持设置默认工具链、列举、链接和卸载工具链，设置目录覆盖、显示当前选择及版本、定位或运行所选工具链上的命令。可离线解析本机已安装的 stable、beta 和 nightly 频道，并用 `dump-state --no-net` 输出选择状态。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
 | Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，支持流式接收声明名称，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可从压缩缓存列出导入关系、在内存中逐模块重放证明，按模块恢复所需依赖或批量恢复完整 Mathlib 缓存供官方 Lean 导入，直接读取 `.ltar`、建立跨归档声明索引并以流式输入复用同一索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数对数的向下、向上取整，整数平方根及余数计算、二进制置位索引及可寻址索引的斐波那契数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
 
@@ -40,6 +40,12 @@ build/mathlib4/mathlib-olean --term /path/to/Mathlib/Data/Nat/Basic.olean Nat.su
 ```
 
 `make test` 运行独立的汇编测试。`make test-lean` 需要官方 Lean v4.19.0。它把证明证书转换为 Lean 源码，再由官方 Lean 检查该命题的证明。`make test-upstream` 还会用系统链接驱动和官方 Lean 动态库分别链接对照程序，逐行比较原生数据访问器、函数应用链以及松散绑定变量位移入口的结果。
+
+## 第二十三阶段
+
+- [缓存检查器](tests/core-check/cache.md)支持同模块定理之间的引用。它按实际依赖顺序验证证明，并对有宇宙参数的定理分别检查通用声明与实例。互相引用、缺失声明和损坏的依赖都会被拒绝。
+- [汇编内核](lean4/STANDALONE.md)新增带已检查常量表的内部入口。1,000 轮对象身份、作用域与引用计数测试通过。三种缓存格式及错误输入合计 164 次调用与预期一致。
+- [直接依赖统计](tests/core-check/dependencies.py)检查了固定版本的 48,940 条工具链定理和 817 条 Mathlib 样本。后者有 813 条引用模块外的声明，另有两条需要本模块的归纳类型和投影支持。这批 Mathlib 样本能直接验证的仍为两条。两项语法统计都不代表已验证的证明数量。
 
 ## 第二十二阶段
 

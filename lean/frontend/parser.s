@@ -310,18 +310,17 @@ parse_binding:
     mov [rbx + 40], rax
     mov rdi, [rip + layout_start]
     mov [rip + layout_start], r13
-    call statement_separator
     test r12, r12
     jz .term_body
     add qword ptr [rbx], E_TACTIC_LET - E_LET
-    mov rdi, r12
-    call parse_tactic
     jmp .bound
 .term_body:
+    call statement_separator
     call parse_expr
-.bound:
     mov [rbx + 16], rax
+.bound:
     mov rax, rbx
+    mov rdx, rbx
     pop r13
     pop r12
     pop rbx
@@ -345,78 +344,18 @@ parse_by:
     mov rax, rbx
     pop rbx
     ret
+# A sequence consists of left-associated chains interspersed with
+# separators. Each step returns a head/tail pair, since one "intro" may
+# expand to several binders. Keep these together on either side of <;>.
 parse_tactic:
     guard
-    mov eax, [rip + token]
-    cmp eax, T_LET
-    je parse_binding
-    cmp eax, T_HAVE
-    je parse_binding
-    cmp eax, T_BULLET
-    je .focus
-    cmp eax, T_LBRACE
-    je .focus
-    cmp eax, T_ID
-    jne fail_syntax
-    mov rax, [rip + token_name]
-    cmp rax, [rip + word_intro]
-    je .intro
-    mov ecx, E_EXACT
-    cmp rax, [rip + word_exact]
-    je .statement
-    mov ecx, E_CONSTRUCTOR
-    cmp rax, [rip + word_constructor]
-    je .statement
-    mov ecx, E_LEFT
-    cmp rax, [rip + field_left]
-    je .statement
-    mov ecx, E_RIGHT
-    cmp rax, [rip + field_right]
-    je .statement
-    mov ecx, E_ASSUMPTION
-    cmp rax, [rip + word_assumption]
-    jne fail_syntax
-    jmp .statement
-.focus:
-    mov ecx, E_FOCUS
-.statement:
     push rbx
     push r12
     push r13
     mov r12, rdi
-    mov r13d, [rip + token]
-    mov edi, ecx
-    xor esi, esi
-    xor edx, edx
-    call new_expr
+    call parse_chain
     mov rbx, rax
-    call next_token
-    cmp qword ptr [rbx], E_EXACT
-    je .exact
-    cmp qword ptr [rbx], E_FOCUS
-    jne .following
-    cmp r13d, T_LBRACE
-    je .child
-    # A bullet after ';' may be far to the right of this script's
-    # column. A child on the next line must indent past the script.
-    mov rdi, r12
-    call layout_break
-    test eax, eax
-    jnz fail_syntax
-.child:
-    mov rdi, [rip + token_start]
-    call parse_tactic
-    mov [rbx + 8], rax
-    cmp r13d, T_LBRACE
-    jne .following
-    expect T_RBRACE
-    jmp .following
-.exact:
-    mov r13, [rip + layout_start]
-    mov [rip + layout_start], r12
-    call parse_expr
-    mov [rip + layout_start], r13
-    mov [rbx + 8], rax
+    mov r13, rdx
 .following:
     cmp dword ptr [rip + token], T_SEMI
     je .explicit_separator
@@ -449,10 +388,190 @@ parse_tactic:
     cmp eax, T_COLON
     je .script_done
     mov rdi, r12
-    call parse_tactic
-    mov [rbx + 16], rax
+    call parse_chain
+    mov [r13 + 16], rax
+    mov r13, rdx
+    jmp .following
 .script_done:
     mov rax, rbx
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# Init/Tactics.lean defines x <;> y as focus (x; all_goals y).
+# Keeping the focus node is essential when siblings were already pending.
+parse_chain:
+    guard
+    push rbx
+    push r12
+    push r13
+    mov r12, rdi
+    call parse_step
+.chain_next:
+    cmp dword ptr [rip + token], T_ANDTHEN
+    jne .chain_done
+    mov rsi, rax
+    mov r13, rdx
+    mov edi, E_FOCUS_MAIN
+    xor edx, edx
+    call new_expr
+    mov rbx, rax
+    mov edi, E_ALL_GOALS
+    xor esi, esi
+    xor edx, edx
+    call new_expr
+    mov [r13 + 16], rax
+    mov r13, rax
+    call next_token
+    mov rdi, r12
+    call parse_step
+    mov [r13 + 8], rax
+    mov rax, rbx
+    mov rdx, rbx
+    jmp .chain_next
+.chain_done:
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+parse_step:
+    guard
+    mov eax, [rip + token]
+    cmp eax, T_LET
+    je parse_binding
+    cmp eax, T_HAVE
+    je parse_binding
+    cmp eax, T_BULLET
+    je .focus
+    cmp eax, T_LBRACE
+    je .focus
+    cmp eax, T_LP
+    je .paren_tactics
+    cmp eax, T_ID
+    jne fail_syntax
+    mov rax, [rip + token_name]
+    cmp rax, [rip + word_intro]
+    je .intro
+    mov ecx, E_EXACT
+    cmp rax, [rip + word_exact]
+    je .statement
+    mov ecx, E_CONSTRUCTOR
+    cmp rax, [rip + word_constructor]
+    je .statement
+    mov ecx, E_LEFT
+    cmp rax, [rip + field_left]
+    je .statement
+    mov ecx, E_RIGHT
+    cmp rax, [rip + field_right]
+    je .statement
+    mov ecx, E_ALL_GOALS
+    cmp rax, [rip + word_all_goals]
+    je .statement
+    mov ecx, E_FOCUS_MAIN
+    cmp rax, [rip + word_focus]
+    je .statement
+    mov ecx, E_SKIP
+    cmp rax, [rip + word_skip]
+    je .statement
+    mov ecx, E_DONE
+    cmp rax, [rip + word_done]
+    je .statement
+    mov ecx, E_ROTATE_LEFT
+    cmp rax, [rip + word_rotate_left]
+    je .statement
+    mov ecx, E_ROTATE_RIGHT
+    cmp rax, [rip + word_rotate_right]
+    je .statement
+    mov ecx, E_APPLY
+    cmp rax, [rip + word_apply]
+    je .statement
+    mov ecx, E_ASSUMPTION
+    cmp rax, [rip + word_assumption]
+    jne fail_syntax
+    jmp .statement
+.paren_tactics:
+    mov ecx, E_PAREN
+    jmp .statement
+.focus:
+    mov ecx, E_FOCUS
+.statement:
+    push rbx
+    push r12
+    push r13
+    mov r12, rdi
+    mov r13d, [rip + token]
+    mov edi, ecx
+    xor esi, esi
+    xor edx, edx
+    call new_expr
+    mov rbx, rax
+    call next_token
+    cmp qword ptr [rbx], E_EXACT
+    je .exact
+    cmp qword ptr [rbx], E_APPLY
+    je .exact
+    cmp qword ptr [rbx], E_ROTATE_LEFT
+    jae .rotation
+    cmp qword ptr [rbx], E_FOCUS
+    jb .step_done
+    cmp qword ptr [rbx], E_PAREN
+    ja .step_done
+    cmp r13d, T_LP
+    je .child
+    cmp r13d, T_LBRACE
+    je .child
+    # A bullet after ';' may be far to the right of this script's
+    # column. A child on the next line must indent past the script.
+    mov rdi, r12
+    call layout_break
+    test eax, eax
+    js fail_syntax
+    jz .check_brace
+    cmp r13d, T_BULLET
+    je fail_syntax
+.check_brace:
+    # A bracketed tacticSeq ends at its own closing brace. The following
+    # semicolon belongs to the outer sequence, notably in focus { ... }; t.
+    cmp dword ptr [rip + token], T_LBRACE
+    jne .child
+    mov rdi, [rip + token_start]
+    call parse_step
+    mov [rbx + 8], rax
+    jmp .step_done
+.child:
+    mov rdi, [rip + token_start]
+    call parse_tactic
+    mov [rbx + 8], rax
+    cmp r13d, T_LP
+    jne .not_paren
+    expect T_RP
+    jmp .step_done
+.not_paren:
+    cmp r13d, T_LBRACE
+    jne .step_done
+    expect T_RBRACE
+    jmp .step_done
+.rotation:
+    cmp dword ptr [rip + token], T_NUM
+    jne .step_done
+    # Preserve the decimal spelling rather than truncating to 64 bits.
+    mov rax, [rip + token_start]
+    mov [rbx + 8], rax
+    mov rax, [rip + cursor]
+    mov [rbx + 24], rax
+    call next_token
+    jmp .step_done
+.exact:
+    mov r13, [rip + layout_start]
+    mov [rip + layout_start], r12
+    call parse_expr
+    mov [rip + layout_start], r13
+    mov [rbx + 8], rax
+.step_done:
+    mov rax, rbx
+    mov rdx, rbx
     pop r13
     pop r12
     pop rbx
@@ -497,12 +616,8 @@ parse_tactic:
     mov rbx, rax
     mov r13, rax
 .intro_body:
-    mov rdi, r12
-    call statement_separator
-    mov rdi, r12
-    call parse_tactic
-    mov [r13 + 16], rax
     mov rax, rbx
+    mov rdx, r13
     pop r13
     pop r12
     pop rbx

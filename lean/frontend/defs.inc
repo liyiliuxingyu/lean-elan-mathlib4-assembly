@@ -27,7 +27,17 @@
 .equ T_SHL, 24
 .equ T_SHR, 25
 .equ T_COMPLEMENT, 26
-# Theorem-mode tokens occupy a separate range.
+.equ T_IF, 27
+.equ T_THEN, 28
+.equ T_ELSE, 29
+# Contiguous indices into UInt64's table of false-branch jumps.
+.equ T_U64_EQ, 30
+.equ T_U64_NE, 31
+.equ T_U64_LT, 32
+.equ T_U64_LE, 33
+.equ T_U64_GT, 34
+.equ T_U64_GE, 35
+# Theorem mode and shared let syntax.
 .equ T_QUAL, 64
 .equ T_AND, 65
 .equ T_OR, 66
@@ -40,6 +50,7 @@
 .equ T_BULLET, 73
 .equ T_LBRACE, 74
 .equ T_RBRACE, 75
+.equ T_ANDTHEN, 76
 
 .equ E_NAME, 1
 .equ E_APP, 2
@@ -62,6 +73,14 @@
 .equ E_LEFT, 19
 .equ E_RIGHT, 20
 .equ E_FOCUS, 21
+.equ E_ALL_GOALS, 22
+.equ E_FOCUS_MAIN, 23
+.equ E_PAREN, 24
+.equ E_SKIP, 25
+.equ E_DONE, 26
+.equ E_ROTATE_LEFT, 27
+.equ E_ROTATE_RIGHT, 28
+.equ E_APPLY, 29
 .equ Y_VAR, 1
 .equ Y_ARROW, 2
 .equ Y_FORALL, 3

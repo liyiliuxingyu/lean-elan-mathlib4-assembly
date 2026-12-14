@@ -34,3 +34,9 @@ portBitCalls|6|@bit-calls.lean|18446744073709551488|70a5b55e605cfdcb75612d37c2e5
 portBitPack|2|@bit-pack.lean|770|a35569cb11710a04069a41b537661b4cde56f026890bd7dd177f8d2945c723ac
 portBitLeftLiteral|1|def portBitLeftLiteral (n : UInt64) : UInt64 := 9223372036854775809 <<< n|4|da5d0b7c843f476ad81dfbeb7cb140aae6d55628cce9709e6632f04cbc7fc971
 portBitSubtractLargeWord|1|@bit-big-constant.lean|2|17c9c0b985a56e1062caba7d48a31bea0c79c8cc50149849e80d881335930436
+portLocalBranch|2|@let-branch.lean|45|b7f75e84dcb30b5ad4eaed2c05642e2dd286133f68dfa82f735257ac64d216f3
+portLocalFrame|6|@let-frame.lean|1540|17c7fe8c4bc9fc99b39c5ba984fa7e40c56f5c119da95cf0f2249c052f5582da
+portNestedBranch|3|@if-nest.lean|2|c3a82cb63e13ef9c630a90b2069179b879b37a4649503ab777a2ee6f688a3c8d
+portRelations|2|@if-relations.lean|124|9fafd6863de9df5b5dcd512ff76a66b46e190be0a2d880cf67cdc67cb8dab261
+portBranchArith|3|@if-arithmetic.lean|24|67567566212139196c60468aa6a195daf8a40e98e6cf991aff93ff036840b91d
+portLetConst|0|@let-zero.lean|42|3627bcbd33bdbcec5b05007c3cb911afdb9644bdf596e516d9797322db1bdd61

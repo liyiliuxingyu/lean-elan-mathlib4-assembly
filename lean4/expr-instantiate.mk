@@ -4,7 +4,7 @@ instantiate_objects := $(runtime)/expr-shift.o $(runtime)/expr-beta.o $(runtime)
 
 # Give the assembler routines private names so a single process can invoke
 # the original shared library and the replacement on the same input graph.
-$(runtime)/expr-instantiate-renamed.o: $(instantiate_objects) $(runtime)/expr-replace.o
+$(runtime)/expr-instantiate-renamed.o: $(instantiate_objects) $(runtime)/expr-replace.o $(runtime)/expr-construct.o $(runtime)/mix-hash.o $(runtime)/hash.o $(runtime)/array-core.o
 	$(LD) -r $(LDFLAGS) -o "$@.tmp" $^
 	nm -g --defined-only "$@.tmp" | awk '{print $$3, "asm_" $$3}' > "$@.map"
 	$(OBJCOPY) --redefine-syms="$@.map" "$@.tmp" "$@"

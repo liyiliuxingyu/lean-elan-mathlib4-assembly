@@ -20,9 +20,15 @@ usage: .asciz "usage: lean-u64-compile [FILE|-]\n"
 io_msg: .asciz "lean-u64-compile: input error\n"
 prefix: .asciz "lean-u64-compile:"
 .else
+.ifdef CORE_CHECK
+usage: .asciz "usage: lean-core-check [FILE|-]\n"
+io_msg: .asciz "lean-core-check: input error\n"
+prefix: .asciz "lean-core-check:"
+.else
 usage: .asciz "usage: lean-check [FILE|-]\n"
 io_msg: .asciz "lean-check: input error\n"
 prefix: .asciz "lean-check:"
+.endif
 .endif
 syntax_msg: .asciz "unexpected token or unsupported syntax"
 limit_msg: .asciz "frontend resource limit exceeded"
@@ -43,8 +49,13 @@ space: .asciz ": "
 newline: .asciz "\n"
 
 .section .text
+.ifdef LEAN_COMMAND
+.globl lean_check_start
+lean_check_start:
+.else
 .globl _start
 _start:
+.endif
     cld
     lea rax, [rsp - 65536]
     mov [rip + stack_floor], rax
@@ -91,10 +102,36 @@ _start:
     cmp r12, r13
     jb .read
     jmp fail_limit
+.ifdef PROP_BUFFER
+# The combined driver already consumed stdin. Switch frontends without
+# reopening the path or synthesizing a second stream.
+.globl from_buffer
+from_buffer:
+    lea rax, [rsp-65536]
+    mov [rip + stack_floor], rax
+    mov qword ptr [rip + fuel], 8000000
+    lea rdi, [rip + source]
+    mov [rip + cursor], rdi
+    mov [rip + token_start], rdi
+    mov [rip + error_pos], rdi
+    rep movsb
+    mov r12, rdi
+.endif
 .parse:
     mov [rip + source_end], r12
     call init_words
     call next_token
+.ifdef LEAN_COMMAND
+    # A file beginning with theorem uses the proposition/tactic frontend.
+    # All other inputs follow the native Expr frontend with no fallback.
+    cmp dword ptr [rip + token], T_THEOREM
+    jne .native
+    lea rsi, [rip + source]
+    mov rcx, [rip + source_end]
+    sub rcx, rsi
+    jmp prop_from_buffer
+.native:
+.endif
     call check_file
     xor edi, edi
     jmp .exit
@@ -157,6 +194,11 @@ fail_app:
 .at_expr:
     mov rbx, [rip + error_pos]
 .report:
+.ifdef CORE_CHECK
+    # Parse errors can arrive while constructing either side of a judgment.
+    and rsp, -16
+    call core_cleanup
+.endif
     lea rdi, [rip + prefix]
     call printz
     lea rax, [rip + source]

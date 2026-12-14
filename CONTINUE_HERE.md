@@ -1,0 +1,46 @@
+# 接续说明
+
+当前基线是第二十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 本阶段完成
+
+- `build/lean4/lean` 将三种运行模式链接到同一静态 ELF。检查依赖类型源码、检查命题策略、编译 UInt64 函数分别有独立的语法限制。没有自动调用官方 Lean 的后备路径。
+- 独立静态库提供原生对象管理、Nat 算术、对象数组、六种 Level 和十二种 Expr 构造器、变量与绑定操作，以及受限依赖类型检查。运行时链接边界及入口见[独立内核](lean4/STANDALONE.md)。
+- `lean-cache-check` 能直接检查原始或压缩模块中的一条无常量引用定理。对六个真实 Mathlib 模块检查 817 条记录，直接通过两条。原有 `mathlib-ltar --replay` 继续使用另一套带签名规则的检查器。两项测试尚未合并分类，保留第二十一阶段 9,931 条原始重放记录，不将新结果直接加到旧统计中。
+
+## 复验
+
+在 Linux x86-64 的仓库根目录运行。默认构建只需 GNU Make 和 Binutils。离线回归使用 shell、Python 3、tar 及常用系统命令。上游对照另需系统 C 编译器、pthread 和 [Lean 4.19.0 正式版](https://github.com/leanprover/lean4/releases/tag/v4.19.0)。缓存对照另需 [leantar 0.1.15](https://github.com/digama0/leangz/releases/tag/v0.1.15)。
+
+```sh
+make -j4
+make -j4 test
+export LEAN=/path/to/lean-4.19.0-linux/bin/lean
+export LEANTAR=/path/to/leantar
+make -j4 test-upstream
+make test-cache-check-oracle
+make test-expr-toolchain EXPR_JOBS=4
+```
+
+`test-expr-toolchain` 逐个读取正式版的 1,471 个模块，计量其中定理类型与证明可达节点的位移、代入和抽象。开销比常规回归大。它没有从源码构建这些模块。对照中的 C、Python 和 Lean 代码只用于测试。
+
+以下命令仅下载这轮真实缓存复验需要的 19 个归档。两份清单都由测试重新校验。已有完整缓存时可直接设置 LTAR_CORPUS 并跳过下载。
+
+```sh
+export LTAR_CORPUS=$(mktemp -d)
+awk '{print $2}' mathlib4/ltar-corpus.sha256 > "$LTAR_CORPUS/paths"
+awk '$1 ~ /^Mathlib[.]Logic[.](Basic|Equiv[.]Defs|Function[.]Basic|Lemmas|Nonempty|Unique)$/ {print $2}' \
+  mathlib4/catalog-full-corpus.tsv >> "$LTAR_CORPUS/paths"
+while read -r file; do
+  curl --fail --retry 2 "https://lakecache.blob.core.windows.net/mathlib4/f/$file" -o "$LTAR_CORPUS/$file" || exit 1
+done < "$LTAR_CORPUS/paths"
+make test-cache-check-real test-expr-shift-corpus
+make -C mathlib4 test-ltar-corpus
+```
+
+## 下一步
+
+1. 从缓存里现有的 `CacheCore.usesPrior` 开始验证已检查声明的引用。加入环境、常量类型查询和宇宙参数实例化，按依赖检查，拒绝依赖环、缺失依赖和错误实例化。保持 `CacheCore.usesTrue` 的归纳常量依赖可见。先验证本模块，再接入跨模块导入。
+2. 在前端建立统一的声明环境，把命题策略产生的证明项交给原生内核检查。补全归纳类型、递归器、商、投影归约、宇宙等价与相应反例，支持标准库所需的语言特性。
+3. 完成运行时中的闭包调用、Thunk 求值、任务调度、并发、字符串和 I/O 等子系统，扩展编译器、标准库和 Lake。用移植后的工具链从源码构建 Init、Std、Lean 和 Lake，并对照上游测试。
+4. Elan 的在线生命周期及 Mathlib 的定义、定理、策略仍需继续。用相同基线同时验证空缓存、命中缓存和损坏输入。仅在完整上游范围独立验收后标成完成。

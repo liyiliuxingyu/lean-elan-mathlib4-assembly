@@ -1,0 +1,765 @@
+# SPDX-License-Identifier: Apache-2.0
+# A closed, constant-free fragment of Lean 4.19's dependent type checker.
+# SysV AMD64. All public inputs are borrowed native Lean Expr objects.
+# Internal calls share r15 (remaining visits) and r14 (stack floor).
+.intel_syntax noprefix
+.text
+
+.macro enter_check
+    push r14
+    push r15
+    sub rsp,24
+    lea r14,[rsp-262144]
+    mov r15d,100000
+.endm
+.macro leave_check
+    add rsp,24
+    pop r15
+    pop r14
+    ret
+.endm
+.macro guard fail
+    cmp rsp,r14
+    jb \fail
+    test r15d,r15d
+    jz \fail
+    dec r15d
+.endm
+.macro check_expr reg
+    test \reg,\reg
+    jz .Lno
+    test \reg,1
+    jnz .Lno
+    # Saturated depth cannot bound a substitution walk. Refuse it.
+    movzx eax,byte ptr [\reg+6]
+    cmp byte ptr [\reg+8*rax+12],255
+    je .Lno
+.endm
+
+# Public APIs accept only closed, native Expr graphs. Reject loose indices
+# before lifting or substitution, including ones in discarded subterms.
+.macro closed reg
+    check_expr \reg
+    mov rax,[\reg+8*rax+8]
+    shr rax,44
+    jnz .Lno
+.endm
+
+.globl asm_core_infer
+.type asm_core_infer,@function
+asm_core_infer:
+    closed rdi
+    enter_check
+    xor esi,esi
+    call .Linfer
+    leave_check
+.size asm_core_infer,.-asm_core_infer
+
+.globl asm_core_check
+.type asm_core_check,@function
+asm_core_check:
+    closed rdi
+    closed rsi
+    enter_check
+    mov [rsp],rdi
+    mov [rsp+8],rsi
+    # Validate the expected type separately, even when pointer-equal.
+    mov rdi,rsi
+    xor esi,esi
+    call .Lsort_of
+    test eax,eax
+    js .Lreject
+    mov rdi,[rsp]
+    xor esi,esi
+    call .Linfer
+    test rax,rax
+    jz .Lreject
+    mov [rsp],rax
+    mov rdi,rax
+    mov rsi,[rsp+8]
+    xor edx,edx
+    call .Lequal
+    mov [rsp+16],eax
+    mov rdi,[rsp]
+    call lean_dec
+    mov eax,[rsp+16]
+    jmp .Lchecked
+.Lreject:
+    xor eax,eax
+.Lchecked:
+    leave_check
+.size asm_core_check,.-asm_core_check
+
+.Lno:
+    xor eax,eax
+    ret
+.Lbad_level:
+    mov eax,-1
+    ret
+
+# Numeric levels normalize to 0..1024. A symbolic level is a distinct
+# classification, never a numeric equality witness or evidence of Prop.
+.equ SYMBOLIC,65536
+.Lparameter:
+    mov eax,SYMBOLIC
+    ret
+.Llevel:
+    guard .Lbad_level
+    cmp rdi,1
+    je .Lno
+    movzx eax,byte ptr [rdi+7]
+    cmp eax,4
+    je .Lparameter
+    sub eax,1
+    cmp eax,2
+    ja .Lbad_level
+    sub rsp,24
+    mov [rsp],rdi
+    mov rdi,[rdi+8]
+    call .Llevel
+    test eax,eax
+    js .Llevel_done
+    mov rdi,[rsp]
+    cmp byte ptr [rdi+7],1
+    jne .Lmax
+    cmp eax,SYMBOLIC
+    je .Llevel_done
+    inc eax
+    cmp eax,1024
+    jbe .Llevel_done
+    mov eax,-1
+    jmp .Llevel_done
+.Lmax:
+    mov rcx,[rdi+8]
+    cmp rcx,[rdi+16]
+    je .Llevel_done                    # max u u and imax u u both reduce to u
+    mov [rsp+8],eax
+    mov rdi,[rdi+16]
+    call .Llevel
+    test eax,eax
+    js .Llevel_done
+    jnz .Lcompare
+    mov rdi,[rsp]
+    cmp byte ptr [rdi+7],3
+    je .Llevel_done                    # imax u 0 = 0
+.Lcompare:
+    cmp eax,[rsp+8]
+    cmovb eax,[rsp+8]
+.Llevel_done:
+    add rsp,24
+    ret
+
+# EDI -> owned Sort. Synthesized universes are always closed numerals.
+.Lsort:
+    cmp edi,1024
+    ja .Lno
+    push rbx
+    mov ebx,edi
+    mov edi,1
+    test ebx,ebx
+    jz .Lsort_done
+.Lsucc:
+    call lean_level_mk_succ
+    mov rdi,rax
+    dec ebx
+    jnz .Lsucc
+.Lsort_done:
+    pop rbx
+    jmp lean_expr_mk_sort
+
+# Borrow a term and return its owned WHNF, or null on resource exhaustion.
+.Lwhnf:
+    guard .Lno
+    check_expr rdi
+    movzx eax,byte ptr [rdi+7]
+    cmp eax,10
+    je .Lerase
+    cmp eax,8
+    je .Lzeta
+    cmp eax,5
+    je .Lreduce_app
+    push rdi
+    call lean_inc
+    pop rax
+    ret
+.Lerase:
+    mov rdi,[rdi+16]
+    jmp .Lwhnf
+.Lzeta:
+    sub rsp,24
+    mov rsi,[rdi+24]
+    mov rdi,[rdi+32]
+    call lean_expr_instantiate1
+    jmp .Lreduce_again
+.Lreduce_app:
+    sub rsp,24
+    mov rax,[rdi+16]
+    mov [rsp+8],rax
+    mov rdi,[rdi+8]
+    call .Lwhnf
+    test rax,rax
+    jz .Lreduce_done
+    mov [rsp],rax
+    cmp byte ptr [rax+7],6
+    jne .Lneutral
+    mov rdi,[rax+24]
+    mov rsi,[rsp+8]
+    call lean_expr_instantiate1
+    mov [rsp+8],rax
+    mov rdi,[rsp]
+    call lean_dec
+    mov rax,[rsp+8]
+.Lreduce_again:
+    mov [rsp],rax
+    mov rdi,rax
+    call .Lwhnf
+    mov [rsp+8],rax
+    mov rdi,[rsp]
+    call lean_dec
+    mov rax,[rsp+8]
+.Lreduce_done:
+    add rsp,24
+    ret
+.Lneutral:
+    mov rdi,[rsp+8]
+    call lean_inc
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    add rsp,24
+    jmp lean_expr_mk_app
+
+# Alpha conversion is implicit in the de Bruijn representation. Never use
+# equality of hash codes as proof of conversion.
+.Lequal:
+    guard .Lno
+    cmp rdi,rsi
+    je .Lyes
+    sub rsp,56
+    mov [rsp+24],rdx
+    mov [rsp+8],rsi
+    call .Lwhnf
+    test rax,rax
+    jz .Leq_done
+    mov [rsp],rax
+    mov rdi,[rsp+8]
+    call .Lwhnf
+    test rax,rax
+    jz .Leq_first
+    mov [rsp+8],rax
+    mov rsi,rax
+    mov rdi,[rsp]
+    xor eax,eax
+    movzx ecx,byte ptr [rdi+7]
+    cmp cl,[rsi+7]
+    jne .Leq_mixed
+    test ecx,ecx
+    je .Leq_var
+    cmp ecx,3
+    je .Leq_sort
+    cmp ecx,5
+    je .Leq_app
+    cmp ecx,6
+    je .Leq_binder
+    cmp ecx,7
+    jne .Leq_both
+.Leq_binder:
+    mov dword ptr [rsp+16],16
+    jmp .Leq_pair
+.Leq_app:
+    mov dword ptr [rsp+16],8
+.Leq_pair:
+    mov ecx,[rsp+16]
+    mov rdi,[rdi+rcx]
+    mov rsi,[rsi+rcx]
+    mov rdx,[rsp+24]
+    call .Lequal
+    test eax,eax
+    jz .Leq_both
+    mov ecx,[rsp+16]
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    mov rdx,[rsp+24]
+    cmp ecx,16
+    jne .Leq_body
+    # Domains matched. Both bodies now live under the same variable.
+    mov rax,[rdi+16]
+    mov [rsp+32],rax
+    lea rdx,[rsp+24]
+.Leq_body:
+    mov rdi,[rdi+rcx+8]
+    mov rsi,[rsi+rcx+8]
+    call .Lequal
+    jmp .Leq_both
+.Leq_var:
+    mov rcx,[rdi+8]
+    cmp rcx,[rsi+8]
+    sete al
+    jmp .Leq_both
+.Leq_sort:
+    mov rdi,[rdi+8]
+    call .Llevel
+    mov [rsp+16],eax
+    test eax,eax
+    js .Leq_false
+    mov rdi,[rsp+8]
+    mov rdi,[rdi+8]
+    call .Llevel
+    cmp eax,[rsp+16]
+    jne .Leq_false
+    cmp eax,SYMBOLIC
+    je .Leq_universes
+    mov eax,1
+    jmp .Leq_both
+.Leq_universes:
+    mov rdi,[rsp]
+    mov rdi,[rdi+8]
+    mov rsi,[rsp+8]
+    mov rsi,[rsi+8]
+    call .Llevel_structural
+    jmp .Leq_both
+.Leq_mixed:
+    # Compare one lambda with a neutral function by eta expansion. Infer
+    # the neutral's domain independently before extending the context.
+    cmp ecx,6
+    je .Leta
+    cmp byte ptr [rsi+7],6
+    jne .Leq_false
+    xchg rdi,rsi
+.Leta:
+    mov [rsp+40],rdi                   # lambda, borrowed WHNF
+    mov [rsp+48],rsi                   # neutral
+    mov rdi,rsi
+    mov rsi,[rsp+24]
+    call .Ltype_head
+    test rax,rax
+    jz .Leq_false
+    mov [rsp+16],rax
+    cmp byte ptr [rax+7],7
+    jne .Leta_fail
+    mov rdi,[rsp+40]
+    mov rdi,[rdi+16]
+    mov [rsp+32],rdi
+    mov rsi,[rax+16]
+    mov rdx,[rsp+24]
+    call .Lequal
+    test eax,eax
+    jz .Leta_fail
+    mov rdi,[rsp+48]
+    mov esi,1
+    mov edx,3
+    call lean_expr_lift_loose_bvars
+    mov [rsp+48],rax
+    mov edi,1
+    call lean_expr_mk_bvar
+    mov rsi,rax
+    mov rdi,[rsp+48]
+    call lean_expr_mk_app
+    mov [rsp+48],rax
+    mov rdi,[rsp+40]
+    mov rdi,[rdi+24]
+    mov rsi,rax
+    lea rdx,[rsp+24]
+    call .Lequal
+    mov [rsp+40],eax
+    mov rdi,[rsp+48]
+    call lean_dec
+    jmp .Leta_cleanup
+.Leta_fail:
+    mov dword ptr [rsp+40],0
+.Leta_cleanup:
+    mov rdi,[rsp+16]
+    call lean_dec
+    mov eax,[rsp+40]
+    jmp .Leq_both
+.Leq_false:
+    xor eax,eax
+.Leq_both:
+    test eax,eax
+    jnz .Leq_release
+    # Proof irrelevance requires a proof of *one and the same* proposition.
+    # Do not equate arbitrary terms from Type, or propositions themselves.
+    mov rdi,[rsp]
+    mov rsi,[rsp+24]
+    call .Linfer
+    test rax,rax
+    jz .Leq_release
+    mov [rsp+32],rax
+    mov rdi,rax
+    mov rsi,[rsp+24]
+    call .Lsort_of
+    test eax,eax
+    jnz .Lnot_proof
+    mov rdi,[rsp+8]
+    mov rsi,[rsp+24]
+    call .Linfer
+    test rax,rax
+    jz .Lnot_proof
+    mov [rsp+40],rax
+    mov rdi,[rsp+32]
+    mov rsi,rax
+    mov rdx,[rsp+24]
+    call .Lequal
+    mov [rsp+48],eax
+    mov rdi,[rsp+40]
+    call lean_dec
+    jmp .Lproof_done
+.Lnot_proof:
+    mov dword ptr [rsp+48],0
+.Lproof_done:
+    mov rdi,[rsp+32]
+    call lean_dec
+    mov eax,[rsp+48]
+.Leq_release:
+    mov [rsp+16],eax
+    mov rdi,[rsp+8]
+    call lean_dec
+    mov eax,[rsp+16]
+.Leq_first:
+    mov [rsp+16],eax
+    mov rdi,[rsp]
+    call lean_dec
+    mov eax,[rsp+16]
+.Leq_done:
+    add rsp,56
+    ret
+.Lyes:
+    mov eax,1
+    ret
+
+# Infer a term's type and expose its head. Context is a borrowed linked
+# stack of pairs (parent, domain in parent context).
+.Ltype_head:
+    sub rsp,24
+    call .Linfer
+    test rax,rax
+    jz .Lth_done
+    mov [rsp],rax
+    mov rdi,rax
+    call .Lwhnf
+    mov [rsp+8],rax
+    mov rdi,[rsp]
+    call lean_dec
+    mov rax,[rsp+8]
+.Lth_done:
+    add rsp,24
+    ret
+.Lsort_of:
+    guard .Lbad_level
+    # Checking that Sort 1024 is a type needs its level plus one, but does
+    # not require constructing a Sort 1025 node in the supported language.
+    test rdi,rdi
+    jz .Lbad_level
+    test dil,1
+    jnz .Lbad_level
+    cmp byte ptr [rdi+7],7
+    je .Lpi_level
+    cmp byte ptr [rdi+7],3
+    jne .Lsort_complex
+    sub rsp,8
+    mov rdi,[rdi+8]
+    call .Llevel
+    add rsp,8
+    test eax,eax
+    js .Lbad_level
+    inc eax
+    ret
+.Lsort_complex:
+    sub rsp,24
+    call .Ltype_head
+    test rax,rax
+    jz .Lnot_type
+    mov [rsp],rax
+    mov edx,-1
+    cmp byte ptr [rax+7],3
+    jne .Lrelease_type
+    mov rdi,[rax+8]
+    call .Llevel
+    mov edx,eax
+.Lrelease_type:
+    mov [rsp+8],edx
+    mov rdi,[rsp]
+    call lean_dec
+    mov eax,[rsp+8]
+    add rsp,24
+    ret
+.Lnot_type:
+    add rsp,24
+    jmp .Lbad_level
+
+.Linfer:
+    guard .Lno
+    check_expr rdi
+    movzx eax,byte ptr [rdi+7]
+    test eax,eax
+    je .Lbound
+    cmp eax,3
+    je .Luniverse
+    cmp eax,5
+    je .Lapp
+    cmp eax,6
+    je .Lbinder
+    cmp eax,7
+    je .Luniverse
+    cmp eax,8
+    je .Llet
+    cmp eax,10
+    jne .Lno
+    mov rdi,[rdi+16]
+    jmp .Linfer
+.Lbound:
+    mov rdx,[rdi+8]
+    test dl,1
+    jz .Lno
+    mov rcx,rdx
+    shr rcx,1
+.Llookup:
+    test rsi,rsi
+    jz .Lno
+    test rcx,rcx
+    jz .Lfound
+    dec rcx
+    mov rsi,[rsi]
+    jmp .Llookup
+.Lfound:
+    mov rdi,[rsi+8]
+    add rdx,2                          # lift declaration by index + 1
+    mov esi,1
+    jmp lean_expr_lift_loose_bvars
+.Luniverse:
+    sub rsp,40
+    mov [rsp],rdi
+    mov [rsp+8],rsi
+    call .Lsort_of
+    test eax,eax
+    js .Lbind_fail
+    cmp eax,SYMBOLIC
+    jae .Lsymbolic
+    mov edi,eax
+    add rsp,40
+    jmp .Lsort
+.Lsymbolic:
+    mov rdi,[rsp]
+    cmp byte ptr [rdi+7],7
+    je .Lsymbolic_pi
+    mov rdi,[rdi+8]
+    mov [rsp+16],rdi
+    call lean_inc
+    mov rdi,[rsp+16]
+    call lean_level_mk_succ
+    jmp .Lsymbolic_sort
+.Lsymbolic_pi:
+    # Preserve imax instead of guessing whether an unknown level is zero.
+    mov rsi,[rsp+8]
+    mov rdi,[rdi+16]
+    mov [rsp+16],rdi
+    call .Ldomain_level
+    test rax,rax
+    jz .Lbind_done
+    mov [rsp+24],rax
+    mov rdi,[rsp]
+    mov rdi,[rdi+24]
+    lea rsi,[rsp+8]
+    call .Ldomain_level
+    mov rdi,[rsp+24]
+    test rax,rax
+    jz .Lsymbolic_drop
+    mov rsi,rax
+    call lean_level_mk_imax
+.Lsymbolic_sort:
+    mov rdi,rax
+    add rsp,40
+    jmp lean_expr_mk_sort
+.Lsymbolic_drop:
+    call lean_dec
+    jmp .Lbind_fail
+.Ldomain_level:
+    sub rsp,24
+    call .Ltype_head
+    test rax,rax
+    jz .Lth_done
+    mov [rsp],rax
+    mov qword ptr [rsp+8],0
+    cmp byte ptr [rax+7],3
+    jne .Ldl_drop
+    mov rdi,[rax+8]
+    mov [rsp+8],rdi
+    call lean_inc
+.Ldl_drop:
+    mov rdi,[rsp]
+    call lean_dec
+    mov rax,[rsp+8]
+    add rsp,24
+    ret
+.Lpi_level:
+    # A Pi may itself be a well-formed type even when its sort would be
+    # too large to reify. Compute the universe before constructing a Sort.
+    sub rsp,40
+    mov [rsp],rdi
+    mov [rsp+8],rsi
+    mov rdi,[rdi+16]
+    mov [rsp+16],rdi
+    call .Lsort_of
+    test eax,eax
+    js .Lbind_done
+    mov [rsp+24],eax
+    mov rdi,[rsp]
+    lea rsi,[rsp+8]
+    mov rdi,[rdi+24]
+    call .Lsort_of
+    test eax,eax
+    jle .Lbind_done                    # negative = error, zero = Prop
+    cmp eax,[rsp+24]
+    cmovb eax,[rsp+24]
+    jmp .Lbind_done
+.Lbinder:
+    sub rsp,40
+    mov [rsp],rdi
+    mov [rsp+8],rsi
+    mov rdi,[rdi+16]
+    mov [rsp+16],rdi
+    call .Lsort_of
+    test eax,eax
+    js .Lbind_fail
+    mov rdi,[rsp]
+    lea rsi,[rsp+8]
+    mov rdi,[rdi+24]
+    call .Linfer
+    test rax,rax
+    jz .Lbind_done
+    mov [rsp+24],rax
+    mov rdi,[rsp]
+    mov rdi,[rdi+8]
+    call lean_inc
+    mov rdi,[rsp+16]
+    call lean_inc
+    mov rcx,[rsp]
+    mov rdi,[rcx+8]
+    mov rsi,[rsp+16]
+    mov rdx,[rsp+24]
+    movzx ecx,byte ptr [rcx+40]
+    add rsp,40
+    jmp lean_expr_mk_forall
+.Lbind_fail:
+    xor eax,eax
+.Lbind_done:
+    add rsp,40
+    ret
+.Lapp:
+    sub rsp,40
+    mov [rsp],rdi
+    mov [rsp+8],rsi
+    mov rdi,[rdi+8]
+    call .Ltype_head
+    test rax,rax
+    jz .Lapp_done
+    mov [rsp+16],rax
+    cmp byte ptr [rax+7],7
+    jne .Lapp_fail
+    mov rdi,[rsp]
+    mov rdi,[rdi+16]
+    mov rsi,[rsp+8]
+    call .Linfer
+    test rax,rax
+    jz .Lapp_fail
+    mov [rsp+24],rax
+    mov rsi,[rsp+16]
+    mov rsi,[rsi+16]
+    mov rdi,rax
+    mov rdx,[rsp+8]
+    call .Lequal
+    mov [rsp+32],eax
+    mov rdi,[rsp+24]
+    call lean_dec
+    cmp dword ptr [rsp+32],0
+    je .Lapp_fail
+    mov rdi,[rsp+16]
+    mov rdi,[rdi+24]
+    mov rsi,[rsp]
+    mov rsi,[rsi+16]
+    call lean_expr_instantiate1
+    jmp .Lapp_release
+.Lapp_fail:
+    xor eax,eax
+.Lapp_release:
+    mov [rsp+24],rax
+    mov rdi,[rsp+16]
+    call lean_dec
+    mov rax,[rsp+24]
+.Lapp_done:
+    add rsp,40
+    ret
+.Llet:
+    sub rsp,40
+    mov [rsp],rdi
+    mov [rsp+8],rsi
+    mov rdi,[rdi+16]
+    call .Lsort_of
+    test eax,eax
+    js .Lbind_fail
+    mov rdi,[rsp]
+    mov rdi,[rdi+24]
+    mov rsi,[rsp+8]
+    call .Linfer
+    test rax,rax
+    jz .Lbind_done
+    mov [rsp+16],rax
+    mov rdi,rax
+    mov rsi,[rsp]
+    mov rsi,[rsi+16]
+    mov rdx,[rsp+8]
+    call .Lequal
+    mov [rsp+24],eax
+    mov rdi,[rsp+16]
+    call lean_dec
+    cmp dword ptr [rsp+24],0
+    je .Lbind_fail
+    mov rdi,[rsp]
+    mov rsi,[rdi+24]
+    mov rdi,[rdi+32]
+    call lean_expr_instantiate1
+    mov [rsp+16],rax
+    mov rdi,rax
+    mov rsi,[rsp+8]
+    call .Linfer
+    jmp .Lapp_release
+# A conservative rule for open levels. Compare rigid parameters by full
+# names, including numeric suffixes. Do not identify unrelated universes
+# based on the cached 32-bit hash or their common symbolic classification.
+.Llevel_structural:
+    guard .Lno
+    cmp rdi,rsi
+    je .Lyes
+    test dil,1
+    jnz .Lno
+    test sil,1
+    jnz .Lno
+    movzx eax,byte ptr [rdi+7]
+    cmp al,[rsi+7]
+    jne .Lno
+    cmp eax,4
+    je .Lparameter_names
+    cmp eax,1
+    je .Lsame_succ
+    sub rsp,24
+    mov rax,[rdi+16]
+    mov [rsp],rax
+    mov rax,[rsi+16]
+    mov [rsp+8],rax
+    mov rdi,[rdi+8]
+    mov rsi,[rsi+8]
+    call .Llevel_structural
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    add rsp,24
+    test eax,eax
+    jz .Lno
+    jmp .Llevel_structural
+.Lsame_succ:
+    mov rdi,[rdi+8]
+    mov rsi,[rsi+8]
+    jmp .Llevel_structural
+.Lparameter_names:
+    mov rdi,[rdi+8]
+    mov rsi,[rsi+8]
+    jmp lean_asm_name_eq_structural
+.section .note.GNU-stack,"",@progbits

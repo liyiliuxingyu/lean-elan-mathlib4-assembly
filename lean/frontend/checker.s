@@ -3,41 +3,63 @@
 .include "defs.inc"
 .section .bss
 .align 16
-# Locals carry the interned name, its type, and (only for a Prop binder)
-# a fresh proposition identity. Lookup from the end implements shadowing.
-local_count: .quad 0
-locals: .skip MAX_LOCALS * 24
+# Pending goals share immutable prefixes of the local context. A local
+# record stores name, type, proposition identity, parent and depth. Each
+# goal holds its target, its context pointer and its successor. A complete
+# 'by' block restores both arenas at once, including any nested scripts.
+local_top: .quad 0
+local_used: .quad 0
+goal_used: .quad 0
+locals: .skip MAX_AST * 40
+goals: .skip MAX_AST * 24
 .section .text
 .globl check_file
 push_local:
-    mov rax, [rip + local_count]
-    cmp rax, MAX_LOCALS
+    mov rcx, [rip + local_top]
+    mov r8d, 1
+    test rcx, rcx
+    jz .allocate_local
+    add r8, [rcx + 32]
+    cmp r8, MAX_LOCALS
+    ja fail_limit
+.allocate_local:
+    mov rax, [rip + local_used]
+    cmp rax, MAX_AST * 40
     jae fail_limit
-    inc qword ptr [rip + local_count]
-    imul rax, rax, 24
-    lea rcx, [rip + locals]
-    add rax, rcx
+    add qword ptr [rip + local_used], 40
+    lea r9, [rip + locals]
+    add rax, r9
     mov [rax], rdi
     mov [rax + 8], rsi
     mov [rax + 16], rdx
+    mov [rax + 24], rcx
+    mov [rax + 32], r8
+    mov [rip + local_top], rax
     ret
+
+# Term and declaration binders are strictly nested and never belong to a
+# surviving goal. Tactic binders stay allocated until the enclosing script
+# returns. Preserve the body type in rax, return the removed local in rcx.
+pop_local:
+    mov rcx, [rip + local_top]
+    mov rdx, [rcx + 24]
+    mov [rip + local_top], rdx
+    sub qword ptr [rip + local_used], 40
+    ret
+
 # Return the innermost matching local record, or null.
 .globl find_local
 find_local:
-    mov rax, [rip + local_count]
-    imul rax, rax, 24
-    lea rcx, [rip + locals]
+    mov rax, [rip + local_top]
 .search:
     test rax, rax
     jz .local_done
-    sub rax, 24
-    cmp [rcx + rax], rdi
-    je .local_found
+    cmp [rax], rdi
+    je .local_done
+    mov rax, [rax + 24]
     sub qword ptr [rip + fuel], 1
     jnz .search
     jmp fail_limit
-.local_found:
-    add rax, rcx
 .local_done:
     ret
 lookup:
@@ -246,7 +268,7 @@ bind_value:
 # Pop first, so a postponed proof cannot use its own name or any locals
 # from its continuation. Preserve the type inferred for the body in rax.
 close_binding:
-    dec qword ptr [rip + local_count]
+    call pop_local
     cmp qword ptr [rbx], E_LET
     je .check_deferred
     cmp qword ptr [rbx], E_HAVE
@@ -258,9 +280,7 @@ close_binding:
     cmp qword ptr [rdi], E_BY
     jne .closed
     push rax
-    imul rcx, [rip + local_count], 24
-    lea rsi, [rip + locals]
-    mov rsi, [rsi + rcx + 8]
+    mov rsi, [rcx + 8]
     call check_proof
     pop rax
 .closed:
@@ -337,41 +357,201 @@ check_proof:
     pop rbx
     ret
 
-# A complete 'by' block or a focused bullet has exactly one incoming
-# goal. No tactic inside that boundary can act on an enclosing sibling.
-run_script:
-    call run_goal
-    test rax, rax
-    jz .script_complete
-    mov rcx, [rax + 32]
-    mov [rip + error_pos], rcx
-    jmp fail_extra_tactic
-.script_complete:
+# Allocate (target = rsi, context = current, next = rdx).
+new_goal:
+    mov rax, [rip + goal_used]
+    cmp rax, MAX_AST * 24
+    jae fail_limit
+    add qword ptr [rip + goal_used], 24
+    lea rcx, [rip + goals]
+    add rax, rcx
+    mov [rax], rsi
+    mov rcx, [rip + local_top]
+    mov [rax + 8], rcx
+    mov [rax + 16], rdx
     ret
 
-# (tactic, goal) -> first unconsumed tactic or NULL. Introduction and
-# local declarations extend the context just for this goal. When it is
-# solved its sibling resumes with the original context, even without bullets.
-run_goal:
+# A complete 'by' starts with one goal and must leave none. On return a
+# nested proof cannot change the surrounding branch's local environment.
+run_script:
     guard
-    test rdi, rdi
-    jz fail_unsolved_goal
+    push qword ptr [rip + local_top]
+    push qword ptr [rip + local_used]
+    push qword ptr [rip + goal_used]
+    xor edx, edx
+    call new_goal
+    mov rsi, rax
+    call run_steps
+    test rax, rax
+    jnz fail_unsolved_goal
+    pop qword ptr [rip + goal_used]
+    pop qword ptr [rip + local_used]
+    pop qword ptr [rip + local_top]
+    ret
+
+# (script, goals) -> remaining goals. Parenthesized tactics see all
+# siblings. Focus and all_goals receive isolated singleton lists.
+run_steps:
+    guard
+    push rbx
+    mov rbx, rdi
+.next_step:
+    mov rax, [rbx + 32]
+    mov [rip + error_pos], rax
+    mov rdi, rbx
+    call apply_step
+    mov rsi, rax
+    mov rbx, [rbx + 16]
+    test rbx, rbx
+    jnz .next_step
+    pop rbx
+    ret
+
+# Map over the original list only, splicing each resulting list onto the
+# output in order. focus processes just its first element. Bullets and
+# braces additionally require their isolated result to be empty.
+map_goals:
+    guard
     push rbx
     push r12
     push r13
+    push 0
     mov rbx, rdi
+    mov r12, rsp                       # destination link, initially head
+.map_one:
+    test rsi, rsi
+    jz .map_done
+    mov r13, [rsi + 16]
+    mov qword ptr [rsi + 16], 0
+    mov rdi, [rbx + 8]
+    call run_steps
+    mov [r12], rax
+    test rax, rax
+    jz .mapped
+    cmp qword ptr [rbx], E_FOCUS
+    je fail_unsolved_goal
+.map_tail:
+    sub qword ptr [rip + fuel], 1
+    jz fail_limit
+    lea r12, [rax + 16]
+    mov rax, [r12]
+    test rax, rax
+    jnz .map_tail
+.mapped:
+    mov rsi, r13
+    cmp qword ptr [rbx], E_ALL_GOALS
+    je .map_one
+    mov [r12], rsi
+.map_done:
+    pop rax
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# Reorder the actual pending goals, keeping each target with its own
+# context. Reduce a decimal Nat modulo the number of goals as we scan it.
+rotate_goals:
+    test rsi, rsi
+    jz .unchanged
+    mov r8, rsi
+    mov ecx, 1
+.rotate_count:
+    mov r9, [r8 + 16]
+    test r9, r9
+    jz .rotate_distance
+    sub qword ptr [rip + fuel], 1
+    jz fail_limit
+    mov r8, r9
+    inc rcx
+    jmp .rotate_count
+.rotate_distance:
+    cmp ecx, 1
+    je .unchanged
+    mov r9, [rdi + 8]
+    mov edx, 1                        # default one place
+    test r9, r9
+    jz .rotate_direction
+    xor edx, edx
+.rotate_digit:
+    sub qword ptr [rip + fuel], 1
+    jz fail_limit
+    imul eax, edx, 10
+    movzx edx, byte ptr [r9]
+    lea eax, [rax + rdx - '0']
+    xor edx, edx
+    div ecx
+    inc r9
+    cmp r9, [rdi + 24]
+    jb .rotate_digit
+    test edx, edx
+    jz .unchanged
+.rotate_direction:
+    cmp qword ptr [rdi], E_ROTATE_LEFT
+    je .rotate_split
+    sub ecx, edx
+    mov edx, ecx
+.rotate_split:
+    mov r9, rsi
+.rotate_advance:
+    dec edx
+    jz .rotate_link
+    mov r9, [r9 + 16]
+    jmp .rotate_advance
+.rotate_link:
+    mov rax, [r9 + 16]
+    mov [r8 + 16], rsi
+    mov qword ptr [r9 + 16], 0
+    ret
+
+apply_step:
+    guard
+    mov eax, [rdi]
+    cmp eax, E_ROTATE_LEFT
+    je rotate_goals
+    cmp eax, E_ROTATE_RIGHT
+    je rotate_goals
+    cmp eax, E_ALL_GOALS
+    je map_goals
+    cmp eax, E_PAREN
+    je .group_steps
+    cmp eax, E_SKIP
+    je .unchanged
+    cmp eax, E_DONE
+    jne .need_goal
+    test rsi, rsi
+    jnz fail_unsolved_goal
+.unchanged:
     mov rax, rsi
+    ret
+.group_steps:
+    mov rdi, [rdi + 8]
+    jmp run_steps
+.need_goal:
+    test rsi, rsi
+    jz fail_extra_tactic
+    cmp eax, E_FOCUS_MAIN
+    je map_goals
+    cmp eax, E_FOCUS
+    je map_goals
+    push rbx
+    push r12
+    push r13
+    push r14
+    mov rbx, rdi
+    mov r14, rsi
+    mov rcx, [r14 + 8]
+    mov [rip + local_top], rcx
+    mov rax, [r14]
     call resolve_type
     mov r12, rax
-    mov rax, [rbx + 32]
-    mov [rip + error_pos], rax
     mov eax, [rbx]
     cmp eax, E_EXACT
     je .goal_exact
+    cmp eax, E_APPLY
+    je .goal_apply
     cmp eax, E_ASSUMPTION
     je .goal_assumption
-    cmp eax, E_FOCUS
-    je .goal_focus
     cmp eax, E_LAM
     je .goal_intro
     cmp eax, E_TACTIC_LET
@@ -414,23 +594,23 @@ run_goal:
     mov rsi, [r12 + 8]
     mov r13, [r12 + 16]
 .two_branches:
-    mov rdi, [rbx + 16]
-    call run_goal
-    mov rdi, rax
+    mov [r14], rsi
     mov rsi, r13
-    call run_goal
-    jmp .goal_done
+    mov rdx, [r14 + 16]
+    call new_goal
+    mov [r14 + 16], rax
+    jmp .keep
 .goal_left:
     mov rsi, [r12 + 8]
 .single_branch:
-    mov rdi, [rbx + 16]
-    call run_goal
-    jmp .goal_done
-.goal_focus:
+    mov [r14], rsi
+    jmp .keep
+.goal_apply:
     mov rdi, [rbx + 8]
     mov rsi, r12
-    call run_script
-    jmp .consume
+    mov rdx, [r14 + 16]
+    call apply_rule
+    jmp .goal_done
 .goal_exact:
     mov rdi, [rbx + 8]
     mov rsi, r12
@@ -453,18 +633,19 @@ run_goal:
     call check_implicits_until
     mov rsi, r12
 .scoped_goal:
-    mov rdi, [rbx + 16]
-    call run_goal
-    dec qword ptr [rip + local_count]
+    mov rax, [rip + local_top]
+    mov [r14 + 8], rax
+    mov [r14], rsi
+.keep:
+    mov rax, r14
     jmp .goal_done
 .goal_assumption:
-    imul r13, [rip + local_count], 24
+    mov r13, [rip + local_top]
 .candidate:
     test r13, r13
     jz fail_type
-    sub r13, 24
-    lea rax, [rip + locals]
-    mov rdi, [rax + r13 + 8]
+    mov rdi, [r13 + 8]
+    mov r13, [r13 + 24]
     mov rsi, r12
     cmp qword ptr [r12], Y_META
     jne .known_goal
@@ -478,8 +659,97 @@ run_goal:
     test eax, eax
     jz .candidate
 .consume:
-    mov rax, [rbx + 16]
+    mov rax, [r14 + 16]
 .goal_done:
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# Count exposed binders, returning the resolved codomain in rax. Only
+# non-dependent arrows and explicit quantification over Prop are present.
+binder_count:
+    xor r10d, r10d
+.count_next:
+    guard
+    call resolve_type
+    cmp qword ptr [rax], Y_ARROW
+    je .count_binder
+    cmp qword ptr [rax], Y_FORALL
+    jne .count_done
+.count_binder:
+    inc r10d
+    mov rax, [rax + 16]
+    jmp .count_next
+.count_done:
+    ret
+
+# apply (term, target, pending siblings): use the initial arity selected
+# by Lean.Meta.Apply. Instantiation of a quantified proposition introduces
+# a metavariable. An arrow introduces a proof obligation in argument order.
+# Only publish the list if the result unifies with the requested target
+# and all new proposition parameters have been determined. We do not try
+# alternate arities or expose unassigned proposition parameters as goals.
+apply_rule:
+    guard
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    push qword ptr [rip + metas]
+    push 0
+    mov r15, rsp                       # link for the next proof obligation
+    mov r12, rsi
+    mov r13, rdx
+    call infer
+    mov rbx, rax
+    call binder_count
+    mov r14d, r10d
+    cmp qword ptr [rax], Y_META
+    je .open_binders
+    mov rax, r12
+    call binder_count
+    sub r14d, r10d
+    jbe .check_result
+.open_binders:
+    test r14d, r14d
+    jz .check_result
+    dec r14d
+    mov rax, rbx
+    call resolve_type
+    mov rbx, rax
+    cmp qword ptr [rbx], Y_FORALL
+    je .new_parameter
+    cmp qword ptr [rbx], Y_ARROW
+    jne fail_app
+    mov rsi, [rbx + 8]
+    xor edx, edx
+    call new_goal
+    mov [r15], rax
+    lea r15, [rax + 16]
+    mov rbx, [rbx + 16]
+    jmp .open_binders
+.new_parameter:
+    call fresh_meta
+    mov rdi, [rbx + 16]
+    mov rsi, [rbx + 8]
+    mov rdx, rax
+    call instantiate
+    mov rbx, rax
+    jmp .open_binders
+.check_result:
+    mov rdi, rbx
+    mov rsi, r12
+    call unify_types
+    mov rdi, [rsp + 8]
+    call check_implicits_until
+    mov [r15], r13
+    pop rax
+    add rsp, 8
+    pop r15
+    pop r14
     pop r13
     pop r12
     pop rbx
@@ -567,7 +837,7 @@ infer:
     call push_local
     mov rdi, [rbx + 16]
     call infer
-    dec qword ptr [rip + local_count]
+    call pop_local
     mov edi, Y_ARROW
     mov rsi, r12
     mov rdx, rax
@@ -727,20 +997,16 @@ check_file:
     call finish_implicits
     # Only publish a theorem after checking its proof. Fold the original
     # declaration telescope inside-out, preserving mixed binder order.
-    lea rbx, [rip + locals]
 .close:
-    mov rax, [rip + local_count]
-    test rax, rax
-    jz .publish
-    dec rax
-    mov [rip + local_count], rax
-    imul rax, rax, 24
-    mov rsi, [rbx + rax + 8]
+    cmp qword ptr [rip + local_top], 0
+    je .publish
+    call pop_local
+    mov rsi, [rcx + 8]
     mov edi, Y_ARROW
-    lea rcx, [rip + sort_prop]
-    cmp rsi, rcx
+    lea rax, [rip + sort_prop]
+    cmp rsi, rax
     jne .wrap
-    mov rsi, [rbx + rax + 16]
+    mov rsi, [rcx + 16]
     mov edi, Y_FORALL
 .wrap:
     mov rdx, r13

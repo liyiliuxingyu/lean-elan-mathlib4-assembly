@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compare mixed-literal UInt64 expressions with upstream elaboration and evaluation."""
+import argparse
 import itertools
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 
 OPERATORS = ("&&&", "|||", "^^^", "<<<", ">>>")
@@ -35,6 +35,25 @@ def expressions():
             yield f"{a} {op} {b}"
 
 
+def control_expressions():
+    # A shift with an implicit operand can force the other side of a
+    # comparison, or an unannotated let initializer's other branch, to Nat.
+    terms = ("x", "y", "1", "(1 : UInt64)", "(x + 1)", "(1 + x)", "(0 - 1)",
+             "(x <<< y)", "(x <<< 1)", "(1 >>> x)", "(x % 3)", "(x &&& 1)",
+             "(if x = y then x else 1)", "(let n := x; n + 1)", "(0 - 1 + x)")
+    for op, a, b in itertools.product(("<", "=", "!="), terms, terms):
+        yield f"if {a} {op} {b} then x else y"
+    for a, b in itertools.product(terms, terms):
+        yield f"if x ≤ y then {a} else {b}"
+        yield f"let n := if x ≤ y then {a} else {b}; n + y"
+    for a in terms:
+        yield f"let n := {a}; n + y"
+        yield f"let n : UInt64 := {a}; n + y"
+        yield f"if {a} ≤ 0 then 0 else 1"
+        yield f"let n := {a}; if n = 0 then n else 1"
+        yield f"if 0 ≤ {a} then 0 else 1"
+
+
 def name(i):
     return f"portBitCase{i}"
 
@@ -43,18 +62,19 @@ def declaration(i, expr):
     return f"def {name(i)} (x y : UInt64) : UInt64 := {expr}\n"
 
 
-def upstream_verdicts(lean, work, cases):
+def upstream_verdicts(lean, work, cases, expected_rejections):
     source = work / "Matrix.lean"
     source.write_text("set_option linter.unusedVariables false\n"
                       + "".join(declaration(i, expr) for i, expr in enumerate(cases)))
     proc = subprocess.run([lean, source], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     errors = {int(n) - 2 for n in re.findall(r"Matrix\.lean:(\d+):\d+: error:", proc.stdout)}
-    if proc.returncode != 1 or len(errors) != 34 or not errors.issubset(range(len(cases))):
+    if (proc.returncode != 1 or len(errors) != expected_rejections
+            or not errors.issubset(range(len(cases)))):
         raise RuntimeError("unexpected official diagnostic counts or source positions: " + proc.stdout[:1200])
     return errors
 
 
-def native_results(work, compiler, cases, errors):
+def native_results(work, compiler, cases, errors, required):
     matched = []
     asm_path = work / "native.s"
     with asm_path.open("w") as asm:
@@ -72,9 +92,6 @@ def native_results(work, compiler, cases, errors):
             asm.write(f"mov rdi, {a}\nmov rsi, {b}\ncall {name(i)}\n"
                       "push rax\nmov rsi,rsp\nmov eax,1\nmov edi,1\nmov edx,8\nsyscall\nadd rsp,8\n")
         asm.write("xor edi,edi\nmov eax,60\nsyscall\n")
-    # Require all operators with typed operands, irrespective of how far inference extends.
-    typed = ("x", "y", "(1 : UInt64)")
-    required = {f"{a} {op} {b}" for op, a, b in itertools.product(OPERATORS, typed, typed)}
     missing = required.difference(cases[i] for i in matched)
     if missing:
         raise RuntimeError("compiler rejected a required UInt64 expression: " + min(missing))
@@ -110,21 +127,36 @@ def upstream_values(lean, work, cases, matched):
 
 
 def main():
-    compiler, lean = sys.argv[1:]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("compiler")
+    parser.add_argument("lean")
+    parser.add_argument("--control", action="store_true")
+    args = parser.parse_args()
+    compiler, lean = args.compiler, args.lean
     if subprocess.check_output([lean, "--githash"], text=True).strip() != PIN:
         raise RuntimeError("expected Lean v4.19.0")
-    cases = list(expressions())
+    # Require all operators with typed operands, irrespective of how far inference extends.
+    typed = ("x", "y", "(1 : UInt64)")
+    if args.control:
+        cases, label, rejected = list(control_expressions()), "let/if", 34
+        required = {f"if {a} {op} {b} then x else y"
+                    for op, a, b in itertools.product(("<", "=", "!="), typed, typed)}
+        required.update(f"let n := if x ≤ y then {a} else {b}; n + y"
+                        for a, b in itertools.product(typed, repeat=2))
+    else:
+        cases, label, rejected = list(expressions()), "bitwise", 34
+        required = {f"{a} {op} {b}" for op, a, b in itertools.product(OPERATORS, typed, typed)}
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
-        errors = upstream_verdicts(lean, work, cases)
-        matched, native = native_results(work, compiler, cases, errors)
+        errors = upstream_verdicts(lean, work, cases, rejected)
+        matched, native = native_results(work, compiler, cases, errors, required)
         official = upstream_values(lean, work, cases, matched)
         if native != official:
             for pos, (actual, expected) in enumerate(zip(native, official)):
                 if actual != expected:
                     raise RuntimeError(f"{cases[matched[pos // len(INPUTS)]]}: {actual} != {expected}")
             raise RuntimeError("official output length differs from native results")
-    print(f"{len(cases)} bitwise expressions: both accepted {len(matched)}, "
+    print(f"{len(cases)} {label} expressions: both accepted {len(matched)}, "
           f"upstream-only {len(cases) - len(errors) - len(matched)}, both rejected {len(errors)}; "
           f"{len(native)} results matched")
 

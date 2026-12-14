@@ -14,7 +14,7 @@
 
 汇编采用循环处理深链。名称列表逐个分配包含两个字段的 24 字节 cons 节点，保留原名称对象。每个节点调用一次心跳入口，并使用该固定发行版的 `mi_malloc_small`。分配失败转入官方 `lean_internal_panic_out_of_memory`。有界遍历在 GMP 大自然数路径调用官方比较、减法和引用释放入口，使分配心跳保持一致。计数函数的返回值在可寻址的有限表达式链上使用立即数 Nat。
 
-源码依赖七个官方运行时入口，分别为 `lean_inc_ref_cold`、`lean_dec_ref_cold`、`lean_inc_heartbeat`、`lean_nat_big_eq`、`lean_nat_big_sub`、`mi_malloc_small` 与 `lean_internal_panic_out_of_memory`。内核类型检查和表达式构造由上游提供。
+本对象引用七个运行时入口，第二十二阶段的独立库已经用汇编提供这些实现，分别为 `lean_inc_ref_cold`、`lean_dec_ref_cold`、`lean_inc_heartbeat`、`lean_nat_big_eq`、`lean_nat_big_sub`、`mi_malloc_small` 与 `lean_internal_panic_out_of_memory`。内核类型检查和表达式构造由上游提供。
 
 从工程根目录运行以下命令。普通测试需要 GNU Make 和 Binutils，官方对照另需 C 链接驱动和对应的 Lean 发行版。
 

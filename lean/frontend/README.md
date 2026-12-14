@@ -2,6 +2,8 @@
 
 `lean-check [FILE|-]` 接受含多个 `theorem` 声明的 Lean 4.19.0 源文件。它逐条解析声明、解析作用域内的名称、检查证明，并将已证明定理加入当前文件的环境。后续声明可以实例化这些定理。读取、解析和检查都由 GNU x86-64 汇编实现。运行只需要 Linux x86-64。
 
+若需使用原生表达式检查显式依赖类型、数值宇宙和函数应用，请参阅独立命令 [lean-core-check](CORE.md)。
+
 例如，第二条定理先将第一条定理的参数 `p` 实例化为命题 `p → q`，再传入该命题的证明 `f`。
 
 ```lean
@@ -37,9 +39,12 @@ arrow       = "fun" lambdaBinder { lambdaBinder } "=>" expr
             | disjunction [ ("→" | "->") arrow ]
 binding     = ("let" binderName | "have" [binderName]) [":" expr] ":=" expr
 script      = tactic { separator tactic } [ ";" ]
-tactic      = "intro" { binderName } | binding | "exact" expr | "assumption"
-            | "constructor" | "left" | "right"
-            | ("·" | ".") script | "{" script "}"
+tactic      = step { "<;>" step }
+step        = "intro" { binderName } | binding | ("exact" | "apply") expr
+            | "assumption" | "constructor" | "left" | "right" | "skip" | "done"
+            | ("rotate_left" | "rotate_right") [decimalNat]
+            | ("·" | "." | "focus" | "all_goals") script
+            | "{" script "}" | "(" script ")"
 separator   = ";" | alignedLineBreak
 lambdaBinder = binderName | group
 disjunction = conjunction [ "∨" disjunction ]
@@ -126,12 +131,44 @@ theorem splitSequence (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
   constructor; exact hp; exact hq
 ```
 
-`intro`、`let` 和 `have` 引入的名称只在当前目标及其子目标中有效，省略圆点也遵守此限制。遗留未解决的目标或在目标全部解决后继续执行策略，都会使检查失败。此片段尚不支持 `case`、`all_goals`、`<;>` 和自动化证明搜索。
+`intro`、`let` 和 `have` 引入的名称只在当前目标及其子目标中有效，省略圆点也遵守此限制。每个目标都保留自己的局部上下文，分支可以交替执行。整个 `by` 块结束时必须解决所有目标。
+
+### 策略组合和目标顺序
+
+- `all_goals t` 将 `t` 分别作用于执行前的每个目标，按原目标顺序拼接产生的子目标。只要其中一次执行失败，整个证明就会失败。没有待证目标时它直接成功。
+- `focus t` 隔离第一个目标，允许 `t` 留下子目标。这些子目标排在原先的其他目标之前。圆括号 `(t₁; t₂)` 仅把几步策略组合成一步，内部仍可处理多个已有目标。
+- `t₁ <;> t₂` 在第一个目标上执行 `t₁`，只对它产生的目标逐个执行 `t₂`。表达式按左结合解析。实现遵循 [Init/Tactics.lean](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Init/Tactics.lean) 中的宏，将其展开为 `focus (t₁; all_goals t₂)`。
+- `rotate_left n` 和 `rotate_right n` 将目标列表循环左移和右移。省略 `n` 时移动一位。普通十进制位移量在读取时对目标数取余，可超过 64 位。目标为空时无需移动。`skip` 保持目标不变。`done` 仅在目标列表为空时成功。
+
+```lean
+theorem scopedGoals (p q : Prop) (hp : p) : (q → q) ∧ p := by
+  constructor
+  focus intro hp
+  rotate_right
+  exact hp
+  exact hp
+  done
+```
+
+上例中第一次 `exact hp` 使用定理的参数，第二次使用 `focus intro hp` 引入的同名局部假设。目标顺序变化时，假设也随所属目标移动。
+
+### 从结论反推前提
+
+`apply t` 推导证明项 `t` 的类型，将结果与当前目标统一，再按参数顺序为缺少的证明建立子目标。支持把已有定理的显式命题参数从结论中推断出来。例如，下面的 `apply makePair` 由目标确定 `p` 和 `q` 都是 `r`，留下两个 `r`。两次 `apply f` 又各产生一个 `p`。
+
+```lean
+theorem makePair (p q : Prop) (hp : p) (hq : q) : p ∧ q := And.intro hp hq
+
+theorem makeTwice (p r : Prop) (f : p → r) (hp : p) : r ∧ r := by
+  apply makePair <;> apply f <;> assumption
+```
+
+只尝试[上游 apply 算法](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Lean/Meta/Tactic/Apply.lean)的首个参数数量。若规则的结果是尚未求解的命题元变量，就打开全部参数。否则按规则和目标的参数数量之差决定需要打开几个参数，最少为零。新出现的命题参数必须在本步确定。例如目标为 `p`，已知 `h : p ∧ q` 时可用 `apply And.left h`，单独的 `apply And.left` 还不能从结论推出另一个命题。此片段尚不支持其他参数数量的回溯、`case`、`any_goals` 和自动化证明搜索。
 
 ## 实现与验证
 
 `lexer.s` 对名称进行驻留。`parser.s` 构造带源位置的表达式树。`checker.s` 以预期命题检查证明，并为需要推导的应用计算函数类型。命题变量具有独立身份，因此重名和遮蔽不会造成类型混淆。`prelude.s` 为内置证明规则提供签名。`implicit.s` 求解这些规则的隐式命题参数，检查循环约束，并在发布定理前拒绝仍未确定的参数。`types.s` 共享结构相同的箭头、合取、析取和等价节点。引用先前的多态定理时，它将命题实参代入签名，并缓存当前替换对共享子树的结果。
 
-单份源文件上限为 1 MiB。检查器最多同时持有 8,192 个局部绑定，为整个文件预留 131,072 个语法节点和 262,144 个类型节点，并限制递归栈和总工作量。
+单份源文件上限为 1 MiB。每个局部上下文最多含 8,192 个绑定。文件总上限为 131,072 个语法节点和 262,144 个类型节点。各目标共享局部上下文的公共前缀，局部绑定记录与目标记录分别最多占用 131,072 个槽位，在退出 `by` 块时统一回收本块分配的记录。检查器还限制递归栈和总工作量。
 
-120 个固定样例同时检验文件及标准输入模式，涵盖高阶应用、先前定理的实例化、由目标推断构造器参数、合取投影、从 `False` 推导任意命题、局部字段的名称遮蔽、嵌套策略块、分支之间的名字隔离，以及无解的隐式参数、前向引用和重复声明。`test-frontend-oracle` 还调用官方 Lean 4.19.0 独立判定每份样例，并重新提取 `Init` 的词表，与随源码提供的 `init-words.inc` 逐字节比较。生成式对照包含 2,204 条原有联结词与优先级样例、334 条否定样例、252 条子表达式类型标注样例、772 条局部绑定与单目标策略样例，以及 1,080 条多目标策略样例。多目标对照脚本使用 Python 3，逐条比较相同声明在官方 Lean 和汇编检查器中的结果。官方 Lean 在 4,642 条声明中接受 364 条，拒绝 4,278 条。单独构建时可使用 `make -C lean/frontend BUILD_DIR=/tmp/lean-frontend`，可执行文件为 `/tmp/lean-frontend/lean-check`。
+134 个固定样例同时检验文件及标准输入模式，涵盖高阶应用、先前定理的实例化、由目标推断构造器参数、合取投影、从 `False` 推导任意命题、局部字段的名称遮蔽、嵌套策略块、分支之间的名字隔离、目标重排、策略组合、规则应用，以及无解的隐式参数、前向引用和重复声明。`test-frontend-oracle` 还调用官方 Lean 4.19.0 独立判定每份样例，并重新提取 `Init` 的词表，与随源码提供的 `init-words.inc` 逐字节比较。生成式对照包含 2,204 条原有联结词与优先级样例、334 条否定样例、252 条子表达式类型标注样例、772 条局部绑定与单目标策略样例，以及 2,720 条多目标策略样例（原有 1,080 条、组合与顺序 990 条、规则应用 650 条）。多目标对照脚本使用 Python 3，逐条比较相同声明在官方 Lean 和汇编检查器中的结果。官方 Lean 在 6,282 条声明中接受 488 条，拒绝 5,794 条。单独构建时可使用 `make -C lean/frontend BUILD_DIR=/tmp/lean-frontend`，可执行文件为 `/tmp/lean-frontend/lean-check`。

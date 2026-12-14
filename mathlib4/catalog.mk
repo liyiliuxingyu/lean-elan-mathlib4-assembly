@@ -93,3 +93,10 @@ test-catalog-input: $(BUILD_DIR)/mathlib-catalog
 	    $(AS) --64 $(ASFLAGS) --defsym LTAR_FIXTURE_SUFFIX=$$2 -o "$$dir/fixture.o" ltar_payload_fixture.s; \
 	    $(OBJCOPY) -O binary -j .ltar_payload "$$dir/fixture.o" "$$dir/$$1"; \
 	done; $(SHELL) catalog-input-test.sh "$(abspath $(BUILD_DIR))/mathlib-catalog" "$$dir"
+
+# Expose the existing reader to the standalone Lean kernel without pulling
+# in catalog or replay commands and their entry points.
+$(BUILD_DIR)/lean-cache-reader.o: $(archive_reader)
+	$(LD) -r $(LDFLAGS) -o "$@" $^
+.PHONY: lean-cache-reader
+lean-cache-reader: $(BUILD_DIR)/lean-cache-reader.o

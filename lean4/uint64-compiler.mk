@@ -1,7 +1,7 @@
 .PHONY: test-uint64-compiler test-uint64-compiler-oracle
 all: $(runtime)/lean-u64-compile
 test: test-uint64-compiler
-test-upstream: test-uint64-compiler-oracle test-uint64-bit-matrix
+test-upstream: test-uint64-compiler-oracle test-uint64-bit-matrix test-uint64-control-matrix
 
 $(runtime)/u64-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 -o "$@" "$<"
@@ -24,3 +24,7 @@ test-uint64-compiler-oracle: $(runtime)/lean-u64-compile
 .PHONY: test-uint64-bit-matrix
 test-uint64-bit-matrix: $(runtime)/lean-u64-compile
 	python3 tests/uint64/bit-matrix.py "$<" "$(LEAN)"
+
+.PHONY: test-uint64-control-matrix
+test-uint64-control-matrix: $(runtime)/lean-u64-compile
+	python3 tests/uint64/bit-matrix.py "$<" "$(LEAN)" --control

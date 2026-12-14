@@ -37,6 +37,70 @@ def cases():
         yield target, f"constructor; {{ {a} }}; {{ {b} }}"
         yield target, f"constructor\n  · {a}\n  · {b}"
 
+    # Ordered goal lists with non-closing combinators. In particular,
+    # all_goals must visit each original goal exactly once, and <;> must
+    # keep the previously pending tail out of the right-hand tactic.
+    targets = goals + (
+        "p ↔ p", "(p → p) ∧ (q → q)", "(p → q) ∧ (q → p)",
+        "(p ∧ q) ∧ (q ∧ p)", "(p ∨ q) ∧ (q ∨ p)", "(p ∧ q) ∧ p",
+        "True ∧ True", "(q ∧ p) ∧ True", "True ∧ (p ∧ q)", "(p → q) ∧ (p → p)",
+    )
+    maps = (
+        "constructor <;> assumption", "constructor <;> intro h <;> exact h",
+        "constructor <;> (intro x; assumption)", "constructor <;> intro x; exact x; exact x",
+        "constructor <;> constructor <;> assumption", "constructor <;> right <;> assumption",
+        "constructor; all_goals assumption", "constructor; all_goals exact hp",
+        "constructor; all_goals (constructor; assumption)",
+        "constructor; all_goals constructor; all_goals assumption",
+        "constructor; all_goals intro x; exact x", "constructor; all_goals { assumption }; done",
+        "constructor\n  all_goals intro x\n  all_goals have h := x\n  all_goals exact h",
+        "constructor\n  all_goals constructor\n  all_goals assumption",
+        "constructor; (all_goals constructor); exact hp; exact hq; exact hq; exact hp",
+        "constructor; (all_goals intro x); exact x; exact x",
+        "constructor; (all_goals intro x); exact x; exact hp",
+        "constructor; (all_goals intro x); rotate_left; exact x; exact x",
+        "constructor; (all_goals skip); assumption; assumption; done",
+        "constructor; (assumption; assumption)", "constructor; (focus assumption); assumption",
+        "constructor; focus { exact hp }; exact hq", "constructor; focus assumption; assumption",
+        "constructor; constructor <;> assumption; exact hp",
+        "constructor; constructor <;> assumption; constructor",
+        "constructor; constructor <;> constructor; assumption",
+        "constructor; exact hp <;> assumption; exact hq",
+        "constructor; (focus intro x); rotate_right; exact x; exact x",
+        "constructor; (focus intro x); rotate_right; exact hq; exact x",
+        "constructor; rotate_left; exact hq; exact hp",
+        "constructor; rotate_right 2; exact hp; exact hq",
+        "constructor; constructor; rotate_left; exact hq; exact hp; exact hp",
+        "constructor; constructor; rotate_right; exact hp; exact hp; exact hq",
+        "constructor; constructor; rotate_left 18446744073709551616; exact hq; exact hp; exact hp",
+        "constructor; skip; done", "constructor; all_goals done", "assumption; all_goals assumption",
+        "assumption; skip; rotate_right; done", "assumption; focus skip",
+        "constructor <;> (have t := hp; exact t)",
+        "constructor <;> (let T : Prop := p; have h : T := hp; exact h)",
+        "constructor <;> (intro x; have t := x; exact t)",
+        "constructor <;> (intro x; have t := x); rotate_left; exact t; exact t",
+        "constructor; (all_goals intro x); (all_goals have t := x); exact t; exact t",
+        "constructor; (all_goals intro h); (focus have t := h); exact t; exact t",
+    )
+    yield from product(targets, maps)
+
+    # A rule may close the goal, expose several proof obligations, or
+    # consume only a prefix of its arguments when the target is a function.
+    rules = (
+        "apply hp", "apply f", "apply f; exact hp", "apply f; exact hq",
+        "apply f hp", "apply f hq", "apply f <;> assumption",
+        "apply And.intro <;> assumption", "apply And.intro; exact hp; exact hq",
+        "apply And.intro hp; exact hq", "apply Or.inl; exact hp", "apply Or.inr; exact hq",
+        "apply Or.inl <;> assumption", "apply Or.inr <;> assumption",
+        "apply True.intro", "apply Iff.intro <;> assumption",
+        "apply Iff.intro <;> intro x <;> assumption", "apply Iff.refl p",
+        "apply (fun (x : p) => x); exact hp", "apply (fun (x : p) => f x); exact hp",
+        "apply (And.intro hp hq)", "apply And.intro; apply f; apply hp; apply hp",
+        "constructor; apply f; apply hp; exact hp",
+        "apply And.intro <;> (apply f; assumption)", "apply False.elim; exact hp",
+    )
+    yield from product(targets + ("p → p", "p → q → p ∧ q", "p → p ∨ q", "q ∧ q"), rules)
+
 
 def compare(native, lean, folder):
     accepted = 0
@@ -77,7 +141,7 @@ def compare(native, lean, folder):
                                  f"{declaration}{result.stderr}")
         rejected += len(errors)
         accepted += len(group) - len(errors)
-    if (accepted, rejected) != (52, 1028):
+    if (accepted, rejected) != (176, 2544):
         raise ValueError(f"unexpected oracle totals: {accepted} accepted, {rejected} rejected")
     print(f"Matched Lean 4.19.0 on {len(declarations):,} goal scripts "
           f"({accepted} accepted, {rejected:,} rejected).")

@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 .intel_syntax noprefix
 .include "defs.inc"
+.ifdef CORE_CHECK
+.include "core.inc"
+.endif
 .section .bss
 .align 16
 .globl token, token_name, token_number, previous_end
@@ -18,16 +21,32 @@ name_count: .quad 0
 names: .skip MAX_NAMES * 32
 .section .rodata
 special_words:
+.ifdef CORE_CHECK
+    .byte T_EXAMPLE
+    .asciz "example"
+    .byte T_SORT
+    .asciz "Sort"
+    .byte T_TYPE
+    .asciz "Type"
+    .byte T_FORALL
+    .asciz "forall"
+.endif
     .byte T_THEOREM
     .asciz "theorem"
     .byte T_DEF
     .asciz "def"
+    .byte T_LET
+    .asciz "let"
 .ifdef U64_COMPILER
     .byte T_UINT64
     .asciz "UInt64"
+    .byte T_IF
+    .asciz "if"
+    .byte T_THEN
+    .asciz "then"
+    .byte T_ELSE
+    .asciz "else"
 .else
-    .byte T_LET
-    .asciz "let"
     .byte T_HAVE
     .asciz "have"
     .byte T_BY
@@ -174,16 +193,30 @@ next_token:
     mov edx, T_BIT_AND
     cmp al, '&'
     je .triple
+    cmp al, ';'
+    je .u64_semicolon
+    cmp al, '='
+    je .u64_equal
+    cmp al, '!'
+    je .u64_not_equal
+    mov ecx, T_U64_LT
     mov edx, T_SHL
     cmp al, '<'
-    je .triple
+    je .u64_order
+    mov ecx, T_U64_GT
     mov edx, T_SHR
     cmp al, '>'
-    je .triple
+    je .u64_order
     mov edx, T_COMPLEMENT
     cmp al, '~'
     je .triple
 .else
+.ifdef CORE_CHECK
+    cmp al, ','
+    je .core_comma
+    cmp al, 0xce
+    je .core_lambda
+.endif
     cmp al, '.'
     je .bullet
     cmp al, '{'
@@ -364,6 +397,27 @@ next_token:
 .modulo:
     mov eax, T_MOD
     jmp .single
+.u64_semicolon:
+    mov eax, T_SEMI
+    jmp .single
+.u64_equal:
+    mov eax, T_U64_EQ
+    cmp byte ptr [rdi + 1], '='
+    je .double
+    jmp .single
+.u64_not_equal:
+    mov eax, T_U64_NE
+    cmp byte ptr [rdi + 1], '='
+    jne fail_syntax
+    jmp .double
+.u64_order:
+    cmp byte ptr [rdi + 1], al
+    je .triple                      # <<< and >>> retain their existing tokens
+    mov eax, ecx
+    cmp byte ptr [rdi + 1], '='
+    jne .single
+    inc eax                         # LT -> LE or GT -> GE
+    jmp .double
 .triple:
     cmp byte ptr [rdi + 1], al
     jne fail_syntax
@@ -393,8 +447,40 @@ next_token:
     jne fail_syntax
     mov eax, T_FAT
     jmp .double
+.ifdef CORE_CHECK
+.core_comma:
+    mov eax, T_COMMA
+    jmp .single
+.core_lambda:
+    cmp byte ptr [rdi + 1], 0xbb         # U+03BB
+    jne fail_syntax
+    mov eax, T_FUN
+    jmp .double
+.endif
 .unicode_arrow:
-.ifndef U64_COMPILER
+.ifdef CORE_CHECK
+    mov eax, T_FORALL
+    cmp word ptr [rdi + 1], 0x8088       # U+2200
+    je .connective
+    mov eax, T_FAT
+    cmp word ptr [rdi + 1], 0xa686       # U+21A6
+    je .connective
+.endif
+.ifdef U64_COMPILER
+    mov eax, T_U64_NE
+    cmp word ptr [rdi + 1], 0xa089       # U+2260
+    je .u64_relation
+    mov eax, T_U64_LE
+    cmp word ptr [rdi + 1], 0xa489       # U+2264
+    je .u64_relation
+    mov eax, T_U64_GE
+    cmp word ptr [rdi + 1], 0xa589       # U+2265
+    jne .try_arrow
+.u64_relation:
+    inc rdi
+    jmp .double
+.try_arrow:
+.else
     cmp word ptr [rdi + 1], 0x9486       # U+2194, left-right arrow
     je .iff
     cmp word ptr [rdi + 1], 0xa788       # U+2227, logical and
@@ -409,6 +495,11 @@ next_token:
     inc rdi
     jmp .double
 .ascii_iff:
+    cmp word ptr [rdi + 1], 0x3e3b       # remaining bytes of <;>
+    jne .try_iff
+    mov eax, T_ANDTHEN
+    jmp .connective
+.try_iff:
     cmp word ptr [rdi + 1], 0x3e2d       # remaining bytes of <->
     jne fail_syntax
 .iff:

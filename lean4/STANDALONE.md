@@ -1,0 +1,58 @@
+# 独立汇编内核和命令行
+
+本阶段在 Linux x86-64 上从 GNU 汇编构建一个可运行的 Lean 4.19.0 子集。源码、缓存和编译三条路径各有明确的输入范围。构建命令从仓库根目录运行。
+
+```sh
+make lean-assembly cache-check
+build/lean4/lean --version
+build/lean4/lean tests/frontend/core/accept.lean
+build/lean4/lean tests/frontend/accept/goal-combinators.lean
+build/lean4/lean --compile-u64 tests/uint64/modules/let-branch.lean > /tmp/word.s
+as --64 /tmp/word.s -o /tmp/word.o
+```
+
+| 入口 | 处理的输入 | 当前边界 |
+| --- | --- | --- |
+| `lean`，首个词为 `theorem` | [命题逻辑和策略](../lean/frontend/README.md) | 使用受限命题检查器，未将策略证明翻译成新内核的 Expr |
+| `lean`，首个词为 `example` 或 `def` | [闭合依赖类型及已验定义](../lean/frontend/CORE.md) | 同一文件可以透明引用先前已验的非递归定义。没有全局声明环境 |
+| `lean --compile-u64` | [UInt64 函数](UINT64-COMPILER.md) | 输出 GNU 汇编，需汇编器和链接器生成可执行程序 |
+| `lean-cache-check FILE THEOREM` | [指定缓存中的一条定理](../tests/core-check/cache.md) | 文件可为原始模块或含一个编译模块的压缩归档。未载入导入闭包 |
+
+`lean` 的三种模式链接在同一个静态 ELF 中，不启动外部 Lean。命题与依赖类型两种语法暂时不能混排。检查器不会在错误后换用另一个解析器重试。为单独验证各部分，仍提供 `lean-check`、`lean-core-check`、`lean-u64-compile` 三个命令。Elan 安装测试把统一命令装到本地工具链的 `bin/lean`，清空可搜索的系统命令路径后分别检查正确与错误源码、编译函数，再运行生成的 ELF。
+
+## 运行时
+
+- [内存管理](standalone-memory.md)使用 Linux 系统调用，负责分配、心跳、跨线程引用计数、常驻标记及迭代释放。对象图可以包含共享节点。
+- [自然数](nat-arith.md)以立即数或独立管理的 64 位字数组表示。[数组](array-core.md)在写入前区分独占与共享状态。
+- [表达式构造器](expr-construct.s)覆盖 `lean_expr_mk_` 前缀下的 bvar、fvar、mvar、sort、const、app、lambda、forall、let、lit、mdata、proj。它们接管传入引用，按 [Expr.lean](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Lean/Expr.lean#L469-L512) 重算缓存字。`lean_expr_data` 借用对象读取缓存字。`l_Lean_mkLet` 保留 nonDep，内核入口按上游把它清零。
+- [层级构造器](level-construct.md)保存层级的散列、深度和存在性标志。[二元散列](mix-hash.s)和字符串散列均由汇编实现。
+- 两个静态库的内存所有权不同。`liblean-asm-standalone.a` 包含独立分配器、自然数运算和内核，排除依赖 libc++ 的 UTF-8 适配器。`liblean-asm-runtime.a` 供官方 ABI 对照，使用宿主分配器。两个分配器不能相互回收对方的对象。
+- 非法的绑定变量下标会使 `idx+1` 超出 20 位。此处直接拒绝并退出 1。固定发行版默认会报告断言并返回计算字段为零的节点，两者在这项越界处理上不同。
+
+## 类型检查
+
+[core-check.s](core-check.s) 提供以下项目内部 API。参数须为由兼容构造器生成的有效无环对象，不能传入未重定位的缓存指针或任意字节。缓存命令先检查指针范围和布局并逐节点重建。
+
+| API | 返回值与所有权 |
+| --- | --- |
+| `asm_core_infer(term)` | 借用闭项，返回拥有的类型对象，失败返回空指针 |
+| `asm_core_check(term, expected)` | 借用两项，先确认期望类型良构，再比较推断类型和期望类型。通过返回 1，否则返回 0 |
+
+局部环境存放在引入绑定之前的上下文中。查询索引 i 的变量时，将其类型中的松散变量提升 i+1。检查应用时，先把函数类型归约至弱头范式，核对参数类型，再将实参代入余域。检查 let 时先验声明类型和初值，即使正文未引用它也会检查。Π 类型使用 imax，余域属于 Prop 时整个 Π 也属于 Prop。
+
+类型转换支持 α、β、ζ、函数 η 和证明无关性的部分情形。η 展开需要先核对中性函数的定义域。两个不同的证明可以等同，前提是第一项的类型属于 Prop，且第二项的类型与该命题定义相等。普通数据和不同的命题不会因共享某个类型而被判相等。
+
+数值宇宙支持 zero、succ、max、imax，实际构造的数值层级以 1,024 为上限。检查器可比较声明绑定的刚性宇宙参数，遇到含参数的表达式会保留符号，并按结构比较。它没有实现通用宇宙约束求解。符号分类标记只用于选择规则，不能用来证明两个宇宙相等。没有使用散列相等替代结构比较。
+
+检查器拒绝深度字段已饱和的输入。每次调用为递归检查、归约和层级遍历分配 100,000 次访问预算，并设置相对入口 256 KiB 的递归栈检查线。子程序还有自己的资源开销。这些限制可能拒绝合法项。常量引用、归纳声明、递归器、商类型和结构投影的类型检查仍待实现。能构造某类节点并不意味着能够检查它。
+
+## 对照
+
+```sh
+make test-core-static test-lean-assembly test-installed-assembly-toolchain
+make test-expr-construct-oracle test-core-oracle test-core-source-matrix LEAN=/path/to/lean
+```
+
+独立测试强制将整个静态库链入无启动文件的 ELF，用 nm 和 readelf 检查未解析符号及动态段，再进行 1,024 轮证明、拒绝、β 归约和对象释放检查。另测共享层级图、1,024 层数值宇宙的嵌套函数及非法下标。
+
+[构造器对照驱动](expr-construct-oracle.c) 分别链接固定版 Lean、汇编构造器与官方分配器、独立汇编静态库。三次运行的 14,649 条记录逐字节相同，涉及对象布局、引用和心跳、全部构造器、含 NUL 的 UTF-8 字符串、大自然数、共享子树与深度饱和。C 仅用来构造输入和观测结果。闭项、源码和缓存另有[内核对照](../tests/core-check/README.md)及[缓存对照](../tests/core-check/cache.md)。

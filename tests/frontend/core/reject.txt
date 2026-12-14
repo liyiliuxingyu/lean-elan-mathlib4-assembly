@@ -1,0 +1,25 @@
+example : Prop := Type
+example : Sort 3 := Sort 1
+example (A : Type) : A → A := fun (x : Prop) => x
+example (A : Type) (x : A) : x := x
+example (A : Type) (B : Type) (x : A) : B := x
+example (A : Type) (F : A → Type) (x : A) (y : A) (v : F x) : F y := v
+example (A : Type) (B : Type) (f : A → B) (x : B) : B := f x
+example (A : Type) (x : A) : A := x x
+example (p : Prop) (q : Prop) (h : p) : p := let h : q := h; h
+example (p : Prop) : p → p := fun (x : p) => h
+example (p : Prop) (h : p) : p := let y : p := y; h
+example : Type := fun (p : Prop) =>
+example : ∀ (A : Type), A → A := fun (A : Type) (x : A) => (x
+example : Sort 18446744073709551617 := Prop
+example : Type := Prop /- unmatched comment
+def nativeDup : Type := Prop def nativeDup : Type := Prop
+example : ∀ (A : Type), A → A := fun (A : Type) (x : A) ⇒ x
+def nativeSelf (A : Type) (x : A) : A := nativeSelf A x
+example : Type := nativeFuture def nativeFuture : Type := Prop
+def id : Type := Prop
+def nativeBase : Type := Prop example : Prop := nativeBase
+def nativeBase : Type := Prop example (A : Type) (nativeBase : A) : Type := nativeBase
+def nativeBase : Type := Prop def nativeCopy : Type := nativeBase example : Type := (nativeCopy
+def nativeBase : Type := Prop def nativeCopy : Type := nativeBase example : Type := nativeMissing
+def nativeBase : Type := Prop def nativeCopy : Type := nativeBase /- unclosed

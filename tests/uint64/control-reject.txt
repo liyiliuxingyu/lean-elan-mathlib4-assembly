@@ -1,0 +1,19 @@
+def portBad (x : UInt64) : UInt64 := let u := u + x; u
+def portBad (x : UInt64) : UInt64 := (let u := x; u) + u
+def portBad (x : UInt64) : UInt64 := (let u := x; u) def portBad2 : UInt64 := u
+def portBad (x : UInt64) : UInt64 := let u : Bool := x; u
+def portBad (x : UInt64) : UInt64 := let u := x;
+def portBad (x : UInt64) : UInt64 := let u := x u
+def portBad (x : UInt64) : UInt64 := let u := ; x
+def portBad (x : UInt64) : UInt64 := if x then x else 0
+def portBad (x : UInt64) : UInt64 := if x = 0 then x
+def portBad (x : UInt64) : UInt64 := if x < then 0 else x
+def portBad (x : UInt64) : UInt64 := if x ≤ 0 then else x
+def portBad (x : UInt64) : UInt64 := if x > 1 then x else 2 else 3
+def portBad (x : UInt64) : UInt64 := if x != 0 then x else absent
+def portBad (x : UInt64) : UInt64 := if x ≤ 1 then (let u := x; u) else u
+def portBad (x : UInt64) : UInt64 := if x = x then 1 else (0 : Nat)
+def portBad (x : UInt64) : UInt64 := x < 3
+def portBad (x : UInt64) : UInt64 := if x < x < x then 0 else x
+def portBad (x : UInt64) : UInt64 := if 1 < (x <<< 1) then x else 0
+def portBad (x : UInt64) : UInt64 := let n := if x = 0 then 1 else (1 >>> x); n + x

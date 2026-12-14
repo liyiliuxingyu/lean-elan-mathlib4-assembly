@@ -11,6 +11,7 @@ parameters: .skip 6 * 8
 parameter_count: .quad 0
 definition_count: .quad 0
 active_name: .quad 0
+branch_count: .quad 0
 # Each declared name points to its (function index, arity) record after its
 # body has been checked. The current and later functions remain out of scope.
 .equ MAX_U64_DEFINITIONS, 8192
@@ -52,6 +53,26 @@ pop_ops: .long pop0-pop_ops,pop1-pop_ops,pop2-pop_ops,pop3-pop_ops,pop4-pop_ops,
 call_prep:
     .asciz "    mov r11, rsp\n    and rsp, -16\n    sub rsp, 16\n    mov [rsp], r11\n    call "
 call_end: .asciz "\n    mov rsp, [rsp]\n    push rax\n"
+local_prefix: .asciz "    push qword ptr [rbp-0x"
+local_suffix: .asciz "]\n"
+close_let: .asciz "    pop rax\n    mov [rsp], rax\n"
+compare_op: .asciz "    pop r10\n    pop rax\n    cmp rax, r10\n"
+# Jump over the true branch on the inverse *unsigned* comparison.
+false_eq: .asciz "    jne "
+false_ne: .asciz "    je "
+false_lt: .asciz "    jae "
+false_le: .asciz "    ja "
+false_gt: .asciz "    jbe "
+false_ge: .asciz "    jb "
+.align 4
+false_jumps:
+    .long false_eq-false_jumps, false_ne-false_jumps, false_lt-false_jumps
+    .long false_le-false_jumps, false_gt-false_jumps, false_ge-false_jumps
+else_prefix: .asciz ".Llean_u64_else_"
+join_prefix: .asciz ".Llean_u64_join_"
+jump: .asciz "    jmp "
+end_label: .asciz ":\n"
+end_jump: .asciz "\n"
 immediate: .asciz "    movabs rax, 0x"
 push_rax: .asciz "\n    push rax\n"
 add_op: .asciz "    pop r10\n    pop rax\n    add rax, r10\n    push rax\n"
@@ -100,6 +121,8 @@ write_failure: .ascii "lean-u64-compile: output error\n"
 .type check_file,@function
 check_file:
     push rbx
+    push r14
+    push r15
     lea rsi, [rip+preamble]
     call emit_text
 .definition:
@@ -154,6 +177,11 @@ check_file:
     inc ebx
     jmp .save_parameters
 .body:
+    # R14 counts generated stack words below RBP *before* the expression.
+    # R15 links in-scope (name, word index, predecessor) records on the
+    # compiler stack. Neither is a register used by the generated code.
+    mov r14, [rip+parameter_count]
+    xor r15d, r15d
     call expression
     lea rsi, [rip+epilogue]
     call emit_text
@@ -194,6 +222,8 @@ check_file:
     add rsi, rax
     sub rdx, rax
     jnz .write
+    pop r15
+    pop r14
     pop rbx
     ret
 .write_error:
@@ -216,7 +246,12 @@ check_file:
 .equ TYPE_MASK, 3
 .equ IMPLICIT_SHIFT, 4
 .equ LARGE_LITERAL, 8
+.equ HAS_WORD, 16                   # mixed arithmetic with a UInt64 operand
 expression:
+    cmp dword ptr [rip+token], T_LET
+    je parse_let
+    cmp dword ptr [rip+token], T_IF
+    je parse_if
     xor edi, edi
 parse_expression:
     guard
@@ -265,7 +300,9 @@ parse_expression:
     call next_token
     movzx edi, word ptr [r12]
     inc edi                         # a peer operator belongs to the caller
+    inc r14                         # left operand remains live across the RHS
     call parse_expression
+    dec r14
     mov edx, r13d
     or edx, eax
     # v4.19.0 can fold a source numeral above UINT64_MAX differently from
@@ -292,6 +329,12 @@ parse_expression:
     test edx, TYPE_MASK
     jz .binary_emitter
     or r13d, NEEDS_CONTEXT
+    test esi, esi
+    jz .anchored
+    test eax, eax
+    jnz .binary_emitter
+.anchored:
+    or r13d, HAS_WORD
     jmp .binary_emitter
 .shift_types:
     # Lean's heterogeneous shifts can fix an untyped subexpression to Nat.
@@ -318,6 +361,184 @@ parse_expression:
     pop r12
     pop rbx
     ret
+
+# A context-free let initializer or comparison must have a UInt64 type
+# witness. In particular, an unannotated numeral would default to Nat.
+word_evidence:
+    test eax, TYPE_MASK
+    jnz .evidence_done
+    or eax, HAS_WORD
+.evidence_done:
+    ret
+
+# Accept a line break in place of ';' for two lines starting at the same
+# indentation. Only ASCII spaces may precede the two leading tokens.
+line_indent:
+    lea rcx, [rip+source]
+    xor eax, eax
+.indent:
+    cmp rdi, rcx
+    jbe .indent_done
+    dec rdi
+    cmp byte ptr [rdi], 10
+    je .indent_done
+    cmp byte ptr [rdi], ' '
+    jne fail_syntax
+    inc eax
+    jmp .indent
+.indent_done:
+    ret
+
+parse_let:
+    guard
+    push rbx
+    push r12
+    push r13
+    mov r13, [rip+token_start]
+    call next_token
+    cmp dword ptr [rip+token], T_ID
+    jne fail_syntax
+    mov rbx, [rip+token_name]
+    call next_token
+    xor r12d, r12d
+    cmp dword ptr [rip+token], T_COLON
+    jne .initializer
+    call next_token
+    expect T_UINT64
+    mov r12d, HAS_WORD
+.initializer:
+    expect T_ASSIGN
+    call expression                 # previous bindings still visible here
+    test eax, LARGE_LITERAL
+    jnz fail_syntax
+    call word_evidence
+    test eax, HAS_WORD
+    jnz .delimiter
+    test r12d, r12d
+    jz fail_syntax
+.delimiter:
+    cmp dword ptr [rip+token], T_SEMI
+    je .explicit_semi
+    mov rdi, r13
+    call line_indent
+    mov r12d, eax
+    mov rdi, [rip+token_start]
+    call line_indent
+    cmp r12d, eax
+    jne fail_syntax
+    jmp .bind
+.explicit_semi:
+    call next_token
+.bind:
+    inc r14
+    push r15
+    push r14
+    push rbx
+    mov r15, rsp
+    call expression
+    add rsp, 16
+    pop r15
+    dec r14
+    mov ebx, eax
+    lea rsi, [rip+close_let]        # replace the initializer by the body
+    call emit_text
+    mov eax, ebx
+    test eax, BARE_LITERAL
+    jz .closed
+    xor eax, BARE_LITERAL | NEEDS_CONTEXT
+.closed:
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# Emit two distinct jump destinations per conditional. Both branches
+# enter with the same stack depth and leave one result at the join.
+parse_if:
+    guard
+    push rbx
+    push r12
+    push r13
+    call next_token
+    xor edi, edi
+    call parse_expression
+    call word_evidence
+    mov ebx, eax
+    mov r12d, [rip+token]
+    sub r12d, T_U64_EQ
+    cmp r12d, T_U64_GE - T_U64_EQ
+    ja fail_syntax
+    call next_token
+    inc r14
+    xor edi, edi
+    call parse_expression
+    dec r14
+    call word_evidence
+    mov edx, eax
+    or edx, ebx
+    test edx, LARGE_LITERAL
+    jnz fail_syntax
+    test edx, IMPLICIT_SHIFT
+    jz .comparison_types
+    test edx, TYPE_MASK             # avoid specializing the other side to Nat
+    jnz fail_syntax
+.comparison_types:
+    test edx, HAS_WORD              # one side must fix the comparison type
+    jz fail_syntax
+    test eax, HAS_WORD | BARE_LITERAL
+    jz fail_syntax
+    test ebx, HAS_WORD | BARE_LITERAL
+    jz fail_syntax
+    expect T_THEN
+    mov r13, [rip+branch_count]
+    inc qword ptr [rip+branch_count]
+    lea rsi, [rip+compare_op]
+    call emit_text
+    lea rsi, [rip+false_jumps]
+    movsxd rax, dword ptr [rsi+r12*4]
+    add rsi, rax
+    call emit_text
+    lea rsi, [rip+else_prefix]
+    call .destination
+    lea rsi, [rip+end_jump]
+    call emit_text
+    call expression
+    call word_evidence
+    mov ebx, eax
+    expect T_ELSE
+    lea rsi, [rip+jump]
+    call emit_text
+    lea rsi, [rip+join_prefix]
+    call .destination
+    lea rsi, [rip+end_jump]
+    call emit_text
+    lea rsi, [rip+else_prefix]
+    call .define_destination
+    call expression
+    call word_evidence
+    or ebx, eax
+    lea rsi, [rip+join_prefix]
+    call .define_destination
+    mov eax, ebx
+    test eax, TYPE_MASK
+    jz .joined
+    test eax, IMPLICIT_SHIFT        # same ambiguity across the two branches
+    jnz fail_syntax
+    and eax, ~TYPE_MASK
+    or eax, NEEDS_CONTEXT
+.joined:
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.define_destination:
+    call .destination
+    lea rsi, [rip+end_label]
+    jmp emit_text
+.destination:
+    call emit_text
+    mov rdx, r13
+    jmp emit_hex
 
 argument_atom:
     xor edi, edi                    # bare call arguments must have type UInt64
@@ -347,6 +568,27 @@ parse_atom:
 .variable:
     mov esi, edi
     mov rdx, [rip+token_name]
+    mov rcx, r15
+.find_local:
+    test rcx, rcx
+    jz .parameters
+    cmp [rcx], rdx
+    je .load_local
+    sub qword ptr [rip+fuel], 1
+    jz fail_limit
+    mov rcx, [rcx+16]
+    jmp .find_local
+.load_local:
+    mov rdx, [rcx+8]
+    shl rdx, 3
+    push rdx
+    lea rsi, [rip+local_prefix]
+    call emit_text
+    pop rdx
+    call emit_hex
+    lea rsi, [rip+local_suffix]
+    jmp .push_variable
+.parameters:
     mov rcx, [rip+parameter_count]
     lea rdi, [rip+parameters]
 .find_arg:
@@ -358,6 +600,7 @@ parse_atom:
     lea rsi, [rip+arg_ops]
     movsxd rax, dword ptr [rsi+rcx*4]
     add rsi, rax
+.push_variable:
     call emit_text
     call next_token
     mov eax, SELF_TYPED
@@ -385,10 +628,12 @@ parse_atom:
     cmp rax, [rip+previous_end]
     je fail_syntax
     call argument_atom
+    inc r14
     dec r12
     jmp .next_operand
 .marshal:
     mov r12, [rbx+8]
+    sub r14, r12
 .next_register:
     test r12, r12
     jz .call_function

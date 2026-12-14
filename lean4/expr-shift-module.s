@@ -156,6 +156,11 @@ main:
     lea rax, [rip + .Lparams]
     movzx r8d, byte ptr [rax + r15*2]
     movzx r9d, byte ptr [rax + r15*2 + 1]
+    cmp r14d, 2
+    jne .Ldiagnostic
+    mov r8d,r15d                         # replacement bvar index, not shift cutoff
+    xor r9d,r9d
+.Ldiagnostic:
     mov rsi, r13
     movzx edx, byte ptr [r12 + 7]
     mov ecx, r14d

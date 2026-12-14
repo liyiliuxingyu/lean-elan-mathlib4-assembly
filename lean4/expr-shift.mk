@@ -43,3 +43,13 @@ test-expr-shift-corpus: $(runtime)/expr-shift-module.o $(runtime)/expr-instantia
 	awk '{ t+=$$1; n+=$$2; c+=$$3; h+=$$4; s+=$$5; a+=$$6 } \
 	   END { if (NR!=13 || t!=61 || n!=3197 || c!=57546 || h!=26805 || s!=16722 || a!=2076) exit 1 }' "$$tmp/rows"; \
 	echo '13 modules, 61 theorems, 3,197 nodes: 38,364 shift, 19,182 substitution and 6,394 abstraction comparisons passed'
+
+# Large optional run. Use a different executable from the 13-archive test.
+EXPR_JOBS ?= 4
+.PHONY: test-expr-toolchain
+test-expr-toolchain: $(runtime)/expr-shift-module.o $(runtime)/expr-instantiate-renamed.o lean4/expr-abstract-oracle.c
+	@set -eu; $(shift_lean_environment); \
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -DEXPR_CORPUS -I"$$prefix/include" -o "$(runtime)/expr-toolchain-module" $^ \
+	  -L"$$libdir" -Wl,-rpath,"$$libdir" -lleanshared; \
+	python3 tests/core-check/toolchain.py "$(runtime)/expr-toolchain-module" "$$libdir" \
+	  "$(runtime)/expr-toolchain.tsv" "$(EXPR_JOBS)"

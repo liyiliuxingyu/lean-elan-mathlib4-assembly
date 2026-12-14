@@ -89,19 +89,25 @@ def portF (x : UInt64) : UInt64 := x def portG : UInt64 := portF(1)
 def portF (x : UInt64) : UInt64 := x def portG : UInt64 := portF portF 1
 def portF (x : UInt64) : UInt64 := x def portG (portF : UInt64) : UInt64 := portF 1
 BAD
-bitwise_rejects=0
-while IFS= read -r line; do
-    bitwise_rejects=$((bitwise_rejects + 1))
-    printf '%s\n' "$line" > "$w/Reject.lean"
-    bad
-    if [ -n "$lean" ]; then
-        if "$lean" "$w/Reject.lean" > "$w/diagnostics" 2>&1; then
-            echo "Lean accepted bitwise rejection $bitwise_rejects" >&2
-            exit 1
+rejected_sources() {
+    rejects=0
+    while IFS= read -r line; do
+        rejects=$((rejects + 1))
+        printf '%s\n' "$line" > "$w/Reject.lean"
+        bad
+        if [ -n "$lean" ]; then
+            if "$lean" "$w/Reject.lean" > "$w/diagnostics" 2>&1; then
+                echo "Lean accepted $1 rejection $rejects" >&2
+                exit 1
+            fi
+            grep -q 'error:' "$w/diagnostics"
         fi
-        grep -q 'error:' "$w/diagnostics"
-    fi
-done < "$here/bitwise-reject.txt"
+    done < "$here/$1-reject.txt"
+}
+rejected_sources bitwise
+bitwise_rejects=$rejects
+rejected_sources control
+control_rejects=$rejects
 # Official Lean evaluates this accepted expression to zero for every test vector.
 # The subset rejects it because its literal subtraction would wrap in UInt64.
 cp "$here/unsupported/bit-oversized-sub.lean" "$w/Reject.lean"
@@ -114,9 +120,16 @@ fi
 awk 'BEGIN { printf "def u64PortDeep : UInt64 := ";
  for(i=0;i<5000;i++) printf "("; printf "0"; for(i=0;i<5000;i++) printf ")"; print "" }' > "$w/Reject.lean"
 bad
+# A deeply nested let or if must hit the same recursion guard as parentheses.
+for prefix in 'let n : UInt64 := 0; ' 'if (1 : UInt64) = 0 then 2 else '; do
+    awk -v prefix="$prefix" 'BEGIN { printf "def u64PortDeep : UInt64 := ";
+        for(i=0;i<5000;i++) printf "%s",prefix; print "0" }' > "$w/Reject.lean"
+    bad
+    grep -q 'resource limit' "$w/stderr"
+done
 rc=0
 "$bin" "$w/source.lean" > /dev/full 2> "$w/stderr" || rc=$?
 test "$rc" = 2
 test -s "$w/stderr"
-echo "UInt64 native compiler: $count programs, 64 native results each, rejection and output checks passed ($bitwise_rejects invalid bitwise sources, 1 upstream-valid subset rejection)"
+echo "UInt64 native compiler: $count programs, 64 native results each, rejection and output checks passed ($bitwise_rejects invalid bitwise sources, $control_rejects invalid let/if sources, 1 upstream-valid subset rejection)"
 if [ -n "$lean" ]; then echo "$((count * 64)) results matched Lean v4.19.0"; fi

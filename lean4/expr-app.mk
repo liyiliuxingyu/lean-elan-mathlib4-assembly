@@ -10,7 +10,7 @@ $(runtime)/expr-app-test: $(runtime)/expr-app-test.o $(runtime)/expr-app.o
 test-expr-app: $(runtime)/expr-app-test
 	"$<"
 
-test-expr-app-oracle: $(runtime)/expr-app-oracle.o $(runtime)/expr-app.o
+test-expr-app-oracle: $(runtime)/expr-app-oracle.o $(runtime)/expr-app.o $(runtime)/array-core.o
 	@set -eu; \
 	commit=$$("$(LEAN)" --githash); \
 	test "$$commit" = 6caaee842e9495688c1567e78c0e68dbb96942aa || \
@@ -21,7 +21,7 @@ test-expr-app-oracle: $(runtime)/expr-app-oracle.o $(runtime)/expr-app.o
 	$(CC) $(LDFLAGS) -o "$(runtime)/expr-app-stock" \
 	  "$(runtime)/expr-app-oracle.o" -L"$$libdir" -Wl,-rpath,"$$libdir" -lleanshared; \
 	$(CC) $(LDFLAGS) -o "$(runtime)/expr-app-asm" \
-	  "$(runtime)/expr-app-oracle.o" "$(runtime)/expr-app.o" \
+	  $^ \
 	  -L"$$libdir" -Wl,-rpath,"$$libdir" -lleanshared; \
 	"$(runtime)/expr-app-stock" > "$(runtime)/expr-app-stock.txt"; \
 	"$(runtime)/expr-app-asm" > "$(runtime)/expr-app-asm.txt"; \

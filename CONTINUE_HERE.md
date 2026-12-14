@@ -1,12 +1,12 @@
 # 接续说明
 
-当前基线是第二十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第二十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 当前可用功能
 
 - `build/lean4/lean` 将三种运行模式链接到同一静态 ELF。检查依赖类型源码、检查命题策略、编译 UInt64 函数分别有独立的语法限制。没有自动调用官方 Lean 的后备路径。
 - 独立静态库提供原生对象管理、Nat 算术、对象数组、六种 Level 和十二种 Expr 构造器、变量与绑定操作，以及受限依赖类型检查。运行时链接边界及入口见[独立内核](lean4/STANDALONE.md)。
-- `lean-cache-check` 能直接检查原始或压缩模块中的一个定理及其同模块定理依赖。每次引用先检查被引用的声明，若有宇宙参数还会在调用方的实际层级重新检查。对六个真实 Mathlib 模块检查 817 条记录，直接通过两条。原有 `mathlib-ltar --replay` 继续使用另一套带签名规则的检查器。两项测试尚未合并分类，保留第二十一阶段 9,931 条原始重放记录，不将新结果直接加到旧统计中。
+- `lean-cache-check` 能直接检查原始或压缩模块中的一个定理及其同模块、跨模块定理依赖。调用者用 `MODULE=FILE` 提供最多 31 个导入模块；程序只接受导入图可达的声明并拒绝环。每次引用先检查被引用的声明，若有宇宙参数还会在调用方的实际层级重新检查。对六个真实 Mathlib 模块检查 817 条记录，直接通过两条。原有 `mathlib-ltar --replay` 继续使用另一套带签名规则的检查器。两项测试尚未合并分类，保留第二十一阶段 9,931 条原始重放记录，不将新结果直接加到旧统计中。
 
 ## 复验
 
@@ -19,6 +19,7 @@ export LEAN=/path/to/lean-4.19.0-linux/bin/lean
 export LEANTAR=/path/to/leantar
 make -j4 test-upstream
 make test-cache-check-oracle test-cache-dependencies
+make test-cache-check-imports
 make test-expr-toolchain EXPR_JOBS=4
 ```
 
@@ -40,7 +41,7 @@ make -C mathlib4 test-ltar-corpus
 
 ## 下一步
 
-1. 给 `lean-cache-check` 加入跨模块导入。先将 `CacheCore.keep` 与 `usesPrior` 分到两个真实 Lean 模块，用 .olean 和 .ltar 复验缺包、重名、非导入模块注入、环和损坏的传递依赖。现有常量表按单个模块内的对象身份匹配，跨模块需要按完整名称及导入关系解析。六个 Mathlib 样本模块有 813 条定理引用模块外的声明，其中 549 条直接引用外部 Eq。另以 `Fact.out` 和 `Fact.elim` 验证同模块单构造器归纳声明与投影。尚未引入任何预设为真的 Eq 或 Fact 规则。
+1. 把 `lean-cache-check` 的显式导入集合扩展为按 `LEAN_PATH` 或固定缓存清单自动按需装载，同时保持包优先级、缺包、重名、非导入注入和损坏传递依赖的拒绝语义。六个 Mathlib 样本模块有 813 条定理引用模块外的声明，其中 549 条直接引用外部 Eq。下一项内核规则是一般定义及单构造器归纳声明；以 `Fact.out` 和 `Fact.elim` 验证构造器与投影，不预设 Eq 或 Fact 为真。
 2. 在前端建立统一的声明环境，把命题策略产生的证明项交给原生内核检查。补全归纳类型、递归器、商、投影归约、宇宙等价与相应反例，支持标准库所需的语言特性。
 3. 完成运行时中的闭包调用、Thunk 求值、任务调度、并发、字符串和 I/O 等子系统，扩展编译器、标准库和 Lake。用移植后的工具链从源码构建 Init、Std、Lean 和 Lake，并对照上游测试。
 4. Elan 的在线生命周期及 Mathlib 的定义、定理、策略仍需继续。用相同基线同时验证空缓存、命中缓存和损坏输入。仅在完整上游范围独立验收后标成完成。

@@ -1,23 +1,34 @@
 # SPDX-License-Identifier: Apache-2.0
-# Verify a single closed proof and its local theorem dependencies directly from Lean 4.19's
+# Verify a single closed proof and its reachable theorem dependencies directly from Lean 4.19's
 # compacted representation. No cached pointer or Expr.Data is trusted by
 # the native kernel: reify every supported constructor into owned objects.
 .intel_syntax noprefix
 .include "olean_layout.inc"
 .bss
 .balign 8
-.Limage: .skip 16
-.Lview: .skip VIEW_BYTES
+.equ MAX_MODULES,32
+.equ MODULE_IMAGE,0
+.equ MODULE_VIEW,16
+.equ MODULE_PATH,80
+.equ MODULE_PATH_LEN,336
+.equ MODULE_BYTES,512
+.Lmodules: .skip MAX_MODULES*MODULE_BYTES
+.Lnmodules: .skip 8
+.Lgraph: .skip MAX_MODULES*4
 # rbp points to the current declaration. Its first 32 bytes are an
 # olean reader result. The level arguments are owned by the caller frame
 # during the reference check. Parameter IDs are serialized Name pointers.
 .equ PARENT,RESULT_BYTES
-.equ ARITY,40
-.equ SPECIALIZE,48
-.equ NARGS,56
-.equ PARAMS,64
+.equ MODULE,40
+.equ CALLEE_VIEW,48
+.equ CANDIDATE,56
+.equ ARITY,64
+.equ SPECIALIZE,72
+.equ NARGS,80
+.equ PARAMS,88
 .equ ARGS,PARAMS+64*8
-.equ FRAME_SIZE,ARGS+64*8
+.equ TEMP_RESULT,ARGS+64*8
+.equ FRAME_SIZE,1152
 .equ MAX_ENV,512
 .Lroot: .skip FRAME_SIZE
 .Lnenv: .skip 8
@@ -28,27 +39,42 @@
 .globl _start
 _start:
     cmp qword ptr [rsp],3
-    jne .Lusage
+    jb .Lusage
+    cmp qword ptr [rsp],MAX_MODULES+2
+    ja .Lusage
+    lea r12,[rip+.Lmodules]
     mov rdi,[rsp+16]
-    lea rsi,[rip+.Limage]
-    lea rdx,[rip+.Limage+8]
-    call mathlib_ltar_map
+    mov rsi,r12
+    call .Lmap_module
     test eax,eax
     jnz .Lbad
-    mov rdi,[rip+.Limage]
-    mov rsi,[rip+.Limage+8]
-    lea r14,[rip+.Lview]
-    mov rdx,r14
-    cmp dword ptr [rdi],0x61656c6f
-    jne .Lcompressed
-    call mathlib_olean_parse
-    cmp eax,1
-    jne .Lbad
-    jmp .Llookup
-.Lcompressed:
-    call mathlib_ltar_open_view
+    mov qword ptr [rip+.Lnmodules],1
+    mov rbx,3
+.Lmodule_arg:
+    cmp rbx,[rsp]
+    jae .Lmodules_ready
+    mov rdi,[rsp+rbx*8+8]
+    mov rsi,[rip+.Lnmodules]
+    shl rsi,9
+    add rsi,r12
+    call .Lmodule_spec
+    test rax,rax
+    jz .Lusage
+    mov rdi,rax
+    mov rsi,[rip+.Lnmodules]
+    shl rsi,9
+    add rsi,r12
+    call .Lmap_module
     test eax,eax
     jnz .Lbad
+    inc qword ptr [rip+.Lnmodules]
+    inc rbx
+    jmp .Lmodule_arg
+.Lmodules_ready:
+    call .Lvalidate_graph
+    test eax,eax
+    jnz .Lbad
+    lea r14,[r12+MODULE_VIEW]
 .Llookup:
     mov rdi,r14
     mov rsi,[rsp+24]
@@ -58,6 +84,9 @@ _start:
     test eax,eax
     js .Lbad
     jz .Lmissing
+    mov qword ptr [rbp+PARENT],0
+    mov qword ptr [rbp+MODULE],0
+    mov [rbp+CALLEE_VIEW],r14
     mov r15d,65536                  # shared by root, dependencies and levels
     mov qword ptr [rip+.Lscans],16777216
     call .Lverify
@@ -91,6 +120,247 @@ _start:
     je .Lrejected
     xor edi,edi
     jmp .Lexit
+
+# Map one raw .olean or one-module .ltar into a module entry.
+# RDI = file, RSI = entry. EAX = 0 on success.
+.Lmap_module:
+    push rbx
+    mov rbx,rsi
+    lea rsi,[rbx+MODULE_IMAGE]
+    lea rdx,[rbx+MODULE_IMAGE+8]
+    call mathlib_ltar_map
+    test eax,eax
+    jnz .Lmap_done
+    mov rdi,[rbx+MODULE_IMAGE]
+    mov rsi,[rbx+MODULE_IMAGE+8]
+    lea rdx,[rbx+MODULE_VIEW]
+    cmp dword ptr [rdi],0x61656c6f
+    jne .Lmap_archive
+    call mathlib_olean_parse
+    cmp eax,1
+    sete al
+    movzx eax,al
+    xor eax,1
+    jmp .Lmap_done
+.Lmap_archive:
+    call mathlib_ltar_open_view
+.Lmap_done:
+    pop rbx
+    ret
+
+# Parse NAME=FILE. Store NAME as the exact import path NAME.olean, with
+# namespace dots changed to slashes. ASCII identifiers and UTF-8 bytes are
+# accepted; empty components, path syntax and duplicate logical names fail.
+# RDI = argument, RSI = new module entry. RAX = FILE or zero.
+.Lmodule_spec:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12,rsi
+    lea r13,[rsi+MODULE_PATH]
+    mov r14,r13
+    xor ebx,ebx
+.Lspec_byte:
+    movzx eax,byte ptr [rdi]
+    test al,al
+    jz .Lspec_fail
+    cmp al,'='
+    je .Lspec_equal
+    cmp r13,r14
+    jne .Lspec_not_first
+    cmp al,'.'
+    je .Lspec_fail
+.Lspec_not_first:
+    cmp al,'.'
+    jne .Lspec_char
+    cmp byte ptr [r13-1],'/'
+    je .Lspec_fail
+    mov al,'/'
+    jmp .Lspec_store
+.Lspec_char:
+    cmp al,'/'
+    je .Lspec_fail
+    cmp al,0x80
+    jae .Lspec_store
+    cmp al,'A'
+    jb .Lspec_ascii_tail
+    cmp al,'Z'
+    jbe .Lspec_store
+    cmp al,'a'
+    jb .Lspec_ascii_tail
+    cmp al,'z'
+    jbe .Lspec_store
+.Lspec_ascii_tail:
+    cmp al,'0'
+    jb .Lspec_quote
+    cmp al,'9'
+    jbe .Lspec_store
+.Lspec_quote:
+    cmp al,'_'
+    je .Lspec_store
+    cmp al,0x27
+    jne .Lspec_fail
+.Lspec_store:
+    cmp ebx,248
+    jae .Lspec_fail
+    mov [r13],al
+    inc r13
+    inc ebx
+    inc rdi
+    jmp .Lspec_byte
+.Lspec_equal:
+    test ebx,ebx
+    jz .Lspec_fail
+    cmp byte ptr [r13-1],'/'
+    je .Lspec_fail
+    cmp byte ptr [rdi+1],0
+    je .Lspec_fail
+    lea r15,[rdi+1]
+    mov dword ptr [r13],0x656c6f2e
+    mov word ptr [r13+4],0x6e61
+    mov byte ptr [r13+6],0
+    add ebx,6
+    mov [r12+MODULE_PATH_LEN],rbx
+    mov r8,1
+.Lspec_duplicate:
+    cmp r8,[rip+.Lnmodules]
+    jae .Lspec_ok
+    mov rax,r8
+    shl rax,9
+    lea r9,[rip+.Lmodules]
+    add r9,rax
+    cmp [r9+MODULE_PATH_LEN],rbx
+    jne .Lspec_next
+    lea rsi,[r9+MODULE_PATH]
+    lea rdi,[r12+MODULE_PATH]
+    mov rcx,rbx
+    repe cmpsb
+    je .Lspec_fail
+.Lspec_next:
+    inc r8
+    jmp .Lspec_duplicate
+.Lspec_ok:
+    mov rax,r15
+    jmp .Lspec_return
+.Lspec_fail:
+    xor eax,eax
+.Lspec_return:
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+# Build the import relation among supplied modules, compute its transitive
+# closure and reject cycles. Imports whose images were not supplied remain
+# unresolved vertices; they are rejected later if a proof actually uses them.
+.Lvalidate_graph:
+    push rbp
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp,4120
+    xor r12d,r12d
+.Lgraph_module:
+    cmp r12,[rip+.Lnmodules]
+    jae .Lgraph_close
+    mov rax,r12
+    shl rax,9
+    lea r13,[rip+.Lmodules]
+    add r13,rax
+    lea rbp,[r13+MODULE_VIEW]
+    xor r15d,r15d
+.Lgraph_import:
+    cmp r15,[rbp+VIEW_IMPORTS]
+    jae .Lgraph_next_root
+    mov rdi,rbp
+    mov rsi,r15
+    mov rdx,rsp
+    mov ecx,4096
+    call mathlib_olean_import_path
+    cmp eax,-3
+    je .Lgraph_next_import
+    test eax,eax
+    js .Lgraph_bad
+    mov [rsp+4112],rax
+    mov ebx,1
+.Lgraph_target:
+    cmp rbx,[rip+.Lnmodules]
+    jae .Lgraph_next_import
+    mov rax,rbx
+    shl rax,9
+    lea r14,[rip+.Lmodules]
+    add r14,rax
+    mov rcx,[rsp+4112]
+    cmp [r14+MODULE_PATH_LEN],rcx
+    jne .Lgraph_next_target
+    mov rsi,rsp
+    lea rdi,[r14+MODULE_PATH]
+    repe cmpsb
+    jne .Lgraph_next_target
+    lea rax,[rip+.Lgraph]
+    mov ecx,ebx
+    bts dword ptr [rax+r12*4],ecx
+    jmp .Lgraph_next_import
+.Lgraph_next_target:
+    inc rbx
+    jmp .Lgraph_target
+.Lgraph_next_import:
+    inc r15
+    jmp .Lgraph_import
+.Lgraph_next_root:
+    inc r12
+    jmp .Lgraph_module
+
+    # Warshall closure with one 32-bit row per module.
+.Lgraph_close:
+    xor r8d,r8d
+.Lgraph_k:
+    cmp r8,[rip+.Lnmodules]
+    jae .Lgraph_cycles
+    lea rax,[rip+.Lgraph]
+    mov r10d,[rax+r8*4]
+    xor r9d,r9d
+.Lgraph_i:
+    cmp r9,[rip+.Lnmodules]
+    jae .Lgraph_next_k
+    bt dword ptr [rax+r9*4],r8d
+    jnc .Lgraph_next_i
+    or dword ptr [rax+r9*4],r10d
+.Lgraph_next_i:
+    inc r9
+    jmp .Lgraph_i
+.Lgraph_next_k:
+    inc r8
+    jmp .Lgraph_k
+.Lgraph_cycles:
+    xor r8d,r8d
+.Lgraph_cycle:
+    cmp r8,[rip+.Lnmodules]
+    jae .Lgraph_ok
+    bt dword ptr [rax+r8*4],r8d
+    jc .Lgraph_bad
+    inc r8
+    jmp .Lgraph_cycle
+.Lgraph_ok:
+    xor eax,eax
+    jmp .Lgraph_return
+.Lgraph_bad:
+    mov eax,-1
+.Lgraph_return:
+    add rsp,4120
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    pop rbp
+    ret
 
 # All published entries own both objects until process cleanup. A reference
 # can become visible only after checking its closed type and proof.
@@ -224,17 +494,21 @@ _start:
     add rsp,8
     ret
 
-# Resolve a constant in this module by its compacted Name pointer. A
-# ModuleData array is hash-ordered, so check the active path for cycles
-# instead of comparing ordinals. Reject duplicate matches and imports.
+# Resolve a constant locally by compacted Name identity or in reachable
+# modules by its validated full name. ModuleData arrays are hash-ordered,
+# so check the active declaration path instead of comparing ordinals.
 # RDI = checked const node, ESI = remaining depth for the argument levels.
 .Lreference:
     push rbx
     push r12
     push r13
     push rbp
-    sub rsp,FRAME_SIZE+8
+    push r14
+    sub rsp,FRAME_SIZE
     mov [rsp+PARENT],rbp
+    mov rax,[rbp+MODULE]
+    mov [rsp+MODULE],rax
+    mov [rsp+CALLEE_VIEW],r14
     mov qword ptr [rsp+NARGS],0
     mov qword ptr [rsp+SPECIALIZE],0
     mov r13,[rdi+16]
@@ -269,12 +543,70 @@ _start:
     jmp .Lscan
 .Lscanned:
     cmp rsi,-1
+    jne .Llocal_record
+    # Pointer identity is module-local. For imported declarations use the
+    # formatted full name, but only in modules reachable through ordinary
+    # imports from the current module. A supplied but unimported image cannot
+    # inject a declaration into the environment.
+    mov qword ptr [rsp+CALLEE_VIEW],0
+    mov qword ptr [rsp+CANDIDATE],1
+.Lcross_scan:
+    mov rax,[rsp+CANDIDATE]
+    cmp rax,[rip+.Lnmodules]
+    jae .Lcross_done
+    cmp rax,[rbp+MODULE]
+    je .Lcross_next
+    mov rdi,[rbp+MODULE]
+    mov rsi,rax
+    call .Lreachable
+    test eax,eax
+    js .Lref_fail
+    jz .Lcross_next
+    mov rax,[rsp+CANDIDATE]
+    shl rax,9
+    lea rdi,[rip+.Lmodules+MODULE_VIEW]
+    add rdi,rax
+    mov rcx,[rdi+VIEW_COUNT]
+    sub [rip+.Lscans],rcx
+    jc .Lref_fail
+    lea rsi,[rip+.Lname_space]
+    lea rdx,[rsp+TEMP_RESULT]
+    call mathlib_olean_lookup
+    test eax,eax
+    js .Lref_fail
+    jz .Lcross_next
+    cmp qword ptr [rsp+CALLEE_VIEW],0
+    jne .Lref_fail                    # duplicate declaration in the import graph
+    mov rax,[rsp+TEMP_RESULT]
+    mov [rsp+RESULT_KIND],rax
+    mov rax,[rsp+TEMP_RESULT+8]
+    mov [rsp+RESULT_RECORD],rax
+    mov rax,[rsp+TEMP_RESULT+16]
+    mov [rsp+RESULT_TYPE],rax
+    mov rax,[rsp+TEMP_RESULT+24]
+    mov [rsp+RESULT_PROOF],rax
+    mov rax,[rsp+CANDIDATE]
+    mov [rsp+MODULE],rax
+    mov rax,[rsp+CANDIDATE]
+    shl rax,9
+    lea rdx,[rip+.Lmodules+MODULE_VIEW]
+    add rax,rdx
+    mov [rsp+CALLEE_VIEW],rax
+.Lcross_next:
+    inc qword ptr [rsp+CANDIDATE]
+    jmp .Lcross_scan
+.Lcross_done:
+    cmp qword ptr [rsp+CALLEE_VIEW],0
     je .Lref_fail
+    jmp .Lrecord_ready
+
+.Llocal_record:
     mov rdi,r14
     mov rdx,rsp
     call mathlib_olean_record
     cmp eax,1
     jne .Lref_fail
+.Lrecord_ready:
     cmp qword ptr [rsp+RESULT_KIND],2
     jne .Lref_fail
     mov rax,[rsp+RESULT_RECORD]
@@ -284,7 +616,11 @@ _start:
     dec ecx
     jz .Lref_fail
     cmp rax,[rdx+RESULT_RECORD]
+    jne .Lnext_ancestor
+    mov r8,[rsp+MODULE]
+    cmp r8,[rdx+MODULE]
     je .Lref_fail
+.Lnext_ancestor:
     mov rdx,[rdx+PARENT]
     test rdx,rdx
     jnz .Lancestor
@@ -317,6 +653,7 @@ _start:
 
 .Largs_done:
     mov rbp,rsp
+    mov r14,[rsp+CALLEE_VIEW]
     call .Lverify                     # rigid parameters, no specialization
     test rax,rax
     jz .Lref_fail
@@ -375,11 +712,22 @@ _start:
     jmp .Lunarg
 .Lref_done:
     mov rax,r13
-    add rsp,FRAME_SIZE+8
+    add rsp,FRAME_SIZE
+    pop r14
     pop rbp
     pop r13
     pop r12
     pop rbx
+    ret
+
+# Is module RSI reachable from module RDI through the validated ordinary
+# import graph? Missing supplied modules are absent graph vertices.
+.Lreachable:
+    lea rax,[rip+.Lgraph]
+    mov eax,[rax+rdi*4]
+    bt eax,esi
+    setc al
+    movzx eax,al
     ret
 
 # Serialized pointer in RDI, depth remaining in ESI. Every edge is checked
@@ -615,7 +963,7 @@ _start:
     jmp .Lreport
 .endm
 message .Lunknown,1,"lean-cache-check: unsupported or malformed term"
-message .Lusage,2,"usage: lean-cache-check FILE.olean|FILE.ltar THEOREM"
+message .Lusage,2,"usage: lean-cache-check ROOT.olean|ROOT.ltar THEOREM [MODULE=FILE ...]"
 message .Lbad,2,"lean-cache-check: bad input or incompatible Lean version"
 message .Lmissing,1,"lean-cache-check: declaration not found"
 message .Lrejected,1,"lean-cache-check: type or proof rejected by core"

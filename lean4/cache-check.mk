@@ -1,4 +1,4 @@
-.PHONY: cache-check test-cache-check-oracle
+.PHONY: cache-check test-cache-check-oracle test-cache-check-imports
 all: cache-check
 cache-check: $(runtime)/lean-cache-check
 
@@ -15,9 +15,12 @@ $(runtime)/lean-cache-check: $(runtime)/cache-check.o $(mathlib_out)/lean-cache-
 test-cache-check-oracle: $(runtime)/lean-cache-check
 	sh tests/core-check/cache.sh "$<" "$(LEAN)" "$(LEANTAR)" "$(runtime)/cache-oracle"
 
+test-cache-check-imports: $(runtime)/lean-cache-check
+	sh tests/core-check/imports.sh "$<" "$(LEAN)" "$(LEANTAR)" "$(runtime)/cache-imports"
+
 .PHONY: test-cache-check-real test-cache-check-init test-cache-check-invalid
 test: test-cache-check-invalid
-test-upstream: test-cache-check-init
+test-upstream: test-cache-check-init test-cache-check-imports
 test-cache-check-invalid: $(runtime)/lean-cache-check
 	@set -eu; \
 	test -z "$$(nm -u "$<")"; \

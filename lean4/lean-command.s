@@ -1,19 +1,29 @@
 # SPDX-License-Identifier: Apache-2.0
-# One ELF. Enter each statically linked frontend with the original System V
+# One image. Enter each statically linked frontend with the original System V
 # startup stack and a single optional input path. No exec or PATH resolution.
 .intel_syntax noprefix
 .section .rodata
 .Lhelp: .asciz "--help"
 .Lversion: .asciz "--version"
 .Lcompile: .asciz "--compile-u64"
+.ifdef WIN64
+.Lobject: .asciz "--compile-u64-o"
+.endif
 .Lusage:
     .ascii "usage: lean [--compile-u64] [FILE|-]\n"
     .ascii "  theorem files: propositional and tactic subset\n"
     .ascii "  example and def files: dependent core subset\n"
     .ascii "  --compile-u64: emit x86-64 GNU assembly for UInt64 definitions\n"
+.ifdef WIN64
+    .ascii "  --compile-u64-o INPUT OUTPUT: write a new Win64 COFF object (- for a pipe)\n"
+.endif
 .set help_len,.-.Lusage
 .Labout:
+.ifdef WIN64
+    .ascii "lean-asm (partial Lean 4.19.0 port, Windows x86-64)\n"
+.else
     .ascii "lean-asm (partial Lean 4.19.0 port, Linux x86-64)\n"
+.endif
 .set version_len,.-.Labout
 .text
 .globl _start
@@ -31,6 +41,13 @@ _start:
     mov ecx,14
     repe cmpsb
     je .Lcompile_mode
+.ifdef WIN64
+    mov rsi,rdx
+    lea rdi,[rip+.Lobject]
+    mov ecx,16
+    repe cmpsb
+    je .Lobject_mode
+.endif
     cmp qword ptr [rsp],2
     jne .Lbad
     mov rsi,rdx
@@ -46,6 +63,14 @@ _start:
     mov edi,1
     xor r8d,r8d
     jmp .Lusage_mode
+.ifdef WIN64
+.Lobject_mode:
+    cmp qword ptr [rsp],4
+    jne .Lbad
+    mov rax,[rsp+32]
+    mov [rip+u64_win_object_path],rax
+    dec qword ptr [rsp]
+.endif
 .Lcompile_mode:
     cmp qword ptr [rsp],3
     ja .Lbad

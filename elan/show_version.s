@@ -56,7 +56,20 @@ elan_show_version:
     and eax, 0xf000
     cmp eax, 0x8000
     jne .Lno_lean
-
+.ifdef WIN64
+    # Run the child via CreateProcessW and read its first line from a
+    # private pipe. The Windows helper owns the pipe and process handles.
+    lea rdi, [rip+.Lpath]
+    lea rsi, [rip+.Largv]
+    mov rdx, r13
+    mov eax, 0x502
+    syscall
+    test rax, rax
+    js .Lread_error
+    mov [rbp+OUT_READ], eax
+    mov dword ptr [rbp+STATUS], 0
+    jmp .Lterminated
+.else
     lea rdi, [rip+.Ldev_null]
     mov esi, 0x80000               /* O_RDONLY | O_CLOEXEC */
     mov eax, 2
@@ -185,6 +198,7 @@ elan_show_version:
     js .Lchild_fail
     ret
 
+.endif
 .Lterminated:
     cmp dword ptr [rbp+STATUS], 0
     jne .Lread_error
@@ -335,7 +349,11 @@ elan_show_version:
     ret
 
 .section .rodata
+.ifdef WIN64
+.Lbin_lean: .asciz "bin/lean.exe"
+.else
 .Lbin_lean: .asciz "bin/lean"
+.endif
 .Ldev_null: .asciz "/dev/null"
 .Loption: .asciz "--version"
 .Linstall_later: .asciz "(toolchain will be installed on first use)\n"

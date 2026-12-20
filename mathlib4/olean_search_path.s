@@ -110,7 +110,11 @@ mathlib_olean_resolve:
     mov al, [rdx]
     test al, al
     jz .Lentry_end
+.ifdef WIN64
+    cmp al, ';'                     # Keep C:/... drive prefixes intact.
+.else
     cmp al, ':'
+.endif
     je .Lentry_end
     inc rdx
     jmp .Lentry_byte

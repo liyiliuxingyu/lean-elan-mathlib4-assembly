@@ -118,6 +118,27 @@ from_buffer:
     mov r12, rdi
 .endif
 .parse:
+.ifdef WIN64
+.ifndef PROP_BUFFER
+    # Windows editors may prepend UTF-8 BOM. Strip exactly one before
+    # dispatching, so the two frontends agree on columns and byte ranges.
+    lea rdi, [rip + source]
+    mov rcx, r12
+    sub rcx, rdi
+    cmp rcx, 3
+    jb .Lwin_utf8_ready
+    cmp word ptr [rdi], 0xbbef
+    jne .Lwin_utf8_ready
+    cmp byte ptr [rdi+2], 0xbf
+    jne .Lwin_utf8_ready
+    lea rsi, [rdi+3]
+    sub rcx, 3
+    rep movsb
+    mov r12, rdi
+    mov dword ptr [rdi], 0
+.Lwin_utf8_ready:
+.endif
+.endif
     mov [rip + source_end], r12
     call init_words
     call next_token

@@ -31,9 +31,11 @@
 .balign 8
 .Linitial_heartbeat: .zero 8
 
+.ifndef WIN64
 .section .tbss,"awT",@nobits
 .balign 8
 .Lheartbeat: .zero 8
+.endif
 
 .text
 .Lacquire:
@@ -231,6 +233,7 @@ endfn asm_free_object
 # single counter there. With an ELF TLS loader (e.g. pthread tests) address
 # the thread's own counter in .tbss, without overwriting the caller's FS.
 .Lheartbeat_addr:
+.ifndef WIN64
     mov eax, [rip+.Lmode]
     test eax, eax
     jz .Lprobe_tls
@@ -257,6 +260,8 @@ endfn asm_free_object
     mov [rip+.Lmode], eax
     jmp .Lmode_known
 .Lno_tls:
+.endif
+    # The freestanding Win64 commands are single-threaded, like bare ELF.
     lea rax, [rip+.Linitial_heartbeat]
     ret
 

@@ -26,6 +26,22 @@ elan_parse_resolved:
     jz .Lparse_done
     cmp BYTE PTR [rdi], '/'
     je .Lpath
+.ifdef WIN64
+    cmp rsi, 3
+    jb .Ltry_name
+    mov al, [rdi]
+    or al, 0x20
+    sub al, 'a'
+    cmp al, 25
+    ja .Ltry_name
+    cmp byte ptr [rdi+1], ':'
+    jne .Ltry_name
+    cmp byte ptr [rdi+2], '/'
+    je .Lpath
+    cmp byte ptr [rdi+2], 92
+    je .Lpath
+.Ltry_name:
+.endif
 
     xor r8d, r8d            # Current input offset.
     xor r9d, r9d            # Offset just after the owner separator, or zero.

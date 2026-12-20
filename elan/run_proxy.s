@@ -103,6 +103,12 @@ _start:
 .endif
     cmp     al, '/'
     je      .Linvalid_command
+.ifdef WIN64
+    cmp     al, 92
+    je      .Linvalid_command
+    cmp     al, ':'
+    je      .Linvalid_command
+.endif
     inc     rcx
     jmp     .Lscan_command_byte
 
@@ -234,7 +240,11 @@ _start:
     lea     rsi, [rip+.Lhome]
 .Lcheck_path_entry:
     lodsb
+.ifdef WIN64
+    cmp     al, ';'
+.else
     cmp     al, ':'
+.endif
     je      .Lbuild_env_vector
     test    al, al
     jnz     .Lcheck_path_entry
@@ -251,7 +261,11 @@ _start:
     mov     rsi, [rip+.Lenv_values+ENV_PATH*8]
     test    rsi, rsi
     jz      .Lbuild_env_vector
+.ifdef WIN64
+    mov     byte ptr [rdi], ';'
+.else
     mov     byte ptr [rdi], ':'
+.endif
     inc     rdi
     call    elan_append_z
     jc      .Ltoo_long

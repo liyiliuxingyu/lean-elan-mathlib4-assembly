@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: Apache-2.0
+#pragma code_page(65001)
+#include <windows.h>
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+1 RT_MANIFEST "application.manifest"
+100 DIALOGEX 0, 0, 470, 327
+STYLE DS_CENTER | DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "LeanAsm    ·    Windows x64"
+FONT 9, "Microsoft YaHei UI", 400, 0, 1
+BEGIN
+    LTEXT       "示例", -1, 11, 13, 22, 12
+    COMBOBOX    101, 36, 10, 138, 89, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON  "载入示例", 102, 179, 9, 58, 17
+    PUSHBUTTON  "打开 .lean", 103, 255, 9, 63, 17
+    PUSHBUTTON  "另存 .lean", 104, 323, 9, 63, 17
+    PUSHBUTTON  "运行自测", 105, 396, 9, 63, 17
+    LTEXT       "Lean 源码", -1, 11, 35, 73, 12
+    RTEXT       "支持命题、依赖类型和 UInt64 子集", -1, 180, 35, 279, 12
+    EDITTEXT    110, 11, 49, 448, 77, ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_HSCROLL | WS_VSCROLL
+    PUSHBUTTON  "检查证明", 121, 11, 135, 71, 19
+    DEFPUSHBUTTON "生成汇编", 122, 88, 135, 71, 19
+    PUSHBUTTON  "另存 .s", 123, 165, 135, 61, 19
+    PUSHBUTTON  "另存 .o", 124, 232, 135, 61, 19
+    PUSHBUTTON  "复制结果", 125, 395, 135, 64, 19
+    LTEXT       "输出", -1, 11, 162, 60, 12
+    EDITTEXT    111, 11, 176, 448, 119, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_HSCROLL | WS_VSCROLL
+    LTEXT       "", 112, 11, 303, 448, 18
+END

@@ -325,7 +325,11 @@ elan_install_archive:
 .section .rodata
 .Lchains: .asciz "toolchains"
 .Ltmp: .asciz "tmp"
+.ifdef WIN64
+.Llean: .asciz "bin/lean.exe"
+.else
 .Llean: .asciz "bin/lean"
+.endif
 .Lhex: .ascii "0123456789abcdef"
 .Lnewline: .asciz "\n"
 .Lbanner: .asciz " installed - "

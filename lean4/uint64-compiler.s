@@ -30,8 +30,25 @@ save3: .asciz "    push rcx\n"
 save4: .asciz "    push r8\n"
 save5: .asciz "    push r9\n"
 epilogue: .asciz "    pop rax\n    leave\n    ret\n"
+.ifdef WIN64
+# Expose a real Win64 function. Calls between private labels still use the
+# compiler's register convention. Save both extra nonvolatile registers and
+# reserve 32 bytes of home space plus 8 bytes for call alignment. Never read
+# past the caller's argument list for definitions with fewer than six inputs.
+export_last:
+    .ascii ".globl lean_u64_eval\n.seh_proc lean_u64_eval\nlean_u64_eval:\n"
+    .ascii "    push rdi\n    .seh_pushreg rdi\n    push rsi\n    .seh_pushreg rsi\n"
+    .ascii "    sub rsp, 40\n    .seh_stackalloc 40\n    .seh_endprologue\n"
+    .ascii "    mov rdi, rcx\n    mov rsi, rdx\n"
+    .asciz "    mov rdx, r8\n    mov rcx, r9\n"
+win_fifth:  .asciz "    mov r8, [rsp+96]\n"
+win_sixth:  .asciz "    mov r9, [rsp+104]\n"
+win_call:   .asciz "    call "
+finish: .asciz "\n    add rsp, 40\n    pop rsi\n    pop rdi\n    ret\n.seh_endproc\n"
+.else
 export_last: .asciz ".globl lean_u64_eval\n.type lean_u64_eval,@function\n.set lean_u64_eval, "
 finish: .asciz "\n.size lean_u64_eval, .-lean_u64_eval\n.section .note.GNU-stack,\"\",@progbits\n"
+.endif
 arg0: .asciz "    push qword ptr [rbp-8]\n"
 arg1: .asciz "    push qword ptr [rbp-16]\n"
 arg2: .asciz "    push qword ptr [rbp-24]\n"
@@ -202,6 +219,19 @@ check_file:
     jne fail_syntax
     lea rsi, [rip+export_last]
     call emit_text
+.ifdef WIN64
+    cmp qword ptr [rip+parameter_count], 5
+    jb .win_call
+    lea rsi, [rip+win_fifth]
+    call emit_text
+    cmp qword ptr [rip+parameter_count], 6
+    jb .win_call
+    lea rsi, [rip+win_sixth]
+    call emit_text
+.win_call:
+    lea rsi, [rip+win_call]
+    call emit_text
+.endif
     mov rdx, [rip+definition_count]
     dec rdx
     call emit_symbol
@@ -209,6 +239,13 @@ check_file:
     call emit_text
 
     # Emit only after the entire input is well-typed in the supported grammar.
+.ifdef WIN64
+    cmp qword ptr [rip+win_object_path], 0
+    je .Lwrite_asm
+    call .Lcoff_publish
+    jmp .Lwrite_done
+.Lwrite_asm:
+.endif
     lea rsi, [rip+generated]
     mov rdx, [rip+output_used]
 .write:
@@ -222,6 +259,7 @@ check_file:
     add rsi, rax
     sub rdx, rax
     jnz .write
+.Lwrite_done:
     pop r15
     pop r14
     pop rbx
@@ -678,6 +716,14 @@ emit_symbol:
     call emit_text
     pop rdx
 emit_hex:
+.ifdef WIN64
+    cmp qword ptr [rip+win_object_path], 0
+    je 1f
+    push rdx
+    call .Lcoff_number
+    pop rdx
+1:
+.endif
     sub rsp, 24
     lea r8, [rip+hex]
     mov ecx, 16
@@ -696,6 +742,14 @@ emit_hex:
     ret
 
 emit_text:
+.ifdef WIN64
+    cmp qword ptr [rip+win_object_path], 0
+    je 1f
+    push rsi
+    call .Lcoff_text
+    pop rsi
+1:
+.endif
     xor edx, edx
 .measure:
     cmp byte ptr [rsi+rdx], 0
@@ -713,4 +767,7 @@ emit_bytes:
     mov rcx, rdx
     rep movsb
     ret
+.ifdef WIN64
+.include "uint64-coff.inc"
+.endif
 .section .note.GNU-stack,"",@progbits

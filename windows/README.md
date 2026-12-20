@@ -1,0 +1,106 @@
+# LeanAsm · Windows x64
+
+本目录把上游汇编移植工程的三个部分编成原生 64 位 Windows 命令，另外提供中文窗口和离线自测。主程序、窗口、自测和 COFF 写入器都用 GNU 汇编实现。Python 负责构建和开发测试。`compare.py` 中的 C 程序只用于调用两条路线生成的函数。
+
+## 先运行便携包
+
+想弄清 Lean 生成 C、汇编和目标文件之间的关系，可以先读 [Lean 编译对照实验](LAB.md)。文中用同一个函数逐条解释两套工具的实际输出。
+
+完整解压 ZIP 到一个较短、可写的本地目录。打开 `LeanAsm.exe` 可以看到 `mix` 和实际生成的汇编。点“另存 .o”直接生成目标文件。要检查证明，选择“命题证明”示例，点“载入示例”，再点“检查证明”。详细操作见 [QuickStart.txt](QuickStart.txt)。
+
+| 入口 | 能力和边界 |
+| --- | --- |
+| `LeanAsm.exe` | 读取及另存 UTF-8 源码，检查证明，查看汇编，生成 `.s` 或 `.o`，运行自测。单次输入上限为 1 MiB。 |
+| `bin\lean.exe` | 与原项目相同的命题、依赖类型和 UInt64 子集。不会在失败时调用官方 Lean。 |
+| `bin\lean-check.exe`、`lean-core-check.exe`、`lean-u64-compile.exe` | 分开的命题检查、依赖核心检查和汇编生成入口。 |
+| `bin\lean-cache-check.exe` | 检查固定 Lean 4.19.0 生成的部分闭证明与显式提供的导入图。 |
+| `bin\mathlib-*.exe` | 配对及自然数运算、LGZ、LTAR、缓存和索引。`selftest.exe` 检查项目的 `Nat.succ_injective` 汇编样本，`export-lean.exe` 导出 Lean 证明。 |
+| `elan\elan.exe` | 离线安装、选择、代理和卸载本地工具链。默认示例工具链标记为 `assembly/lean:v4.19.0`，仅包含汇编版 Lean。 |
+| `WinCheck.exe`、`Win7-Test.cmd` | 测试当前电脑的实际行为，后者额外保存 Windows 版本和退出码。 |
+
+### 命令行
+
+在解压目录使用 `cmd.exe`。正确的源码检查通常无输出，退出码 0。可用 `echo %errorlevel%` 查看。故意提供的 `Reject.lean` 应返回 1。
+
+```bat
+bin\lean.exe --version
+bin\lean.exe examples\Proof.lean
+bin\lean.exe examples\Reject.lean
+bin\lean.exe --compile-u64 examples\Mix.lean > demo.s
+bin\lean.exe --compile-u64-o examples\Mix.lean demo.o
+bin\mathlib-pairing.exe fib 100
+bin\mathlib-ltar.exe --lookup examples\Tiny.ltar cacheStageSix
+bin\mathlib-olean.exe --term examples\Tiny.olean cacheStageSix
+elan\lean.exe +assembly/lean:v4.19.0 --version
+WinCheck.exe --batch
+```
+
+`--compile-u64-o INPUT OUTPUT` 接受 `-` 表示标准输入或重定向的二进制输出。指定新文件名时用排他创建，已存在则报错。旧版 PowerShell 可能改变管道编码，建议直接提供输出文件名。`.o` 包含机器码、符号和重定位信息，需链接后调用。公开函数名为 `lean_u64_eval`，调用者按最后一个定义提供 0 至 6 个 `uint64_t` 参数，返回 `uint64_t`。
+
+## 汇编实现
+
+1. [build.py](build.py) 展开源码中的包含项，转换 ELF 段指令，去掉 ELF 专用元数据，把 Linux 调用点重定向到 [system.s](system.s)。三个前端内部同名的全局符号在可重定位链接后加前缀。生成的 COFF 源码在输出目录的 `obj` 下。
+2. `win_start` 从 Windows 的 UTF-16 命令行和环境构造 UTF-8 参数向量。私有汇编函数沿用原来的寄存器约定。系统接口、窗口回调和公开的 UInt64 函数使用 [Windows x64 调用约定](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170)。Windows 下的工具是单线程程序。
+3. [files.inc](files.inc)、[directory.inc](directory.inc)、[memory.inc](memory.inc)、[process.inc](process.inc) 实现本仓库用到的文件、目录、映射、互斥和子进程操作。路径使用宽字符 API，控制台和重定向字节流分别处理。没有依赖 WSL、MSYS 或 C 运行库。此层只覆盖本项目使用的操作，权限位、链接、并发和路径边界受 Windows 语义限制。
+4. [UInt64 前端](../lean4/uint64-compiler.s) 可以输出 GNU 汇编，或在 Windows 上将同一组已验证的操作交给 [COFF 写入器](../lean4/uint64-coff.inc)。后者处理立即数、局部变量、前序函数调用及分支修正，写出 `.text`、`.xdata`、`.pdata`、符号和重定位表。导出包装函数保存 RDI、RSI，处理 RCX、RDX、R8、R9 以及第 5、6 个栈参数。展开信息覆盖公开包装函数，私有求值函数沿用原有栈求值设计。
+5. [desktop.s](desktop.s) 通过 [runner.inc](runner.inc) 调用本包指定的命令。输入通过临时句柄传递，用完自动关闭并删除。文件保存使用系统对话框。`WinCheck.exe` 逐项核对输出字节及退出码，还链接并执行两段由本项目写出的目标码。
+
+## 版本隔离
+
+- v2 证明检查固定 Lean 4.19.0 的提交 `6caaee842e9495688c1567e78c0e68dbb96942aa` 和 GMP 布局。原 `--term` 和重放命令的限制保持不变。
+- `mathlib-olean --v5-info FILE.olean [NAME ...]` 及 `--v5-imports FILE.olean` 只查询指定 4.39 开发构建的公开元数据。[读取器](../mathlib4/olean_v5.inc) 对照版本及提交，支持 `4.39.0-nightly-2026-12-19` 的 `d633083e56e123dccdbeb6ca4e392fa47ad54e5a` 和同一副本部分标准库 `4.39.0-pre` 的 `fed0884904026e1ec30c1dc41ea8f0be88d9ad12`。不读取关联的 `.private` 和 `.server` 部分。
+- `stored-*` 表示文件内的记录类别。例如本次样本的 `Set.ext` 源码是定理，公开缓存内的类别为 `stored-axiom`。不能从此标签判断原始证明是否存在或正确。导入清单按序保留重复项，只显示模块路径，不解释可见性和元编程标记。
+- 新版完整 `import Mathlib` 示例由独立工具链副本运行，复用了已有缓存。此过程没有从头构建整个 Mathlib。
+
+## Elan 离线使用
+
+没有设置 `ELAN_HOME` 时，便携管理器使用可执行文件所在目录下的 `home`。若手工设置该变量，管理器会依照指定路径工作。请给试验使用独立目录。以下命令仅在当前命令提示符中选取本地位置。预先把可信的官方 Windows 发行包复制为 `dist\leanprover--lean4---v4.19.0.tar.zst`，然后执行。
+
+```bat
+set "ELAN_HOME=%CD%\test-home"
+set "ELAN_DIST_ARCHIVE_DIR=%CD%\dist"
+elan\elan.exe toolchain install 4.19.0
+elan\lean.exe +4.19.0 --version
+elan\lake.exe +4.19.0 --version
+```
+
+管理器可以处理 `.tar`、`.tar.gz` 和 `.tar.zst`。安装会调用已选工具链的版本程序，请使用可信归档。代理本身不含官方 Lake、leanc 或其他工具。符号链接可能需要相应系统权限，遇到旧版系统不支持的新标志时会重试传统形式。示例自测无需创建符号链接。第三方编译器有独立的操作系统需求。
+
+## 从源码构建和验证
+
+开发机使用 Windows x64、64 位 Python 3.11 以上、MinGW-w64 的 GNU binutils、`windres` 使用的预处理器和 Windows 导入库。将 `as.exe`、`ld.exe`、`objcopy.exe`、`nm.exe`、`windres.exe` 以及 `gcc.exe` 所在目录放在当前终端的 PATH 前端。本次使用 GNU binutils 2.47。建议用较短的纯 ASCII 构建路径，部分第三方 binutils 的命令行对中文路径有限制。项目生成的 Windows 程序单独测过中文和空格。
+
+在仓库根目录依次运行。打包目标须为空，ZIP 文件名须为新文件名。
+
+```bat
+python -B windows/build.py --tests
+python -B windows/check.py
+python -B windows/package.py --dest build/LeanAsm-Windows-x64 --zip build/LeanAsm-Windows-x64.zip
+python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
+python -B windows/audit.py build/LeanAsm-Windows-x64
+```
+
+基础包带 16 项自测。若加入 `--lean419` 的三个真实导入样本，可再运行两项。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 21 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+
+```bat
+python -B windows/package.py --dest build/full/LeanAsm-Windows-x64 --zip build/full.zip --lean419 ../v419 --nightly ../dev/tc
+python -B windows/compare.py --toolchain ../dev/tc --clang ../dev/clang64 --mathlib ../dev/ml --work ../dev/paired
+python -B windows/nightly.py --toolchain ../dev/tc --mathlib ../dev/ml --work ../dev/paired
+python -B windows/corpus.py ../corpus
+python -B windows/mathlib_check.py --lean419 ../v419 ../corpus
+python -B windows/release_check.py ../lean-4.19.0-windows.tar.zst
+```
+
+`compare.py` 的输出目录必须为空。`corpus.py` 读取 [13 个已固定归档](../mathlib4/ltar-corpus.sha256)，再从[全库清单](../mathlib4/catalog-full-corpus.tsv)选取六个 Mathlib.Logic 模块。`release_check.py` 核对测试时记录的文件哈希并在临时目录安装、调用及卸载官方发行版。普通打包、运行和测试均不需要访问网络。
+
+## 已完成的验证与未验证项
+
+- Windows 11 x64 上运行了 13 组汇编测试及 11 个预期失败用例，134 个命题和 26 个依赖核心样例，覆盖文件、标准输入、UTF-8 BOM 和 CRLF。
+- 42 个函数分别走 GNU 汇编再组装和原生 COFF 两条路径，每条路径调用 2,688 次，均与项目固定摘要一致。两种输出各拒绝 37 个不支持的程序。4.39 对照程序由 C 直接编成目标文件以及先输出汇编再组装，两次运行的 2,688 个结果也都一致。
+- 19 个真实归档共索引 3,544 条声明。133 个恢复文件逐一比对。六个模块中官方 Lean 枚举出的 817 条定理在原始和压缩输入上的判定相同，现有内核验证通过 2 条，另 815 条不支持。读取或重放不等同于完整内核验收。
+- 新版 Mathlib 根模块的 8,804 条显式导入和两条 Init 记录顺序一致。另有 15 份截断或字段错误样本被拒绝。
+- 发布 ZIP 在含有中文和空格的新目录中解压，移除开发工具搜索路径后通过。故意破坏一份示例可使自测失败，另外四个错误的 PE 测试副本也会被静态检查拒绝。
+
+[静态审核工具](audit.py)核对每个发布 EXE 的 AMD64、PE32+、系统及子系统版本 6.1、NX、动态基址标志及导入表，拒绝未审核符号、序号导入、延迟导入和 CLR 依赖。[API 对照表](win7-apis.tsv)逐个链接到 Microsoft Learn。当前 26 个 EXE 共 6 个系统 DLL 的 70 个直接导入。可对照 [PE/COFF 格式](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)和 [Windows 目标版本](https://learn.microsoft.com/en-us/windows/win32/winprog/using-the-windows-headers)。
+
+**Windows 7 x64 尚未实机验证。** 以上检查不能覆盖系统补丁、实际加载行为、驱动、文件系统、权限或所有执行分支。请在目标机运行 `Win7-Test.cmd`，保留 `WinCheck-OS-*.txt`，再打开窗口检查文件和保存功能。不要把开发机上的新版官方工具链当成 Win7 便携包的一部分。

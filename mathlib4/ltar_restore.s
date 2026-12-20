@@ -24,6 +24,9 @@
 .section .bss
 .balign 8
 .Ltarget: .skip 4096
+.ifdef WIN64
+.Ldrive: .skip 4
+.endif
 .Lmember: .skip 4096
 .Lstage_fd: .skip 8
 .Lcheck_image: .skip 8
@@ -76,6 +79,19 @@ mathlib_ltar_restore_custom:
     # with O_NOFOLLOW so a link in the requested parent cannot redirect it.
     lea rbx, [rip+.Ltarget]
     lea rsi, [rip+.Lcwd]
+.ifdef WIN64
+    cmp byte ptr [rbx+1], ':'
+    jne .Lno_drive
+    cmp byte ptr [rbx+2], '/'
+    jne .Lbad_destination
+    mov eax, [rbx]
+    and eax, 0x00ffffff
+    mov [rip+.Ldrive], eax
+    lea rsi, [rip+.Ldrive]
+    add rbx, 3
+    jmp .Lanchor
+.Lno_drive:
+.endif
     cmp byte ptr [rbx], '/'
     jne .Lanchor
     lea rsi, [rip+.Lroot]
@@ -417,6 +433,12 @@ mathlib_ltar_restore_custom:
     xor ecx, ecx
 .Lcopy_byte:
     mov al, [rsi+rcx]
+.ifdef WIN64
+    cmp al, 92
+    jne 1f
+    mov al, '/'
+1:
+.endif
     mov [rdi+rcx], al
     inc ecx
     test al, al

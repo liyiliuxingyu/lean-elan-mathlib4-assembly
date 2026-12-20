@@ -159,6 +159,11 @@ elan_select_installed:
     call    .Lcanonical_notice
     pop     r12
 .Lcheck_parent:
+.ifdef WIN64
+    lea     rax, [r14+3]
+    cmp     rbx, rax
+    jbe     .Ldefault
+.endif
     lea     rax, [r14+1]
     cmp     rbx, rax
     je      .Ldefault
@@ -187,8 +192,14 @@ elan_select_installed:
     dec     rbx
     cmp     byte ptr [rbx], '/'
     jne     .Lparent
+.ifdef WIN64
+    lea     rax, [r14+2]
+    cmp     rbx, rax
+    je      .Lkeep_root
+.endif
     cmp     rbx, r14
     jne     .Lshorten
+.Lkeep_root:
     inc     rbx                    /* retain the leading slash at root */
 .Lshorten:
     mov     byte ptr [rbx], 0
@@ -268,6 +279,19 @@ elan_select_installed:
     mov     rsi, r12
     cmp     byte ptr [rsi], '/'
     je      .Labsolute
+.ifdef WIN64
+    cmp     byte ptr [rsi], 92
+    je      .Labsolute
+    cmp     byte ptr [rsi], 0
+    je      .Lrelative
+    cmp     byte ptr [rsi+1], ':'
+    jne     .Lrelative
+    cmp     byte ptr [rsi+2], '/'
+    je      .Labsolute
+    cmp     byte ptr [rsi+2], 92
+    je      .Labsolute
+.Lrelative:
+.endif
     cmp     byte ptr [r14], 0        /* Registry can contain the empty root. */
     je      .Labsolute
     mov     rsi, r14
@@ -840,7 +864,11 @@ elan_read_utf8_fd:
 .Lproject_file:    .asciz "lean-toolchain"
 .Lleanpkg_file:    .asciz "leanpkg.toml"
 .Lsettings_file:   .asciz "settings.toml"
+.ifdef WIN64
+.Lbin_lean:        .asciz "bin/lean.exe"
+.else
 .Lbin_lean:        .asciz "bin/lean"
+.endif
 .Ldefault_origin:  .asciz "leanprover/lean4"
 .equ .Ldefault_origin_len, .-.Ldefault_origin-1
 .Lcolon_text:      .asciz ":"

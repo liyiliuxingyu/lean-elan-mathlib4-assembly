@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Stage a self-contained Windows directory, then test and audit its exact bytes."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+from audit import audit
+from build import ROOT, WIN, ALIASES
+from fixtures import fixture
+
+LEAN = b"lean-asm (partial Lean 4.19.0 port, Windows x86-64)\n"
+TOOLCHAIN = "assembly/lean:v4.19.0"
+
+
+def run(*args, **opts):
+    return subprocess.run([str(v) for v in args], check=True, timeout=120, **opts)
+
+
+def table(work, tests):
+    lines = [".balign 8", "case_table:"]
+    if sum(len(label) + 48 for label, *_ in tests) > 14500:
+        raise ValueError("WinCheck report too large")
+    for i, (_, _, code, answer) in enumerate(tests):
+        lines += [f".quad .Lcmd{i}, .Llabel{i}, .Lanswer{i}", f".long {len(answer)}, {code}"]
+    lines += [".quad 0"]
+    for i, (label, command, _, answer) in enumerate(tests):
+        # The exact byte count is checked as well as the expected exit status.
+        # Including binary files also covers embedded zeroes and raw stdout.
+        for kind, data in (("label", label.encode()+b"\0"), ("cmd", command.encode()+b"\0"),
+                           ("answer", answer)):
+            filename = f"{kind}{i}.bin"
+            (work / filename).write_bytes(data)
+            lines.append(f'.L{kind}{i}:')
+            if data:
+                lines.append(f'.incbin "{filename}"')
+    (work / "cases.inc").write_bytes(("\n".join(lines) + "\n").encode("ascii"))
+
+
+def gui(exe, source, work, objects=(), libs=()):
+    obj = work / (exe.stem + ".o")
+    run("as", "--64", "-I", WIN, "-I", WIN / "examples", "-I", work, "-o", obj, WIN / source, cwd=work)
+    run("ld", "-m", "i386pep", "--subsystem", "windows:6.1", "--major-os-version", "6",
+        "--minor-os-version", "1", "--no-insert-timestamp", "--dynamicbase", "--nxcompat",
+        "--disable-high-entropy-va", "-s", "-e", "win_start", "-o", exe, obj,
+        *objects, "-lkernel32", "-luser32", "-lshell32", *libs, cwd=work)
+
+
+def baseline(toolchain, examples, checker):
+    env = dict(os.environ, LEAN_PATH=str(examples) + ";" + str(toolchain / "lib/lean"),
+               LEAN_SYSROOT=str(toolchain), TEMP=str(examples), TMP=str(examples))
+    lean = toolchain / "bin/lean.exe"
+    if run(lean, "--githash", env=env, cwd=examples, stdout=subprocess.PIPE).stdout.strip() != (
+            b"6caaee842e9495688c1567e78c0e68dbb96942aa"):
+        raise ValueError("--lean419 must point to the official 4.19.0 Windows distribution")
+    for item in ("Leaf", "Middle", "Root"):
+        stem = "CacheImport" + item
+        shutil.copyfile(ROOT / ("tests/core-check/cacheImport" + item + ".lean"), examples / (stem+".lean"))
+        run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
+    for label in ("direct", "transitive", "transitiveLevel"):
+        run(checker, "CacheImportRoot.olean", "CacheImportRoot." + label,
+            "CacheImportMiddle=CacheImportMiddle.olean", "CacheImportLeaf=CacheImportLeaf.olean", cwd=examples)
+    print("Lean 4.19.0: built and checked three local proof fixtures", flush=True)
+
+
+def stage(out, root, work, lean419, nightly):
+    root.mkdir(parents=True, exist_ok=True)
+    if any(root.iterdir()):
+        raise ValueError("Use an empty package directory")
+    examples = root / "examples"
+    examples.mkdir()
+    for name in ("Mix", "Six", "Proof", "Reject", "Core"):
+        shutil.copyfile(WIN / "examples" / (name+".lean"), examples / (name+".lean"))
+    shutil.copyfile(ROOT / "LICENSE", root / "LICENSE.txt")
+    for folder, files in (
+        ("bin", "lean lean-check lean-core-check lean-u64-compile lean-cache-check selftest "
+                "export-lean mathlib-pairing mathlib-olean mathlib-lgz mathlib-ltar mathlib-catalog".split()),
+        ("elan", ["elan", "elan-asm-descriptor", "elan-asm-proxy", "elan-asm-run", *ALIASES]),
+    ):
+        (root / folder).mkdir()
+        for name in files:
+            path = Path(folder) / (name + ".exe")
+            shutil.copyfile(out / path, root / path)
+
+    # A portable, clearly separate default. No existing .elan directory is used.
+    home = root / "elan/home"
+    tool = home / "toolchains/assembly--lean---v4.19.0/bin"
+    tool.mkdir(parents=True)
+    (home / "settings.toml").write_bytes(
+        f'default_toolchain = "{TOOLCHAIN}"\ntelemetry = false\nversion = "12"\n'.encode())
+    lean = root / "bin/lean.exe"
+    shutil.copyfile(lean, tool / "lean.exe")
+    tiny = fixture(work, "ltar_payload_fixture", ["ltar_payload"])["ltar_payload"]
+    (examples / "Tiny.ltar").write_bytes(tiny)
+    run(root / "bin/mathlib-ltar.exe", "--restore", work / "extract", examples / "Tiny.ltar")
+    shutil.copyfile(work / "extract/lib/Tiny.olean", examples / "Tiny.olean")
+    for name in ("Mix", "Six"):
+        asm = run(lean, "--compile-u64", examples / (name + ".lean"), stdout=subprocess.PIPE).stdout
+        obj = examples / (name + ".o")
+        (examples / (name + ".s")).write_bytes(asm)
+        run(lean, "--compile-u64-o", examples / (name + ".lean"), obj)
+        if run("nm", "-u", obj, stdout=subprocess.PIPE).stdout:
+            raise ValueError("Unexpected undefined reference")
+    run("objcopy", "--redefine-sym", "lean_u64_eval=check_six", examples / "Six.o", work / "six-test.o")
+    cases = [
+        ("Lean command", "bin/lean.exe --version", 0, LEAN),
+        ("Proof / accept", "bin/lean.exe examples/Proof.lean", 0, b""),
+        ("Proof / reject wrong type", "bin/lean.exe examples/Reject.lean", 1,
+         b"lean-check:1:41: proof type mismatch\n"),
+        ("Dependent types", "bin/lean-core-check.exe examples/Core.lean", 0, b""),
+        ("UInt64 / GNU assembly", "bin/lean.exe --compile-u64 examples/Mix.lean", 0, (examples/"Mix.s").read_bytes()),
+        ("UInt64 / native COFF", "bin/lean.exe --compile-u64-o examples/Mix.lean -", 0, (examples/"Mix.o").read_bytes()),
+        ("Six arguments / assembly", "bin/lean-u64-compile.exe examples/Six.lean", 0, (examples/"Six.s").read_bytes()),
+        ("Nat.succ_injective", "bin/selftest.exe", 0, b""),
+        ("Nat.fib 100", "bin/mathlib-pairing.exe fib 100", 0, b"354224848179261915075\n"),
+        ("Archive / binary read", "bin/mathlib-ltar.exe --cat examples/Tiny.ltar tiny.bin", 0, b"\0\n\xff\\\0"),
+        ("Archive / theorem", "bin/mathlib-ltar.exe --lookup examples/Tiny.ltar cacheStageSix", 0, b"theorem\tcacheStageSix\n"),
+        ("Object / proof term", "bin/mathlib-olean.exe --term examples/Tiny.olean cacheStageSix", 0,
+         b"type\t304\nproof\t440\nexpr\t304\tconst\tTrue\t0\nexpr\t440\tconst\tTrue.intro\t0\n"),
+        ("Elan / descriptor", "elan/elan-asm-descriptor.exe parse leanprover/lean4:v4.19.0", 0,
+         b"remote leanprover/lean4 v4.19.0\n"),
+        ("Elan / local proxy", "elan/lean.exe +" + TOOLCHAIN + " --version", 0, LEAN),
+    ]
+    if lean419:
+        baseline(lean419.resolve(), examples, root / "bin/lean-cache-check.exe")
+        root_check = "bin/lean-cache-check.exe examples/CacheImportRoot.olean CacheImportRoot.transitive "
+        middle = "CacheImportMiddle=examples/CacheImportMiddle.olean"
+        leaf = "CacheImportLeaf=examples/CacheImportLeaf.olean"
+        cases += [
+            ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
+            ("4.19 / reject missing dependency", root_check + middle, 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
+        ]
+    if nightly:
+        tc = nightly.resolve()
+        env = dict(os.environ, LEAN_PATH=str(tc / "lib/lean"), LEAN_SYSROOT=str(tc),
+                   TEMP=str(work), TMP=str(work), HOME=str(work), ELAN_HOME=str(work/"home"))
+        lean = tc / "bin/lean.exe"
+        if run(lean, "--githash", env=env, cwd=work, stdout=subprocess.PIPE).stdout.strip() != (
+                b"d633083e56e123dccdbeb6ca4e392fa47ad54e5a"):
+            raise ValueError("--nightly must point to the copied 2026-12-19 Windows development build")
+        shutil.copyfile(examples / "Mix.lean", work / "Mix.lean")
+        run(lean, "-j1", "-o", "Mix.olean", "Mix.lean", cwd=work, env=env)
+        shutil.copyfile(work / "Mix.olean", examples / "Mix-v5.olean")
+        cases += [
+            ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
+             b"stored-definition\tmix\n"),
+            ("4.39 / imports", "bin/mathlib-olean.exe --v5-imports examples/Mix-v5.olean", 0,
+             b"import\tInit.olean\nimport\tInit.olean\n"),
+            ("4.19 / reject v5 as proof", "bin/lean-cache-check.exe examples/Mix-v5.olean mix", 2,
+             b"lean-cache-check: bad input or incompatible Lean version\n"),
+        ]
+    table(work, cases)
+    gui(root / "WinCheck.exe", "wincheck.s", work, (examples / "Mix.o", work / "six-test.o"))
+    res = work / "desktop-res.o"
+    run("windres", "--codepage=65001", "--target=pe-x86-64", "-i", "desktop.rc", "-O", "coff",
+        "-o", res, cwd=WIN)
+    gui(root / "LeanAsm.exe", "desktop.s", work, (res,), ("-lgdi32", "-lcomdlg32"))
+    env = dict(os.environ, TEMP=str(work), TMP=str(work))
+    run(root / "LeanAsm.exe", "--smoke", cwd=work, env=env)
+    print("Desktop: checked both outputs, valid and invalid proofs and dependent example", flush=True)
+    print(f"WinCheck: {len(cases)+2} cases", flush=True)
+
+
+def package(out, dest, archive, lean419, nightly):
+    with tempfile.TemporaryDirectory(dir=out, prefix="kit-") as temp:
+        work = Path(temp)
+        stage(out, dest, work, lean419, nightly)
+        for name, encoding in (("Win7-Test.cmd", "ascii"), ("QuickStart.txt", "utf-8-sig")):
+            s = (WIN / name).read_text(encoding="utf-8")
+            (dest / name).write_bytes(s.replace("\n", "\r\n").encode(encoding))
+        report = audit(dest)
+        (dest / "Win7-PE.txt").write_bytes(report.replace("\n", "\r\n").encode())
+        result = subprocess.run([dest/"WinCheck.exe", "--batch"], cwd=work,
+                                capture_output=True, timeout=160)
+        print(result.stdout.decode("ascii").strip().replace("\r\n", "\n"), flush=True)
+        result.check_returncode()
+        if not b"PASS   All tests passed" in result.stdout:
+            raise RuntimeError("Missing WinCheck summary")
+        print(next(s for s in report.splitlines() if s.startswith("PASS:")))
+        if archive:
+            with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+                for f in sorted(dest.rglob("*")):
+                    if f.is_file():
+                        z.write(f, dest.name + "/" + f.relative_to(dest).as_posix())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=ROOT / "build/windows")
+    parser.add_argument("--dest", type=Path, required=True, help="empty directory")
+    parser.add_argument("--zip", type=Path, help="new ZIP file")
+    parser.add_argument("--lean419", type=Path, help="also generate the three cache proof fixtures")
+    parser.add_argument("--nightly", type=Path, help="copied 2026-12-19 nightly root for an optional v5 fixture")
+    options = parser.parse_args()
+    package(options.out.resolve(), options.dest.resolve(), options.zip, options.lean419, options.nightly)

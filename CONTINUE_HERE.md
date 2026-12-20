@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第二十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第二十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## Windows 接续
+
+先读 [Windows 验收与复验步骤](windows/README.md)。第 25 阶段在 Windows 11 x64 上增加了原生程序、图形界面、UInt64 的直接 COFF 输出、离线 Elan、v2 缓存检查和独立的 v5 元数据读取入口。原 Linux 工作流仍在下文。
+
+下一步是在 Windows 7 x64 上解压相同 ZIP，运行随包自测和图形窗口，保留系统版本、包哈希和输出。当前只做了 PE 检查和 API 文档对照。另一条独立工作线是扩充缓存证明验证。v5 公开元数据无法证明对应定理，切勿把公开缓存中的占位条目交给 v2 证明路径。
 
 ## 当前可用功能
 

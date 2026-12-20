@@ -1,6 +1,13 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-本仓库记录三个项目的第二十四阶段汇编移植。完整移植仍在进行。[接续说明](CONTINUE_HERE.md)列出复验步骤和优先缺口。目标是 Linux x86-64、ELF 和 System V AMD64 ABI。产品实现采用 GNU `as` 的 Intel 汇编语法。Makefile 负责组装和链接，测试编排使用 Make 和 shell，部分测试使用 Python 3 构造发行归档及生成对照样例。
+本仓库记录三个项目的第二十五阶段汇编移植。完整移植仍在进行。[接续说明](CONTINUE_HERE.md)列出复验步骤和优先缺口。现有 Linux x86-64 目标使用 ELF 和 System V AMD64 ABI，新增的 [Windows x64 版本](windows/README.md)使用原生 PE 和 COFF。两者共享 GNU `as` 的 Intel 语法汇编源码。Linux 用 Make 构建。Windows 用 Python 编排汇编和链接，运行便携包无需 Python。
+
+## 第 25 阶段 · Windows x64
+
+- 解压便携包后打开 `LeanAsm.exe`，可载入示例、检查支持的证明、生成汇编、保存 `.o` 目标文件。`WinCheck.exe` 直接运行自测，`Win7-Test.cmd` 额外保存系统版本和退出码。
+- `bin\lean.exe --compile-u64-o examples\Mix.lean demo.o` 直接生成可链接的 AMD64 COFF，入口名为 `lean_u64_eval`。现有 `--compile-u64` 仍输出汇编源码。
+- 缓存证明检查继续使用 Lean 4.19.0 的 v2 格式。Windows 增加两个已验证的 Lean 4.39 开发构建的 v5 元数据查询。完整导入 Mathlib 的试验使用独立的官方工具链副本。
+- Windows 11 x64 已运行本机测试。Windows 7 x64 目前通过静态兼容检查，仍待实机复验。详见[构建、使用及验证](windows/README.md)。
 
 | 项目 | 此版本实现 | 上游基线 |
 | --- | --- | --- |

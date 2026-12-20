@@ -35,16 +35,30 @@ elan_manager_exec:
     lodsb
     cmp al, '/'
     je .Loriginal
+.ifdef WIN64
+    cmp al, 92
+    je .Loriginal
+    cmp al, ':'
+    je .Loriginal
+.endif
     test al, al
     jnz .Lslash
     test r15, r15
     jnz .Lpath_entry
+.ifdef WIN64
+    jmp .Lnot_found
+.else
     lea r15, [rip+.Ldefault_path]
+.endif
 .Lpath_entry:
     mov rsi, r15
 .Lpath_end:
     lodsb
+.ifdef WIN64
+    cmp al, ';'
+.else
     cmp al, ':'
+.endif
     je .Ltry
     test al, al
     jnz .Lpath_end
@@ -67,6 +81,20 @@ elan_manager_exec:
     mov rsi, r14
     call elan_append_z
     jc .Ladvance
+.ifdef WIN64
+    # GetFileAttributesW checks an exact path. Match the toolchain lookup
+    # for an unqualified command like "lake" found on the child PATH.
+    mov rsi, r14
+1:  lodsb
+    cmp al, '.'
+    je 2f
+    test al, al
+    jnz 1b
+    lea rsi, [rip+.Lextension]
+    call elan_append_z
+    jc .Ladvance
+2:
+.endif
     lea rdi, [rip+.Lcandidate]
     call .Lexec
     cmp eax, -13                    /* remember EACCES if no later entry works */
@@ -121,7 +149,11 @@ elan_manager_exec:
 .Ltoolchain: .asciz "error: toolchain '"
 .Lmissing: .asciz "' does not have the binary `"
 .Lend: .asciz "`\n"
+.ifdef WIN64
+.Lextension: .asciz ".exe"
+.else
 .Ldefault_path: .asciz "/usr/local/bin:/bin:/usr/bin"
+.endif
 .section .bss
 .balign 8
 .Lstat: .skip 144

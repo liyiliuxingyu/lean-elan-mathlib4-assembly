@@ -133,8 +133,20 @@ catalog_find:
     sub rcx, rdx
     jbe .Lbad
     add rdx, [r12+V_POOL]
+.ifdef WIN64
+    cmp rcx, 4
+    jb .Lbad
+    mov al, [rdx]
+    or al, 0x20
+    sub al, 'a'
+    cmp al, 25
+    ja .Lbad
+    cmp word ptr [rdx+1], 0x2f3a    # drive + ":/"
+    jne .Lbad
+.else
     cmp byte ptr [rdx], '/'
     jne .Lbad
+.endif
     mov rdi, rdx
     xor eax, eax
     repne scasb

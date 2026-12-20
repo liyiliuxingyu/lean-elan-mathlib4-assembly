@@ -70,6 +70,10 @@ catalog_save:
     inc rsi
     cmp al, '/'
     cmove rdx, rsi
+.ifdef WIN64
+    cmp al, 92
+    cmove rdx, rsi
+.endif
     jmp .Lscan
 .Lprefix_ready:
     sub rdx, r12

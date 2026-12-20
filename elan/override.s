@@ -180,6 +180,12 @@ elan_override_apply:
     test rax, rax
     js .Lverbatim
     mov r9, rax
+.ifdef WIN64
+    mov rdi, rax
+    lea rsi, [rip+.Lcanonical]
+    mov edx, CAP
+    mov eax, 0x501                  /* GetFinalPathNameByHandleW */
+.else
     lea rsi, [rip+.Lfd_end]
     mov byte ptr [rsi], 0
     mov r8d, 10
@@ -198,6 +204,7 @@ elan_override_apply:
     lea rsi, [rip+.Lcanonical]
     mov edx, CAP
     mov eax, 89
+.endif
     syscall
     mov r10, rax
     mov rdi, r9

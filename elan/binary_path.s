@@ -88,7 +88,16 @@ elan_binary_file:
 .Lno_extension:
     mov rdi, r9
     mov rsi, rbx
+.ifdef WIN64
+    push rdx
+.endif
     call elan_lower_into
+.ifdef WIN64
+    pop rdx
+    jc .Lpop
+    lea rsi, [rip+.Lexe]
+    call elan_append_z
+.endif
     jmp .Lpop
 .Lok:
     clc
@@ -131,4 +140,7 @@ elan_toolchain_exists:
 .Ltoolchains: .asciz "toolchains"
 .Lbin: .asciz "bin"
 .Lslash: .asciz "/"
+.ifdef WIN64
+.Lexe: .asciz ".exe"
+.endif
 .section .note.GNU-stack,"",@progbits

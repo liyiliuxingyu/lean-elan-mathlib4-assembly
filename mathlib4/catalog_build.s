@@ -191,6 +191,16 @@ catalog_build:
     push rbx
     push r12
     push r13
+.ifdef WIN64
+    # Resolve both relative names and drive-qualified Windows arguments.
+    lea rsi, [rip+.Lcwd]
+    mov edx, 4096
+    mov eax, 0x503
+    syscall
+    test rax, rax
+    js .Lpathfail
+    mov rbx, rsi
+.else
     mov rbx, rdi
     cmp byte ptr [rbx], '/'
     je .Lliteral
@@ -225,6 +235,7 @@ catalog_build:
     cmp r12, 1
     je .Lliteral
     mov byte ptr [rdi], '/'
+.endif
 .Lliteral:
     mov rdi, rbx
     mov rcx, -1

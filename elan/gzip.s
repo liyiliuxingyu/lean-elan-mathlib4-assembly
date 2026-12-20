@@ -112,8 +112,10 @@ elan_gzip_decode:
     cmp r12, r13
     jne .Lmember
 
-    /* Release unused final pages so the caller needs only the byte count. */
     mov rbx, [rbp+OUT_USED]
+.ifndef WIN64
+    /* Linux can release only the tail. The Win32 bridge releases the
+       whole allocation from OUT_BASE, independently of the byte count. */
     mov edx, 1
     test rbx, rbx
     cmovnz rdx, rbx
@@ -128,6 +130,7 @@ elan_gzip_decode:
     syscall
     test rax, rax
     js .Lerror
+.endif
 .Lpublish:
     mov rax, [rbp+OUT_BASE]
     mov [r14], rax

@@ -73,6 +73,10 @@ elan_edit_override_settings:
     dec ebp
     js .Lloop
     mov byte ptr [rsi+rax], 0
+.ifdef WIN64
+    cmp byte ptr [rsi+1], ':'
+    je .Lcopy_target
+.endif
     cmp byte ptr [rsi], '/'
     je .Lcopy_target
     call .Lbasename
@@ -229,6 +233,15 @@ elan_edit_override_settings:
     jne .Lwrite
     cmp qword ptr [rip+.Lsource], 0
     js .Lflush
+.ifdef WIN64
+    /* Finish with the reader while the parent lock is still held.
+     * ReplaceFileW will merge existing Windows file metadata. */
+    mov rdi, [rip+.Lsource]
+    mov eax, 3
+    syscall
+    test rax, rax
+    js .Lrollback
+.else
     mov rdi, rbx
     mov esi, [rip+.Lstat+28]        /* uid, gid */
     mov edx, [rip+.Lstat+32]
@@ -245,6 +258,7 @@ elan_edit_override_settings:
     call .Lcopy_xattrs
     test rax, rax
     js .Lrollback
+.endif
 .Lflush:
     mov rdi, rbx
     mov eax, 74                    /* fsync(temp) before publication */
@@ -263,6 +277,12 @@ elan_edit_override_settings:
     mov rdx, r14
     mov r10, r15
     mov eax, 264                   /* renameat */
+.ifdef WIN64
+    cmp qword ptr [rip+.Lsource], 0
+    js 1f
+    mov eax, 0x504                 /* replace existing settings atomically */
+1:
+.endif
     syscall
     test rax, rax
     js .Lrollback

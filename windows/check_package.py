@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Test an extracted release with no developer tools on the search path."""
+from argparse import ArgumentParser
+from hashlib import sha256
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from audit import audit, inspect
+from check import check, run
+
+
+def verify(archive, scratch):
+    with TemporaryDirectory(prefix="解压 验收 ", dir=scratch) as temp:
+        base = Path(temp).resolve()
+        with ZipFile(archive) as z:
+            check(z.testzip() is None)
+            for info in z.infolist():
+                check((base / info.filename).resolve().is_relative_to(base), info.filename)
+            z.extractall(base)
+        roots = [p for p in base.iterdir() if p.is_dir()]
+        check(len(roots) == 1, roots)
+        root, = roots
+        recorded = (root/"Win7-PE.txt").read_text(encoding="utf-8")
+        check(audit(root) == recorded, "PE/import report is out of date")
+        system = os.environ["SystemRoot"]
+        env = dict(os.environ, ELAN_HOME=str(base/"outside"), LEAN_PATH=str(base/"absent"),
+                   ELAN_TOOLCHAIN="test/unavailable:v0.0.0", PATH=system+r"\System32;"+system,
+                   TEMP=str(base), TMP=str(base), HOME=str(base))
+        result = run(root/"WinCheck.exe", "--batch", env=env, cwd=base)
+        check(b"PASS   All tests passed" in result.stdout, result)
+        print(result.stdout.decode("ascii").strip().replace("\r\n", "\n"))
+        run(root / "LeanAsm.exe", "--smoke", cwd=base, env=env)
+        # Execute the exact Win7 batch wrapper. No argument is passed to a shell
+        # from an archive field. The file is addressed relative to the test dir.
+        result = run(Path(system)/"System32/cmd.exe", "/d", "/c", "Win7-Test.cmd", "--batch",
+                     cwd=root, env=env)
+        check(b"WinCheck exit code 0" in result.stdout, result.stdout[-400:])
+        check(len(list(root.glob("WinCheck-OS-*.txt"))) == 1)
+        check(not (base/"outside").exists())
+        package = root/"bin/lean.exe"
+        demo = root/"examples/Mix.lean"
+        dest = base/"新 目标文件.o"
+        run(package, "--compile-u64-o", demo, dest, cwd=base, env=env)
+        check(dest.read_bytes() == (root/"examples/Mix.o").read_bytes())
+        print(f"Relocation: Unicode and spaces, GUI, isolated PATH and Win7 wrapper passed. Mix.o {sha256(dest.read_bytes()).hexdigest()}")
+        # These edits are confined to our new disposable copy. A false positive
+        # would be worse than a hard failure on an older system.
+        sample = root / "examples/Proof.lean"
+        sample.write_bytes((root/"examples/Reject.lean").read_bytes())
+        err = run(root / "WinCheck.exe", "--batch", cwd=base, env=env, status=1)
+        check(b"FAIL   Proof / accept" in err.stdout and b"All tests passed" not in err.stdout)
+        image = bytearray(package.read_bytes())
+        start = int.from_bytes(image[0x3c:0x40], "little") + 24
+        for loc, data in [(start+40, b"\x0a"), (start+48, b"\x0a"),
+                          (start+112+13*8, b"\x01"), (image.index(b"CloseHandle\0"), b"MissingCall")]:
+            changed = image.copy()
+            changed[loc:loc+len(data)] = data
+            try:
+                inspect(changed)
+            except ValueError:
+                continue
+            raise AssertionError(f"unexpected PE audit success at {loc}")
+        print("Negative controls: failed sample and four invalid PE variants were detected")
+        print(next(line for line in recorded.splitlines() if line.startswith("PASS:")))
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--scratch", type=Path)
+    options = parser.parse_args()
+    verify(options.archive, options.scratch)

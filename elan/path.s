@@ -102,6 +102,19 @@ elan_append_encoded:
 elan_absolute:
     cmp byte ptr [rsi], '/'
     je .Labsolute_copy
+.ifdef WIN64
+    cmp byte ptr [rsi], 92
+    je .Labsolute_copy
+    cmp byte ptr [rsi], 0
+    je .Lrelative
+    cmp byte ptr [rsi+1], ':'
+    jne .Lrelative
+    cmp byte ptr [rsi+2], '/'
+    je .Labsolute_copy
+    cmp byte ptr [rsi+2], 92
+    je .Labsolute_copy
+.Lrelative:
+.endif
     push rsi
     mov rsi, rdx
     sub rsi, rdi

@@ -309,7 +309,12 @@ _start:
     call elan_append_z
     jc .Ltoo_long
     lea rsi, [rip+.Lbin]
+.ifdef WIN64
+    lea rax, [rip+.Lprobe]
+    cmp rdi, rax                   /* PathBuf::from("").push("bin") */
+.else
     cmp rdi, OFFSET FLAT:.Lprobe   /* PathBuf::from("").push("bin") */
+.endif
     jne .Ljoin_bin
     call elan_append_z
     jmp .Lprobe_bin
@@ -407,6 +412,13 @@ _start:
     cmp eax, DIRECTORY
     je .Lmkdir_ok
     mov rbx, r12
+.ifdef WIN64
+    cmp byte ptr [rbx], 0
+    je .Lmkdir_ok
+    cmp byte ptr [rbx+1], ':'
+    jne .Lsegment
+    add rbx, 2
+.endif
 .Lsegment:
     cmp byte ptr [rbx], '/'
     jne .Lwalk
@@ -642,7 +654,11 @@ elan_manage_write:
 .Lgc: .asciz "gc"
 .Lend_options: .asciz "--"
 .Lbin: .asciz "bin"
+.ifdef WIN64
+.Llean: .asciz "lean.exe"
+.else
 .Llean: .asciz "lean"
+.endif
 .Lslash: .asciz "/"
 .Lelan_var: .ascii "ELAN_HOME="
 .Lhome_var: .ascii "HOME="

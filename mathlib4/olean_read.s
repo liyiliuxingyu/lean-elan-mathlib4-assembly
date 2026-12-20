@@ -47,6 +47,10 @@ mathlib_olean_valid_header:
     ret
 .size mathlib_olean_valid_header, . - mathlib_olean_valid_header
 
+.ifdef OLEAN_V5_METADATA
+.include "olean_v5.inc"
+.endif
+
 .globl mathlib_olean_parse
 .type mathlib_olean_parse, @function
 # rdi = image, rsi = image size, rdx = view. Returns 1 or 0.
@@ -77,6 +81,7 @@ mathlib_olean_parse:
     jz .Lbad_view
     cmp word ptr [rax + 6], 0x0005  # ModuleData, five object fields
     jne .Lbad_view
+.Lread_module_arrays:
     mov r12, rax
 
     mov rax, [r12 + 8]
@@ -132,6 +137,14 @@ mathlib_olean_object:
     jc .Lbad_pointer
     cmp rax, HEADER_BYTES
     jb .Lbad_pointer
+.ifdef OLEAN_V5_METADATA
+    mov rcx, [rdi + VIEW_MAPPING]
+    cmp byte ptr [rcx + 5], 5
+    jne 1f
+    cmp rax, 104
+    jb .Lbad_pointer
+1:
+.endif
     test al, 7
     jnz .Lbad_pointer
     mov rcx, [rdi + VIEW_SIZE]
@@ -203,6 +216,29 @@ mathlib_olean_import_entry:
     jz .Limport_malformed
     cmp word ptr [rax + 6], 0x0001  # Import: one object field, then Bool
     jne .Limport_malformed
+.ifdef OLEAN_V5_METADATA
+    mov rcx, [rdi+VIEW_MAPPING]
+    cmp byte ptr [rcx+5], 5
+    jne 1f
+    # The newer flags mean importAll, isExported, isMeta. This listing
+    # exposes module names only. None of those flags means runtimeOnly.
+    mov rcx, [rdi+VIEW_MAPPING]
+    add rcx, [rdi+VIEW_SIZE]
+    sub rcx, rax
+    cmp rcx, 19
+    jb .Limport_malformed
+    cmp word ptr [rax+4], 19
+    jne .Limport_malformed
+    test word ptr [rax+16], 0xfefe
+    jnz .Limport_malformed
+    cmp byte ptr [rax+18], 1
+    ja .Limport_malformed
+    test r8, r8
+    jz .Limport_malformed
+    mov byte ptr [r8], 0
+    jmp .Limport_name
+1:
+.endif
     movzx ecx, byte ptr [rax + 16]
     cmp ecx, 1
     ja .Limport_malformed
@@ -560,6 +596,11 @@ mathlib_olean_record:
     mov [r8 + RESULT_RECORD], rdx
     mov qword ptr [r8 + RESULT_TYPE], 0
     mov qword ptr [r8 + RESULT_PROOF], 0
+.ifdef OLEAN_V5_METADATA
+    mov rdx, [rdi+VIEW_MAPPING]
+    cmp byte ptr [rdx+5], 5
+    je .Lvalid_record               # Only the constructor tag is exposed.
+.endif
     cmp ecx, 2                      # ConstantInfo.thmInfo
     jne .Lvalid_record
 

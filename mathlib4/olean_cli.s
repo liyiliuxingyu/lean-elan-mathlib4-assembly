@@ -45,6 +45,28 @@ _start:
     jb .Lusage_error
     cmp r13, 16
     setae byte ptr [rip + .Lbuffered_output]
+.ifdef OLEAN_V5_METADATA
+    mov rsi, [rsp+16]
+    lea rdi, [rip+.Lv5_info]
+    mov ecx, 10
+    repe cmpsb
+    je .Lv5_arguments
+    mov rsi, [rsp+16]
+    lea rdi, [rip+.Lv5_imports]
+    mov ecx, 13
+    repe cmpsb
+    jne .Lregular_args
+    cmp r13, 1
+    jne .Lusage_error
+    mov byte ptr [rip+.Lterm_mode], 7
+    mov byte ptr [rip+.Lbuffered_output], 1
+.Lv5_arguments:
+    sub r13, 1
+    jb .Lusage_error
+    mov byte ptr [rip+.Lv5_enabled], 1
+    jmp .Lterm_file_arguments
+.Lregular_args:
+.endif
     mov rsi, [rsp + 16]
     lea rdi, [rip + .Lstdin_option]
     mov ecx, OFFSET FLAT:.Lstdin_option_length
@@ -199,9 +221,21 @@ _start:
     mov rdi, r15
     mov rsi, r14
     mov rdx, rsp
+.ifdef OLEAN_V5_METADATA
+    cmp byte ptr [rip+.Lv5_enabled], 0
+    je .Lparse_normal
+    call mathlib_olean_parse_v5_metadata
+    cmp eax, 1
+    je .Lparse_succeeded
+    lea rsi, [rip+.Lv5_error]
+    mov edx, OFFSET FLAT:.Lv5_error_len
+    jmp .Lreport_error
+.Lparse_normal:
+.endif
     call mathlib_olean_parse
     cmp eax, 1
     jne .Lcache_error
+.Lparse_succeeded:
     mov qword ptr [rsp + single_index], 0
     cmp byte ptr [rip+.Lterm_mode], 7
     jne .Lmaybe_replay_all
@@ -329,6 +363,12 @@ _start:
     cmp rdx, 7
     ja .Lcache_error
     lea rdi, [rip + .Lkinds]
+.ifdef OLEAN_V5_METADATA
+    cmp byte ptr [rip+.Lv5_enabled], 0
+    je 1f
+    lea rdi, [rip+.Lv5_kinds]
+1:
+.endif
     mov esi, [rdi + rdx*8 + 4]
     movsxd rdx, DWORD PTR [rdi + rdx*8]
     add rdi, rdx
@@ -454,6 +494,29 @@ _start:
     jmp .Lrender_kind
 
 .Lsummary:
+.ifdef OLEAN_V5_METADATA
+    cmp byte ptr [rip+.Lv5_enabled], 0
+    je .Lsummary_counts
+    lea rdi, [rip+.Lv5_label]
+    mov esi, 7
+    lea rdx, [r15+7]
+    xor ecx, ecx
+1:  cmp byte ptr [rdx+rcx], 0
+    je 2f
+    inc ecx
+    jmp 1b
+2:  call .Lwrite_record
+    test eax, eax
+    jnz .Loutput_error
+    lea rdi, [rip+.Lv5_commit]
+    mov esi, 7
+    lea rdx, [r15+40]
+    mov ecx, 40
+    call .Lwrite_record
+    test eax, eax
+    jnz .Loutput_error
+.Lsummary_counts:
+.endif
     mov rax, [rsp + VIEW_COUNT]
     lea rsi, [rsp + decimal_end]
     call .Ldecimal
@@ -747,6 +810,9 @@ _start:
 .Lbuffer_used:     .skip 8
 .Lbuffered_output: .skip 1
 .Lterm_mode:       .skip 1
+.ifdef OLEAN_V5_METADATA
+.Lv5_enabled: .skip 1
+.endif
 .balign 16
 .Loutput_buffer:   .skip OUTPUT_CAPACITY
 
@@ -806,8 +872,26 @@ OLEAN_STRING .Limports_prefix, "imports\t"
 .Llean_path_prefix:
     .ascii "LEAN_PATH="
 .equ .Llean_path_prefix_length, . - .Llean_path_prefix
+.ifdef OLEAN_V5_METADATA
+.Lv5_kinds:
+    .irp k,axiom,definition,theorem,opaque,quotient,inductive,constructor,recursor
+        .long .Lv5_\k - .Lv5_kinds, .Lv5_\k\()_len
+    .endr
+    .irp k,axiom,definition,theorem,opaque,quotient,inductive,constructor,recursor
+        OLEAN_STRING .Lv5_\k, "stored-\k\t"
+    .endr
+.Lv5_info: .asciz "--v5-info"
+.Lv5_imports: .asciz "--v5-imports"
+.Lv5_label: .ascii "v5lean\t"
+.Lv5_commit: .ascii "commit\t"
+OLEAN_STRING .Lv5_error, "mathlib-olean: expected metadata from the supported Lean 4.39 nightly or pre-release build\n"
+.endif
 
+.ifdef OLEAN_V5_METADATA
+OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n       mathlib-olean --stdin0 --lookup FILE.olean\n       mathlib-olean --imports FILE.olean\n       mathlib-olean --replay-all FILE.olean\n       mathlib-olean --v5-info FILE.olean [NAME ...]\n       mathlib-olean --v5-imports FILE.olean\n"
+.else
 OLEAN_STRING .Lusage_message, "usage: mathlib-olean FILE.olean [QUALIFIED_NAME ...]\n       mathlib-olean --stdin0 --lookup FILE.olean\n       mathlib-olean --imports FILE.olean\n       mathlib-olean --replay-all FILE.olean\n"
+.endif
 OLEAN_STRING .Lstdin_usage_message, "usage: mathlib-olean --stdin0 --lookup FILE.olean\n"
 OLEAN_STRING .Lstdin_read_message, "mathlib-olean: cannot read standard input\n"
 OLEAN_STRING .Lstdin_nul_message, "mathlib-olean: expected a final NUL after the last name\n"

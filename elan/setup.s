@@ -189,9 +189,13 @@ elan_setup:
     lea rsi, [rip+.Lenv]
     call .Lcheck
     call .Lrandom_name
+.ifdef WIN64
+    mov eax, 0x500                  /* GetModuleFileNameW */
+.else
     lea rdi, [rip+.Lexe]
     mov esi, 0x80000
     mov eax, 2
+.endif
     syscall
     test rax, rax
     js .Lio
@@ -399,6 +403,11 @@ elan_setup:
 /* Render a shell double-quoted literal. Only the intentional references to
  * HOME and PATH may expand. The buffer fits two bytes per input path byte. */
 .Lformat_env:
+.ifdef WIN64
+    # %~dp0 also works after the installation has been moved.
+    mov qword ptr [rip+.Llength], .Lscript_end-.Lscript
+    ret
+.else
     xor edi, edi
     lea rdx, [rip+.Ldefault_home]
     call elan_home_path
@@ -452,6 +461,7 @@ elan_setup:
     sub rdi, OFFSET FLAT:.Lscript
     mov [rip+.Llength], rdi
     ret
+.endif
 
 .section .rodata
 .Lusage_text: .asciz "usage: elan-init -y --no-modify-path [--default-toolchain TOOLCHAIN]\n"
@@ -476,6 +486,16 @@ elan_setup:
 .Ltail: .asciz "/bin:$PATH\"\n"
 .Lerror: .asciz "error: could not install elan in '"
 .Lbin: .asciz "bin"
+.ifdef WIN64
+.Lenv: .asciz "env.cmd"
+.Lmanager: .asciz "elan.exe"
+.Llean: .asciz "lean.exe"
+.Lleanpkg: .asciz "leanpkg.exe"
+.Lleanchecker: .asciz "leanchecker.exe"
+.Lleanc: .asciz "leanc.exe"
+.Lleanmake: .asciz "leanmake.exe"
+.Llake: .asciz "lake.exe"
+.else
 .Lenv: .asciz "env"
 .Lexe: .asciz "/proc/self/exe"
 .Lmanager: .asciz "elan"
@@ -485,14 +505,19 @@ elan_setup:
 .Lleanc: .asciz "leanc"
 .Lleanmake: .asciz "leanmake"
 .Llake: .asciz "lake"
+.endif
 .balign 8
 .Ltools: .quad .Lmanager, .Llean, .Lleanpkg, .Lleanchecker, .Lleanc, .Lleanmake, .Llake, 0
 .Lhex: .ascii "0123456789abcdef"
 .section .data
 .Ltemp: .ascii ".elan-init-"
 .Ldigits: .asciz "0000000000000000"
+.ifdef WIN64
+.Lscript: .ascii "@set \"ELAN_HOME=%~dp0.\"\r\n@set \"PATH=%~dp0bin;%PATH%\"\r\n"
+.else
 .Lscript: .ascii "export PATH=\""
 .Lscript_start: .skip 2 * CAP + 32
+.endif
 .Lscript_end:
 .section .bss
 .balign 8

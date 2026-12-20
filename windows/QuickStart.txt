@@ -1,0 +1,52 @@
+LeanAsm  ·  Windows x64
+Lean 4、Elan、Mathlib4 汇编移植  |  第 25 阶段
+
+第一次使用
+
+1. 完整解压到较短的本地目录，例如 C:\LeanAsm。请保留 bin、elan 和 examples 目录。
+2. 双击 LeanAsm.exe。启动时显示 mix 的源码和汇编。修改上面的表达式，点“生成汇编”查看结果。
+3. 选择“命题证明”并点“载入示例”，然后点“检查证明”。正确样例应通过，类型错误样例应报告 proof type mismatch。
+4. “另存 .s”生成 GNU as 的 Intel 语法源码。“另存 .o”直接生成 Windows x64 COFF 目标文件。目标文件还需要链接，不能双击运行。
+5. 要检查这台电脑，双击 WinCheck.exe。程序会核对退出码、输出和两段实际机器码的结果，结束后显示通过或失败。可写目录中会生成 WinCheck-开头的报告。
+
+Windows 7 复测
+
+目标为 64 位 Windows 7，建议使用 SP1。此版本已做静态兼容检查，尚未在真正的 Windows 7 上运行。
+在目标电脑上请双击 Win7-Test.cmd。它会记录 Windows 版本、系统架构、自测各项和退出码。看到 “PASS   All tests passed on this computer.” 和退出码 0 才表示这台电脑通过了自测。
+若系统无法启动 EXE，请保留 WinCheck-OS-开头的报告和系统错误提示。Win7-PE.txt 列出本包程序的哈希、导入函数和微软文档。
+此包不需要 Python、WSL、Visual C++ 运行库、网络或管理员安装。32 位 Windows 无法使用本包。运行时不修改系统 PATH。
+
+命令行示例
+
+在解压目录打开 cmd.exe，可直接运行下列命令。带 > 的命令按 cmd.exe 的重定向规则运行。用 Windows PowerShell 5.1 时，建议通过图形窗口保存汇编，避免重定向改变编码。
+
+  bin\lean.exe --version
+  bin\lean.exe examples\Proof.lean
+  bin\lean.exe examples\Reject.lean
+  bin\lean.exe --compile-u64 examples\Mix.lean > demo.s
+  bin\lean.exe --compile-u64-o examples\Mix.lean demo.o
+  bin\mathlib-pairing.exe fib 100
+  bin\mathlib-ltar.exe --lookup examples\Tiny.ltar cacheStageSix
+  bin\mathlib-olean.exe --term examples\Tiny.olean cacheStageSix
+  elan\lean.exe +assembly/lean:v4.19.0 --version
+  WinCheck.exe --batch
+
+正确的证明命令通常没有输出，退出码为 0。Reject.lean 是故意保留的反例，退出码应为 1。
+命令行写入 .o 时要求目标文件尚不存在。二进制输出使用完整文件名，避免经过旧版 PowerShell 的文本管道。示例文件和 .s 源码均为 UTF-8。
+mix(7, 2) = (7 - 2) * 3 + 7 = 22。对应的 x64 公开入口名为 lean_u64_eval。单个编译单元最多六个 UInt64 参数，公开最后一个定义。目标文件可由 MinGW-w64 ld 或 LLVM lld 链接。
+
+缓存与工具链
+
+本包实现仓库中已有的命题策略、依赖类型和 UInt64 子集。不能直接用它检查任意 Lean 文件或整个 import Mathlib。完整 Lean 4.39 的编译对照单独提供。
+Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 CacheImport 开头的文件，可用下列命令检查官方 Lean 4.19.0 生成的跨模块证明，整行输入。
+
+  bin\lean-cache-check.exe examples\CacheImportRoot.olean CacheImportRoot.transitive CacheImportMiddle=examples\CacheImportMiddle.olean CacheImportLeaf=examples\CacheImportLeaf.olean
+
+若含 Mix-v5.olean，可查询指定 4.39 开发构建的公开元数据。
+
+  bin\mathlib-olean.exe --v5-info examples\Mix-v5.olean mix
+  bin\mathlib-olean.exe --v5-imports examples\Mix-v5.olean
+
+stored- 开头的结果是文件保存的记录类别。公开接口可能把定理存成 stored-axiom，源码仍可能含有完整证明。v5 查询不验证证明。原 4.19 检查器继续只接收符合要求的 v2 缓存。
+Elan 默认使用 elan\home 内的私有示例工具链。如果系统已设置 ELAN_HOME，管理命令会使用该环境变量。自测会在子进程内隔离配置。包中 lake、leanc 等为代理，只有安装含对应程序的真实工具链后才能运行它们。
+只使用来源可信的离线归档。工具链的安装脚本或程序可能执行本地代码。不要让本包的 Elan 指向正在使用的其他安装。Win7 下使用目录符号链接可能需要额外权限，常规自测不涉及此操作。

@@ -46,6 +46,11 @@
 .text
 .globl _start
 _start:
+.ifdef CACHE_V5
+    cld
+    cmp qword ptr [rsp],2
+    je .Lcb_stream_args
+.endif
     cmp qword ptr [rsp],3
     jb .Lusage
     cmp qword ptr [rsp],MAX_EXPLICIT+2
@@ -93,6 +98,18 @@ _start:
     call .Lvalidate_graph
     test eax,eax
     jnz .Lbad
+.ifdef CACHE_V5
+    cmp byte ptr [rip+.Lcb_mode],2
+    je .Lcb_group
+    mov rsi,[rsp+24]
+    lea rdi,[rip+.Lcb_all]
+    mov ecx,6
+    repe cmpsb
+    jne .Lcb_single
+    mov byte ptr [rip+.Lcb_mode],1
+    jmp .Lcb_group
+.Lcb_single:
+.endif
     lea r14,[r12+MODULE_VIEW]
 .Llookup:
     mov rdi,r14
@@ -103,6 +120,7 @@ _start:
     test eax,eax
     js .Lbad
     jz .Lmissing
+.Lverify_one:
     mov qword ptr [rbp+PARENT],0
     mov qword ptr [rbp+MODULE],0
     mov [rbp+CALLEE_VIEW],r14
@@ -133,6 +151,10 @@ _start:
     call asm_live_objects
     test rax,rax
     jnz .Linternal
+.ifdef CACHE_V5
+    cmp byte ptr [rip+.Lcb_mode],0
+    jne .Lcb_result
+.endif
     cmp ebx,1
     je .Lunknown
     cmp ebx,2
@@ -142,6 +164,7 @@ _start:
 
 .ifdef CACHE_V5
 .include "cache-v5.inc"
+.include "cache-batch.inc"
 .else
 # Map one raw .olean or one-module .ltar into a module entry.
 # RDI = file, RSI = entry. EAX = 0 on success.
@@ -950,7 +973,9 @@ _start:
 .endm
 .ifdef CACHE_V5
 message .Lunknown,1,"lean-v5-check: unsupported or malformed term"
-message .Lusage,2,"usage: lean-v5-check ROOT.olean THEOREM [--lean-path | MODULE=FILE ...]"
+message .Lusage,2,"usage: lean-v5-check ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check --batch < paths.nul"
+message .Lcb_paths,2,"lean-v5-check: expected nonempty NUL-terminated module paths"
+message .Lvp_write_error,2,"lean-v5-check: output error"
 message .Lbad,2,"lean-v5-check: bad input, incomplete module or incompatible Lean version"
 message .Lmissing,1,"lean-v5-check: declaration not found"
 message .Lrejected,1,"lean-v5-check: type or proof rejected by core"

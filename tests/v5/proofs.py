@@ -96,6 +96,16 @@ def verify(checker, reader, work, saved=None, sdk=None):
     env = dict(os.environ, HOME=str(work), ELAN_HOME=str(work/"off"), PATH="", LEAN_PATH=str(cases))
     counts = Counter()
     mutations = 0
+    batches = 0
+
+    def batch(args, code, data=b"", fail=False, environment=env):
+        nonlocal batches
+        p = subprocess.run([checker, *args], cwd=work, env=environment, input=data,
+                           capture_output=True, timeout=240)
+        require(p.returncode == code and bool(p.stderr) == fail,
+                args, code, p.returncode, p.stdout[-170:], p.stderr[:170])
+        batches += 1
+        return p.stdout
 
     def run(exe, args, code, why=b"", environment=env):
         p = subprocess.run([exe, *args], cwd=work, env=environment, input=b"",
@@ -123,6 +133,8 @@ def verify(checker, reader, work, saved=None, sdk=None):
             if inspect:
                 out = run(reader, ["--expr", cases/(stem+".olean"), name], 0)
                 require(out.startswith(b"stored-theorem\t"), out)
+                out = batch([cases/(stem+".olean"), "--all"], 1)
+                require(b"rejected\t"+name.encode() in out.splitlines(), out)
             check(stem, name, code, why=why)
         finally:
             path.write_bytes(data)
@@ -130,6 +142,20 @@ def verify(checker, reader, work, saved=None, sdk=None):
     path, part, x, y = simple(cases)
     image = Module(path)
     check("Split", "identity")
+    item = b"checked\tidentity\nmodule\t1\t1\t0\t0\n"
+    require(batch([path, "--all"], 0) == item, "successful report")
+    data = str(path).encode()+b"\0"
+    many = 66000 // len(data)+1
+    require(batch(["--batch"], 0, data*many) == item*many, "state leaked across modules")
+    require(batch(["--batch"], 1) == b"", "empty stream")
+    for broken in (b"\0", data[:-1], data+b"\0"):
+        batch(["--batch"], 2, broken, fail=True)
+    batch(["--wrong"], 2, fail=True)
+    if os.name == "posix" and Path("/dev/full").exists():
+        with open("/dev/full", "wb") as out:
+            p = subprocess.run([checker, path, "--all"], env=env, cwd=work,
+                               stdout=out, stderr=subprocess.PIPE, timeout=60)
+            require(p.returncode == 2 and b"output error" in p.stderr, "write error")
     check("Split", "absent", 1, why=b"not found")
     run(checker, [], 2, b"usage")
     run(checker, [path], 2, b"usage")
@@ -158,6 +184,31 @@ def verify(checker, reader, work, saved=None, sdk=None):
     check("Split", "identity")
 
     if saved is not None:
+        # Compare stream mode to per-file reports. Flip the order and
+        # repeat files so a result cannot be reused by module position.
+        names = ("ChoiceProof", "RelationTests", "RecordForward", "CacheImportRoot", "PlainExample")
+        catalog = []
+        for stem in names:
+            p = cases/(stem+".olean")
+            result = batch([p, "--all"], int(stem != "PlainExample"))
+            expected = [line.split(b"\t")[1] for line in run(reader, ["--list", p], 0).splitlines()
+                        if line.startswith(b"stored-theorem\t")]
+            lines = result.splitlines()
+            require([r.split(b"\t")[1] for r in lines[:-1]] == expected, stem)
+            totals = Counter(s.split(b"\t")[0] for s in lines[:-1])
+            want = [len(expected), *(totals[k] for k in (b"checked", b"unsupported", b"rejected"))]
+            require(lines[-1] == b"module\t"+b"\t".join(str(n).encode() for n in want), stem)
+            catalog.append((str(p).encode()+b"\0", result))
+        pair = catalog+list(reversed(catalog))
+        require(batch(["--batch"], 1, b"".join(a for a, _ in pair)) == b"".join(b for _, b in pair),
+                "combined reports")
+        dep = cases/"RelationForward.olean"
+        through = batch([dep, "--all", "--lean-path"], 0)
+        require(through.endswith(b"module\t4\t4\t0\t0\n"), through)
+        require(through == batch([dep, "--all", "RelationTests="+str(cases/"RelationTests.olean")], 0),
+                "explicit mapping")
+        require(batch([cases/"CacheImportRoot.olean", "--all", "--lean-path"], 0)
+                .endswith(b"module\t3\t3\t0\t0\n"), "transitive report")
         def group(stem, names, code=0):
             for part in names.split():
                 check(stem, stem+"."+part, code)
@@ -213,6 +264,7 @@ def verify(checker, reader, work, saved=None, sdk=None):
                 run(checker, [sdk/"Init"/(module+".olean"), name, "--lean-path"], 0, environment=le)
     print("lean-v5-check:", sum(counts.values()), "tests,", counts[0], "accepted,", counts[1],
           "rejected or unsupported,", counts[2], "input errors,", mutations, "independent changes")
+    print("batch checks:", batches, "commands, including", many, "streamed roots")
 
 
 if __name__ == "__main__":

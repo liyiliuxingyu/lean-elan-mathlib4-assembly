@@ -212,6 +212,9 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / dependent transport", command+"RelationTests.olean RelationTests.transport", 0, b""),
             ("4.39 / cross-module proof", command+"RelationForward.olean chained "
              "RelationTests=examples/v5/RelationTests.olean", 0, b""),
+            ("4.39 / four checked roots", command+"RelationForward.olean --all "
+             "RelationTests=examples/v5/RelationTests.olean", 0,
+             b"checked\tforwardTransport\nchecked\tbackward\nchecked\tchained\nchecked\treverse\nmodule\t4\t4\t0\t0\n"),
             ("4.39 / refuse v2", "bin/lean-v5-check.exe examples/Tiny.olean x", 2,
              b"lean-v5-check: bad input, incomplete module or incompatible Lean version\n"),
         ]

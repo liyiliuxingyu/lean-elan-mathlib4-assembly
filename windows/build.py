@@ -148,7 +148,8 @@ def build(out, prefix, jobs, tests):
                + lgz + [add("lean4/utf8")])
     target("bin/lean-cache-check", [add("lean4/cache-check")], archive, m("olean_term_data olean_search_path"), rt)
     target("bin/lean-v5-check", [add("lean4/cache-check", "CACHE_V5")],
-           group("mathlib4", "olean_read olean_term_data olean_index olean_search_path", "CACHE_V5"), rt)
+           group("mathlib4", "olean_read olean_term_data olean_index olean_search_path", "CACHE_V5"),
+           m("catalog_input catalog_memory"), rt)
     target("bin/mathlib-lgz", m("lgz_cli"), lgz)
     common = m("replay_module olean_imports catalog_input catalog_memory " + TERM)
     target("bin/mathlib-olean", group("mathlib4", "olean_cli olean_read", "OLEAN_V5_METADATA"),

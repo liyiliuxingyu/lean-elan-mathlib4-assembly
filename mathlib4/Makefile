@@ -18,7 +18,7 @@ test: test-v5
 test-v5: $(BUILD_DIR)/mathlib-v5
 	python3 -B ../tests/v5/check.py "$<"
 
-$(BUILD_DIR)/module_v5.o: v5_regions.inc v5_versions.inc v5_records.inc v5_output.inc v5_expr.inc catalog_layout.inc
+$(BUILD_DIR)/module_v5.o: v5_regions.inc v5_versions.inc v5_records.inc v5_output.inc v5_stream.inc v5_expr.inc catalog_layout.inc
 $(BUILD_DIR)/olean_read.o: olean_v5.inc v5_versions.inc
 $(BUILD_DIR)/mathlib-v5: $(BUILD_DIR)/module_v5.o $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
 	$(LD) $(LDFLAGS) -o "$@" $^

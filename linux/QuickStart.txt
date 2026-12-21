@@ -45,5 +45,12 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chained --lean-path
 
 将第一条的名字换为 ChoiceProof.usesAssumption，检查器应当拒绝。退出码 1 也可能表示依赖缺失或超出支持范围。
+
+一次检查整个样例模块中的定理
+
+    LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path
+
+最后一行的四项数字依次是定理总数、通过、暂不支持、内核拒绝。本例应显示 4、4、0、0。
+
 lean-cache-check支持 Lean 4.19.0 的子集。Elan 是离线工具链管理器，lake 等代理需配合真实工具链。
 要试用 Elan，请先设置独立的 ELAN_HOME，避免与自己的默认安装混用。

@@ -28,6 +28,33 @@ LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chaine
 | 2 | 参数不正确、模块读取失败、分片不完整、版本不符或导入图不合法 |
 | 3 | 检查器内部对象释放计数异常 |
 
+## 批量检查
+
+在便携包根目录试用下面的命令。Windows 示例使用显式依赖，Linux 示例从 `LEAN_PATH` 查找依赖。两种写法均适用于两个平台，四条定理都应通过。
+
+```bat
+bin\lean-v5-check.exe examples\v5\RelationForward.olean --all RelationTests=examples\v5\RelationTests.olean
+```
+
+```sh
+LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path
+printf '%s\0' examples/v5/*.olean | bin/lean-v5-check --batch
+```
+
+- `--all` 只报告根模块的定理。`--batch` 从标准输入读取以 NUL 结尾的 UTF-8 路径，逐个打开模块，不加载外部依赖。示例通配符会包含依赖其他模块的证明，预期有未通过项。
+- 每条标准输出记录用制表符分隔，先给出 `checked`、`unsupported` 或 `rejected`，然后是 `mathlib-v5 --list` 使用的转义名称。每个模块以 `module`、总数、通过数、暂不支持数、拒绝数结束。每项重新建立检查上下文，清理临时对象并核对存活计数。
+- 批量模式只有在找到定理且全部通过时才返回 0。没有定理、有暂不支持项或拒绝项时返回 1。遇到输入错误或内部错误时应丢弃该次不完整的输出。暂不支持包括缺少依赖、暂无对应规则和超出上限。拒绝表示当前内核没有接受重建的类型或证明。它们均不能据此判定命题为假。
+
+[复现脚本](proof_corpus.py)生成逐定理的 `PROOFS.tsv`、逐模块的 `COVERAGE.tsv` 和[逐库汇总](PROOF_RESULTS.tsv)。用新的输出目录运行。将 `--toolchain ... --mathlib ...` 换成 `--init-only /copy/lean4/lib/lean` 可只检查六个 Init 模块。
+
+```sh
+python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader build/mathlib4/mathlib-v5 --toolchain /copy/lean4 --mathlib /copy/mathlib4 --out build/proof-report
+```
+
+第 36 阶段使用与[声明及表达式对照](README.md)相同的快照。Windows 上的 `single` 将 12,120 个模块逐一独立检查，585,804 条定理的名字、顺序和模块边界与 Lean 的完整视图逐项吻合。28 条 Lean SDK 定理和 5 条 Mathlib 定理通过，其余 585,771 条暂不支持。对照 Lean 的是记录清单，内核结果由本项目独立给出。
+
+`imports` 对 `Init.Prelude`、`Init.Coe`、`Init.Notation`、`Init.SizeOf`、`Init.Tactics` 和 `Init.Core` 的同一批 662 条定理补齐依赖再测。通过数由 23 增至 56，另有 605 条暂不支持、1 条 `apply_eqRec` 被当前内核拒绝。这 662 条已计入 `single`。两系统的六模块明细、模块统计和汇总文件逐字节一致。每组 SHA-256 按模块名称排序，依次输入模块名的 UTF-8 字节、一个 NUL 和该模块所有逐定理行（含 LF）的原始 SHA-256 摘要，空模块也计入。
+
 ## 读取与验证的范围
 
 - 版本与分片规则见 [v5 模块](README.md)。[适配层](../../lean4/cache-v5.inc)为每个模块保存一至三个独立的只读映射。读取时按当前模块的区域表检查地址、对齐、文件头和本次访问长度，随后才将文件里的地址换算成本进程的指针。不会将三个文件按字节简单拼接。旧式单文件也必须符合固定的 v5 版本和布局。`.ltar` 和 v2 缓存不进入该入口。

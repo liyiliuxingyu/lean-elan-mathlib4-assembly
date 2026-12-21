@@ -77,6 +77,12 @@ Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 C
 
 将第一条的名字换为 ChoiceProof.usesAssumption，检查器应当拒绝。此检查器只处理受支持的证明子集，退出码 1 也可能表示缺少依赖。4.19 和 4.39 的样例按目录分开。
 
+一次检查整个样例模块中的定理
+
+  bin\lean-v5-check.exe examples\v5\RelationForward.olean --all RelationTests=examples\v5\RelationTests.olean
+
+最后一行的四项数字依次是定理总数、通过、暂不支持、内核拒绝。本例应显示 4、4、0、0。
+
 若含 PartExample.olean，可对比 4.39 的公开和完整记录。第二条会显示类型和证明根节点的分片及偏移。请一起保留 .olean、.olean.server 和 .olean.private 三个文件。
 
   bin\mathlib-v5.exe --public examples\PartExample.olean AssemblyV5.flipEquality

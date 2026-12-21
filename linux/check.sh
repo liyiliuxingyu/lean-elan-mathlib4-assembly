@@ -38,6 +38,9 @@ if [ -f examples/v5/ChoiceProof.olean ]; then
     test "$rc" = 1 && grep -q "unsupported" "$tmp/error" || exit 1
     bin/lean-v5-check examples/v5/RelationTests.olean RelationTests.transport
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chained --lean-path
+    LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path > "$tmp/checked"
+    printf 'checked\tforwardTransport\nchecked\tbackward\nchecked\tchained\nchecked\treverse\nmodule\t4\t4\t0\t0\n' | cmp - "$tmp/checked"
+    echo 'PASS: all four v5 proofs in RelationForward'
     echo 'PASS: v5 proofs, dependent transport, cross-module proofs and axiom rejection'
 fi
 if [ -f examples/RecordForward.olean ]; then

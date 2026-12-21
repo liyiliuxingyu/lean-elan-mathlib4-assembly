@@ -1,0 +1,38 @@
+# Linux x86-64
+
+本目录维护 Linux 的[构建规则](build.mk)、[ELF64 目标文件写入器](uint64-format.inc)、[打包脚本](package.sh)和[离线自测](check.sh)。Linux 与 [Windows](../windows/README.md) 共享 [Lean 前端](../lean/frontend/)、[Lean 内核和运行时](../lean4/)、[Elan](../elan/) 及 [Mathlib 缓存读取器](../mathlib4/)。通用汇编只维护一份。Windows 的 COFF 和 Linux 的 ELF64 由各自平台写出。
+
+## 从仓库根目录构建
+
+需要 GNU Make 和 GNU Binutils。离线测试另用系统 shell、Python 3、awk、tar 等常规命令。GNU tar 与 gzip 用于打包。原有根目录下的 `make`、`make test` 仍有效。
+
+```sh
+make -C linux -j4
+make -C linux -j4 test
+make -C linux package
+```
+
+发布包位于 `build/LeanAsm-Linux-x64.tar.gz`，包含静态命令、独立运行时库、示例、校验清单和自测。自测会创建临时目录，隔离 Elan 配置。复制到其他 Linux x86-64 电脑时保留目录结构和相对符号链接。
+
+```sh
+tar -xzf build/LeanAsm-Linux-x64.tar.gz
+sh LeanAsm-Linux-x64/check.sh
+```
+
+## 直接从 UInt64 定义写出可链接的目标文件
+
+```sh
+build/lean4/lean examples/Proof.lean
+build/lean4/lean --compile-u64 examples/Mix.lean > build/mix.s
+build/lean4/lean --compile-u64-o examples/Mix.lean build/mix.o
+readelf -SWs build/mix.o
+objdump -dr -Mintel build/mix.o
+```
+
+`--compile-u64-o` 在完整检查输入后用排他创建写入新文件。指定 `-` 表示标准输入或已重定向的标准输出。生成目标文件不用调用 C 编译器、汇编器或官方 Lean。`.o` 需要经链接才能调用，`.s` 可交给 GNU as 再组装，反汇编输出用于阅读机器指令。
+
+[共用编码器](../lean4/uint64-x64.inc)处理已验证的片段和跳转位移。函数在同一代码段中相对调用。Linux 版将 `lean_u64_eval` 绑定到最后一个函数，使用 System V AMD64 ABI，参数顺序是 RDI、RSI、RDX、RCX、R8、R9，返回值在 RAX 中。文件带有符号表和空的 `.note.GNU-stack`。Windows 版使用独立的 [Win64 包装函数和 COFF 布局](../windows/uint64-format.inc)。两种文件不能跨系统直接互换。
+
+[回归测试](../tests/uint64/check.sh)用同一汇编调用器分别链接 GNU as 的目标文件和本项目直接写出的 ELF 文件，对照 42 个函数各 64 个输入的全部原始结果和固定 Lean 4.19.0 参考摘要。还测试标准输入输出、保留已有文件、拒绝无效程序和输出设备错误。
+
+[支持语法](../lean4/UINT64-COMPILER.md) · [独立内核](../lean4/STANDALONE.md) · [缓存验证](../tests/core-check/cache.md) · [移植进度](../CONTINUE_HERE.md)

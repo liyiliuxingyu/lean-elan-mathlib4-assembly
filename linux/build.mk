@@ -1,0 +1,126 @@
+BUILD_DIR ?= build
+LEAN ?= lean
+output := $(abspath $(BUILD_DIR))
+runtime := $(output)/lean4
+elan_out := $(output)/elan
+mathlib_out := $(output)/mathlib4
+runtime_objects := $(runtime)/nat-compare.o $(runtime)/name-basic.o $(runtime)/hash.o $(runtime)/utf8.o \
+	$(runtime)/utf8-extra.o $(runtime)/utf8-libcxx.o $(runtime)/kernel-data.o $(runtime)/expr-data.o $(runtime)/expr-app.o $(runtime)/expr-shift.o $(runtime)/expr-replace.o $(runtime)/expr-beta.o $(runtime)/expr-shape.o $(runtime)/expr-recognize.o $(runtime)/expr-head-beta.o $(runtime)/expr-binders.o $(runtime)/level-traverse.o $(runtime)/level-compare.o
+runtime_objects += $(runtime)/mix-hash.o $(runtime)/expr-construct.o $(runtime)/level-construct.o $(runtime)/array-core.o
+# Standalone ownership is all-or-nothing. Do not put the Linux allocator or
+# its private Nat limb storage into the interposable ABI archive.
+standalone_objects := $(runtime)/core-check.o $(filter-out $(runtime)/utf8-libcxx.o,$(runtime_objects)) \
+	$(runtime)/standalone-memory.o $(runtime)/nat-arith.o
+standalone := $(runtime)/liblean-asm-standalone.a
+runtime_tests := $(runtime)/hash-test $(runtime)/utf8-test $(runtime)/utf8-extra-test $(runtime)/kernel-data-test
+
+.DELETE_ON_ERROR:
+.PHONY: all elan mathlib4 test test-lean
+all: $(runtime)/liblean-asm-runtime.a $(standalone) elan mathlib4
+
+$(runtime):
+	mkdir -p "$@"
+
+$(runtime)/%.o: lean4/%.s | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+
+$(runtime)/liblean-asm-runtime.a: $(runtime_objects)
+$(standalone): $(standalone_objects)
+$(standalone) $(runtime)/liblean-asm-runtime.a: Makefile linux/build.mk
+	rm -f "$@.tmp"
+	$(AR) rcs "$@.tmp" $(filter %.o,$^)
+	mv "$@.tmp" "$@"
+
+$(runtime)/hash-test: $(runtime)/hash-test.o $(runtime)/hash.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) -o "$@" $^
+
+$(runtime)/utf8-test: $(runtime)/utf8-test.o $(runtime)/utf8.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) -o "$@" $^
+
+$(runtime)/utf8-extra-test: $(runtime)/utf8-extra-test.o $(runtime)/utf8-extra.o $(runtime)/utf8.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) -o "$@" $^
+
+$(runtime)/kernel-data-test: $(runtime)/kernel-data-test.o $(runtime)/kernel-data.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) -o "$@" $^
+
+elan:
+	$(MAKE) -C elan BUILD_DIR="$(elan_out)" all
+
+mathlib4:
+	$(MAKE) -C mathlib4 BUILD_DIR="$(mathlib_out)" all
+
+test: all $(runtime_tests)
+	"$(runtime)/hash-test"
+	"$(runtime)/utf8-test"
+	"$(runtime)/utf8-extra-test"
+	"$(runtime)/kernel-data-test"
+	$(MAKE) -C elan BUILD_DIR="$(elan_out)" test
+	$(MAKE) -C mathlib4 BUILD_DIR="$(mathlib_out)" test
+
+test-lean: mathlib4
+	$(MAKE) -C mathlib4 BUILD_DIR="$(mathlib_out)" LEAN="$(LEAN)" test-lean
+
+include lean4/oracle.mk
+
+.PHONY: test-upstream
+test-upstream: test-lean test-kernel-oracle
+
+include lean4/expr-app.mk
+
+include lean4/expr-shift.mk
+include lean4/expr-instantiate.mk
+
+include lean4/expr-shape.mk
+
+include lean4/expr-recognize.mk
+
+include lean4/expr-binders.mk
+include lean4/expr-head-beta.mk
+include lean4/expr-data.mk
+
+include lean4/level-traverse.mk
+include lean4/level-compare.mk
+
+include lean4/name-basic.mk
+include lean4/nat-compare.mk
+include lean4/uint64-compiler.mk
+
+.PHONY: frontend test-frontend test-frontend-oracle test-assembly-toolchain
+all: frontend
+test: test-frontend
+test-upstream: test-frontend-oracle
+
+frontend:
+	$(MAKE) -C lean/frontend BUILD_DIR="$(output)/lean4/frontend" all
+
+test-frontend: frontend
+	$(MAKE) -C lean/frontend BUILD_DIR="$(output)/lean4/frontend" test
+
+test-frontend-oracle: frontend
+	$(MAKE) -C lean/frontend BUILD_DIR="$(output)/lean4/frontend" LEAN="$(LEAN)" test-upstream
+
+test: test-assembly-toolchain
+test-assembly-toolchain: elan frontend
+	sh tests/frontend/assembly-toolchain.sh "$(elan_out)/elan" "$(output)/lean4/frontend/lean-check"
+
+.PHONY: test-installed-assembly-toolchain
+test: test-installed-assembly-toolchain
+test-installed-assembly-toolchain: elan frontend $(runtime)/lean-u64-compile $(runtime)/lean
+	sh tests/frontend/installed-toolchain.sh "$(elan_out)/elan" "$(output)/lean4/frontend/lean-check" "$(runtime)/lean-u64-compile" "$(runtime)/lean"
+
+include lean4/core-check.mk
+include lean4/env-test.mk
+include lean4/standalone-memory.mk
+include lean4/array-core.mk
+include lean4/nat-arith.mk
+include lean4/level-construct.mk
+
+include lean/frontend/core.mk
+
+include lean4/lean-command.mk
+
+include lean4/cache-check.mk
+
+.PHONY: package
+package: all
+	sh linux/package.sh "$(output)"

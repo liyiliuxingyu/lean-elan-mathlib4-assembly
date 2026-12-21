@@ -43,7 +43,7 @@ def table(work, tests):
 
 def gui(exe, source, work, objects=(), libs=()):
     obj = work / (exe.stem + ".o")
-    run("as", "--64", "-I", WIN, "-I", WIN / "examples", "-I", work, "-o", obj, WIN / source, cwd=work)
+    run("as", "--64", "-I", WIN, "-I", ROOT / "examples", "-I", work, "-o", obj, WIN / source, cwd=work)
     run("ld", "-m", "i386pep", "--subsystem", "windows:6.1", "--major-os-version", "6",
         "--minor-os-version", "1", "--no-insert-timestamp", "--dynamicbase", "--nxcompat",
         "--disable-high-entropy-va", "-s", "-e", "win_start", "-o", exe, obj,
@@ -74,7 +74,7 @@ def stage(out, root, work, lean419, nightly):
     examples = root / "examples"
     examples.mkdir()
     for name in ("Mix", "Six", "Proof", "Reject", "Core"):
-        shutil.copyfile(WIN / "examples" / (name+".lean"), examples / (name+".lean"))
+        shutil.copyfile(ROOT / "examples" / (name+".lean"), examples / (name+".lean"))
     shutil.copyfile(ROOT / "LICENSE", root / "LICENSE.txt")
     for folder, files in (
         ("bin", "lean lean-check lean-core-check lean-u64-compile lean-cache-check selftest "

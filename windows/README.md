@@ -42,7 +42,7 @@ WinCheck.exe --batch
 1. [build.py](build.py) 展开源码中的包含项，转换 ELF 段指令，去掉 ELF 专用元数据，把 Linux 调用点重定向到 [system.s](system.s)。三个前端内部同名的全局符号在可重定位链接后加前缀。生成的 COFF 源码在输出目录的 `obj` 下。
 2. `win_start` 从 Windows 的 UTF-16 命令行和环境构造 UTF-8 参数向量。私有汇编函数沿用原来的寄存器约定。系统接口、窗口回调和公开的 UInt64 函数使用 [Windows x64 调用约定](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170)。Windows 下的工具是单线程程序。
 3. [files.inc](files.inc)、[directory.inc](directory.inc)、[memory.inc](memory.inc)、[process.inc](process.inc) 实现本仓库用到的文件、目录、映射、互斥和子进程操作。路径使用宽字符 API，控制台和重定向字节流分别处理。没有依赖 WSL、MSYS 或 C 运行库。此层只覆盖本项目使用的操作，权限位、链接、并发和路径边界受 Windows 语义限制。
-4. [UInt64 前端](../lean4/uint64-compiler.s) 可以输出 GNU 汇编，或在 Windows 上将同一组已验证的操作交给 [COFF 写入器](../lean4/uint64-coff.inc)。后者处理立即数、局部变量、前序函数调用及分支修正，写出 `.text`、`.xdata`、`.pdata`、符号和重定位表。导出包装函数保存 RDI、RSI，处理 RCX、RDX、R8、R9 以及第 5、6 个栈参数。展开信息覆盖公开包装函数，私有求值函数沿用原有栈求值设计。
+4. [UInt64 前端](../lean4/uint64-compiler.s) 可以输出 GNU 汇编，或在 Windows 上将同一组已验证的操作交给 [共用 x64 编码器](../lean4/uint64-x64.inc)及 [COFF 写入器](uint64-format.inc)。后者处理立即数、局部变量、前序函数调用及分支修正，写出 `.text`、`.xdata`、`.pdata`、符号和重定位表。导出包装函数保存 RDI、RSI，处理 RCX、RDX、R8、R9 以及第 5、6 个栈参数。展开信息覆盖公开包装函数，私有求值函数沿用原有栈求值设计。
 5. [desktop.s](desktop.s) 通过 [runner.inc](runner.inc) 调用本包指定的命令。输入通过临时句柄传递，用完自动关闭并删除。文件保存使用系统对话框。`WinCheck.exe` 逐项核对输出字节及退出码，还链接并执行两段由本项目写出的目标码。
 
 ## 版本隔离

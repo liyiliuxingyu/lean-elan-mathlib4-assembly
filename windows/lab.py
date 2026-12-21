@@ -105,7 +105,7 @@ def main():
     args = parser.parse_args()
     example = HERE/"Mix.lean"
     if not example.exists():
-        example = HERE/"examples/Mix.lean"
+        example = HERE.parent/"examples/Mix.lean"
     dest = process(args.file or example, args.copy.resolve(), args.results.resolve())
     print("已完成，结果保存在")
     print(dest)

@@ -49,6 +49,6 @@ ret
 开发者也可以从仓库根目录执行以下命令。`--copy` 指向包含 `tc`、`clang64`、`ml` 的已复制工作区，分别对应 Lean 根目录、Clang 根目录和含 `.lake` 构建缓存的 Mathlib 根目录。`compare.py` 可以重新生成完整对照样例。
 
 ```bat
-python -B windows/lab.py --copy ..\dev --results ..\runs windows\examples\Full.lean
+python -B windows/lab.py --copy ..\dev --results ..\runs examples\Full.lean
 python -B windows/compare.py --toolchain ..\dev\tc --clang ..\dev\clang64 --mathlib ..\dev\ml --work ..\dev\paired-new
 ```

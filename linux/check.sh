@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+cd "$(dirname "$0")"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export ELAN_HOME="$tmp/elan"
+sha256sum -c SHA256SUMS >/dev/null
+bin/lean --version
+bin/lean examples/Proof.lean
+rc=0
+bin/lean examples/Reject.lean > "$tmp/out" 2> "$tmp/error" || rc=$?
+test "$rc" = 1 && grep -q "proof type mismatch" "$tmp/error" || exit 1
+bin/lean-core-check examples/Core.lean
+for n in Mix Six; do
+    bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
+    cmp "$tmp/$n.s" "examples/$n.s"
+    bin/lean --compile-u64-o "examples/$n.lean" "$tmp/$n.o"
+    cmp "$tmp/$n.o" "examples/$n.o"
+done
+bin/selftest
+test "$(bin/mathlib-pairing fib 100)" = 354224848179261915075
+elan/elan-asm-descriptor parse leanprover/lean4:v4.19.0 | grep -q leanprover/lean4
+echo "PASS: Linux x86-64 package, proofs, ELF64, arithmetic and offline descriptor"

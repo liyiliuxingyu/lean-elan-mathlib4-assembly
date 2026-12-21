@@ -12,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 WIN = ROOT / "windows"
-INCLUDES = [ROOT / name for name in ("lean/frontend", "lean4", "mathlib4", "elan")]
+INCLUDES = [ROOT / name for name in ("lean/frontend", "lean4", "mathlib4", "elan", "windows")]
 RDATA = '.section .rdata,"dr"'
 SECTION = re.compile(r'^(\s*(?:\w+:\s*)?)\.(pushsection|section|popsection|text|data|bss)\b(.*)$')
 

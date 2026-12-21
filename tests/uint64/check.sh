@@ -54,17 +54,48 @@ while IFS='|' read -r name arity source fixed reference_sha256; do
     # Verify all 64 numeric outputs against the archived official Lean results.
     hash=$(sha256sum "$w/actual")
     test "${hash%% *}" = "$reference_sha256" || { echo "$name failed upstream digest" >&2; exit 1; }
+    if [ -n "${NATIVE_LEAN-}" ]; then
+        # Two independent encoders and the same assembly caller. Compare
+        # the raw 64-word result vectors, including all high bits.
+        obj="$w/direct-$count.o"
+        PATH=/nonexistent "$NATIVE_LEAN" --compile-u64-o "$w/source.lean" "$obj"
+        "$NATIVE_LEAN" --compile-u64-o - - < "$w/source.lean" > "$w/pipe.o"
+        cmp "$obj" "$w/pipe.o"
+        test -z "$(nm -u "$obj")"
+        readelf -SW "$obj" | grep -q '\.note.GNU-stack'
+        readelf -sW "$obj" | grep -Eq 'FUNC +GLOBAL +DEFAULT +1 lean_u64_eval$'
+        ld -m elf_x86_64 -o "$w/run-native" "$w/harness.o" "$obj"
+        "$w/run-native" > "$w/direct.bin"
+        cmp "$w/direct.bin" "$w/result.bin"
+    fi
     if [ -n "$lean" ]; then
         oracle "$w/source.lean" "$name" "$arity"
         diff -u "$w/expected" "$w/actual"
     fi
 done < "$here/programs.txt"
 
+if [ -n "${NATIVE_LEAN-}" ]; then
+    echo 'existing file' > "$w/keep.o"
+    rc=0
+    "$NATIVE_LEAN" --compile-u64-o "$w/source.lean" "$w/keep.o" 2>/dev/null || rc=$?
+    test "$rc" = 2 && test "$(cat "$w/keep.o")" = 'existing file' || exit 1
+    rc=0
+    "$NATIVE_LEAN" --compile-u64-o "$w/source.lean" - >/dev/full 2>"$w/err" || rc=$?
+    test "$rc" = 2
+    echo "ELF64 direct object writer: $count linked functions, 64 calls each matched GNU as"
+fi
+
 bad() {
     rc=0
     "$bin" "$w/Reject.lean" > "$w/stdout" 2> "$w/stderr" || rc=$?
     test "$rc" = 1 && test ! -s "$w/stdout" && test -s "$w/stderr" || {
         echo 'incorrect status or partial assembly on rejected input' >&2; exit 1; }
+    if [ -n "${NATIVE_LEAN-}" ]; then
+        rc=0
+        "$NATIVE_LEAN" --compile-u64-o "$w/Reject.lean" "$w/Rejected.o" > "$w/stdout" 2>"$w/binerr" || rc=$?
+        test "$rc" = 1 && test ! -s "$w/stdout" && test ! -e "$w/Rejected.o" || exit 1
+        cmp "$w/binerr" "$w/stderr"
+    fi
 }
 while IFS= read -r line; do
     printf '%s\n' "$line" > "$w/Reject.lean"

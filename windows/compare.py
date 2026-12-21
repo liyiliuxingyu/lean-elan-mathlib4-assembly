@@ -50,7 +50,7 @@ def compare(out, tc, clang, work, mathlib=None):
 
     version = execute(lean, "--version").decode().strip()
     print(version, flush=True)
-    mix = (ROOT / "windows/examples/Mix.lean").read_bytes()
+    mix = (ROOT / "examples/Mix.lean").read_bytes()
     (work / "Mix.lean").write_bytes(mix)
     emit("Mix")
     asm = execute(out / "bin/lean.exe", "--compile-u64", "-", data=mix)
@@ -110,7 +110,7 @@ int main(void) {
         if not (paths[0] / "Mathlib.olean").is_file():
             raise FileNotFoundError("Expected a copied Mathlib build with Mathlib.olean")
         env["LEAN_PATH"] = os.pathsep.join([str(p) for p in paths] + [str(tc / "lib/lean")])
-        (work / "Full.lean").write_bytes((ROOT / "windows/examples/Full.lean").read_bytes())
+        (work / "Full.lean").write_bytes((ROOT / "examples/Full.lean").read_bytes())
         messages = emit("Full")
         check(messages.strip() == b"8", messages)
         print("Full.lean: import Mathlib, Nat.succ_injective, ring, #eval wordDistance 3 11 = 8", flush=True)

@@ -1,6 +1,6 @@
 # 从 Lean 的 UInt64 定义编译到 x86-64
 
-`lean-u64-compile [FILE|-]` 从文件或标准输入读取一组按依赖顺序排列的 Lean 定义，将 GNU x86-64 汇编写到标准输出。解析、局部变量解析、常量转换和机器指令选择均由本仓库的手写汇编执行。最后一个定义对应的函数以 `lean_u64_eval` 导出，接受 System V AMD64 ABI 的 0 至 6 个 UInt64 参数，用 RAX 返回 UInt64。该入口可以直接同汇编调用程序链接，无需 Lean 运行时。
+`lean-u64-compile [FILE|-]` 从文件或标准输入读取一组按依赖顺序排列的 Lean 定义，将 GNU x86-64 汇编写到标准输出。解析、局部变量解析、常量转换和机器指令选择均由本仓库的手写汇编执行。Linux 上最后一个定义对应的函数以 `lean_u64_eval` 导出，接受 System V AMD64 ABI 的 0 至 6 个 UInt64 参数，用 RAX 返回 UInt64。该入口可以直接同汇编调用程序链接，无需 Lean 运行时。
 
 ```sh
 make
@@ -8,6 +8,8 @@ printf '%s\n' 'def mix (x y : UInt64) : UInt64 := (x - y) * 3 + x' |
   build/lean4/lean-u64-compile > mix.s
 as --64 -o mix.o mix.s
 ```
+
+也可直接运行 `build/lean4/lean --compile-u64-o examples/Mix.lean native.o`，跳过外部汇编步骤。[Linux](../linux/README.md) 写出 ELF64，[Windows](../windows/README.md) 写出 AMD64 COFF。两种实现均拒绝覆盖已有文件。下文寄存器例子采用 Linux 调用约定。
 
 例如调用者将 7、2 分别放在 RDI、RSI 并调用 `lean_u64_eval`，返回值为 22。变量引用按最近的同名局部绑定或形参解析。在接受的源码中，加减乘的中间值及十进制字面量按模 2⁶⁴ 计算。无符号除法与取余保留 Lean 对零除数的约定，`x / 0 = 0`、`x % 0 = x`。乘除及取余优先于加减，同级运算从左向右结合。程序先检查整个文件，再开始输出。每条定义可以调用已经检查过的定义；编译器给这些函数分配内部标签，在同一对象中直接生成函数调用。每次调用按 System V 要求对齐栈，形参保存在各自栈帧中，嵌套调用结束后仍可使用。
 

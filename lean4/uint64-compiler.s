@@ -239,13 +239,11 @@ check_file:
     call emit_text
 
     # Emit only after the entire input is well-typed in the supported grammar.
-.ifdef WIN64
-    cmp qword ptr [rip+win_object_path], 0
+    cmp qword ptr [rip+native_object_path], 0
     je .Lwrite_asm
-    call .Lcoff_publish
+    call .Lobj_publish
     jmp .Lwrite_done
 .Lwrite_asm:
-.endif
     lea rsi, [rip+generated]
     mov rdx, [rip+output_used]
 .write:
@@ -716,14 +714,12 @@ emit_symbol:
     call emit_text
     pop rdx
 emit_hex:
-.ifdef WIN64
-    cmp qword ptr [rip+win_object_path], 0
+    cmp qword ptr [rip+native_object_path], 0
     je 1f
     push rdx
-    call .Lcoff_number
+    call .Lobj_number
     pop rdx
 1:
-.endif
     sub rsp, 24
     lea r8, [rip+hex]
     mov ecx, 16
@@ -742,14 +738,12 @@ emit_hex:
     ret
 
 emit_text:
-.ifdef WIN64
-    cmp qword ptr [rip+win_object_path], 0
+    cmp qword ptr [rip+native_object_path], 0
     je 1f
     push rsi
-    call .Lcoff_text
+    call .Lobj_text
     pop rsi
 1:
-.endif
     xor edx, edx
 .measure:
     cmp byte ptr [rsi+rdx], 0
@@ -767,7 +761,5 @@ emit_bytes:
     mov rcx, rdx
     rep movsb
     ret
-.ifdef WIN64
-.include "uint64-coff.inc"
-.endif
+.include "uint64-x64.inc"
 .section .note.GNU-stack,"",@progbits

@@ -1,6 +1,19 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-本仓库记录三个项目的第二十五阶段汇编移植。完整移植仍在进行。[接续说明](CONTINUE_HERE.md)列出复验步骤和优先缺口。现有 Linux x86-64 目标使用 ELF 和 System V AMD64 ABI，新增的 [Windows x64 版本](windows/README.md)使用原生 PE 和 COFF。两者共享 GNU `as` 的 Intel 语法汇编源码。Linux 用 Make 构建。Windows 用 Python 编排汇编和链接，运行便携包无需 Python。
+当前为第二十六阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+
+| 平台 | 目录和构建入口 | 目标格式 |
+| --- | --- | --- |
+| Linux x86-64 | [linux/](linux/README.md) · `make -C linux -j4` | ELF64、System V AMD64 |
+| Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
+
+两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 26 阶段 · 按平台构建和直接写入 ELF64
+
+- 两个平台使用同一个 `--compile-u64-o INPUT OUTPUT` 命令直接写出本机目标文件。[x64 编码器](lean4/uint64-x64.inc)处理机器指令和分支修正。[Linux ELF64](linux/uint64-format.inc) 与 [Windows COFF](windows/uint64-format.inc) 各自实现文件格式及导出约定。
+- 在仓库根目录使用 `make -C linux package` 生成含自测的 Linux 便携包，原有 `make` 目标保持可用。Windows 可按[构建和打包步骤](windows/README.md)生成含中文窗口和离线自测的 ZIP。
+- [编译路线对照](windows/LAB.md)说明了手写汇编、官方 Lean 生成 C、目标文件及反汇编文本四者的区别。
 
 ## 第 25 阶段 · Windows x64
 

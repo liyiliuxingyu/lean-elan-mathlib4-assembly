@@ -43,7 +43,7 @@ def verify(out, archive, temp):
     check(invoke(proxy, "--githash").strip() == b"6caaee842e9495688c1567e78c0e68dbb96942aa")
     count = sum(1 for p in tool.rglob("*") if p.is_file())
     print(f"Installed {count} files. Proxy resolves to the pinned release.", flush=True)
-    data = (ROOT / "windows/examples/Mix.lean").read_bytes() + b"\n#eval mix 7 2\n"
+    data = (ROOT / "examples/Mix.lean").read_bytes() + b"\n#eval mix 7 2\n"
     (temp / "Mix.lean").write_bytes(data)
     check(invoke(proxy, "-j1", "-o", "Mix.olean", "-c", "Mix.c", "Mix.lean").strip() == b"22")
     check(b"l_mix" in (temp / "Mix.c").read_bytes())

@@ -1,0 +1,50 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Called by make package from the root of the repository.
+set -eu
+export LC_ALL=C
+out=$1
+name=LeanAsm-Linux-x64
+tmp=$(mktemp -d "$out/.package.XXXXXXXX")
+trap 'rm -rf -- "$tmp"' EXIT
+root=$tmp/$name
+mkdir -p "$root/bin" "$root/elan" "$root/examples" "$root/lib"
+for name1 in lean lean-u64-compile lean-cache-check; do
+    cp "$out/lean4/$name1" "$root/bin/"
+done
+cp "$out/lean4/frontend/lean-check" "$root/bin/"
+cp "$out/lean4/lean-core-check" "$root/bin/"
+for name1 in selftest export-lean mathlib-pairing mathlib-olean mathlib-lgz mathlib-ltar mathlib-catalog; do
+    cp "$out/mathlib4/$name1" "$root/bin/"
+done
+for name1 in elan elan-asm-descriptor elan-asm-proxy elan-asm-run; do
+    cp "$out/elan/$name1" "$root/elan/"
+done
+for name1 in lean lake leanc leanchecker leanmake leanpkg elan-init; do
+    ln -s elan "$root/elan/$name1"
+done
+for exe in "$root"/bin/* "$root"/elan/*; do
+    test -x "$exe"
+    test -z "$(nm -u "$exe")"
+    if readelf -lW "$exe" | grep -Eq 'INTERP|DYNAMIC'; then
+        echo "unexpected dynamic loader: $exe" >&2
+        exit 1
+    fi
+done
+cp "$out/lean4/liblean-asm-standalone.a" "$root/lib/"
+for file in Proof Reject Mix Six Core; do cp "examples/$file.lean" "$root/examples/"; done
+cp linux/check.sh linux/QuickStart.txt LICENSE "$root/"
+chmod +x "$root/check.sh"
+for example in Mix Six; do
+    "$root/bin/lean" --compile-u64 "$root/examples/$example.lean" > "$root/examples/$example.s"
+    "$root/bin/lean" --compile-u64-o "$root/examples/$example.lean" "$root/examples/$example.o"
+done
+(
+    cd "$root"
+    sha256sum bin/* elan/* lib/* examples/* check.sh QuickStart.txt LICENSE > SHA256SUMS
+    sh ./check.sh
+)
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C "$tmp" -cf "$tmp/archive.tar" "$name"
+gzip -n -9 < "$tmp/archive.tar" > "$tmp/archive.tar.gz"
+mv "$tmp/archive.tar.gz" "$out/$name.tar.gz"
+sha256sum "$out/$name.tar.gz"

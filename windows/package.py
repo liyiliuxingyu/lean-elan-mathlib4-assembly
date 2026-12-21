@@ -57,14 +57,15 @@ def baseline(toolchain, examples, checker):
     if run(lean, "--githash", env=env, cwd=examples, stdout=subprocess.PIPE).stdout.strip() != (
             b"6caaee842e9495688c1567e78c0e68dbb96942aa"):
         raise ValueError("--lean419 must point to the official 4.19.0 Windows distribution")
-    for item in ("Leaf", "Middle", "Root"):
-        stem = "CacheImport" + item
-        shutil.copyfile(ROOT / ("tests/core-check/cacheImport" + item + ".lean"), examples / (stem+".lean"))
+    for stem in ("CacheImportLeaf", "CacheImportMiddle", "CacheImportRoot", "RecordTests", "RecordForward"):
+        original = "c"+stem[1:] if stem.startswith("Cache") else stem
+        shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
         run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
     for label in ("direct", "transitive", "transitiveLevel"):
         run(checker, "CacheImportRoot.olean", "CacheImportRoot." + label,
             "CacheImportMiddle=CacheImportMiddle.olean", "CacheImportLeaf=CacheImportLeaf.olean", cwd=examples)
-    print("Lean 4.19.0: built and checked three local proof fixtures", flush=True)
+    run(checker, "RecordForward.olean", "throughRecord", "--lean-path", cwd=examples, env=env)
+    print("Lean 4.19.0: built and checked five local proof fixtures", flush=True)
 
 
 def stage(out, root, work, lean419, nightly):
@@ -134,6 +135,12 @@ def stage(out, root, work, lean419, nightly):
             ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
             ("4.19 / reject missing dependency", root_check + middle, 1,
              b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / import graph", root_check.rstrip()+"Level --lean-path", 0, b""),
+            ("4.19 / projection", "bin/lean-cache-check.exe examples/RecordTests.olean RecordTests.swap", 0, b""),
+            ("4.19 / definition", "bin/lean-cache-check.exe examples/RecordTests.olean RecordTests.useIdent", 0, b""),
+            ("4.19 / imported structure", "bin/lean-cache-check.exe examples/RecordForward.olean throughRecord --lean-path", 0, b""),
+            ("4.19 / reject axiom", "bin/lean-cache-check.exe examples/RecordTests.olean RecordTests.viaAxiom", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
         ]
     if nightly:
         tc = nightly.resolve()
@@ -194,7 +201,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=ROOT / "build/windows")
     parser.add_argument("--dest", type=Path, required=True, help="empty directory")
     parser.add_argument("--zip", type=Path, help="new ZIP file")
-    parser.add_argument("--lean419", type=Path, help="also generate the three cache proof fixtures")
+    parser.add_argument("--lean419", type=Path, help="also generate the five cache proof fixtures")
     parser.add_argument("--nightly", type=Path, help="copied 2026-12-19 nightly root for an optional v5 fixture")
     options = parser.parse_args()
     package(options.out.resolve(), options.dest.resolve(), options.zip, options.lean419, options.nightly)

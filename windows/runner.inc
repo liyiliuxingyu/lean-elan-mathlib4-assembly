@@ -26,6 +26,8 @@ wa_inherit: .long 24, 0
     .long 1, 0
 wa_nul: .short 78,85,76,0
 wa_elan: .short 69,76,65,78,95,72,79,77,69,0
+wa_lean_path: .short 76,69,65,78,95,80,65,84,72,0
+wa_examples: .short 101,120,97,109,112,108,101,115,0
 wa_tool: .short 69,76,65,78,95,84,79,79,76,67,72,65,73,78,0
 wa_dist: .short 69,76,65,78,95,68,73,83,84,95,65,82,67,72,73,86,69,95,68,73,82,0
 .text
@@ -76,6 +78,12 @@ wa_setup:
     lea rcx, [rip+wa_dist]
     xor edx, edx
     call SetEnvironmentVariableW
+    # Keep opt-in import resolution inside the portable examples.
+    lea rcx, [rip+wa_lean_path]
+    lea rdx, [rip+wa_examples]
+    call SetEnvironmentVariableW
+    test eax, eax
+    jz .Lwa_setup_fail
     mov eax, 1
     jmp .Lwa_setup_end
 .Lwa_setup_fail:

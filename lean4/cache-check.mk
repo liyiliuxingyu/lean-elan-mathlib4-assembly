@@ -2,8 +2,8 @@
 all: cache-check
 cache-check: $(runtime)/lean-cache-check
 
-$(runtime)/cache-check.o: lean4/cache-check.s mathlib4/olean_layout.inc | $(runtime)
-	$(AS) --64 $(ASFLAGS) -I mathlib4 -o "$@" "$<"
+$(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-path.inc lean4/record-layout.inc lean4/cache-values.inc lean4/cache-record.inc mathlib4/olean_layout.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I mathlib4 -I lean4 -o "$@" "$<"
 
 # Avoid simultaneous recursive builds of the archive decoder.
 $(mathlib_out)/lean-cache-reader.o: mathlib4
@@ -18,9 +18,13 @@ test-cache-check-oracle: $(runtime)/lean-cache-check
 test-cache-check-imports: $(runtime)/lean-cache-check
 	sh tests/core-check/imports.sh "$<" "$(LEAN)" "$(LEANTAR)" "$(runtime)/cache-imports"
 
-.PHONY: test-cache-check-real test-cache-check-init test-cache-check-invalid
+.PHONY: test-cache-check-real test-cache-check-init test-cache-check-invalid test-cache-native
 test: test-cache-check-invalid
-test-upstream: test-cache-check-init test-cache-check-imports
+test-upstream: test-cache-check-init test-cache-check-imports test-cache-native
+test-cache-native: $(runtime)/lean-cache-check
+	@set -eu; $(shift_lean_environment); \
+	python3 tests/core-check/native.py "$<" --lean "$$prefix/bin/lean" --scratch "$(runtime)"
+
 test-cache-check-invalid: $(runtime)/lean-cache-check
 	@set -eu; \
 	test -z "$$(nm -u "$<")"; \

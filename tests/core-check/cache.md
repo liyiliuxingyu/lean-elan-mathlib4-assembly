@@ -1,6 +1,6 @@
 # 从 Lean 缓存检查一条闭证明
 
-`lean-cache-check ROOT THEOREM [MODULE=FILE ...]` 读取 Lean 4.19.0 的 `.olean` 模块，或从 leantar 0.1.15 的单模块 `.ltar` 归档中解码模块。它按全名定位声明，沿显式提供的导入图解析定理依赖，重新构造声明类型和证明的表达式树，再由汇编内核检查声明类型属于 Prop、证明符合声明类型。检查程序是 Linux x86-64 静态可执行文件。运行时不需要安装 Lean 或 leantar。
+`lean-cache-check ROOT THEOREM [MODULE=FILE ...]` 读取 Lean 4.19.0 的 `.olean` 模块，或从 leantar 0.1.15 的单模块 `.ltar` 归档中解码模块。它按全名定位声明，沿导入图解析依赖，重新构造声明类型和证明的表达式树，再由汇编内核检查声明类型属于 Prop、证明符合声明类型。Linux 和 Windows 运行时均不需要安装 Lean 或 leantar。
 
 ## 构建与复现
 
@@ -8,6 +8,7 @@
 
 ```sh
 make cache-check
+make test-cache-native LEAN=/path/to/lean
 make test-cache-check-oracle LEAN=/path/to/lean LEANTAR=/path/to/leantar
 make test-cache-check-imports LEAN=/path/to/lean LEANTAR=/path/to/leantar
 
@@ -15,6 +16,7 @@ build/lean4/lean-cache-check build/lean4/cache-oracle/CacheCases.olean CacheCore
 build/lean4/lean-cache-check build/lean4/cache-oracle/CacheCases.ltar CacheCore.apply
 build/lean4/lean-cache-check build/lean4/cache-oracle/Modern.ltar CacheCore.usesPrior
 build/lean4/lean-cache-check Root.olean Root.use Dep=Dep.olean
+LEAN_PATH=path/to/modules build/lean4/lean-cache-check Root.olean Root.use --lean-path
 ```
 
 成功时无输出。失败时请同时查看退出码和标准错误。
@@ -34,7 +36,9 @@ build/lean4/lean-cache-check Root.olean Root.use Dep=Dep.olean
 
 遇到 Expr.const 时，先检查名称对象及其前缀，再按模块中共享的序列化名称指针匹配唯一的声明记录。声明数组按散列表顺序存储，不能用数组位置推断依赖顺序。检查器沿当前递归栈查重，允许多处引用同一条定理，拒绝自引用和依赖环。它不会把缓存中的类型直接当作已证明的结论。
 
-跨模块入口接收最多 31 个 `MODULE=FILE` 参数，加上根模块共 32 个。逻辑模块名中的点被规范化成导入路径的斜杠；空分量、路径分隔符、重复逻辑名和过长名称均作为输入错误。每个文件可以独立采用 `.olean`、LTAR 或 LTR2 格式。程序先读取各模块的普通导入，建立传递闭包并拒绝所提供子图中的环。运行时专用导入不进入证明环境，未提供的导入保持未解析。
+显式模式接收最多 31 个 `MODULE=FILE` 参数，加上根模块共 32 个。逻辑模块名中的点被规范化成导入路径的斜杠。空分量、路径分隔符、重复逻辑名和过长名称均作为输入错误。每个文件可独立采用 `.olean`、LTAR 或 LTR2 格式。程序读取普通导入，建立传递闭包并拒绝所提供子图中的环。运行时专用导入不进入证明环境。显式模式忽略环境变量，未提供的导入保持未解析。
+
+自动模式用 `--lean-path` 替换显式映射。必须设置非空的 `LEAN_PATH`，多个目录在 Linux 用冒号、Windows 用分号分隔。程序先载入普通导入图中可达的 `.olean` 模块，包括当前证明没有直接用到的模块，含根最多 1,024 个。搜索遵循首个包目录优先规则。若该目录缺少所需子模块，不再从后续同名包补齐。缺失、损坏、导入环和超出模块上限都返回 2。程序不下载文件，也不调用外部工具。
 
 同模块仍用经过校验的序列化 Name 身份定位。跨模块则格式化完整名称，仅查询从当前声明所在模块可达的已提供模块；未导入的有效缓存不能注入声明。可达模块中出现多个同名声明时拒绝。找到声明后切换到该模块自己的地址空间和宇宙参数身份，完整重建其类型和证明，再处理它的传递依赖。
 
@@ -42,15 +46,28 @@ build/lean4/lean-cache-check Root.olean Root.use Dep=Dep.olean
 
 声明、证明及依赖共享 65,536 个重建节点的预算。每次遍历表达式与层级指针最多 256 层，活跃声明链含根最多 32 层。常量表最多 512 个实例，重复引用也占用条目。依赖名称格式化缓冲区为 4,096 字节，表扫描总计限制 16,777,216 个名槽。超过资源上限可能拒绝有效证明。汇编内核另有深度、工作量和宇宙大小限制。
 
-目前只能引用显式提供、导入图可达且可重建的定理。不会按 `LEAN_PATH` 自动打开缺失模块，也不能引用一般定义、归纳常量或待求解的宇宙元变量，未实现 Lean 的全部类型转换规则。依赖证明不通过时，调用方的证明无法重建。退出码 1 本身不能证明一个命题为假。
+## 定义与结构
+
+- 作为依赖的安全定义要先通过类型和定义体检查。程序对有宇宙参数的定义重做实际层级检查，使用已验证的闭定义体进行展开。递归环、partial、unsafe 和公理不受支持。根请求始终要求定理。
+- [结构读取器](../../lean4/cache-record.inc)核对单独声明的、无宇宙参数、无索引、无递归的 Prop 类型。允许零或一个构造器。最多 16 个 Prop 参数和 16 个字段，每个字段都必须证明某个参数。构造器的结果类型必须依次应用所有原参数。程序核对父类型、参数和字段数、构造器与互递归列表，再重建新类型和常量。每次最多 128 个这类结构。
+- [投影规则](../../lean4/core-record.inc)按结构的内部标识、字段序号和被投影项的类型推断结果。遇到同一结构构造器的完整应用时才归约，普通变量上的投影保持中性。相同形状的结构不能互换。
+
+一般归纳族、递归器、商和待求解的宇宙元变量仍不支持。依赖证明不通过时，调用方的证明无法重建。退出码 1 本身不能证明一个命题为假。
 
 检查器从支持的语法节点重建对象，不依赖缓存中的 `Expr.Data`，也不核对不影响 α 转换的绑定名称。它不保证模块中其他声明正确，不验证与该条证明无关的数据或缓存元数据，也不验证归档来源。若同时把类型和证明替换成另一对相符的闭项，类型检查仍会通过。
 
 ## 测试结果
 
+[native.py](native.py) 用官方 Lean 4.19 编译[结构样例](RecordTests.lean)、[跨模块样例](RecordForward.lean)等，再清空可执行文件搜索路径，独立验证 81 次。36 次通过，39 次拒绝或不支持，6 次输入错误。包括 72 个模块的跨位图字边界测试、传递导入、包优先级、循环和重名，以及对索引、类型、构造器、结构元数据、定义体的 28 项单独修改。两平台可共用同一份样例。
+
+```sh
+python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save fixtures
+python3 tests/core-check/native.py build/lean4/lean-cache-check --prepared fixtures
+```
+
 [cache.sh](cache.sh) 核对固定提交和 leantar 版本，检查二进制的未解析符号和动态加载段，再用官方 Lean 编译 [cacheCases.lean](cacheCases.lean)。[cache.py](cache.py) 使用数值与 JSON 两类 trace 生成 LTAR、LTR2 两种归档。归档测试在只含待测文件的临时目录中运行，清空 PATH，并确认目录中没有生成解压文件。
 
-164 次调用中，62 次通过，66 次拒绝或不支持，36 次报告输入错误。三种输入格式各验证 17 条原始定理。覆盖一次引用、多层依赖、共享引用、数值和符号宇宙、两个宇宙实参换序。测试还替换被引用定理的类型或证明，构造缺失引用、重名、损坏的名称、自引用、双向依赖环及不匹配的宇宙实参。用正式版 Lean 编译 33 条串联定理，原始和压缩模块均通过前 32 层的检查，拒绝第 33 层。
+168 次调用中，64 次通过，68 次拒绝或不支持，36 次报告输入错误。三种输入格式各验证 17 条原始定理。覆盖一次引用、多层依赖、共享引用、数值和符号宇宙、两个宇宙实参换序。可用同类型的已检查安全定义替换定理引用。替换定义体或设置不允许的安全标记后，原始与压缩输入都被拒绝。测试也覆盖缺失引用、重名、损坏的名称、自引用、双向依赖环及不匹配的宇宙实参。用正式版 Lean 编译 33 条串联定理，原始和压缩模块均通过前 32 层的检查，拒绝第 33 层。
 
 [imports.sh](imports.sh) 另用固定 Lean 编译三个无 Prelude 依赖的模块，形成根、中间和叶三层真实缓存。16 次端到端调用覆盖直接引用、传递引用、符号宇宙以及 `.olean`、LTAR 混用；拒绝缺少中间或叶模块、用未导入逻辑名注入相同映像、重复逻辑名、跨模块同名声明、截断缓存和等长篡改产生的导入环。官方 Lean 只生成测试缓存，产品命令在清空外部搜索路径后独立读取并检查。
 
@@ -64,11 +81,13 @@ build/lean4/lean-cache-check Root.olean Root.use Dep=Dep.olean
 
 `make test-cache-check-init LEAN=/path/to/lean` 检查正式版 `Init.Core` 的 `imp_intro` 和 `Init.PropLemmas` 的 `forall_imp`。引用其他常量的 `imp_self` 目前会被拒绝。
 
-`make test-cache-check-real` 使用 [固定清单](../../mathlib4/catalog-full-corpus.tsv) 中的六个 Mathlib.Logic 模块。依赖与下载命令见[接续说明](../../CONTINUE_HERE.md)。官方工具只负责解包出对照输入和枚举定理名称。每条定理分别由静态汇编命令从 .olean 和 .ltar 独立重建检查。817 条记录的返回码和诊断均一致。两种输入分别通过 `BAll.imp_left` 与 `BAll.imp_right`，其余 815 条均在现有重建范围之外。这是新内核的专项检查。旧的带签名重放结果单独保留。
+`make test-cache-check-real` 使用[固定清单](../../mathlib4/catalog-full-corpus.tsv)中的六个 Mathlib.Logic 模块。依赖与下载命令见[接续说明](../../CONTINUE_HERE.md)。官方工具只负责解包出对照输入和枚举定理名称。每条定理分别由汇编命令从 .olean 和 .ltar 独立重建检查。817 条记录的返回码和诊断均一致。仅给单模块时，两种输入分别通过 `BAll.imp_left`、`BAll.imp_right`、`Fact.out` 和 `Fact.elim`，其余 813 条均引用外部声明。这是新内核的专项检查。旧的带签名重放结果单独保留。
 
 ```sh
 build/lean4/lean-cache-check "$LTAR_CORPUS/77630a22038b946a.ltar" BAll.imp_left
 build/lean4/lean-cache-check "$LTAR_CORPUS/77630a22038b946a.ltar" BAll.imp_right
+build/lean4/lean-cache-check "$LTAR_CORPUS/77630a22038b946a.ltar" Fact.out
+build/lean4/lean-cache-check "$LTAR_CORPUS/77630a22038b946a.ltar" Fact.elim
 ```
 
 ## 对缓存依赖的独立统计

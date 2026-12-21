@@ -33,6 +33,11 @@ for exe in "$root"/bin/* "$root"/elan/*; do
 done
 cp "$out/lean4/liblean-asm-standalone.a" "$root/lib/"
 for file in Proof Reject Mix Six Core; do cp "examples/$file.lean" "$root/examples/"; done
+if [ -n "${CACHE_FIXTURES:-}" ]; then
+    for file in CacheImportLeaf CacheImportMiddle CacheImportRoot RecordTests RecordForward; do
+        cp "$CACHE_FIXTURES/$file.lean" "$CACHE_FIXTURES/$file.olean" "$root/examples/"
+    done
+fi
 cp linux/check.sh linux/QuickStart.txt LICENSE "$root/"
 chmod +x "$root/check.sh"
 for example in Mix Six; do

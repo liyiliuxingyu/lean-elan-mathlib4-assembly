@@ -4,9 +4,11 @@
 # the native kernel: reify every supported constructor into owned objects.
 .intel_syntax noprefix
 .include "olean_layout.inc"
+.include "lean4/record-layout.inc"
 .bss
 .balign 8
-.equ MAX_MODULES,32
+.equ MAX_EXPLICIT,32
+.equ MAX_MODULES,1024
 .equ MODULE_IMAGE,0
 .equ MODULE_VIEW,16
 .equ MODULE_PATH,80
@@ -14,7 +16,6 @@
 .equ MODULE_BYTES,512
 .Lmodules: .skip MAX_MODULES*MODULE_BYTES
 .Lnmodules: .skip 8
-.Lgraph: .skip MAX_MODULES*4
 # rbp points to the current declaration. Its first 32 bytes are an
 # olean reader result. The level arguments are owned by the caller frame
 # during the reference check. Parameter IDs are serialized Name pointers.
@@ -28,8 +29,13 @@
 .equ PARAMS,88
 .equ ARGS,PARAMS+64*8
 .equ TEMP_RESULT,ARGS+64*8
+.equ REQUIRE_RECORD,TEMP_RESULT+RESULT_BYTES
 .equ FRAME_SIZE,1152
+.if REQUIRE_RECORD+8 > FRAME_SIZE
+.error "reference frame overflow"
+.endif
 .equ MAX_ENV,512
+.Lrecords: .skip 8+REC_LIMIT*REC_BYTES
 .Lroot: .skip FRAME_SIZE
 .Lnenv: .skip 8
 .Lenv: .skip MAX_ENV*16
@@ -40,7 +46,7 @@
 _start:
     cmp qword ptr [rsp],3
     jb .Lusage
-    cmp qword ptr [rsp],MAX_MODULES+2
+    cmp qword ptr [rsp],MAX_EXPLICIT+2
     ja .Lusage
     lea r12,[rip+.Lmodules]
     mov rdi,[rsp+16]
@@ -49,6 +55,17 @@ _start:
     test eax,eax
     jnz .Lbad
     mov qword ptr [rip+.Lnmodules],1
+    cmp qword ptr [rsp],4
+    jne .Lexplicit
+    mov rdi,[rsp+32]
+    lea rsi,[rip+.Lpath_flag]
+    mov ecx,12
+    repe cmpsb
+    jne .Lexplicit
+    lea rdi,[rsp+48]                  # envp follows four argv entries and NULL
+    call .Lget_path
+    jmp .Lmodules_ready
+.Lexplicit:
     mov rbx,3
 .Lmodule_arg:
     cmp rbx,[rsp]
@@ -254,127 +271,32 @@ _start:
     pop rbx
     ret
 
-# Build the import relation among supplied modules, compute its transitive
-# closure and reject cycles. Imports whose images were not supplied remain
-# unresolved vertices; they are rejected later if a proof actually uses them.
-.Lvalidate_graph:
-    push rbp
-    push rbx
-    push r12
-    push r13
-    push r14
-    push r15
-    sub rsp,4120
-    xor r12d,r12d
-.Lgraph_module:
-    cmp r12,[rip+.Lnmodules]
-    jae .Lgraph_close
-    mov rax,r12
-    shl rax,9
-    lea r13,[rip+.Lmodules]
-    add r13,rax
-    lea rbp,[r13+MODULE_VIEW]
-    xor r15d,r15d
-.Lgraph_import:
-    cmp r15,[rbp+VIEW_IMPORTS]
-    jae .Lgraph_next_root
-    mov rdi,rbp
-    mov rsi,r15
-    mov rdx,rsp
-    mov ecx,4096
-    call mathlib_olean_import_path
-    cmp eax,-3
-    je .Lgraph_next_import
-    test eax,eax
-    js .Lgraph_bad
-    mov [rsp+4112],rax
-    mov ebx,1
-.Lgraph_target:
-    cmp rbx,[rip+.Lnmodules]
-    jae .Lgraph_next_import
-    mov rax,rbx
-    shl rax,9
-    lea r14,[rip+.Lmodules]
-    add r14,rax
-    mov rcx,[rsp+4112]
-    cmp [r14+MODULE_PATH_LEN],rcx
-    jne .Lgraph_next_target
-    mov rsi,rsp
-    lea rdi,[r14+MODULE_PATH]
-    repe cmpsb
-    jne .Lgraph_next_target
-    lea rax,[rip+.Lgraph]
-    mov ecx,ebx
-    bts dword ptr [rax+r12*4],ecx
-    jmp .Lgraph_next_import
-.Lgraph_next_target:
-    inc rbx
-    jmp .Lgraph_target
-.Lgraph_next_import:
-    inc r15
-    jmp .Lgraph_import
-.Lgraph_next_root:
-    inc r12
-    jmp .Lgraph_module
-
-    # Warshall closure with one 32-bit row per module.
-.Lgraph_close:
-    xor r8d,r8d
-.Lgraph_k:
-    cmp r8,[rip+.Lnmodules]
-    jae .Lgraph_cycles
-    lea rax,[rip+.Lgraph]
-    mov r10d,[rax+r8*4]
-    xor r9d,r9d
-.Lgraph_i:
-    cmp r9,[rip+.Lnmodules]
-    jae .Lgraph_next_k
-    bt dword ptr [rax+r9*4],r8d
-    jnc .Lgraph_next_i
-    or dword ptr [rax+r9*4],r10d
-.Lgraph_next_i:
-    inc r9
-    jmp .Lgraph_i
-.Lgraph_next_k:
-    inc r8
-    jmp .Lgraph_k
-.Lgraph_cycles:
-    xor r8d,r8d
-.Lgraph_cycle:
-    cmp r8,[rip+.Lnmodules]
-    jae .Lgraph_ok
-    bt dword ptr [rax+r8*4],r8d
-    jc .Lgraph_bad
-    inc r8
-    jmp .Lgraph_cycle
-.Lgraph_ok:
-    xor eax,eax
-    jmp .Lgraph_return
-.Lgraph_bad:
-    mov eax,-1
-.Lgraph_return:
-    add rsp,4120
-    pop r15
-    pop r14
-    pop r13
-    pop r12
-    pop rbx
-    pop rbp
-    ret
+.include "cache-path.inc"
 
 # All published entries own both objects until process cleanup. A reference
 # can become visible only after checking its closed type and proof.
 .Lcheck:
     lea rdx,[rip+.Lenv]
     mov rcx,[rip+.Lnenv]
-    jmp asm_core_check_env
+    lea r8,[rip+.Lrecords]
+    jmp asm_core_check_env_records
 
-# Check a declaration under rbp, returning an owned type or null.
+# A theorem produces an owned type. An ordinary definition produces its
+# already checked closed body for delta expansion. Root queries stay theorems.
 # EDX = 0 success, 1 unsupported, 2 rejected. Caller saves rbx/r12/r13.
 .Lverify:
     sub rsp,8
     cmp qword ptr [rbp+RESULT_KIND],2
+    je .Lverify_theorem
+    cmp qword ptr [rbp+RESULT_KIND],1
     jne .Lunsupported
+    cmp qword ptr [rbp+PARENT],0
+    je .Lunsupported
+    call .Ldefinition
+    test rax,rax
+    jz .Lunsupported
+    jmp .Lparameters
+.Lverify_theorem:
     # Resolve the declared universe parameter list. Compacted pointer
     # identity names a rigid parameter within this one module only.
     mov rax,[rbp+RESULT_RECORD]
@@ -391,6 +313,7 @@ _start:
     call mathlib_olean_object
     test rax,rax
     jz .Lbad
+.Lparameters:
     mov rsi,[rax+16]
     lea r12,[rbp+PARAMS]
     xor ebx,ebx
@@ -447,8 +370,10 @@ _start:
     test rax,rax
     jz .Lunsupported
     mov r12,rax
+    cmp qword ptr [rbp+RESULT_KIND],1
+    je .Lverify_body                     # core checks the declared type too
     mov edi,1
-    call lean_expr_mk_sort             # the declared type must be in Prop
+    call lean_expr_mk_sort             # the declared theorem type must be in Prop
     mov r13,rax
     mov rdi,r12
     mov rsi,rax
@@ -458,6 +383,7 @@ _start:
     call lean_dec
     test ebx,ebx
     jz .Lreject_type
+.Lverify_body:
     mov rdi,[rbp+RESULT_PROOF]
     add rdi,[r14+VIEW_BASE]
     jc .Lbad
@@ -470,6 +396,12 @@ _start:
     mov rsi,r12
     call .Lcheck
     mov ebx,eax
+    test eax,eax
+    jz .Ldrop_proof
+    cmp qword ptr [rbp+RESULT_KIND],1
+    jne .Ldrop_proof
+    xchg r12,r13                       # expand only the fully checked body
+.Ldrop_proof:
     mov rdi,r13
     call lean_dec
     test ebx,ebx
@@ -511,7 +443,12 @@ _start:
     mov [rsp+CALLEE_VIEW],r14
     mov qword ptr [rsp+NARGS],0
     mov qword ptr [rsp+SPECIALIZE],0
+    mov [rsp+REQUIRE_RECORD],rdx
     mov r13,[rdi+16]
+    test edx,edx
+    jz .Lconst_levels
+    mov r13d,1                          # a projection stores no universes
+.Lconst_levels:
     mov r12d,esi
     # Check the entire compacted Name chain, including prefix and string
     # bounds. Pointer equality alone cannot validate a forged common name.
@@ -607,8 +544,18 @@ _start:
     cmp eax,1
     jne .Lref_fail
 .Lrecord_ready:
-    cmp qword ptr [rsp+RESULT_KIND],2
+    mov rax,[rsp+RESULT_KIND]
+    cmp rax,5
+    je .Lref_record
+    cmp qword ptr [rsp+REQUIRE_RECORD],0
     jne .Lref_fail
+    cmp rax,6
+    je .Lref_record
+    cmp rax,1
+    je .Lref_checked_value
+    cmp rax,2
+    jne .Lref_fail
+.Lref_checked_value:
     mov rax,[rsp+RESULT_RECORD]
     mov rdx,rbp
     mov ecx,32
@@ -666,39 +613,29 @@ _start:
     test rax,rax
     jz .Lref_fail
 .Lpublish:
-    mov r12,rax
-    mov rbx,[rip+.Lnenv]
-    cmp rbx,MAX_ENV
-    jae .Lfull
-    # Fresh internal Name.num identity for this already-specialized proof.
-    # The kernel requires exact object identity, never a hash or name match.
-    mov edi,2
-    mov esi,2
-    mov edx,8
-    call lean_alloc_ctor
-    mov r13,rax
-    mov qword ptr [rax+8],1
-    lea rsi,[rbx+1]
-    lea rcx,[rsi+rsi+1]
-    mov [rax+16],rcx
-    mov edi,1723
-    call lean_uint64_mix_hash
-    mov [r13+24],rax
-    mov rdi,r13
-    mov esi,1
-    call lean_expr_mk_const
-    lea rdx,[rip+.Lenv]
-    shl rbx,4
-    mov [rdx+rbx],rax
-    mov [rdx+rbx+8],r12
-    inc qword ptr [rip+.Lnenv]
+    cmp qword ptr [rbp+RESULT_KIND],1
+    je .Lref_owned
+    mov rdi,rax
+    call .Linsert_global
+    jmp .Lref_borrowed
+
+.Lref_record:
+    cmp r13,1
+    jne .Lref_fail
+    mov r14,[rsp+CALLEE_VIEW]
+    mov rdi,[rsp+RESULT_RECORD]
+    add rdi,[r14+VIEW_MAPPING]
+    call .Lrecord_symbol
+.Lref_borrowed:
+    test rax,rax
+    jz .Lref_fail
     mov r13,rax
     mov rdi,rax
     call lean_inc
     jmp .Lref_cleanup
-.Lfull:
-    mov rdi,r12
-    call lean_dec
+.Lref_owned:
+    mov r13,rax
+    jmp .Lref_cleanup
 .Lref_fail:
     xor r13d,r13d
 .Lref_cleanup:
@@ -718,16 +655,6 @@ _start:
     pop r13
     pop r12
     pop rbx
-    ret
-
-# Is module RSI reachable from module RDI through the validated ordinary
-# import graph? Missing supplied modules are absent graph vertices.
-.Lreachable:
-    lea rax,[rip+.Lgraph]
-    mov eax,[rax+rdi*4]
-    bt eax,esi
-    setc al
-    movzx eax,al
     ret
 
 # Serialized pointer in RDI, depth remaining in ESI. Every edge is checked
@@ -865,6 +792,8 @@ _start:
     je .Lbinder
     cmp ecx,8
     je .Llet
+    cmp ecx,11
+    je .Lprojection
     cmp ecx,10
     jne .Lfailure
     validate 2,32
@@ -875,10 +804,38 @@ _start:
     mov edi,1
     call lean_expr_mk_mdata
     jmp .Lreturn
+.Lprojection:
+    validate 3,40
+    mov rcx,[rax+16]
+    test cl,1
+    jz .Lfailure
+    cmp rcx,2*REC_ARITY
+    jae .Lfailure
+    mov [rsp+48],rcx
+    mov rdi,rax
+    mov esi,[rsp+8]
+    mov edx,1
+    call .Lreference
+    test rax,rax
+    jz .Lfailure
+    mov [rsp+16],rax
+    decode 24,24
+    mov rdi,[rsp+16]
+    mov rdi,[rdi+8]
+    mov [rsp+32],rdi
+    call lean_inc
+    mov rdi,[rsp+16]
+    call lean_dec
+    mov rdi,[rsp+32]
+    mov rsi,[rsp+48]
+    mov rdx,[rsp+24]
+    call lean_expr_mk_proj
+    jmp .Lreturn
 .Lconst:
     validate 2,32
     mov rdi,rax
     mov esi,[rsp+8]
+    xor edx,edx
     call .Lreference
     jmp .Lreturn
 .Lbvar:
@@ -951,6 +908,9 @@ _start:
     xor eax,eax
     ret
 
+.include "cache-values.inc"
+.include "cache-record.inc"
+
 .macro message label,status,content
 \label:
     .pushsection .rodata
@@ -963,7 +923,7 @@ _start:
     jmp .Lreport
 .endm
 message .Lunknown,1,"lean-cache-check: unsupported or malformed term"
-message .Lusage,2,"usage: lean-cache-check ROOT.olean|ROOT.ltar THEOREM [MODULE=FILE ...]"
+message .Lusage,2,"usage: lean-cache-check ROOT.olean|ROOT.ltar THEOREM [--lean-path | MODULE=FILE ...]"
 message .Lbad,2,"lean-cache-check: bad input or incompatible Lean version"
 message .Lmissing,1,"lean-cache-check: declaration not found"
 message .Lrejected,1,"lean-cache-check: type or proof rejected by core"

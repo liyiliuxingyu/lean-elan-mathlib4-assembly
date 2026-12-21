@@ -4,6 +4,7 @@
 # Internal calls share r15 (remaining visits), r14 (stack floor) and rbp
 # (the current check's borrowed constant table and entry count).
 .intel_syntax noprefix
+.include "lean4/record-layout.inc"
 .text
 
 .macro enter_check
@@ -14,6 +15,7 @@
     lea rbp,[rsp+24]
     mov [rbp],rdx
     mov [rbp+8],rcx
+    mov [rbp+16],r8
     lea r14,[rsp-262144]
     mov r15d,100000
 .endm
@@ -57,6 +59,7 @@ asm_core_infer:
     closed rdi
     xor edx,edx
     xor ecx,ecx
+    xor r8d,r8d
     enter_check
     xor esi,esi
     call .Linfer
@@ -79,6 +82,20 @@ asm_core_check:
 .hidden asm_core_check_env
 .type asm_core_check_env,@function
 asm_core_check_env:
+    xor r8d,r8d
+    jmp asm_core_check_env_records
+.size asm_core_check_env,.-asm_core_check_env
+
+# Same inputs, R8 optionally borrows a table of prevalidated record schemas.
+.globl asm_core_check_env_records
+.hidden asm_core_check_env_records
+.type asm_core_check_env_records,@function
+asm_core_check_env_records:
+    test r8,r8
+    jz .Lno_records
+    cmp qword ptr [r8],REC_LIMIT
+    ja .Lno
+.Lno_records:
     test rcx,rcx
     jz .Lenv_ready
     test rdx,rdx
@@ -121,7 +138,7 @@ asm_core_check_env:
     xor eax,eax
 .Lchecked:
     leave_check
-.size asm_core_check_env,.-asm_core_check_env
+.size asm_core_check_env_records,.-asm_core_check_env_records
 
 .Lno:
     xor eax,eax
@@ -211,6 +228,8 @@ asm_core_check_env:
     je .Lzeta
     cmp eax,5
     je .Lreduce_app
+    cmp eax,11
+    je .Lreduce_projection
 .Lretain_expr:
     push rdi
     call lean_inc
@@ -282,6 +301,8 @@ asm_core_check_env:
     mov [rsp+8],rax
     mov rsi,rax
     mov rdi,[rsp]
+    cmp rdi,rsi
+    je .Leq_identical
     xor eax,eax
     movzx ecx,byte ptr [rdi+7]
     cmp cl,[rsi+7]
@@ -292,6 +313,8 @@ asm_core_check_env:
     je .Leq_sort
     cmp ecx,5
     je .Leq_app
+    cmp ecx,11
+    je .Leq_projection
     cmp ecx,6
     je .Leq_binder
     cmp ecx,7
@@ -407,6 +430,9 @@ asm_core_check_env:
     jmp .Leq_both
 .Leq_false:
     xor eax,eax
+    jmp .Leq_both
+.Leq_identical:
+    mov eax,1
 .Leq_both:
     test eax,eax
     jnz .Leq_release
@@ -538,6 +564,8 @@ asm_core_check_env:
     je .Luniverse
     cmp eax,8
     je .Llet
+    cmp eax,11
+    je .Linfer_projection
     cmp eax,10
     jne .Lno
     mov rdi,[rdi+16]
@@ -814,4 +842,5 @@ asm_core_check_env:
     mov rdi,[rdi+8]
     mov rsi,[rsi+8]
     jmp lean_asm_name_eq_structural
+.include "lean4/core-record.inc"
 .section .note.GNU-stack,"",@progbits

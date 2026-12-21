@@ -13,7 +13,7 @@
 | `LeanAsm.exe` | 读取及另存 UTF-8 源码，检查证明，查看汇编，生成 `.s` 或 `.o`，运行自测。单次输入上限为 1 MiB。 |
 | `bin\lean.exe` | 与原项目相同的命题、依赖类型和 UInt64 子集。不会在失败时调用官方 Lean。 |
 | `bin\lean-check.exe`、`lean-core-check.exe`、`lean-u64-compile.exe` | 分开的命题检查、依赖核心检查和汇编生成入口。 |
-| `bin\lean-cache-check.exe` | 检查固定 Lean 4.19.0 生成的部分闭证明与显式提供的导入图。 |
+| `bin\lean-cache-check.exe` | 检查固定 Lean 4.19.0 生成的部分闭证明。可显式提供模块，或用 `--lean-path` 读取普通导入。 |
 | `bin\mathlib-*.exe` | 配对及自然数运算、LGZ、LTAR、缓存和索引。`selftest.exe` 检查项目的 `Nat.succ_injective` 汇编样本，`export-lean.exe` 导出 Lean 证明。 |
 | `elan\elan.exe` | 离线安装、选择、代理和卸载本地工具链。默认示例工具链标记为 `assembly/lean:v4.19.0`，仅包含汇编版 Lean。 |
 | `WinCheck.exe`、`Win7-Test.cmd` | 测试当前电脑的实际行为，后者额外保存 Windows 版本和退出码。 |
@@ -80,7 +80,15 @@ python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
 python -B windows/audit.py build/LeanAsm-Windows-x64
 ```
 
-基础包带 16 项自测。若加入 `--lean419` 的三个真实导入样本，可再运行两项。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 21 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+基础包带 16 项自测。加入 `--lean419` 生成的五个缓存样本后增加七项，包含显式映射、自动导入、投影、定义和拒绝公理。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 26 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+
+附加的[缓存验证套件](../tests/core-check/cache.md)从官方 Lean 4.19 的副本生成缓存，随后在清空 PATH 的子进程中运行。`--save` 可保存跨平台复验用的输入。目标目录应为空。
+
+```powershell
+python -B tests/core-check/native.py build/windows/bin/lean-cache-check.exe --lean C:\work\v419\bin\lean.exe --save build\cache-samples
+$env:LEAN_PATH = (Resolve-Path build\cache-samples).Path
+build\windows\bin\lean-cache-check.exe build\cache-samples\RecordForward.olean throughRecord --lean-path
+```
 
 ```bat
 python -B windows/package.py --dest build/full/LeanAsm-Windows-x64 --zip build/full.zip --lean419 ../v419 --nightly ../dev/tc
@@ -97,7 +105,7 @@ python -B windows/release_check.py ../lean-4.19.0-windows.tar.zst
 
 - Windows 11 x64 上运行了 13 组汇编测试及 11 个预期失败用例，134 个命题和 26 个依赖核心样例，覆盖文件、标准输入、UTF-8 BOM 和 CRLF。
 - 42 个函数分别走 GNU 汇编再组装和原生 COFF 两条路径，每条路径调用 2,688 次，均与项目固定摘要一致。两种输出各拒绝 37 个不支持的程序。4.39 对照程序由 C 直接编成目标文件以及先输出汇编再组装，两次运行的 2,688 个结果也都一致。
-- 19 个真实归档共索引 3,544 条声明。133 个恢复文件逐一比对。六个模块中官方 Lean 枚举出的 817 条定理在原始和压缩输入上的判定相同，现有内核验证通过 2 条，另 815 条不支持。读取或重放不等同于完整内核验收。
+- 19 个真实归档共索引 3,544 条声明。133 个恢复文件逐一比对。六个模块中官方 Lean 枚举出的 817 条定理在原始和压缩输入上的判定相同。仅提供单个模块时，现有内核验证通过 4 条，另 813 条涉及外部依赖。读取或重放不等同于完整内核验收。
 - 新版 Mathlib 根模块的 8,804 条显式导入和两条 Init 记录顺序一致。另有 15 份截断或字段错误样本被拒绝。
 - 发布 ZIP 在含有中文和空格的新目录中解压，移除开发工具搜索路径后通过。故意破坏一份示例可使自测失败，另外四个错误的 PE 测试副本也会被静态检查拒绝。
 

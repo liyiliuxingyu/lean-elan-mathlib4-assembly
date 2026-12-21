@@ -41,6 +41,7 @@ while read -r mod file digest; do
 done < "$tmp/selected"
 test "$total" = 817
 LC_ALL=C sort "$tmp/accepted" > "$tmp/sorted"
-printf '%s\n' 'Mathlib.Logic.Basic BAll.imp_left' 'Mathlib.Logic.Basic BAll.imp_right' | cmp - "$tmp/sorted"
-echo '6 Mathlib modules: 817 matching native cache verdicts, 2 proof checks passed, 815 unsupported'
+printf '%s\n' 'Mathlib.Logic.Basic BAll.imp_left' 'Mathlib.Logic.Basic BAll.imp_right' \
+    'Mathlib.Logic.Basic Fact.elim' 'Mathlib.Logic.Basic Fact.out' | cmp - "$tmp/sorted"
+echo '6 Mathlib modules: 817 matching native cache verdicts, 4 proof checks passed, 813 unsupported'
 python3 tests/core-check/dependencies.py mathlib "$tmp/modules"

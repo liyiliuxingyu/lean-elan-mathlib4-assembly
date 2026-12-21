@@ -1,5 +1,5 @@
 LeanAsm  ·  Windows x64
-Lean 4、Elan、Mathlib4 汇编移植  |  第 25 阶段
+Lean 4、Elan、Mathlib4 汇编移植  |  第 27 阶段
 
 第一次使用
 
@@ -41,6 +41,15 @@ mix(7, 2) = (7 - 2) * 3 + 7 = 22。对应的 x64 公开入口名为 lean_u64_eva
 Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 CacheImport 开头的文件，可用下列命令检查官方 Lean 4.19.0 生成的跨模块证明，整行输入。
 
   bin\lean-cache-check.exe examples\CacheImportRoot.olean CacheImportRoot.transitive CacheImportMiddle=examples\CacheImportMiddle.olean CacheImportLeaf=examples\CacheImportLeaf.olean
+
+如果包内有 RecordForward.olean，可在当前 cmd 窗口中指定依赖目录，检查结构投影和跨模块证明。
+
+  set "LEAN_PATH=examples"
+  bin\lean-cache-check.exe examples\RecordTests.olean RecordTests.swap
+  bin\lean-cache-check.exe examples\RecordForward.olean throughRecord --lean-path
+  echo %ERRORLEVEL%
+
+最后应显示 0。只有指定 --lean-path 时才会自动读取普通导入。缺少依赖会返回 2。
 
 若含 Mix-v5.olean，可查询指定 4.39 开发构建的公开元数据。
 

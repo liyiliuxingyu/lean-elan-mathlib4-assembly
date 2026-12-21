@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第二十六阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第二十七阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 27 阶段 · 跨模块证明、定义与结构投影
+
+- 汇编命令 `lean-cache-check ROOT THEOREM --lean-path` 可从 `LEAN_PATH` 读取普通导入，最多载入 1,024 个模块。省略该开关时，仍由调用者逐个指定依赖，程序忽略环境中的搜索路径。
+- 新内核先检查被引用的安全定义的类型和定义体，再展开使用。它能从缓存验证一类无递归的 Prop 结构、构造器和投影，支持 `Fact.out`、`Fact.elim` 和自定义结构。具体限制见[缓存验证](tests/core-check/cache.md)。
+- 六个固定 Mathlib 模块的 817 条定理，仅给单模块时有 4 条通过、813 条超出支持范围。原始模块与压缩归档逐条一致。Windows 和 Linux 使用[同一组 81 个测试](tests/core-check/native.py)，包括错误字段、定义体、导入环、同名声明及 72 个模块的导入图。
 
 ## 第 26 阶段 · 按平台构建和直接写入 ELF64
 
@@ -24,7 +30,7 @@
 
 | 项目 | 此版本实现 | 上游基线 |
 | --- | --- | --- |
-| Lean 4 | 独立静态程序可检查部分命题策略和依赖类型源码，可把部分 UInt64 函数编译成 x86-64 汇编。原生运行时覆盖内存、自然数算术、对象数组、表达式和层级构造、抽象、代入与归约等。缓存命令可直接检查部分闭证明，并沿显式导入图递归验证同模块及跨模块定理引用。| [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
+| Lean 4 | 独立静态程序可检查部分命题策略和依赖类型源码，可把部分 UInt64 函数编译成汇编或直接生成本机目标文件。原生运行时覆盖内存、自然数算术、对象数组、表达式和层级构造、抽象、代入与归约等。缓存命令可直接检查部分闭证明，沿导入图递归验证同模块及跨模块引用。| [v4.19.0 · 6caaee842e94](https://github.com/leanprover/lean4/tree/6caaee842e9495688c1567e78c0e68dbb96942aa/src/runtime) |
 | Elan | 可离线安装管理器和六个代理，通过 `lean`、`lake` 等六个标准命令名代理已安装工具链，解析工具链描述符和目录名，可从本地 tar、tar.gz 和 tar.zst 发行归档安装固定工具链，从参数、环境、项目文件和本机设置选择工具链并启动命令，支持设置默认工具链、列举、链接和卸载工具链，设置目录覆盖、显示当前选择及版本、定位或运行所选工具链上的命令。可离线解析本机已安装的 stable、beta 和 nightly 频道，并用 `dump-state --no-net` 输出选择状态。 | [v4.2.4 · 227caca13372](https://github.com/leanprover/elan/blob/227caca133724d5516bee25c2aeb3e609478f2d8/src/elan-dist/src/dist.rs) |
 | Mathlib4 | 将 `Nat.succ_injective` 表示为汇编数据，提供汇编证明检查器和 Lean 证明导出程序。直接查询编译好的 `.olean`，支持流式接收声明名称，可沿导入遍历、批量索引声明、导出定理的类型、证明和元数据。可从压缩缓存列出导入关系、在内存中逐模块重放证明，按模块恢复所需依赖或批量恢复完整 Mathlib 缓存供官方 Lean 导入，直接读取 `.ltar`、建立跨归档声明索引并以流式输入复用同一索引，并用任意精度自然数执行 `Nat.pair`、`Nat.unpair`、整数对数的向下、向上取整，整数平方根及余数计算、二进制置位索引及可寻址索引的斐波那契数计算。 | [v4.19.0 · c44e0c8ee63c](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Basic.lean#L55) |
 

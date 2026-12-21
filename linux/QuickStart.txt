@@ -12,5 +12,11 @@ local.s 是 GNU 汇编源码，local.o 是可链接的 ELF64 目标文件，导�
 编译目标文件不用安装汇编器。指定文件必须是新文件。已有的 examples/Mix.o 可供对照。
 Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回失败不表示命题为假。
 
+若包含 examples/RecordForward.olean，可复验投影、定义与自动导入。
+
+    bin/lean-cache-check examples/RecordTests.olean RecordTests.swap
+    bin/lean-cache-check examples/RecordTests.olean RecordTests.useIdent
+    LEAN_PATH=examples bin/lean-cache-check examples/RecordForward.olean throughRecord --lean-path
+
 该工具支持 Lean 4.19.0 的子集。Elan 是离线工具链管理器，lake 等代理需配合真实工具链。
 要试用 Elan，请先设置独立的 ELAN_HOME，避免与自己的默认安装混用。

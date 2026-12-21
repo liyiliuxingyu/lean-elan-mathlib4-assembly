@@ -12,6 +12,17 @@ rc=0
 bin/lean examples/Reject.lean > "$tmp/out" 2> "$tmp/error" || rc=$?
 test "$rc" = 1 && grep -q "proof type mismatch" "$tmp/error" || exit 1
 bin/lean-core-check examples/Core.lean
+if [ -f examples/RecordForward.olean ]; then
+    export LEAN_PATH=examples
+    bin/lean-cache-check examples/CacheImportRoot.olean CacheImportRoot.transitiveLevel --lean-path
+    bin/lean-cache-check examples/RecordTests.olean RecordTests.swap
+    bin/lean-cache-check examples/RecordTests.olean RecordTests.useIdent
+    bin/lean-cache-check examples/RecordForward.olean throughRecord --lean-path
+    rc=0
+    bin/lean-cache-check examples/RecordTests.olean RecordTests.viaAxiom 2> "$tmp/error" || rc=$?
+    test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    echo 'PASS: native cache imports, projection, definition and axiom rejection'
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

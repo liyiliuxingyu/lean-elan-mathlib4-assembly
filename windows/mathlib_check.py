@@ -34,7 +34,8 @@ def verify(out, corpus, tc, work, jobs):
     check(len(names) == 817, len(names))
     run(sys.executable, "-B", ROOT/"tests/core-check/dependencies.py", "mathlib", folder)
     print("Official Lean enumerated 817 theorems across 6 modules. Dependency counts match.", flush=True)
-    passed = {("Mathlib.Logic.Basic", "BAll.imp_left"), ("Mathlib.Logic.Basic", "BAll.imp_right")}
+    passed = {("Mathlib.Logic.Basic", name) for name in
+              ("BAll.imp_left", "BAll.imp_right", "Fact.elim", "Fact.out")}
 
     def compare(item):
         path, name = item
@@ -54,7 +55,7 @@ def verify(out, corpus, tc, work, jobs):
             if index % 100 == 0:
                 print(f"{index} / {len(names)} matched both raw and compressed cases", flush=True)
     check(accepted == passed, sorted(accepted))
-    print("817 paired verdicts: 2 checked proofs, 815 unsupported. Both paths match the stage 24 baseline.")
+    print("817 paired verdicts: 4 checked proofs, 813 unsupported. Both paths agree.")
 
 
 if __name__ == "__main__":

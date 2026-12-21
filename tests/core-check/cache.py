@@ -98,6 +98,7 @@ def ptr(at):
 
 
 decl_names = {}
+definitions = {}
 
 
 def slots():
@@ -110,6 +111,8 @@ def slots():
         leaf = raw[start:raw.index(0, start)].decode()
         decl_names[leaf] = name
         info = ptr(constants + 24 + 8*i)
+        if raw[info + 7] == 1:
+            definitions[leaf] = ptr(info + 8)
         if raw[info + 7] == 2:
             theorem = ptr(info + 8)
             decl = ptr(theorem + 8)
@@ -191,12 +194,23 @@ mutate("InvalidLocalPayload", (1, 2), [redirect(keep_name + 16, ty)],
        theorem="CacheCore.usesPrior")
 for label, name in (("SelfRef", decl_names["usesPrior"]),
                     ("RefCycle", decl_names["usesNested"]),
-                    ("RefDefinition", decl_names["notTheorem"]),
                     ("MissingRef", ptr(decl_names["keep"] + 8))):
     # MissingRef points to the existing namespace Name, not a declaration.
     assert name < prior
     mutate(label, BAD_REFERENCE, [redirect(prior + 8, name)],
            archive=True, theorem="CacheCore.usesPrior")
+# A checked safe definition can now replace the previous proof of the same
+# type. The same definition remains inadmissible as a root theorem above.
+definition = definitions["notTheorem"]
+assert decl_names["notTheorem"] < prior
+ref_def = redirect(prior + 8, decl_names["notTheorem"])
+mutate("RefDefinition", 0, [ref_def], archive=True, theorem="CacheCore.usesPrior")
+# Supplying the declared proposition itself as its proof must still fail.
+decl_type = ptr(ptr(definition + 8) + 24)
+mutate("BadDefinition", BAD_REFERENCE, [ref_def, redirect(definition + 16, decl_type)],
+       archive=True, theorem="CacheCore.usesPrior")
+mutate("UnsafeDefinition", BAD_REFERENCE, [ref_def, (definition + 40, b"\x02")],
+       archive=True, theorem="CacheCore.usesPrior")
 mutate("MissingArgument", BAD_REFERENCE, [(poly + 16, struct.pack("<Q", 1))],
        archive=True, theorem="CacheCore.usesLevel")
 mutate("MissingNumericArgument", BAD_REFERENCE, [(numeric + 16, struct.pack("<Q", 1))],

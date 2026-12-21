@@ -22,6 +22,7 @@ as --64 /tmp/word.s -o /tmp/word.o
 
 ## 运行时
 
+- [闭包调用及惰性值](closure.md)支持固定和数组传参，部分应用及多余参数，共享捕获引用和单次求值。可运行 `bin/lean-runtime-check` 进行便携自测。
 - [内存管理](standalone-memory.md)使用 Linux 系统调用，负责分配、心跳、跨线程引用计数、常驻标记及迭代释放。对象图可以包含共享节点。
 - [自然数](nat-arith.md)以立即数或独立管理的 64 位字数组表示。[数组](array-core.md)在写入前区分独占与共享状态。
 - [表达式构造器](expr-construct.s)覆盖 `lean_expr_mk_` 前缀下的 bvar、fvar、mvar、sort、const、app、lambda、forall、let、lit、mdata、proj。它们接管传入引用，按 [Expr.lean](https://github.com/leanprover/lean4/blob/6caaee842e9495688c1567e78c0e68dbb96942aa/src/Lean/Expr.lean#L469-L512) 重算缓存字。`lean_expr_data` 借用对象读取缓存字。`l_Lean_mkLet` 保留 nonDep，内核入口按上游把它清零。

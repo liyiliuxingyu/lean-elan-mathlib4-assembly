@@ -10,7 +10,7 @@ runtime_objects += $(runtime)/mix-hash.o $(runtime)/expr-construct.o $(runtime)/
 # Standalone ownership is all-or-nothing. Do not put the Linux allocator or
 # its private Nat limb storage into the interposable ABI archive.
 standalone_objects := $(runtime)/core-check.o $(filter-out $(runtime)/utf8-libcxx.o,$(runtime_objects)) \
-	$(runtime)/standalone-memory.o $(runtime)/nat-arith.o
+	$(runtime)/standalone-memory.o $(runtime)/nat-arith.o $(runtime)/closure.o
 standalone := $(runtime)/liblean-asm-standalone.a
 runtime_tests := $(runtime)/hash-test $(runtime)/utf8-test $(runtime)/utf8-extra-test $(runtime)/kernel-data-test
 
@@ -111,6 +111,7 @@ test-installed-assembly-toolchain: elan frontend $(runtime)/lean-u64-compile $(r
 include lean4/core-check.mk
 include lean4/env-test.mk
 include lean4/standalone-memory.mk
+include lean4/closure.mk
 include lean4/array-core.mk
 include lean4/nat-arith.mk
 include lean4/level-construct.mk

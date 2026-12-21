@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第二十七阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第二十八阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 28 阶段 · 闭包调用和惰性求值
+
+- 两个平台共享[闭包和 Thunk 汇编实现](lean4/closure.md)。支持 1 到 16 个参数的直接调用以及大元数的数组调用，可分批传参、处理多余参数和管理共享引用。多个读者同时请求同一个惰性值时只执行一次计算。
+- 发布包新增 `bin/lean-runtime-check`，Windows 加 `.exe`。两边的独立汇编自测均通过。Windows 上与官方 Lean 4.19.0 比对了 3,600 条测试记录，Linux 在虚拟机中执行同一测试并与官方结果逐行核对。未实现完整的任务调度和并发运行时。
 
 ## 第 27 阶段 · 跨模块证明、定义与结构投影
 

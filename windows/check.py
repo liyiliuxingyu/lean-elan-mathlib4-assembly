@@ -53,7 +53,14 @@ def runtime(out):
             result = run(exe / "nat-arith.exe", op, *args, status=1)
             check(("Nat." + op + " exponent is too big").encode() in result.stderr)
     check(b"looseBVarRange exceeds 20 bits" in run(exe / "core-check.exe", "invalid-index", status=1).stderr)
-    print(f"Runtime: {len(names)} assembly suites and 11 negative controls", flush=True)
+    probe = out / "bin/lean-runtime-check.exe"
+    p = run(probe)
+    check(not p.stdout and not p.stderr, p)
+    for arg in ("zero", "m-short", "object", "null", "thunk"):
+        p = run(probe, arg, status=1)
+        want = "invalid thunk" if arg == "thunk" else "invalid closure application"
+        check(not p.stdout and p.stderr == f"INTERNAL PANIC: {want}\n".encode(), arg, p)
+    print(f"Runtime: {len(names)+1} assembly suites and 16 negative controls", flush=True)
 
 
 def frontend(out, work):

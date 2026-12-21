@@ -7,6 +7,8 @@ trap 'rm -rf -- "$tmp"' EXIT
 export ELAN_HOME="$tmp/elan"
 sha256sum -c SHA256SUMS >/dev/null
 bin/lean --version
+bin/lean-runtime-check
+echo 'PASS: closure application, ownership and thunk evaluation'
 bin/lean examples/Proof.lean
 rc=0
 bin/lean examples/Reject.lean > "$tmp/out" 2> "$tmp/error" || rc=$?

@@ -9,7 +9,7 @@ tmp=$(mktemp -d "$out/.package.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 root=$tmp/$name
 mkdir -p "$root/bin" "$root/elan" "$root/examples" "$root/lib"
-for name1 in lean lean-u64-compile lean-cache-check; do
+for name1 in lean lean-u64-compile lean-cache-check lean-runtime-check; do
     cp "$out/lean4/$name1" "$root/bin/"
 done
 cp "$out/lean4/frontend/lean-check" "$root/bin/"

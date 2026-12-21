@@ -36,6 +36,8 @@
 .endif
 .equ MAX_ENV,512
 .Lrecords: .skip 8+REC_LIMIT*REC_BYTES
+.Lfamilies: .skip 8+IX_LIMIT*IX_BYTES
+.Lrules: .skip 8+J_LIMIT*J_BYTES
 .Lroot: .skip FRAME_SIZE
 .Lnenv: .skip 8
 .Lenv: .skip MAX_ENV*16
@@ -279,7 +281,8 @@ _start:
     lea rdx,[rip+.Lenv]
     mov rcx,[rip+.Lnenv]
     lea r8,[rip+.Lrecords]
-    jmp asm_core_check_env_records
+    lea r9,[rip+.Lrules]
+    jmp asm_core_check_env_rules
 
 # A theorem produces an owned type. An ordinary definition produces its
 # already checked closed body for delta expansion. Root queries stay theorems.
@@ -551,6 +554,8 @@ _start:
     jne .Lref_fail
     cmp rax,6
     je .Lref_record
+    cmp rax,7
+    je .Larg
     cmp rax,1
     je .Lref_checked_value
     cmp rax,2
@@ -601,6 +606,8 @@ _start:
 .Largs_done:
     mov rbp,rsp
     mov r14,[rsp+CALLEE_VIEW]
+    cmp qword ptr [rbp+RESULT_KIND],5
+    jae .Lref_indexed
     call .Lverify                     # rigid parameters, no specialization
     test rax,rax
     jz .Lref_fail
@@ -621,11 +628,16 @@ _start:
 
 .Lref_record:
     cmp r13,1
-    jne .Lref_fail
+    jne .Larg
     mov r14,[rsp+CALLEE_VIEW]
     mov rdi,[rsp+RESULT_RECORD]
     add rdi,[r14+VIEW_MAPPING]
     call .Lrecord_symbol
+    jmp .Lref_borrowed
+.Lref_indexed:
+    mov rdi,[rbp+RESULT_RECORD]
+    add rdi,[r14+VIEW_MAPPING]
+    call .Lindexed_symbol
 .Lref_borrowed:
     test rax,rax
     jz .Lref_fail
@@ -910,6 +922,7 @@ _start:
 
 .include "cache-values.inc"
 .include "cache-record.inc"
+.include "cache-indexed.inc"
 
 .macro message label,status,content
 \label:

@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Recognize a small family of inductive declarations by shape, not name.
 #   S : Prop -> ... -> Prop
-#   C : forall p_1 ... p_n : Prop, p_i -> ... -> p_j -> S p_1 ... p_n
+#   C : forall p_1 ... p_n : Prop, F_1 -> ... -> F_k -> S p_1 ... p_n
+#   F ::= p_i | (p_i -> p_j)
 # Zero constructors (empty predicates) and zero fields are allowed.
 # No indices, recursive occurrences, nested inductives, mutual families,
 # non-Prop parameters, universe parameters or dependent fields are admitted.
 # A descriptor is committed only after checking all of the stored signatures
 # and constructing fresh native types rather than trusting cached Expr.Data.
 
-# RSI = serialized singleton List Name, return its element or zero.
-.Lone_name:
+# RSI = serialized singleton list. Return a non-scalar element or zero.
+.Lsingleton_ptr:
     sub rsp,8
     mov rdi,r14
     mov edx,24
@@ -62,6 +63,23 @@
     inc r8
     jmp 1b
 2:
+.endm
+
+# A field reference must point past the preceding fields and, for an arrow
+# result, past its local binder. Only the original Prop parameters may occur.
+.macro rec_param extra
+    rec_expr 0,1,24
+    mov rcx,[rax+8]
+    shr rcx,1
+    jnc .Lschema_bad
+    sub rcx,r8
+    jc .Lschema_bad
+.if \extra
+    sub rcx,1
+    jc .Lschema_bad
+.endif
+    cmp rcx,[r13+REC_PARAMS]
+    jae .Lschema_bad
 .endm
 
 # RDI = mapped, checked info. R14 is the module view.
@@ -136,7 +154,7 @@
     ja .Lschema_bad
     mov [r13+REC_PARAMS],rcx
     mov rsi,[r12+32]
-    call .Lone_name
+    call .Lsingleton_ptr
     cmp rax,[r13+REC_NAME]             # singleton mutual block
     jne .Lschema_bad
     rec_parameters
@@ -146,7 +164,7 @@
     mov rsi,[r12+40]
     cmp rsi,1
     je .Lrecord_build
-    call .Lone_name
+    call .Lsingleton_ptr
     test rax,rax
     jz .Lschema_bad
     mov [r13+REC_CTOR_NAME],rax
@@ -188,14 +206,29 @@
     cmp r8,[r13+REC_FIELDS]
     jae .Lrecord_result
     rec_pi
-    rec_expr 0,1,24
-    mov rcx,[rax+8]
-    shr rcx,1
-    jnc .Lschema_bad
-    sub rcx,r8                         # prior fields are not parameters
-    jc .Lschema_bad
-    cmp rcx,[r13+REC_PARAMS]
-    jae .Lschema_bad
+    mov byte ptr [r13+REC_ARROW+r8],0
+    mov rdi,r14
+    mov edx,8
+    call mathlib_olean_object
+    test rax,rax
+    jz .Lschema_bad
+    cmp byte ptr [rax+7],7
+    jne .Lplain_field
+    rec_expr 7,3,48
+    cmp byte ptr [rax+40],3
+    ja .Lschema_bad
+    mov rcx,[rax+24]
+    mov [rsp+8],rcx
+    mov rsi,[rax+16]
+    rec_param 0
+    inc ecx
+    mov [r13+REC_ARROW+r8],cl
+    mov rsi,[rsp+8]
+    rec_param 1
+    jmp .Lfield_type
+.Lplain_field:
+    rec_param 0
+.Lfield_type:
     mov [r13+REC_MAP+r8],cl
     inc r8
     jmp .Lrecord_fields
@@ -262,8 +295,25 @@
     dec rbx
     movzx edi,byte ptr [r13+REC_MAP+rbx]
     add rdi,rbx
+    cmp byte ptr [r13+REC_ARROW+rbx],0
+    je .Lfield_variable
+    inc rdi                           # under one extra binder for an arrow
+.Lfield_variable:
     lea rdi,[rdi*2+1]
     call lean_expr_mk_bvar
+    movzx edi,byte ptr [r13+REC_ARROW+rbx]
+    test edi,edi
+    jz .Lfield_domain
+    mov [rsp+8],rax
+    lea rdi,[rdi+rbx-1]
+    lea rdi,[rdi*2+1]
+    call lean_expr_mk_bvar
+    mov rsi,rax
+    mov edi,1
+    mov rdx,[rsp+8]
+    xor ecx,ecx
+    call lean_expr_mk_forall
+.Lfield_domain:
     mov rsi,rax
     mov edi,1
     mov rdx,r12

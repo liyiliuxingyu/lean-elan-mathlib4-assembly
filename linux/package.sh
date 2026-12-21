@@ -38,6 +38,11 @@ if [ -n "${CACHE_FIXTURES:-}" ]; then
         cp "$CACHE_FIXTURES/$file.lean" "$CACHE_FIXTURES/$file.olean" "$root/examples/"
     done
 fi
+if [ -n "${RELATION_FIXTURES:-}" ]; then
+    for file in RelationTests RelationForward; do
+        cp "$RELATION_FIXTURES/$file.lean" "$RELATION_FIXTURES/$file.olean" "$root/examples/"
+    done
+fi
 cp linux/check.sh linux/QuickStart.txt LICENSE "$root/"
 chmod +x "$root/check.sh"
 for example in Mix Six; do

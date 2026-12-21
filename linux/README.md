@@ -23,11 +23,13 @@ sh LeanAsm-Linux-x64/check.sh
 
 ## 可选的跨模块缓存自测
 
-用官方 Lean 4.19.0 的副本生成[样例](../tests/core-check/native.py)。可在另一台电脑上生成并复制整个样例目录。打包时可选传入 `CACHE_FIXTURES`，将其中的五个自测模块和 Lean 源文件装入发布包。包内自测离线运行。
+用官方 Lean 4.19.0 的副本生成[样例](../tests/core-check/native.py)。可在另一台电脑上生成并复制整个样例目录。打包时可选传入 `CACHE_FIXTURES`，将其中的五个自测模块和 Lean 源文件装入发布包。另可传入 `RELATION_FIXTURES`，加入两个[自反关系样例](../tests/core-check/relations.py)。包内自测离线运行。
 
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
-make -C linux package CACHE_FIXTURES="$PWD/build/cache-samples"
+python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples
+make -C linux package CACHE_FIXTURES="$PWD/build/cache-samples" RELATION_FIXTURES="$PWD/build/relation-samples"
+LEAN_PATH=build/relation-samples build/lean4/lean-cache-check build/relation-samples/RelationForward.olean chained --lean-path
 LEAN_PATH=build/cache-samples build/lean4/lean-cache-check build/cache-samples/RecordForward.olean throughRecord --lean-path
 ```
 

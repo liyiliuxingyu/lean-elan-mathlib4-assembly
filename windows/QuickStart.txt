@@ -1,5 +1,5 @@
 LeanAsm  ·  Windows x64
-Lean 4、Elan、Mathlib4 汇编移植  |  第 28 阶段
+Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 
 第一次使用
 
@@ -51,6 +51,15 @@ Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 C
   echo %ERRORLEVEL%
 
 最后应显示 0。只有指定 --lean-path 时才会自动读取普通导入。缺少依赖会返回 2。
+
+如果包内有 RelationForward.olean，可复验自反关系的消去和传递性。
+
+  set "LEAN_PATH=examples"
+  bin\lean-cache-check.exe examples\RelationTests.olean RelationTests.sameEnd
+  bin\lean-cache-check.exe examples\RelationForward.olean chained --lean-path
+  echo %ERRORLEVEL%
+
+最后应显示 0。把 chained 换成不存在的定理名应返回 1。
 
 若含 Mix-v5.olean，可查询指定 4.39 开发构建的公开元数据。
 

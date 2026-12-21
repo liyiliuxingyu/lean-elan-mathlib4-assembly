@@ -2,7 +2,7 @@
 all: cache-check
 cache-check: $(runtime)/lean-cache-check
 
-$(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-path.inc lean4/record-layout.inc lean4/cache-values.inc lean4/cache-record.inc mathlib4/olean_layout.inc | $(runtime)
+$(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-path.inc lean4/record-layout.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc mathlib4/olean_layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -I mathlib4 -I lean4 -o "$@" "$<"
 
 # Avoid simultaneous recursive builds of the archive decoder.
@@ -23,7 +23,20 @@ test: test-cache-check-invalid
 test-upstream: test-cache-check-init test-cache-check-imports test-cache-native
 test-cache-native: $(runtime)/lean-cache-check
 	@set -eu; $(shift_lean_environment); \
-	python3 tests/core-check/native.py "$<" --lean "$$prefix/bin/lean" --scratch "$(runtime)"
+	python3 tests/core-check/native.py "$<" --lean "$$prefix/bin/lean" --scratch "$(runtime)"; \
+	python3 tests/core-check/relations.py "$<" --lean "$$prefix/bin/lean" --scratch "$(runtime)"
+
+.PHONY: test-cache-relations test-cache-imported
+test-cache-relations: $(runtime)/lean-cache-check
+	@set -eu; $(shift_lean_environment); \
+	python3 tests/core-check/relations.py "$<" --lean "$$prefix/bin/lean" \
+	  --scratch "$(runtime)" --leantar "$$(command -v "$(LEANTAR)")"
+
+test-cache-imported: $(runtime)/lean-cache-check mathlib4
+	@set -eu; $(shift_lean_environment); \
+	test -n "$(LTAR_CORPUS)" || { echo 'set LTAR_CORPUS to the pinned archive directory' >&2; exit 1; }; \
+	python3 tests/core-check/imported.py "$<" "$(mathlib_out)/mathlib-ltar" \
+	  "$$libdir" "$(LTAR_CORPUS)" --scratch "$(runtime)"
 
 test-cache-check-invalid: $(runtime)/lean-cache-check
 	@set -eu; \
@@ -35,8 +48,12 @@ test-cache-check-init: $(runtime)/lean-cache-check
 	@set -eu; $(shift_lean_environment); \
 	"$<" "$$libdir/Init/Core.olean" imp_intro; \
 	"$<" "$$libdir/Init/PropLemmas.olean" forall_imp; \
+	"$<" "$$libdir/Init/Prelude.olean" Eq.symm; \
+	"$<" "$$libdir/Init/Prelude.olean" Eq.trans; \
+	LEAN_PATH="$$libdir" "$<" "$$libdir/Init/Core.olean" id_def --lean-path; \
+	LEAN_PATH="$$libdir" "$<" "$$libdir/Init/Core.olean" cast_eq --lean-path; \
 	rc=0; "$<" "$$libdir/Init/Core.olean" imp_self 2>/dev/null || rc=$$?; test "$$rc" = 1; \
-	echo 'Lean v4.19.0 Init: imp_intro and forall_imp verified, unsupported imp_self rejected'
+	echo 'Lean v4.19.0 Init: six proofs verified, imp_self without dependencies rejected'
 
 $(runtime)/cache-names.o: mathlib4/ltar_corpus_names.s | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"

@@ -25,6 +25,17 @@ if [ -f examples/RecordForward.olean ]; then
     test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
     echo 'PASS: native cache imports, projection, definition and axiom rejection'
 fi
+if [ -f examples/RelationForward.olean ]; then
+    export LEAN_PATH=examples
+    for name in combine symm reduce; do
+        bin/lean-cache-check examples/RelationTests.olean "RelationTests.$name"
+    done
+    bin/lean-cache-check examples/RelationForward.olean chained --lean-path
+    rc=0
+    bin/lean-cache-check examples/RelationTests.olean RelationTests.viaAxiom 2> "$tmp/error" || rc=$?
+    test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    echo 'PASS: implication fields, indexed relations, substitution and transitivity'
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

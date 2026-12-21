@@ -19,6 +19,9 @@
     je .Lparts_map
     mov edx,56
     cmp eax,6
+    je .Lparts_map
+    mov edx,72
+    cmp eax,7
     jne .Lparts_fail
 .Lparts_map:
     mov rdi,r14

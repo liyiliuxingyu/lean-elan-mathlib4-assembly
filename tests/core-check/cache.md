@@ -9,6 +9,8 @@
 ```sh
 make cache-check
 make test-cache-native LEAN=/path/to/lean
+make test-cache-relations LEAN=/path/to/lean LEANTAR=/path/to/leantar
+make test-cache-imported LEAN=/path/to/lean LTAR_CORPUS=/path/to/archives
 make test-cache-check-oracle LEAN=/path/to/lean LEANTAR=/path/to/leantar
 make test-cache-check-imports LEAN=/path/to/lean LEANTAR=/path/to/leantar
 
@@ -49,14 +51,45 @@ LEAN_PATH=path/to/modules build/lean4/lean-cache-check Root.olean Root.use --lea
 ## 定义与结构
 
 - 作为依赖的安全定义要先通过类型和定义体检查。程序对有宇宙参数的定义重做实际层级检查，使用已验证的闭定义体进行展开。递归环、partial、unsafe 和公理不受支持。根请求始终要求定理。
-- [结构读取器](../../lean4/cache-record.inc)核对单独声明的、无宇宙参数、无索引、无递归的 Prop 类型。允许零或一个构造器。最多 16 个 Prop 参数和 16 个字段，每个字段都必须证明某个参数。构造器的结果类型必须依次应用所有原参数。程序核对父类型、参数和字段数、构造器与互递归列表，再重建新类型和常量。每次最多 128 个这类结构。
+- [结构读取器](../../lean4/cache-record.inc)核对单独声明的、无宇宙参数、无索引、无递归的 Prop 类型。允许零或一个构造器。最多 16 个 Prop 参数和 16 个字段，字段类型可以是某个参数命题，或任意两个参数命题之间的蕴含，例如 `P → Q`。构造器的结果类型必须依次应用所有原参数。程序核对父类型、参数和字段数、构造器与互递归列表，再重建新类型和常量。每次最多 128 个这类结构。
 - [投影规则](../../lean4/core-record.inc)按结构的内部标识、字段序号和被投影项的类型推断结果。遇到同一结构构造器的完整应用时才归约，普通变量上的投影保持中性。相同形状的结构不能互换。
 
-一般归纳族、递归器、商和待求解的宇宙元变量仍不支持。依赖证明不通过时，调用方的证明无法重建。退出码 1 本身不能证明一个命题为假。
+## 单个带索引的自反关系
+
+[读取器](../../lean4/cache-indexed.inc)识别下列归纳族的形状。名称可自由选取，检查器按所在模块、序列化名称和实际层级区分不同的实例。层级用结构比较。下面把隐式参数也写出。
+
+```text
+R : (A : Sort u) → A → A → Prop
+C : (A : Sort u) → (a : A) → R A a a
+J : (A : Sort u) → (a : A) →
+    (M : (b : A) → R A a b → Sort v) →
+    M a (C A a) → (b : A) → (h : R A a b) → M b h
+```
+
+它逐层核对参数和索引个数、构造器、动机、绑定变量位置、宇宙参数的次序及唯一规则的右侧。归约 `J A a M z a (C A a)` 得到 `z`。对中性证明 `h`，仅当端点指针相同或同为相同索引的束缚变量时才做受限 K 归约。一般的 `R A a b` 不会引发此归约。见[内核实现](../../lean4/core-indexed.inc)和[正反样例](RelationTests.lean)。
+
+一般归纳族、通用递归器、商和待求解的宇宙元变量仍不支持。依赖证明不通过时，调用方的证明无法重建。退出码 1 本身不能证明一个命题为假。
 
 检查器从支持的语法节点重建对象，不依赖缓存中的 `Expr.Data`，也不核对不影响 α 转换的绑定名称。它不保证模块中其他声明正确，不验证与该条证明无关的数据或缓存元数据，也不验证归档来源。若同时把类型和证明替换成另一对相符的闭项，类型检查仍会通过。
 
 ## 测试结果
+
+[relations.py](relations.py) 对自定义关系、结构中的蕴含和跨模块调用做了 134 次检查，64 次通过，70 次拒绝或不支持，包括 48 处独立修改。下面一组命令生成包含原始和归档输入的可复制测试目录。省去 `--leantar` 时仅测原始输入。
+
+```sh
+python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --leantar /path/to/leantar --save relation-samples
+python3 tests/core-check/relations.py build/lean4/lean-cache-check --prepared relation-samples
+LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/RelationForward.olean chained --lean-path
+```
+
+[imported.py](imported.py) 从固定的六个 Mathlib 归档恢复模块，另指定 Lean 4.19.0 的 Init、Init.Prelude、Init.Core 和 Init.PropLemmas。对每个根只传入其余九个模块的映射。Init 提供导入边，计数覆盖另外九个模块。通过集合[逐条锁定](imported-passed.tsv)，仅用于回归测试。该清单不进入产品。
+
+| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 |
+| --- | ---: | ---: |
+| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 |
+| 三个 Init 子模块 | 20 / 795 | 114 / 795 |
+
+其中 Mathlib.Logic.Basic 通过 26 条，Equiv.Defs 和 Function.Basic 各 5 条，Lemmas、Nonempty 和 Unique 尚无通过项。来自原始与压缩输入的判定全部一致。这里是有限依赖集合。自动搜索完整导入图以及不提供外部依赖的结果要分开记录。
 
 [native.py](native.py) 用官方 Lean 4.19 编译[结构样例](RecordTests.lean)、[跨模块样例](RecordForward.lean)等，再清空可执行文件搜索路径，独立验证 81 次。36 次通过，39 次拒绝或不支持，6 次输入错误。包括 72 个模块的跨位图字边界测试、传递导入、包优先级、循环和重名，以及对索引、类型、构造器、结构元数据、定义体的 28 项单独修改。两平台可共用同一份样例。
 

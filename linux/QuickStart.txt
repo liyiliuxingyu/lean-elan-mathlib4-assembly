@@ -20,5 +20,10 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
     bin/lean-cache-check examples/RecordTests.olean RecordTests.useIdent
     LEAN_PATH=examples bin/lean-cache-check examples/RecordForward.olean throughRecord --lean-path
 
+若包含 examples/RelationForward.olean，可复验等式消去和跨模块传递性。
+
+    bin/lean-cache-check examples/RelationTests.olean RelationTests.sameEnd
+    LEAN_PATH=examples bin/lean-cache-check examples/RelationForward.olean chained --lean-path
+
 该工具支持 Lean 4.19.0 的子集。Elan 是离线工具链管理器，lake 等代理需配合真实工具链。
 要试用 Elan，请先设置独立的 ELAN_HOME，避免与自己的默认安装混用。

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第二十八阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第二十九阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 29 阶段 · 等式消去和结构中的蕴含
+
+- [汇编读取器](lean4/cache-indexed.inc)根据声明的实际类型识别带索引的自反关系，检查构造器、依赖消去器、宇宙实参和计算规则。[内核](lean4/core-indexed.inc)可检查 `Eq.symm`、`Eq.trans`、`Eq.subst`、`congrArg`，以及同一形状的自定义关系。结构字段支持命题间的蕴含，可用来检查 `Iff.mp` 和 `Iff.mpr`。
+- 在 Windows 与 Linux 上分别验证了[134 个正反例](tests/core-check/relations.py)，其中含 48 处独立改动。提供[固定的十个模块](tests/core-check/imported.py)后，六个 Mathlib 模块可通过 36/817，三个 Init 子模块可通过 114/795。Mathlib 原始与压缩输入的 817 对结果全部一致。未提供外部模块时仍为 4/817。见[验证边界](tests/core-check/cache.md)。
 
 ## 第 28 阶段 · 闭包调用和惰性求值
 

@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第二十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第二十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -16,7 +16,7 @@
 
 - `build/lean4/lean` 将三种运行模式链接到同一静态 ELF。检查依赖类型源码、检查命题策略、编译 UInt64 函数分别有独立的语法限制。没有自动调用官方 Lean 的后备路径。
 - 独立静态库提供原生对象管理、[闭包与惰性求值](lean4/closure.md)、Nat 算术、对象数组、六种 Level 和十二种 Expr 构造器、变量与绑定操作，以及受限依赖类型检查。运行时链接边界及入口见[独立内核](lean4/STANDALONE.md)。
-- `lean-cache-check` 检查原始或压缩模块中的一个定理及其依赖。显式提供最多 31 个 `MODULE=FILE`，或用 `--lean-path` 自动读取最多 1,024 个模块（含根）。程序拒绝导入环，只解析当前模块可达的声明。它会重检定理与安全定义的声明和主体，支持有限的 Prop 结构、构造器、投影。六个真实 Mathlib 模块单独检查了 817 条记录，直接通过四条。原有 `mathlib-ltar --replay` 使用另一套带签名规则的检查器。保留第二十一阶段 9,931 条原始重放记录，不将新结果直接加到旧统计中。
+- `lean-cache-check` 检查原始或压缩模块中的一个定理及其依赖。显式提供最多 31 个 `MODULE=FILE`，或用 `--lean-path` 自动读取最多 1,024 个模块（含根）。程序拒绝导入环，只解析当前模块可达的声明。它会重检定理与安全定义的声明和主体，支持有限的 Prop 结构、蕴含字段、构造器、投影和形如 Eq 的归纳族。六个真实 Mathlib 模块单独检查时可通过 4/817。明确提供十个模块的依赖映射时可通过 36/817 和 114/795 条 Init 定理，两种平台结果一致。原有 `mathlib-ltar --replay` 使用另一套带签名规则的检查器。保留第二十一阶段 9,931 条原始重放记录，不将新结果直接加到旧统计中。
 
 ## 复验
 
@@ -29,7 +29,7 @@ export LEAN=/path/to/lean-4.19.0-linux/bin/lean
 export LEANTAR=/path/to/leantar
 make -j4 test-upstream
 make test-cache-check-oracle test-cache-dependencies
-make test-cache-check-imports
+make test-cache-check-imports test-cache-relations
 make test-expr-toolchain EXPR_JOBS=4
 ```
 
@@ -45,13 +45,13 @@ awk '$1 ~ /^Mathlib[.]Logic[.](Basic|Equiv[.]Defs|Function[.]Basic|Lemmas|Nonemp
 while read -r file; do
   curl --fail --retry 2 "https://lakecache.blob.core.windows.net/mathlib4/f/$file" -o "$LTAR_CORPUS/$file" || exit 1
 done < "$LTAR_CORPUS/paths"
-make test-cache-check-real test-expr-shift-corpus
+make test-cache-check-real test-cache-imported test-expr-shift-corpus
 make -C mathlib4 test-ltar-corpus
 ```
 
 ## 下一步
 
-1. 六个 Mathlib 样本模块有 813 条定理引用模块外的声明，其中 549 条直接引用外部 Eq。继续扩展可重建的声明类型，验证索引、宇宙实例与消去规则。按完整导入图给出单独的实测，不把外部常量预设为真。当前自动模式按导入图预加载，尚可补充按声明需求延迟打开的缓存索引。
+1. 六个 Mathlib 样本模块有 813 条定理引用模块外的声明，其中 549 条直接引用外部 Eq。已支持形如 Eq 的索引和消去规则。继续扩展可重建的声明类型，按未通过的真实声明区分缺少导入和内核规则两种限制。按完整导入图给出单独的实测，不把外部常量预设为真。当前自动模式按导入图预加载，尚可补充按声明需求延迟打开的缓存索引。
 2. 在前端建立统一的声明环境，把命题策略产生的证明项交给原生内核检查。补全归纳类型、递归器、商、投影归约、宇宙等价与相应反例，支持标准库所需的语言特性。
 3. 继续完成任务调度、取消、跨线程心跳、字符串和 I/O 等子系统，扩展编译器、标准库和 Lake。用移植后的工具链从源码构建 Init、Std、Lean 和 Lake，并对照上游测试。
 4. Elan 的在线生命周期及 Mathlib 的定义、定理、策略仍需继续。用相同基线同时验证空缓存、命中缓存和损坏输入。仅在完整上游范围独立验收后标成完成。

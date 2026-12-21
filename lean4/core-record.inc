@@ -51,10 +51,11 @@
     jne .Lno
     ret
 
-# For a proof t : S p ... q, its projection has the corresponding parameter
-# as type. The descriptor rules already exclude indices and dependent fields.
+# The type of a projection is a parameter, or a nondependent implication
+# between two parameters. A codomain from the surrounding context must be
+# lifted over the fresh arrow binder, even when it contains loose variables.
 .Linfer_projection:
-    sub rsp,24
+    sub rsp,40
     mov [rsp],rdi
     call .Ldescriptor
     test rax,rax
@@ -62,6 +63,8 @@
     mov [rsp+8],rax
     movzx ecx,byte ptr [rax+REC_MAP+rdx]
     mov [rsp+16],rcx
+    movzx ecx,byte ptr [rax+REC_ARROW+rdx]
+    mov [rsp+24],rcx
     mov rdi,[rdi+24]
     call .Ltype_head
     test rax,rax
@@ -76,6 +79,33 @@
     mov [rsp+16],rax
     test rax,rax
     jz .Lproj_release
+    mov rdx,[rsp+24]
+    test rdx,rdx
+    jz .Lproj_plain
+    dec rdx
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    mov rcx,[rsi+REC_PARAMS]
+    mov rsi,[rsi+REC_TYPE]
+    call .Lrecord_arg
+    test rax,rax
+    jz .Lproj_missing
+    mov [rsp+32],rax
+    mov rdi,rax
+    call lean_inc
+    mov rdi,[rsp+16]
+    mov esi,1
+    mov edx,3
+    call lean_expr_lift_loose_bvars
+    mov rdx,rax
+    mov rsi,[rsp+32]
+    mov edi,1
+    xor ecx,ecx
+    call lean_expr_mk_forall
+.Lproj_missing:
+    mov [rsp+16],rax
+    jmp .Lproj_release
+.Lproj_plain:
     mov rdi,rax
     call lean_inc
 .Lproj_release:
@@ -83,7 +113,7 @@
     call lean_dec
     mov rax,[rsp+16]
 .Lproj_infer_done:
-    add rsp,24
+    add rsp,40
     ret
 
 # Iota reduction on the registered constructor only. A projection on a

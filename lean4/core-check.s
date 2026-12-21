@@ -11,16 +11,17 @@
     push rbp
     push r14
     push r15
-    sub rsp,48
+    sub rsp,64
     lea rbp,[rsp+24]
     mov [rbp],rdx
     mov [rbp+8],rcx
     mov [rbp+16],r8
+    mov [rbp+24],r9
     lea r14,[rsp-262144]
     mov r15d,100000
 .endm
 .macro leave_check
-    add rsp,48
+    add rsp,64
     pop r15
     pop r14
     pop rbp
@@ -60,6 +61,7 @@ asm_core_infer:
     xor edx,edx
     xor ecx,ecx
     xor r8d,r8d
+    xor r9d,r9d
     enter_check
     xor esi,esi
     call .Linfer
@@ -91,6 +93,19 @@ asm_core_check_env:
 .hidden asm_core_check_env_records
 .type asm_core_check_env_records,@function
 asm_core_check_env_records:
+    xor r9d,r9d
+    jmp asm_core_check_env_rules
+.size asm_core_check_env_records,.-asm_core_check_env_records
+
+.globl asm_core_check_env_rules
+.hidden asm_core_check_env_rules
+.type asm_core_check_env_rules,@function
+asm_core_check_env_rules:
+    test r9,r9
+    jz .Lno_rules
+    cmp qword ptr [r9],J_LIMIT
+    ja .Lno
+.Lno_rules:
     test r8,r8
     jz .Lno_records
     cmp qword ptr [r8],REC_LIMIT
@@ -138,7 +153,7 @@ asm_core_check_env_records:
     xor eax,eax
 .Lchecked:
     leave_check
-.size asm_core_check_env_records,.-asm_core_check_env_records
+.size asm_core_check_env_rules,.-asm_core_check_env_rules
 
 .Lno:
     xor eax,eax
@@ -274,6 +289,22 @@ asm_core_check_env_records:
     add rsp,24
     ret
 .Lneutral:
+    mov rcx,[rbp+24]
+    test rcx,rcx
+    jz .Lkeep_app
+    cmp qword ptr [rcx],0
+    je .Lkeep_app
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    call .Lreduce_indexed
+    test rax,rax
+    jz .Lkeep_app
+    mov [rsp+8],rax
+    mov rdi,[rsp]
+    call lean_dec
+    mov rax,[rsp+8]
+    jmp .Lreduce_again
+.Lkeep_app:
     mov rdi,[rsp+8]
     call lean_inc
     mov rdi,[rsp]
@@ -628,7 +659,8 @@ asm_core_check_env_records:
     call lean_level_mk_succ
     jmp .Lsymbolic_sort
 .Lsymbolic_pi:
-    # Preserve imax instead of guessing whether an unknown level is zero.
+    # Preserve an unknown imax except for the identities imax 0 v = v
+    # and imax u u = u. Check both sides before applying either identity.
     mov rsi,[rsp+8]
     mov rdi,[rdi+16]
     mov [rsp+16],rdi
@@ -643,8 +675,20 @@ asm_core_check_env_records:
     mov rdi,[rsp+24]
     test rax,rax
     jz .Lsymbolic_drop
+    mov [rsp+32],rax
+    cmp rdi,1
+    je .Lpi_take_right
     mov rsi,rax
+    call .Llevel_structural
+    mov rdi,[rsp+24]
+    test eax,eax
+    jnz .Lpi_take_right
+    mov rsi,[rsp+32]
     call lean_level_mk_imax
+    jmp .Lsymbolic_sort
+.Lpi_take_right:
+    call lean_dec
+    mov rax,[rsp+32]
 .Lsymbolic_sort:
     mov rdi,rax
     add rsp,40
@@ -843,4 +887,5 @@ asm_core_check_env_records:
     mov rsi,[rsi+8]
     jmp lean_asm_name_eq_structural
 .include "lean4/core-record.inc"
+.include "lean4/core-indexed.inc"
 .section .note.GNU-stack,"",@progbits

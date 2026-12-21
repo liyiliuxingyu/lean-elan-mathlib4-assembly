@@ -127,12 +127,18 @@
     jmp .Lvp_text
 
 .Lvp_print_record:
+    cmp byte ptr [rip+.Lvp_expressions],0
+    je .Lvp_emit_record
+    call .Lve_record
+.Lvp_emit_record:
     mov rax,[rip+.Lvp_kind]
     call .Lvp_kind_text
     vp_emit .Lvp_field
     lea rsi,[rip+.Lvp_name]
     mov rdx,[rip+.Lvp_name_size]
     call .Lvp_append
+    cmp byte ptr [rip+.Lvp_expressions],0
+    jne .Lve_print
     cmp byte ptr [rip+.Lvp_roots],0
     je .Lvp_newline
     vp_emit .Lvp_field

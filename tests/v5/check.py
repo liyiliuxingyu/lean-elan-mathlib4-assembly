@@ -7,6 +7,7 @@ from pathlib import Path
 import struct
 import subprocess
 import tempfile
+from expressions import graphs
 
 
 class Part:
@@ -92,6 +93,7 @@ def exercise(exe, folder, fixtures):
            other + thm + b"missing\tmissing\n")
     want = f"\tpublic+{ty-a.base}\tprivate+{proof-c.base}\n".encode()
     expect(run("--roots", path, "Test.x%2Ey"), thm[:-1] + want)
+    expect(run("--expr", path, "Test.x%2Ey"), thm[:-1] + b"\t1\t0\t1\t0\n")
     expect(run("--public", "--roots", path, "Test.x%2Ey"),
            pub[:-1] + f"\tpublic+{ty-a.base}\t-\n".encode())
     record = b"module\t3\t0\t2\t1\t0\t1\t0\t0\t0\t0\t0\n"
@@ -151,11 +153,14 @@ def exercise(exe, folder, fixtures):
     path.write_bytes(solo)
     expect(run("--list", path), pub)
     print(f"v5 regions: {len(changes)+9} damaged inputs, {count} streamed modules, public/full lookups and roots")
+    graphs(Part, run, expect, folder)
     if fixtures is not None:
         real = fixtures / "PartExample.olean"
         key = "AssemblyV5.flipEquality"
         expect(run("--public", real, key), b"stored-axiom\tAssemblyV5.flipEquality\n")
         expect(run(real, key), b"stored-theorem\tAssemblyV5.flipEquality\n")
+        expect(run("--expr", real, key), b"stored-theorem\tAssemblyV5.flipEquality\t16\t0\t18\t0\n")
+        expect(run("--public", "--expr", real, key), b"stored-axiom\tAssemblyV5.flipEquality\t16\t0\t-\t-\n")
         for tag, opt in (("public", ["--public"]), ("full", [])):
             data = str(real).encode() + b"\0"
             expect(run(*opt, "--batch-list", data=data),

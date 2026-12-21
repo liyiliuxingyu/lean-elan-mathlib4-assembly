@@ -14,24 +14,29 @@
 .Lvp_public: .byte 0
 .Lvp_list: .byte 0
 .Lvp_roots: .byte 0
+.Lvp_expressions: .byte 0
 .Lvp_batch: .byte 0
 .include "v5_regions.inc"
 .include "v5_records.inc"
 .include "v5_output.inc"
+.include "v5_expr.inc"
 
 .section .rodata
 .Lvp_opt_public: .asciz "--public"
 .Lvp_opt_list: .asciz "--list"
 .Lvp_opt_roots: .asciz "--roots"
+.Lvp_opt_expr: .asciz "--expr"
+.Lvp_opt_batch_expr: .asciz "--batch-expr"
 .Lvp_opt_batch: .asciz "--batch"
 .Lvp_opt_batch_list: .asciz "--batch-list"
 .Lvp_opt_help: .asciz "--help"
 .Lvp_help:
     .ascii "usage: mathlib-v5 [--public] FILE.olean [NAME ...]\n"
     .ascii "       mathlib-v5 [--public] --list FILE.olean\n"
-    .ascii "       mathlib-v5 [--public] --roots FILE.olean [NAME ...]\n"
-    .ascii "       mathlib-v5 [--public] --batch|--batch-list < paths.nul\n"
-    .asciz "Metadata only. Split modules require .server and .private unless --public is given.\n"
+    .ascii "       mathlib-v5 [--public] --roots|--expr FILE.olean [NAME ...]\n"
+    .ascii "       mathlib-v5 [--public] --batch|--batch-list|--batch-expr < paths.nul\n"
+    .ascii "--expr: type nodes, type sorryAx, theorem nodes, theorem sorryAx. No proof checking.\n"
+    .asciz "Split modules require .server and .private unless --public is given.\n"
 .Lvp_invalid: .asciz "mathlib-v5: unsupported or malformed module: "
 .Lvp_open_fail: .asciz "mathlib-v5: cannot read module part: "
 .Lvp_invalid_stream: .asciz "mathlib-v5: expected nonempty NUL-terminated paths\n"
@@ -63,6 +68,12 @@ _start:
     lea rdi,[rip+.Lvp_opt_roots]
     call .Lvp_equal
     je .Lvp_root_args
+    lea rdi,[rip+.Lvp_opt_expr]
+    call .Lvp_equal
+    je .Lvp_expr_args
+    lea rdi,[rip+.Lvp_opt_batch_expr]
+    call .Lvp_equal
+    je .Lvp_stream_expr
     lea rdi,[rip+.Lvp_opt_batch]
     call .Lvp_equal
     je .Lvp_stream
@@ -76,6 +87,10 @@ _start:
 .Lvp_list_args:
     cmp r13,2
     jne .Lvp_usage
+    mov byte ptr [rip+.Lvp_list],1
+    jmp .Lvp_remove
+.Lvp_expr_args:
+    mov byte ptr [rip+.Lvp_expressions],1
     mov byte ptr [rip+.Lvp_list],1
     jmp .Lvp_remove
 .Lvp_root_args:
@@ -92,6 +107,8 @@ _start:
     mov [rip+.Lvp_queryv],rax
     mov rdi,[r14]
     jmp .Lvp_process
+.Lvp_stream_expr:
+    mov byte ptr [rip+.Lvp_expressions],1
 .Lvp_stream_records:
     mov byte ptr [rip+.Lvp_list],1
 .Lvp_stream:
@@ -125,6 +142,10 @@ _start:
     inc rbp
     jmp .Lvp_validate
 .Lvp_valid:
+    cmp byte ptr [rip+.Lvp_expressions],0
+    je .Lvp_queries
+    call .Lve_prepare
+.Lvp_queries:
     mov r13,[rip+.Lvp_queryn]
     mov r14,[rip+.Lvp_queryv]
     test r13,r13

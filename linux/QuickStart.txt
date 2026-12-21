@@ -34,6 +34,9 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
 
     bin/mathlib-v5 --public examples/PartExample.olean AssemblyV5.flipEquality
     bin/mathlib-v5 --roots examples/PartExample.olean AssemblyV5.flipEquality
+    bin/mathlib-v5 --expr examples/PartExample.olean AssemblyV5.flipEquality
+
+第三条的四列数字 16、0、18、0 表示类型有 16 个节点，证明有 18 个节点，二者均未直接引用 sorryAx。该命令不沿定理引用继续追踪。
 
 证明检查支持 Lean 4.19.0 的子集。Elan 是离线工具链管理器，lake 等代理需配合真实工具链。
 要试用 Elan，请先设置独立的 ELAN_HOME，避免与自己的默认安装混用。

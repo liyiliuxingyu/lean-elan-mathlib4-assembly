@@ -11,6 +11,19 @@ bin/mathlib-v5 --list examples/PartExample.olean
 
 第二条输出 `stored-axiom`。第三条输出 `stored-theorem`，随后列出类型和证明的根节点在各分片内的十进制字节偏移，起点为文件开头。没有定理证明字段则显示 `-`。`--roots` 不带名字时列出全部条目。完整视图直接读取最后一段的声明表，不将各段的条目累加。用库名、模块名、声明名关联两种视图，同一条声明在两张表中的次序可能不同。
 
+## 表达式图和直接的 sorryAx 引用
+
+```sh
+bin/mathlib-v5 --expr examples/PartExample.olean AssemblyV5.flipEquality
+bin/mathlib-v5 --public --expr examples/PartExample.olean AssemblyV5.flipEquality
+```
+
+`--expr` 在类别和名字之后增加四列。第一条命令输出 `16 0 18 0`，表示类型有 16 个不同的表达式对象，证明有 18 个，两者均未直接引用 `sorryAx`。第二条的公开记录是公理，输出 `16 0 - -`。只遍历声明类型和定理的证明。其他类别没有证明列的值。`--batch-expr` 接收和 `--batch-list` 相同的路径流，汇总行保持不变。
+
+[遍历器](../../mathlib4/v5_expr.inc)为每一个根单独记录访问过的指针。进入函数应用、绑定、let、元数据和投影的表达式字段，按返回次序重算松散绑定变量的范围，根处必须为零。拒绝回边、跨越分片的无效引用、自由变量与表达式元变量。最大嵌套深度为 65,536 层，缓存区域连同对齐间隔的总跨度上限为 256 MiB。这里只检查表达式边，不解释所有层级、字面值和元数据内容。共享的子表达式只计一次，跨两个根时分别计数。
+
+[DirectSorry.lean](DirectSorry.lean) 有一条直接使用 `sorryAx` 的定理，另一条只引用该定理。其证明标志依次为 1 和 0。这个标志与当前表达式上的 `Expr.hasSorry` 一致，不检查引用链。测试样例不计入语料。
+
 ## 支持范围
 
 - 输入是带 [v5 版本头](../../mathlib4/v5_versions.inc)的 64 位小端缓存，标志字节须为 0。固定为 `4.39.0-nightly-2026-12-19` 的 `d633083e56e123dccdbeb6ca4e392fa47ad54e5a` 和同一工具链中部分标准库使用的 `4.39.0-pre` 的 `fed0884904026e1ec30c1dc41ea8f0be88d9ad12`。
@@ -67,3 +80,7 @@ python -B tests/v5/browse.py build/parts/index
 | 合计 | 12,120 | 692,033 | 884,765 | 585,804 |
 
 全量对照在 Windows x64 完成，其中 12,117 个模块具有三个分片。七个依赖包的范围按已生成 C 的模块确定。Linux x86-64 在离线虚拟机中运行构造测试、三分片真实样例和包内复验。
+
+在上面的 `corpus.py` 命令中加 `--expressions`，另选新输出目录，可逐条核对官方 `Expr.numObjs`、`Expr.hasSorry` 和闭合性，并生成 `EXPRESSIONS.tsv` 和 [EXPR_RESULTS.tsv](EXPR_RESULTS.tsv)。后者的摘要按模块名排序，每个模块拼接 UTF-8 模块名、零字节和该模块输出的 32 字节 SHA-256 值，再对整个序列计算 SHA-256。
+
+完整视图的 884,765 个类型合计 88,579,348 个节点，585,804 条定理证明合计 197,784,967 个节点。公开视图对应 73,563,798 和 1,559,884 个节点。在两种视图中，上述类型和证明均未检测到直接的 `sorryAx` 引用。这里没有对所有证明执行内核检查。Linux 另行对照了 `Init.Prelude`、`Init.Core`、`Mathlib.Data.Set.Defs` 和两个样例的两种视图。

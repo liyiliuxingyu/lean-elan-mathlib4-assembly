@@ -25,6 +25,9 @@ if [ -f examples/PartExample.olean ]; then
     bin/mathlib-v5 "$f" "$name" > "$tmp/full"
     printf 'stored-axiom\t%s\n' "$name" | cmp - "$tmp/pub"
     printf 'stored-theorem\t%s\n' "$name" | cmp - "$tmp/full"
+    bin/mathlib-v5 --expr "$f" "$name" > "$tmp/expr"
+    printf 'stored-theorem\t%s\t16\t0\t18\t0\n' "$name" | cmp - "$tmp/expr"
+    echo 'PASS: expression graphs and direct sorryAx flags'
     echo 'PASS: public and full declarations across v5 module parts'
 fi
 if [ -f examples/RecordForward.olean ]; then

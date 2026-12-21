@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十三阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十四阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 34 阶段 · 定理证明的表达式图
+
+- [汇编遍历器](mathlib4/v5_expr.inc) 从 v5 类型和定理证明的根出发，检查表达式引用、共享节点、环和绑定变量。运行 `bin/mathlib-v5 --expr examples/PartExample.olean AssemblyV5.flipEquality` 可看到类型与证明分别有 16 和 18 个不同的表达式节点。Windows 加 `.exe`。
+- [全量对照](tests/v5/EXPR_RESULTS.tsv)覆盖 12,120 个模块的两种视图。完整视图的 585,804 条证明按每个根分别去重后共计 197,784,967 个节点。Windows 的节点数和 `sorryAx` 标记与同版本 Lean 逐条一致，Linux 另行核对五个模块。
+- `--expr` 也报告当前表达式是否直接引用 `sorryAx`。[专门用例](tests/v5/DirectSorry.lean)区分直接引用和经其他定理间接引用。即使两个标志都是零，也不能据此断定证明成立或依赖中没有占位证明。详见[对照方法](tests/v5/README.md)。
 
 ## 第 33 阶段 · 在汇编中读取 Lean 4.39 的完整模块
 

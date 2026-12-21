@@ -62,11 +62,11 @@ def run(tool, args, paths, reference=False):
     return p.stdout.replace(b"\r\n", b"\n") if reference else p.stdout
 
 
-def compare(reader, oracle, items, view):
+def compare(reader, oracle, items, view, expressions=False):
     args = ["--public"] if view == "public" else []
     paths = [path for _, _, path in items]
-    actual = run(reader, [*args, "--batch-list"], paths)
-    expected = run(oracle, args, paths, reference=True)
+    actual = run(reader, [*args, "--batch-expr" if expressions else "--batch-list"], paths)
+    expected = run(oracle, args + (["--expr"] if expressions else []), paths, reference=True)
     if actual != expected:
         off = next((i for i, (a, b) in enumerate(zip(actual, expected)) if a != b),
                    min(len(actual), len(expected)))
@@ -141,6 +141,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for opt in ("reader", "oracle", "toolchain", "mathlib", "out"):
         parser.add_argument("--" + opt, type=Path, required=True)
+    parser.add_argument("--expressions", action="store_true", help="compare Expr traversal and write graph statistics")
     args = parser.parse_args()
     tc, ml = args.toolchain.resolve(strict=True), args.mathlib.resolve(strict=True)
     reader, oracle = args.reader.resolve(strict=True), args.oracle.resolve(strict=True)
@@ -153,13 +154,17 @@ def main():
     def batches():
         completed = 0
         for items in groups(tc, ml):
-            yield items, {v: compare(reader, oracle, items, v) for v in VIEWS}
+            yield items, {v: compare(reader, oracle, items, v, args.expressions) for v in VIEWS}
             completed += len(items)
             print("matched", completed, items[-1][0], items[-1][1], flush=True)
         if not completed:
             raise ValueError("no inputs")
 
-    write_index(args.out, batches())
+    if args.expressions:
+        from graph_report import report
+        report(args.out, batches())
+    else:
+        write_index(args.out, batches())
 
 
 if __name__ == "__main__":

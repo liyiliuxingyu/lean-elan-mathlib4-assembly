@@ -190,6 +190,8 @@ def stage(out, root, work, lean419, nightly):
              b"stored-axiom\tAssemblyV5.flipEquality\n"),
             ("4.39 / full theorem", "bin/mathlib-v5.exe " + split, 0,
              b"stored-theorem\tAssemblyV5.flipEquality\n"),
+            ("4.39 / expression graphs", "bin/mathlib-v5.exe --expr " + split, 0,
+             b"stored-theorem\tAssemblyV5.flipEquality\t16\t0\t18\t0\n"),
             ("4.39 / private declaration",
              "bin/mathlib-v5.exe examples/PartExample.olean _private.PartExample.#0.AssemblyV5.keptOnlyHere", 0,
              b"stored-theorem\t_private.PartExample.#0.AssemblyV5.keptOnlyHere\n"),

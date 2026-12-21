@@ -111,7 +111,7 @@ ui_temp_input:
     add rsp, 72
     ret
 
-# UI_CHECK, UI_ASM, UI_SAVE_ASM, UI_SAVE_OBJ and UI_TEST.
+# UI_CHECK, UI_ASM, UI_SAVE_ASM, UI_SAVE_OBJ, UI_RECOVER and UI_TEST.
 ui_run:
     sub rsp, 40
     mov dword ptr [rip+ui_status], -1
@@ -119,6 +119,16 @@ ui_run:
     call ui_message
     cmp r12d, UI_TEST
     je .Lui_test
+    cmp r12d, UI_RECOVER
+    je .Lui_read_object
+    cmp r12d, UI_SAVE_ASM
+    jne .Lui_from_source
+    cmp dword ptr [rip+ui_recovered_len], 0
+    je .Lui_from_source
+    call ui_restore_bytes
+    mov dword ptr [rip+ui_status], 0
+    jmp .Lui_save_bytes
+.Lui_from_source:
     call ui_source_bytes
     test eax, eax
     jz .Lui_result_end
@@ -134,11 +144,46 @@ ui_run:
 1:  cmp r12d, UI_SAVE_OBJ
     jne 2f
     lea rcx, [rip+ui_obj_cmd]
-2:  call wa_run
+2:
+.Lui_run_child:
+    call wa_run
     mov [rip+ui_status], eax
     mov rcx, r14
     call CloseHandle
     jmp .Lui_result
+.Lui_read_object:
+    # The user's path is only passed to CreateFileW. No part of the object
+    # becomes executable. Pass the inherited read-only handle as stdin.
+    cmp dword ptr [rip+ui_smoke], 0
+    je 1f
+    lea rcx, [rip+ui_smoke_obj]
+    lea rdx, [rip+ui_name]
+    mov r8d, 260
+    call wa_wide
+    test eax, eax
+    jz .Lui_run_io
+    jmp 2f
+1:  call ui_pick
+    test eax, eax
+    jnz 2f
+    lea rcx, [rip+ui_cancel_open]
+    jmp .Lui_run_message
+2:  lea rcx, [rip+ui_name]
+    mov edx, 0x80000000
+    mov r8d, 1
+    lea r9, [rip+wa_inherit]
+    sub rsp, 16
+    mov qword ptr [rsp+32], 3
+    mov qword ptr [rsp+40], 0x80
+    mov qword ptr [rsp+48], 0
+    call CreateFileW
+    add rsp, 16
+    cmp rax, -1
+    je .Lui_run_io
+    mov r14, rax
+    mov rdx, rax
+    lea rcx, [rip+ui_recover_cmd]
+    jmp .Lui_run_child
 .Lui_test:
     lea rcx, [rip+ui_test_cmd]
     xor edx, edx
@@ -155,12 +200,24 @@ ui_run:
     je .Lui_obj
     lea rcx, [rip+wa_buffer]
     call ui_output
+    cmp r12d, UI_RECOVER
+    je .Lui_recovered
     cmp r12d, UI_SAVE_ASM
     je .Lui_save_bytes
     lea rcx, [rip+ui_asm_done]
     cmp r12d, UI_TEST
     jne .Lui_run_message
     lea rcx, [rip+ui_tested]
+    jmp .Lui_run_message
+.Lui_recovered:
+    # Keep the original LF bytes, independent of CRLF display conversion
+    # and operations on the source editor that share wa_buffer.
+    mov ecx, [rip+wa_length]
+    mov [rip+ui_recovered_len], ecx
+    lea rsi, [rip+wa_buffer]
+    lea rdi, [rip+ui_recovered_data]
+    rep movsb
+    lea rcx, [rip+ui_recovered]
     jmp .Lui_run_message
 .Lui_obj:
     cmp word ptr [rip+wa_buffer], 0x8664
@@ -179,6 +236,9 @@ ui_run:
     lea rcx, [rip+wa_buffer]
     call ui_output
     lea rcx, [rip+ui_failed]
+    cmp r12d, UI_RECOVER
+    jne .Lui_run_message
+    lea rcx, [rip+ui_no_object]
     jmp .Lui_run_message
 .Lui_transport:
     mov dword ptr [rip+ui_status], -1
@@ -193,6 +253,14 @@ ui_run:
 .Lui_result_end:
     mov eax, [rip+ui_status]
     add rsp, 40
+    ret
+
+ui_restore_bytes:
+    mov ecx, [rip+ui_recovered_len]
+    mov [rip+wa_length], ecx
+    lea rsi, [rip+ui_recovered_data]
+    lea rdi, [rip+wa_buffer]
+    rep movsb
     ret
 
 # OPENFILENAMEW (Win64). OFN_NOCHANGEDIR keeps the worker base stable.
@@ -216,14 +284,20 @@ ui_pick:
     lea rax, [rip+ui_filter_s]
     lea rdx, [rip+ui_ext_s]
 1:  cmp r12d, UI_SAVE_OBJ
+    je 3f
+    cmp r12d, UI_RECOVER
     jne 2f
+3:
     lea rax, [rip+ui_filter_o]
     lea rdx, [rip+ui_ext_o]
 2:  mov [rip+ui_file+24], rax
     mov [rip+ui_file+104], rdx
     lea rcx, [rip+ui_file]
     cmp r12d, UI_OPEN
+    je 4f
+    cmp r12d, UI_RECOVER
     jne .Lui_save_pick
+4:
     mov dword ptr [rip+ui_file+96], 0x8180c
     call GetOpenFileNameW
     jmp .Lui_pick_end
@@ -394,8 +468,25 @@ ui_save_bytes:
     jnz .Lui_smoke_bad
     cmp word ptr [rip+wa_buffer], 0x8664
     jne .Lui_smoke_bad
+    mov r12d, UI_RECOVER
+    call ui_run
+    test eax, eax
+    jnz .Lui_smoke_bad
+    cmp dword ptr [rip+ui_recovered_len], SMOKE_ASM_SIZE
+    jne .Lui_smoke_bad
+    call ui_source_bytes                 # source save must not lose the restored result
+    test eax, eax
+    jz .Lui_smoke_bad
+    call ui_restore_bytes
+    lea rsi, [rip+wa_buffer]
+    lea rdi, [rip+ui_smoke_asm]
+    mov ecx, SMOKE_ASM_SIZE
+    repe cmpsb
+    jne .Lui_smoke_bad
     mov r13d, 2
     call ui_sample
+    cmp dword ptr [rip+ui_recovered_len], 0
+    jne .Lui_smoke_bad
     mov r12d, UI_CHECK
     call ui_run
     test eax, eax

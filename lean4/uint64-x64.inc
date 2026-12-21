@@ -28,6 +28,8 @@ native_object_path: .quad 0
     lea rsi, [rip+8f]
     mov ecx, 9f-8f
     jmp .Lobj_copy
+.set .Lwidth_\key,9f-8f
+.Lbytes_\key:
 8:
 .endm
 

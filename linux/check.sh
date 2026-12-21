@@ -43,7 +43,10 @@ for n in Mix Six; do
     cmp "$tmp/$n.s" "examples/$n.s"
     bin/lean --compile-u64-o "examples/$n.lean" "$tmp/$n.o"
     cmp "$tmp/$n.o" "examples/$n.o"
+    bin/lean --disassemble-u64-o "$tmp/$n.o" > "$tmp/roundtrip.s"
+    cmp "$tmp/roundtrip.s" "examples/$n.s"
 done
+echo 'PASS: direct ELF64 objects recovered the original assembly'
 bin/selftest
 test "$(bin/mathlib-pairing fib 100)" = 354224848179261915075
 elan/elan-asm-descriptor parse leanprover/lean4:v4.19.0 | grep -q leanprover/lean4

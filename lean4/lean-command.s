@@ -7,11 +7,14 @@
 .Lversion: .asciz "--version"
 .Lcompile: .asciz "--compile-u64"
 .Lobject: .asciz "--compile-u64-o"
+.Ldisasm: .asciz "--disassemble-u64-o"
+.set disasm_len,.-.Ldisasm
 .Lusage:
     .ascii "usage: lean [--compile-u64] [FILE|-]\n"
     .ascii "  theorem files: propositional and tactic subset\n"
     .ascii "  example and def files: dependent core subset\n"
     .ascii "  --compile-u64: emit x86-64 GNU assembly for UInt64 definitions\n"
+    .ascii "  --disassemble-u64-o INPUT: recover assembly from a direct --compile-u64-o file\n"
 .ifdef WIN64
     .ascii "  --compile-u64-o INPUT OUTPUT: write a new Win64 COFF object (- for a pipe)\n"
 .else
@@ -46,6 +49,11 @@ _start:
     mov ecx,16
     repe cmpsb
     je .Lobject_mode
+    mov rsi,rdx
+    lea rdi,[rip+.Ldisasm]
+    mov ecx,disasm_len
+    repe cmpsb
+    je .Ldisasm_mode
     cmp qword ptr [rsp],2
     jne .Lbad
     mov rsi,rdx
@@ -61,6 +69,11 @@ _start:
     mov edi,1
     xor r8d,r8d
     jmp .Lusage_mode
+.Ldisasm_mode:
+    cmp qword ptr [rsp],3
+    jne .Lbad
+    mov rdi,[rsp+24]
+    jmp u64_disassemble_native
 .Lobject_mode:
     cmp qword ptr [rsp],4
     jne .Lbad

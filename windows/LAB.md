@@ -15,6 +15,10 @@ Lean 4 编译器主要用 Lean 编写，运行时包含 C++ 实现。官方编�
 
 `.o` 是可重定位目标文件。Windows 此处使用 AMD64 COFF。它通常需要链接成可执行程序或 DLL 才能运行。`.s` 是可以再交给汇编器的源文件。`llvm-objdump -dr` 输出的是带地址、机器码和重定位信息的清单。原变量名、注释、被优化掉的步骤和完整证明一般无法据此恢复。需要可继续编辑并重新汇编的文件时，使用 `clang -S -masm=intel` 或本项目的 `--compile-u64`。[Clang 命令行](https://clang.llvm.org/docs/CommandGuide/clang.html) 和 [llvm-objdump](https://llvm.org/docs/CommandGuide/llvm-objdump.html) 分别说明了两种输出。
 
+## 还原可以重新组装的汇编
+
+第 31 阶段的 `bin\lean.exe --disassemble-u64-o Direct.o > recovered.s` 可从本实验的 `Direct.o` 还原 `Direct.s`。在 `cmd.exe` 中运行，按实际存放位置调整 `lean.exe` 路径，再用 `fc /b Direct.s recovered.s` 比较。读取器只接受项目直接写出的 COFF 格式。实验目录的 `Mix.o` 来自官方工具链，可看 `Mix.disasm.txt`。便携程序目录的 `examples\Mix.o` 来自本项目，可用窗口中的“反汇编 .o”打开。
+
 ## 看同一个函数
 
 ```lean

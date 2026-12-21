@@ -11,6 +11,23 @@ as --64 -o mix.o mix.s
 
 也可直接运行 `build/lean4/lean --compile-u64-o examples/Mix.lean native.o`，跳过外部汇编步骤。[Linux](../linux/README.md) 写出 ELF64，[Windows](../windows/README.md) 写出 AMD64 COFF。两种实现均拒绝覆盖已有文件。下文寄存器例子采用 Linux 调用约定。
 
+## 从直接生成的目标文件还原汇编
+
+```sh
+build/lean4/lean --disassemble-u64-o native.o > recovered.s
+build/lean4/lean --compile-u64 examples/Mix.lean > expected.s
+cmp expected.s recovered.s
+as --64 -o recovered.o recovered.s
+```
+
+`--disassemble-u64-o FILE|-` 从文件或标准输入读取同一平台的原生输出，把 GNU as 的 Intel 语法文本写到标准输出。它只读取数据，不执行输入。格式或指令不受支持时退出码为 1，用法或读写错误为 2。完整校验通过后才开始输出。汇编文本上限为 4 MiB。
+
+[读取器](uint64-decode.inc)重建并核对节表、导出和填充，Windows 还核对展开记录及重定位。它复用[写入器](uint64-x64.inc)的指令片段，读取常量和栈位移，跟踪两条分支的栈深和汇合点，并按相对调用地址查找已读出的同元数定义。最后一个定义作为入口。测试要求还原文本与从同一源码直接生成的汇编逐字节相同，重新组装和链接后再比较 64 组结果。链接器和汇编器可以选择不同的指令编码及节布局，重新组装的目标文件无需逐字节相同。
+
+适用范围限于本项目 `--compile-u64-o` 的格式和指令集合。文件名相同也可能来自其他工具。对于 Clang、GNU as 或链接器产生的目标文件，使用 `llvm-objdump -dr --x86-asm-syntax=intel` 阅读机器指令和重定位，或从 C 用 `clang -S -masm=intel` 生成汇编。以上过程都不能找回原 Lean 源码中的名称、注释或已擦除的证明。
+
+## 运算和语法
+
 例如调用者将 7、2 分别放在 RDI、RSI 并调用 `lean_u64_eval`，返回值为 22。变量引用按最近的同名局部绑定或形参解析。在接受的源码中，加减乘的中间值及十进制字面量按模 2⁶⁴ 计算。无符号除法与取余保留 Lean 对零除数的约定，`x / 0 = 0`、`x % 0 = x`。乘除及取余优先于加减，同级运算从左向右结合。程序先检查整个文件，再开始输出。每条定义可以调用已经检查过的定义；编译器给这些函数分配内部标签，在同一对象中直接生成函数调用。每次调用按 System V 要求对齐栈，形参保存在各自栈帧中，嵌套调用结束后仍可使用。
 
 ```text

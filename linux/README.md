@@ -39,11 +39,14 @@ LEAN_PATH=build/cache-samples build/lean4/lean-cache-check build/cache-samples/R
 build/lean4/lean examples/Proof.lean
 build/lean4/lean --compile-u64 examples/Mix.lean > build/mix.s
 build/lean4/lean --compile-u64-o examples/Mix.lean build/mix.o
+build/lean4/lean --disassemble-u64-o build/mix.o > build/recovered.s
+cmp build/mix.s build/recovered.s
+as --64 -o build/recovered.o build/recovered.s
 readelf -SWs build/mix.o
 objdump -dr -Mintel build/mix.o
 ```
 
-`--compile-u64-o` 在完整检查输入后用排他创建写入新文件。指定 `-` 表示标准输入或已重定向的标准输出。生成目标文件不用调用 C 编译器、汇编器或官方 Lean。`.o` 需要经链接才能调用，`.s` 可交给 GNU as 再组装，反汇编输出用于阅读机器指令。
+`--compile-u64-o` 在完整检查输入后用排他创建写入新文件。指定 `-` 表示标准输入或已重定向的标准输出。生成目标文件不用调用 C 编译器、汇编器或官方 Lean。`.o` 需要经链接才能调用。`--disassemble-u64-o` 能将本项目直接生成的 ELF64 还原成可重新组装的 GNU 汇编。`objdump -dr` 可用于阅读其他目标文件中的机器指令。见[格式限制](../lean4/UINT64-COMPILER.md)。
 
 [共用编码器](../lean4/uint64-x64.inc)处理已验证的片段和跳转位移。函数在同一代码段中相对调用。Linux 版将 `lean_u64_eval` 绑定到最后一个函数，使用 System V AMD64 ABI，参数顺序是 RDI、RSI、RDX、RCX、R8、R9，返回值在 RAX 中。文件带有符号表和空的 `.note.GNU-stack`。Windows 版使用独立的 [Win64 包装函数和 COFF 布局](../windows/uint64-format.inc)。两种文件不能跨系统直接互换。
 

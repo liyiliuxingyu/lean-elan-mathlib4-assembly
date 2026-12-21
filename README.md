@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十一阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 31 阶段 · 从目标文件还原可重新组装的汇编
+
+- 新增手写的[目标文件读取器](lean4/uint64-decode.inc)。对本项目 `--compile-u64-o` 生成的目标文件运行 `bin/lean --disassemble-u64-o examples/Mix.o > recovered.s`。Linux 使用 ELF64，Windows 使用 AMD64 COFF。Windows 窗口可点“反汇编 .o”，再点“另存 .s”。
+- [往返测试](tests/uint64/recover.py)覆盖常量、栈槽、嵌套条件、函数调用与错误输入。42 个程序分别对比源文件生成的汇编、直接生成的目标文件及还原后重新组装的版本。格式限制与[使用方法](lean4/UINT64-COMPILER.md)见编译器说明。其他工具产生的目标文件可以用 `llvm-objdump -dr` 查看指令和重定位。
 
 ## 第 30 阶段 · 运行时字符串
 

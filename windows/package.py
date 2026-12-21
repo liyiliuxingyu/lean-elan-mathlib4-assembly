@@ -119,6 +119,10 @@ def stage(out, root, work, lean419, nightly):
         ("UTF-8 strings and shared edits", "bin/lean-runtime-check.exe strings", 0, b""),
         ("UInt64 / GNU assembly", "bin/lean.exe --compile-u64 examples/Mix.lean", 0, (examples/"Mix.s").read_bytes()),
         ("UInt64 / native COFF", "bin/lean.exe --compile-u64-o examples/Mix.lean -", 0, (examples/"Mix.o").read_bytes()),
+        ("UInt64 / disassemble object", "bin/lean.exe --disassemble-u64-o examples/Mix.o", 0,
+         (examples/"Mix.s").read_bytes()),
+        ("Six arguments / disassemble object", "bin/lean.exe --disassemble-u64-o examples/Six.o", 0,
+         (examples/"Six.s").read_bytes()),
         ("Six arguments / assembly", "bin/lean-u64-compile.exe examples/Six.lean", 0, (examples/"Six.s").read_bytes()),
         ("Nat.succ_injective", "bin/selftest.exe", 0, b""),
         ("Nat.fib 100", "bin/mathlib-pairing.exe fib 100", 0, b"354224848179261915075\n"),
@@ -178,6 +182,7 @@ def stage(out, root, work, lean419, nightly):
     res = work / "desktop-res.o"
     run("windres", "--codepage=65001", "--target=pe-x86-64", "-i", "desktop.rc", "-O", "coff",
         "-o", res, cwd=WIN)
+    shutil.copyfile(examples / "Mix.s", work / "Mix-reference.s")
     gui(root / "LeanAsm.exe", "desktop.s", work, (res,), ("-lgdi32", "-lcomdlg32"))
     env = dict(os.environ, TEMP=str(work), TMP=str(work))
     run(root / "LeanAsm.exe", "--smoke", cwd=work, env=env)

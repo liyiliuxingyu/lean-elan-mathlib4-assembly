@@ -16,6 +16,7 @@
 .equ UI_SAVE_ASM, 123
 .equ UI_SAVE_OBJ, 124
 .equ UI_COPY, 125
+.equ UI_RECOVER, 126
 
 .bss
 .balign 16
@@ -31,6 +32,8 @@ ui_n: .skip 4
 ui_argc: .skip 4
 ui_smoke: .skip 4
 ui_status: .skip 4
+ui_recovered_len: .skip 4
+ui_recovered_data: .skip WA_CAP
 .section .rdata,"dr"
 ui_qtitle: .asciz "LeanAsm"
 ui_qtext: .asciz "有尚未保存的修改。要放弃这些修改吗？"
@@ -39,6 +42,10 @@ ui_hint: .asciz "点“生成汇编”查看代码，或点“另存 .o”生成
 ui_hint_proof: .asciz "点“检查证明”查看结果。错误示例会报告类型不匹配。"
 ui_asm_done: .asciz "已生成 Windows x64 汇编。可以复制结果或另存为 .s 文件。"
 ui_obj_done: .asciz "已保存 Windows x64 COFF 目标文件，可链接调用 lean_u64_eval。"
+ui_recovered: .asciz "已从 .o 还原汇编。上方源码未改变。点“另存 .s”保存下方结果。"
+ui_edited: .asciz "源码已修改。点“生成汇编”预览新结果，或点“另存 .s”编译当前源码。"
+ui_no_object: .asciz "只能反汇编本工具直接生成的 Windows x64 .o 文件。请检查文件是否完整。"
+ui_cancel_open: .asciz "已取消打开目标文件。"
 ui_saved: .asciz "文件已保存。"
 ui_copied: .asciz "已复制输出内容。"
 ui_opened: .asciz "已读取 UTF-8 文件。可在这里编辑副本，另存时选择目标文件。"
@@ -55,6 +62,10 @@ ui_working: .asciz "正在运行…"
 ui_check_cmd: .asciz "bin/lean.exe -"
 ui_asm_cmd: .asciz "bin/lean.exe --compile-u64 -"
 ui_obj_cmd: .asciz "bin/lean.exe --compile-u64-o - -"
+ui_recover_cmd: .asciz "bin/lean.exe --disassemble-u64-o -"
+ui_smoke_obj: .asciz "examples/Mix.o"
+ui_smoke_asm: .incbin "Mix-reference.s"
+.equ SMOKE_ASM_SIZE,.-ui_smoke_asm
 ui_test_cmd: .asciz "WinCheck.exe --batch"
 ui_sample_names:
     .quad ui_s1,ui_s2,ui_s3,ui_s4,ui_s5
@@ -171,6 +182,7 @@ ui_message:
     mov edx, UI_STATUS
     jmp ui_set
 ui_output:
+    mov dword ptr [rip+ui_recovered_len], 0
     mov edx, UI_RESULT
     jmp ui_set
 
@@ -194,6 +206,17 @@ ui_dialog:
     jne .Lui_unhandled
     movzx r12d, r8w
     shr r8d, 16
+    cmp r12d, UI_SOURCE
+    jne 1f
+    cmp r8d, 0x300                  # EN_CHANGE: save assembly from the edited source again
+    jne .Lui_unhandled
+    cmp dword ptr [rip+ui_recovered_len], 0
+    je .Lui_unhandled
+    mov dword ptr [rip+ui_recovered_len], 0
+    lea rcx, [rip+ui_edited]
+    call ui_message
+    jmp .Lui_unhandled
+1:  test r8d, r8d
     jnz .Lui_unhandled
     cmp r12d, 2
     je .Lui_close
@@ -204,6 +227,8 @@ ui_dialog:
     cmp r12d, UI_SAVE
     je .Lui_save_source
     cmp r12d, UI_TEST
+    je .Lui_execute
+    cmp r12d, UI_RECOVER
     je .Lui_execute
     cmp r12d, UI_COPY
     je .Lui_clipboard

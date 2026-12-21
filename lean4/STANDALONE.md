@@ -16,6 +16,8 @@ as --64 /tmp/word.s -o /tmp/word.o
 | `lean`，首个词为 `theorem` | [命题逻辑和策略](../lean/frontend/README.md) | 使用受限命题检查器，未将策略证明翻译成新内核的 Expr |
 | `lean`，首个词为 `example` 或 `def` | [闭合依赖类型及已验定义](../lean/frontend/CORE.md) | 同一文件可以透明引用先前已验的非递归定义。没有全局声明环境 |
 | `lean --compile-u64` | [UInt64 函数](UINT64-COMPILER.md) | 输出 GNU 汇编，需汇编器和链接器生成可执行程序 |
+| `lean --compile-u64-o` | 同一 UInt64 子集 | 直接写出本机的可链接目标文件 |
+| `lean --disassemble-u64-o` | 上一行直接生成的目标文件 | 读取并检查本平台格式，恢复 GNU 汇编 |
 | `lean-cache-check ROOT THEOREM [MODULE=FILE ...]` | [指定缓存中的一条定理](../tests/core-check/cache.md) | 文件可为原始模块或单模块压缩归档。显式提供最多 31 个依赖，或改用 `--lean-path` 读取普通导入图，含根最多 1,024 个模块 |
 
 `lean` 的三种模式链接在同一个静态 ELF 中，不启动外部 Lean。命题与依赖类型两种语法暂时不能混排。检查器不会在错误后换用另一个解析器重试。为单独验证各部分，仍提供 `lean-check`、`lean-core-check`、`lean-u64-compile` 三个命令。Elan 安装测试把统一命令装到本地工具链的 `bin/lean`，清空可搜索的系统命令路径后分别检查正确与错误源码、编译函数，再运行生成的 ELF。

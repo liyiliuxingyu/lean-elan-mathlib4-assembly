@@ -9,6 +9,7 @@ import io
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import tarfile
 
@@ -175,7 +176,12 @@ def native(out, work):
         check(raw[:2] == b"\x64\x86" and b"lean_u64_eval\0" in raw)
         check(not run(lean, "--compile-u64-o", file, direct).stdout)
         check(direct.read_bytes() == raw, name)
-        check(exercise(obj, name, n, first, digest) == exercise(direct, name, n, first, digest))
+        recovered = run(lean, "--disassemble-u64-o", direct).stdout
+        check(recovered == asm == run(lean, "--disassemble-u64-o", "-", data=raw).stdout, name)
+        rebuilt = work / (name + ".recovered.o")
+        run("as", "--64", "-o", rebuilt, "-", data=recovered)
+        check(exercise(obj, name, n, first, digest) == exercise(direct, name, n, first, digest)
+              == exercise(rebuilt, name, n, first, digest))
         count += 1
     kept = work / "禁止 覆盖.o"
     kept.write_bytes(b"keep")
@@ -188,6 +194,8 @@ def native(out, work):
            "".join(f"let y{i} := x + {i}; " for i in range(20)) + "y19\n").encode()
     big_obj = work / "slots.o"
     run(lean, "--compile-u64-o", "-", big_obj, data=big)
+    check(run(lean, "--disassemble-u64-o", big_obj).stdout ==
+          run(lean, "--compile-u64", "-", data=big).stdout)
     numbers = "".join(str((row[0]+19) % 2**64) + "\n" for row in vectors())
     exercise(big_obj, "slots", 1, 21, hashlib.sha256(numbers.encode()).hexdigest())
     bad = []
@@ -202,7 +210,9 @@ def native(out, work):
         blocked = work / "bad.o"
         r2 = run(lean, "--compile-u64-o", "-", blocked, data=line.encode(), status=1)
         check(not r2.stdout and r2.stderr == r.stderr and not blocked.exists(), line[:100])
-    print(f"Win64 ABI: {count} functions x 64 inputs, GAS and native COFF both matched all Lean 4.19.0 digests, {len(bad)} rejections each", flush=True)
+    print(f"Win64 ABI: {count} functions x 64 inputs, GAS, direct COFF and recovered assembly "
+          f"matched Lean 4.19.0, {len(bad)} source rejections per backend", flush=True)
+    print(run(sys.executable, "-B", U64 / "recover.py", lean).stdout.decode().strip(), flush=True)
 
 
 def mathlib(out, work):

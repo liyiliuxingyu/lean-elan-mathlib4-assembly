@@ -67,6 +67,14 @@ while IFS='|' read -r name arity source fixed reference_sha256; do
         ld -m elf_x86_64 -o "$w/run-native" "$w/harness.o" "$obj"
         "$w/run-native" > "$w/direct.bin"
         cmp "$w/direct.bin" "$w/result.bin"
+        PATH=/nonexistent "$NATIVE_LEAN" --disassemble-u64-o "$obj" > "$w/recovered.s"
+        "$NATIVE_LEAN" --disassemble-u64-o - < "$obj" > "$w/recovered-pipe.s"
+        cmp "$w/generated.s" "$w/recovered.s"
+        cmp "$w/recovered.s" "$w/recovered-pipe.s"
+        as --64 -o "$w/recovered.o" "$w/recovered.s"
+        ld -m elf_x86_64 -o "$w/run-recovered" "$w/harness.o" "$w/recovered.o"
+        "$w/run-recovered" > "$w/recovered.bin"
+        cmp "$w/recovered.bin" "$w/result.bin"
     fi
     if [ -n "$lean" ]; then
         oracle "$w/source.lean" "$name" "$arity"
@@ -82,7 +90,11 @@ if [ -n "${NATIVE_LEAN-}" ]; then
     rc=0
     "$NATIVE_LEAN" --compile-u64-o "$w/source.lean" - >/dev/full 2>"$w/err" || rc=$?
     test "$rc" = 2
-    echo "ELF64 direct object writer: $count linked functions, 64 calls each matched GNU as"
+    rc=0
+    "$NATIVE_LEAN" --disassemble-u64-o "$obj" >/dev/full 2>"$w/err" || rc=$?
+    test "$rc" = 2
+    python3 "$here/recover.py" "$NATIVE_LEAN"
+    echo "ELF64 direct object writer and recovered assembly: $count functions, 64 calls each matched GNU as"
 fi
 
 bad() {

@@ -754,7 +754,11 @@ emit_bytes:
     mov rcx, [rip+output_used]
     lea rax, [rcx+rdx]
     cmp rax, OUTPUT_LIMIT
-    ja fail_limit
+    jbe .Lroom
+    cmp byte ptr [rip+.Lrv_active],0
+    jne .Lrv_bad
+    jmp fail_limit
+.Lroom:
     mov [rip+output_used], rax
     lea rdi, [rip+generated]
     add rdi, rcx
@@ -762,4 +766,5 @@ emit_bytes:
     rep movsb
     ret
 .include "uint64-x64.inc"
+.include "uint64-decode.inc"
 .section .note.GNU-stack,"",@progbits

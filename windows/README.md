@@ -10,7 +10,7 @@
 
 | 入口 | 能力和边界 |
 | --- | --- |
-| `LeanAsm.exe` | 读取及另存 UTF-8 源码，检查证明，查看汇编，生成 `.s` 或 `.o`，运行自测。单次输入上限为 1 MiB。 |
+| `LeanAsm.exe` | 读取及另存 UTF-8 源码，检查证明，查看汇编，生成 `.s` 或 `.o`，从本项目的 `.o` 还原汇编，运行自测。源码输入上限为 1 MiB。 |
 | `bin\lean.exe` | 与原项目相同的命题、依赖类型和 UInt64 子集。不会在失败时调用官方 Lean。 |
 | `bin\lean-check.exe`、`lean-core-check.exe`、`lean-u64-compile.exe` | 分开的命题检查、依赖核心检查和汇编生成入口。 |
 | `bin\lean-runtime-check.exe` | 自测闭包、引用计数、惰性值及 [UTF-8 字符串](../lean4/string-core.md)。指定 `strings` 单独测试字符串。 |
@@ -29,12 +29,16 @@ bin\lean.exe examples\Proof.lean
 bin\lean.exe examples\Reject.lean
 bin\lean.exe --compile-u64 examples\Mix.lean > demo.s
 bin\lean.exe --compile-u64-o examples\Mix.lean demo.o
+bin\lean.exe --disassemble-u64-o demo.o > recovered.s
+fc /b demo.s recovered.s
 bin\mathlib-pairing.exe fib 100
 bin\mathlib-ltar.exe --lookup examples\Tiny.ltar cacheStageSix
 bin\mathlib-olean.exe --term examples\Tiny.olean cacheStageSix
 elan\lean.exe +assembly/lean:v4.19.0 --version
 WinCheck.exe --batch
 ```
+
+在窗口点“反汇编 .o”，选择 `examples\Mix.o`。上方的源文件保持原样，下方显示还原出的汇编。此时点“另存 .s”可保存还原结果。编辑源码或生成新输出后，保存的内容会相应变化。命令行 `--disassemble-u64-o INPUT` 还接受 `-` 作为重定向的标准输入。该[读取器](../lean4/UINT64-COMPILER.md)只支持本项目直接生成的 AMD64 COFF，其他工具生成的文件可以用 `llvm-objdump -dr` 查看。
 
 `--compile-u64-o INPUT OUTPUT` 接受 `-` 表示标准输入或重定向的二进制输出。指定新文件名时用排他创建，已存在则报错。旧版 PowerShell 可能改变管道编码，建议直接提供输出文件名。`.o` 包含机器码、符号和重定位信息，需链接后调用。公开函数名为 `lean_u64_eval`，调用者按最后一个定义提供 0 至 6 个 `uint64_t` 参数，返回 `uint64_t`。
 
@@ -90,7 +94,7 @@ python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
 python -B windows/audit.py build/LeanAsm-Windows-x64
 ```
 
-基础包带 18 项自测，含[闭包与惰性求值](../lean4/closure.md)。加入 `--lean419` 生成的七个缓存样本后增加十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 33 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+基础包带 20 项自测，含[闭包与惰性求值](../lean4/closure.md)、字符串与两份目标文件还原。加入 `--lean419` 生成的七个缓存样本后增加十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 35 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
 
 附加的[缓存验证套件](../tests/core-check/cache.md)从官方 Lean 4.19 的副本生成缓存，随后在清空 PATH 的子进程中运行。`--save` 可保存跨平台复验用的输入。目标目录应为空。
 
@@ -117,7 +121,7 @@ python -B windows/release_check.py ../lean-4.19.0-windows.tar.zst
 
 - Windows 11 x64 上运行了 15 组汇编测试及 18 个预期失败用例，134 个命题和 26 个依赖核心样例，覆盖文件、标准输入、UTF-8 BOM 和 CRLF。
 - 3,600 条闭包与惰性值记录及 70,402 条字符串记录和官方 Lean 4.19.0 完全一致。对照脚本需要带头文件的官方工具链副本和 POSIX 线程版本的 MinGW GCC，发布包运行时不需要这些工具。
-- 42 个函数分别走 GNU 汇编再组装和原生 COFF 两条路径，每条路径调用 2,688 次，均与项目固定摘要一致。两种输出各拒绝 37 个不支持的程序。4.39 对照程序由 C 直接编成目标文件以及先输出汇编再组装，两次运行的 2,688 个结果也都一致。
+- 42 个函数分别走 GNU 汇编再组装、原生 COFF 和从 COFF 还原汇编再组装三条路径。每条路径实际调用 2,688 次，均与项目固定摘要一致。两种源码输出方式各拒绝 37 个不支持的程序。目标文件读取器拒绝 72 份损坏样例。4.39 对照程序由 C 直接编成目标文件以及先输出汇编再组装，两次运行的 2,688 个结果也都一致。
 - 19 个真实归档共索引 3,544 条声明。133 个恢复文件逐一比对。六个模块中官方 Lean 枚举出的 817 条定理在原始和压缩输入上的判定相同。仅提供单个模块时，现有内核验证通过 4 条，另 813 条涉及外部依赖。显式提供固定的其余九个模块后，六个模块通过 36/817，另有三个 Init 子模块通过 114/795。入口和原始输入样例见[缓存检查](../tests/core-check/cache.md)。程序只对所支持的片段作出判定。
 - 新版 Mathlib 根模块的 8,804 条显式导入和两条 Init 记录顺序一致。另有 15 份截断或字段错误样本被拒绝。
 - 发布 ZIP 在含有中文和空格的新目录中解压，移除开发工具搜索路径后通过。故意破坏一份示例可使自测失败，另外四个错误的 PE 测试副本也会被静态检查拒绝。

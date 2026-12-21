@@ -9,7 +9,7 @@ $(runtime)/u64-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
 $(runtime)/u64-lexer.o: lean/frontend/lexer.s lean/frontend/defs.inc lean/frontend/init-words.inc lean4/uint64-compiler.mk | $(runtime)
 	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 -o "$@" "$<"
 
-$(runtime)/uint64-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc linux/uint64-format.inc lean/frontend/defs.inc | $(runtime)
+$(runtime)/uint64-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4/uint64-decode.inc linux/uint64-format.inc lean/frontend/defs.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -I lean/frontend -I lean4 -I linux -o "$@" "$<"
 
 $(runtime)/lean-u64-compile: $(runtime)/u64-main.o $(runtime)/u64-lexer.o $(runtime)/uint64-compiler.o

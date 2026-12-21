@@ -45,6 +45,8 @@ def verify(archive, scratch):
         dest = base/"新 目标文件.o"
         run(package, "--compile-u64-o", demo, dest, cwd=base, env=env)
         check(dest.read_bytes() == (root/"examples/Mix.o").read_bytes())
+        decoded = run(package, "--disassemble-u64-o", dest, cwd=base, env=env)
+        check(decoded.stdout == (root/"examples/Mix.s").read_bytes())
         print(f"Relocation: Unicode and spaces, GUI, isolated PATH and Win7 wrapper passed. Mix.o {sha256(dest.read_bytes()).hexdigest()}")
         # These edits are confined to our new disposable copy. A false positive
         # would be worse than a hard failure on an older system.

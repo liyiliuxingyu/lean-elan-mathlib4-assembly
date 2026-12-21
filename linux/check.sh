@@ -9,6 +9,8 @@ sha256sum -c SHA256SUMS >/dev/null
 bin/lean --version
 bin/lean-runtime-check
 echo 'PASS: closure application, ownership and thunk evaluation'
+bin/lean-runtime-check strings
+echo 'PASS: UTF-8 strings, shared edits and conversions'
 bin/lean examples/Proof.lean
 rc=0
 bin/lean examples/Reject.lean > "$tmp/out" 2> "$tmp/error" || rc=$?

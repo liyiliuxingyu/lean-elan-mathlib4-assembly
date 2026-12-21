@@ -310,8 +310,7 @@ _start:
     mov rdi,r13
     call lean_dec
     empty
-    xor edi,edi
-    jmp .Lexit
+    jmp .Lstring_test
 
 .Ldirect:
     aligned
@@ -382,6 +381,12 @@ _start:
 .Lnegative:
     mov ebp,21
     mov rax,[rsp+16]
+    cmp byte ptr [rax],'s'
+    je .Lstring_test
+    cmp byte ptr [rax],'p'
+    je .Lbad_position
+    cmp byte ptr [rax],'b'
+    je .Lbad_size
     cmp byte ptr [rax],'t'
     je .Lwrong_thunk
     cmp byte ptr [rax],'o'
@@ -421,4 +426,5 @@ _start:
     mov eax,60
     syscall
     ud2
+.include "lean4/string-selftest.inc"
 .section .note.GNU-stack,"",@progbits

@@ -13,6 +13,7 @@
 | `LeanAsm.exe` | 读取及另存 UTF-8 源码，检查证明，查看汇编，生成 `.s` 或 `.o`，运行自测。单次输入上限为 1 MiB。 |
 | `bin\lean.exe` | 与原项目相同的命题、依赖类型和 UInt64 子集。不会在失败时调用官方 Lean。 |
 | `bin\lean-check.exe`、`lean-core-check.exe`、`lean-u64-compile.exe` | 分开的命题检查、依赖核心检查和汇编生成入口。 |
+| `bin\lean-runtime-check.exe` | 自测闭包、引用计数、惰性值及 [UTF-8 字符串](../lean4/string-core.md)。指定 `strings` 单独测试字符串。 |
 | `bin\lean-cache-check.exe` | 检查固定 Lean 4.19.0 生成的部分闭证明。可显式提供模块，或用 `--lean-path` 读取普通导入。 |
 | `bin\mathlib-*.exe` | 配对及自然数运算、LGZ、LTAR、缓存和索引。`selftest.exe` 检查项目的 `Nat.succ_injective` 汇编样本，`export-lean.exe` 导出 Lean 证明。 |
 | `elan\elan.exe` | 离线安装、选择、代理和卸载本地工具链。默认示例工具链标记为 `assembly/lean:v4.19.0`，仅包含汇编版 Lean。 |
@@ -89,7 +90,7 @@ python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
 python -B windows/audit.py build/LeanAsm-Windows-x64
 ```
 
-基础包带 17 项自测，含[闭包与惰性求值](../lean4/closure.md)。加入 `--lean419` 生成的七个缓存样本后增加十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 32 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+基础包带 18 项自测，含[闭包与惰性求值](../lean4/closure.md)。加入 `--lean419` 生成的七个缓存样本后增加十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 33 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
 
 附加的[缓存验证套件](../tests/core-check/cache.md)从官方 Lean 4.19 的副本生成缓存，随后在清空 PATH 的子进程中运行。`--save` 可保存跨平台复验用的输入。目标目录应为空。
 
@@ -106,6 +107,7 @@ python -B windows/nightly.py --toolchain ../dev/tc --mathlib ../dev/ml --work ..
 python -B windows/corpus.py ../corpus
 python -B windows/mathlib_check.py --lean419 ../v419 ../corpus
 python -B windows/closure_check.py --lean419 ../v419 --runs 3
+python -B windows/closure_check.py --lean419 ../v419 --suite string --runs 3
 python -B windows/release_check.py ../lean-4.19.0-windows.tar.zst
 ```
 
@@ -113,8 +115,8 @@ python -B windows/release_check.py ../lean-4.19.0-windows.tar.zst
 
 ## 已完成的验证与未验证项
 
-- Windows 11 x64 上运行了 14 组汇编测试及 16 个预期失败用例，134 个命题和 26 个依赖核心样例，覆盖文件、标准输入、UTF-8 BOM 和 CRLF。
-- 3,600 条闭包与惰性值记录和官方 Lean 4.19.0 完全一致。对照脚本需要带头文件的官方工具链副本和 POSIX 线程版本的 MinGW GCC，发布包运行时不需要这些工具。
+- Windows 11 x64 上运行了 15 组汇编测试及 18 个预期失败用例，134 个命题和 26 个依赖核心样例，覆盖文件、标准输入、UTF-8 BOM 和 CRLF。
+- 3,600 条闭包与惰性值记录及 70,402 条字符串记录和官方 Lean 4.19.0 完全一致。对照脚本需要带头文件的官方工具链副本和 POSIX 线程版本的 MinGW GCC，发布包运行时不需要这些工具。
 - 42 个函数分别走 GNU 汇编再组装和原生 COFF 两条路径，每条路径调用 2,688 次，均与项目固定摘要一致。两种输出各拒绝 37 个不支持的程序。4.39 对照程序由 C 直接编成目标文件以及先输出汇编再组装，两次运行的 2,688 个结果也都一致。
 - 19 个真实归档共索引 3,544 条声明。133 个恢复文件逐一比对。六个模块中官方 Lean 枚举出的 817 条定理在原始和压缩输入上的判定相同。仅提供单个模块时，现有内核验证通过 4 条，另 813 条涉及外部依赖。显式提供固定的其余九个模块后，六个模块通过 36/817，另有三个 Init 子模块通过 114/795。入口和原始输入样例见[缓存检查](../tests/core-check/cache.md)。程序只对所支持的片段作出判定。
 - 新版 Mathlib 根模块的 8,804 条显式导入和两条 Init 记录顺序一致。另有 15 份截断或字段错误样本被拒绝。

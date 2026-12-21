@@ -11,7 +11,7 @@ LeanAsm · Linux x86-64
 
 local.s 是 GNU 汇编源码，local.o 是可链接的 ELF64 目标文件，导出 lean_u64_eval。
 编译目标文件不用安装汇编器。指定文件必须是新文件。已有的 examples/Mix.o 可供对照。
-lean-runtime-check 验证闭包、引用计数和惰性求值。成功时没有输出。
+lean-runtime-check 验证闭包、引用计数、惰性求值和 UTF-8 字符串。加上 strings 参数仅测试字符串。成功时没有输出。
 Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回失败不表示命题为假。
 
 若包含 examples/RecordForward.olean，可复验投影、定义与自动导入。

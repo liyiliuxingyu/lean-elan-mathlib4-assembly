@@ -19,7 +19,7 @@ tar -xzf build/LeanAsm-Linux-x64.tar.gz
 sh LeanAsm-Linux-x64/check.sh
 ```
 
-包内 `bin/lean-runtime-check` 独立验证闭包、引用计数和惰性值。运行 `make -C linux test-closure` 还会检查五个错误入口。与官方 Lean 的对照步骤见[闭包调用](../lean4/closure.md)。
+包内 `bin/lean-runtime-check` 独立验证闭包、引用计数、惰性值和 [UTF-8 字符串](../lean4/string-core.md)。使用 `bin/lean-runtime-check strings` 仅测试字符串。`make -C linux test-strings` 另检查两个错误入口。运行 `make -C linux test-closure` 还会检查五个错误入口。与官方 Lean 的对照步骤见[闭包调用](../lean4/closure.md)。
 
 ## 可选的跨模块缓存自测
 

@@ -16,12 +16,15 @@ Windows 7 复测
 若系统无法启动 EXE，请保留 WinCheck-OS-开头的报告和系统错误提示。Win7-PE.txt 列出本包程序的哈希、导入函数和微软文档。
 此包不需要 Python、WSL、Visual C++ 运行库、网络或管理员安装。32 位 Windows 无法使用本包。运行时不修改系统 PATH。
 
+运行时自测包括闭包、惰性值和 UTF-8 字符串。指定 strings 参数可单测字符串，覆盖中文、表情、内嵌零字节和共享修改。成功时无输出。
+
 命令行示例
 
 在解压目录打开 cmd.exe，可直接运行下列命令。带 > 的命令按 cmd.exe 的重定向规则运行。用 Windows PowerShell 5.1 时，建议通过图形窗口保存汇编，避免重定向改变编码。
 
   bin\lean.exe --version
   bin\lean-runtime-check.exe
+  bin\lean-runtime-check.exe strings
   bin\lean.exe examples\Proof.lean
   bin\lean.exe examples\Reject.lean
   bin\lean.exe --compile-u64 examples\Mix.lean > demo.s

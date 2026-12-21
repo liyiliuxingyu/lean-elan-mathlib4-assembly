@@ -22,6 +22,7 @@ as --64 /tmp/word.s -o /tmp/word.o
 
 ## 运行时
 
+- [字符串](string-core.md)支持 UTF-8 校验、无效序列替换、字符位置、修改、拼接、列表和字节数组转换、比较、散列及整数格式化。`bin/lean-runtime-check strings` 单独测试这些操作中的核心路径。
 - [闭包调用及惰性值](closure.md)支持固定和数组传参，部分应用及多余参数，共享捕获引用和单次求值。可运行 `bin/lean-runtime-check` 进行便携自测。
 - [内存管理](standalone-memory.md)使用 Linux 系统调用，负责分配、心跳、跨线程引用计数、常驻标记及迭代释放。对象图可以包含共享节点。
 - [自然数](nat-arith.md)以立即数或独立管理的 64 位字数组表示。[数组](array-core.md)在写入前区分独占与共享状态。

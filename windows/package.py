@@ -116,6 +116,7 @@ def stage(out, root, work, lean419, nightly):
          b"lean-check:1:41: proof type mismatch\n"),
         ("Dependent types", "bin/lean-core-check.exe examples/Core.lean", 0, b""),
         ("Closure calls and thunk evaluation", "bin/lean-runtime-check.exe", 0, b""),
+        ("UTF-8 strings and shared edits", "bin/lean-runtime-check.exe strings", 0, b""),
         ("UInt64 / GNU assembly", "bin/lean.exe --compile-u64 examples/Mix.lean", 0, (examples/"Mix.s").read_bytes()),
         ("UInt64 / native COFF", "bin/lean.exe --compile-u64-o examples/Mix.lean -", 0, (examples/"Mix.o").read_bytes()),
         ("Six arguments / assembly", "bin/lean-u64-compile.exe examples/Six.lean", 0, (examples/"Six.s").read_bytes()),

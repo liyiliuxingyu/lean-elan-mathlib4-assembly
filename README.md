@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第二十九阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 30 阶段 · 运行时字符串
+
+- [字符串汇编实现](lean4/string-core.md)增加 26 个入口，处理 UTF-8 构造和修复、字节位置、截取、写时复制、字符列表、字节数组及字符串散列。两边的便携包都可运行 `bin/lean-runtime-check strings`，Windows 使用 `.exe` 后缀。
+- [对照驱动](lean4/string-oracle.c)覆盖全部双字节输入、Unicode 编辑和长列表等情形。两平台的 70,402 条结果与官方 Lean 4.19.0 参考输出逐行一致。
 
 ## 第 29 阶段 · 等式消去和结构中的蕴含
 

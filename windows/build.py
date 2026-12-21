@@ -71,7 +71,7 @@ def run(*cmd, **kw):
 RUNTIME = """core-check nat-compare name-basic hash utf8 utf8-extra kernel-data
     expr-data expr-app expr-shift expr-replace expr-beta expr-shape expr-recognize
     expr-head-beta expr-binders level-traverse level-compare mix-hash expr-construct
-    level-construct array-core standalone-memory nat-arith closure"""
+    level-construct array-core standalone-memory nat-arith closure string-core"""
 FRONT = "main lexer parser types implicit prelude checker"
 READER = "olean_read olean_index"
 TERM = "olean_term olean_term_data replay replay_statement prop_decide"
@@ -134,7 +134,8 @@ def build(out, prefix, jobs, tests):
     target("bin/lean-check", prop)
     target("bin/lean-core-check", core, rt)
     target("bin/lean-u64-compile", u64)
-    target("bin/lean-runtime-check", group("lean4", "closure-test closure standalone-memory"))
+    target("bin/lean-runtime-check", group(
+        "lean4", "closure-test closure standalone-memory string-core hash utf8 nat-arith"))
     m = lambda names: group("mathlib4", names)
     proof = m("verify nat_succ_injective")
     target("bin/selftest", proof, m("selftest"))

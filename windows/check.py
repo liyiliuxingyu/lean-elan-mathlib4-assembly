@@ -60,7 +60,12 @@ def runtime(out):
         p = run(probe, arg, status=1)
         want = "invalid thunk" if arg == "thunk" else "invalid closure application"
         check(not p.stdout and p.stderr == f"INTERNAL PANIC: {want}\n".encode(), arg, p)
-    print(f"Runtime: {len(names)+1} assembly suites and 16 negative controls", flush=True)
+    p = run(probe, "strings")
+    check(not p.stdout and not p.stderr, p)
+    for arg, msg in (("position", "invalid String.Pos at String.get!"), ("bytes", "out of memory")):
+        p = run(probe, arg, status=1)
+        check(not p.stdout and p.stderr == f"INTERNAL PANIC: {msg}\n".encode(), arg, p)
+    print(f"Runtime: {len(names)+2} assembly suites and 18 negative controls", flush=True)
 
 
 def frontend(out, work):

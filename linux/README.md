@@ -21,6 +21,10 @@ sh LeanAsm-Linux-x64/check.sh
 
 包内 `bin/lean-runtime-check` 独立验证闭包、引用计数、惰性值和 [UTF-8 字符串](../lean4/string-core.md)。使用 `bin/lean-runtime-check strings` 仅测试字符串。`make -C linux test-strings` 另检查两个错误入口。运行 `make -C linux test-closure` 还会检查五个错误入口。与官方 Lean 的对照步骤见[闭包调用](../lean4/closure.md)。
 
+## 从 Lean 标准库和 Mathlib 取出的函数
+
+`make -C linux test-exported` 单独组装[十二个函数](lean-math.s)和[测试程序](../tests/export/leaf.s)，静态链接后核对 133,136 个结果。发布包可直接运行 `bin/lean-math-check`。`examples/LeanMath.s` 和 `examples/LeanMathTest.s` 分别为函数与调用者。需要完整模块的汇编时，按[批量工具说明](../tools/README.md)指定 `--platform linux`。
+
 ## 可选的跨模块缓存自测
 
 用官方 Lean 4.19.0 的副本生成[样例](../tests/core-check/native.py)。可在另一台电脑上生成并复制整个样例目录。打包时可选传入 `CACHE_FIXTURES`，将其中的五个自测模块和 Lean 源文件装入发布包。另可传入 `RELATION_FIXTURES`，加入两个[自反关系样例](../tests/core-check/relations.py)。包内自测离线运行。

@@ -107,7 +107,7 @@ def build(out, prefix, jobs, tests):
     def assemble(item):
         dest, (src, defs) = item
         generated = dest.with_suffix(".s")
-        source = (src.read_text(encoding="utf-8") if src.parent == WIN
+        source = (src.read_text(encoding="utf-8") if src.parent == WIN or src == ROOT / "tests/export/leaf.s"
                   else "\n".join(coff(src)) + "\n")
         if src.parent != WIN and generated.exists() and dest.exists() and generated.read_text(encoding="utf-8") == source:
             # The two manifests are read by .incbin at assembly time.
@@ -136,6 +136,7 @@ def build(out, prefix, jobs, tests):
     target("bin/lean-u64-compile", u64)
     target("bin/lean-runtime-check", group(
         "lean4", "closure-test closure standalone-memory string-core hash utf8 nat-arith"))
+    target("bin/lean-math-check", [add("tests/export/leaf"), add("windows/lean-math")])
     m = lambda names: group("mathlib4", names)
     proof = m("verify nat_succ_injective")
     target("bin/selftest", proof, m("selftest"))
@@ -175,10 +176,13 @@ def build(out, prefix, jobs, tests):
 
     def link(item):
         name, objects = item
+        standalone = name == "bin/lean-math-check"
+        entry = "export_entry" if standalone else "win_start"
+        helpers, libraries = ([], []) if standalone else (shim, ["-lshell32", "-lbcrypt"])
         run(linker, "-m", "i386pep", "--subsystem", "console:6.1", "--major-os-version", "6",
             "--minor-os-version", "1", "--stack", "33554432,4194304", "--no-insert-timestamp",
-            "--dynamicbase", "--nxcompat", "--disable-high-entropy-va", "-s", "-e", "win_start",
-            "-o", out / (name + ".exe"), *shim, *objects, "-lkernel32", "-lshell32", "-lbcrypt")
+            "--dynamicbase", "--nxcompat", "--disable-high-entropy-va", "-s", "-e", entry,
+            "-o", out / (name + ".exe"), *helpers, *objects, "-lkernel32", *libraries)
 
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         list(pool.map(assemble, tasks.items()))

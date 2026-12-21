@@ -18,6 +18,19 @@ runtime_tests := $(runtime)/hash-test $(runtime)/utf8-test $(runtime)/utf8-extra
 .PHONY: all elan mathlib4 test test-lean
 all: $(runtime)/liblean-asm-runtime.a $(standalone) elan mathlib4
 
+.PHONY: test-exported
+all: $(runtime)/lean-math-check
+test: test-exported
+test-exported: $(runtime)/lean-math-check
+	"$<"
+
+$(runtime)/lean-math.o: linux/lean-math.s | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/export-leaf.o: tests/export/leaf.s | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-math-check: $(runtime)/export-leaf.o $(runtime)/lean-math.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e export_entry $(LDFLAGS) -o "$@" $^
+
 $(runtime):
 	mkdir -p "$@"
 

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十一阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十二阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 32 阶段 · Lean、Mathlib 批量汇编与可运行示例
+
+- [批量工具](tools/README.md)从工具链副本重编已安装的 Lean 模块，读取已构建的 Mathlib 和依赖包中的 C 文件。分别生成 Windows 和 Linux 汇编、可重定位目标文件、反汇编清单。每份汇编都重新组装并与直接编译 C 的目标文件比对。ZIP 内含可搜索的离线索引、逐文件摘要和函数符号表。
+- 从 `Init.Data.UInt.Basic`、`Mathlib.Data.UInt`、`Mathlib.Data.Bool.Basic` 选取 12 个不依赖运行时的函数，保留 [Win64](windows/lean-math.s) 与 [System V](linux/lean-math.s) 两套真实指令。两边的便携包均带 `lean-math-check`。[手写汇编驱动](tests/export/leaf.s)核对 133,136 个结果。常规构建直接组装仓库中的源码，不需要官方工具链。
+- 此处的 12 个函数取自编译器输出。它们与手写运行时可分别复验。上游编译会擦除证明，导出指令不等于重新检查定理。独立内核的验证范围仍见第 29 阶段。
 
 ## 第 31 阶段 · 从目标文件还原可重新组装的汇编
 

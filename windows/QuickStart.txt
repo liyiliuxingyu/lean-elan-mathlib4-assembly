@@ -31,6 +31,7 @@ Windows 7 复测
   bin\lean.exe --compile-u64 examples\Mix.lean > demo.s
   bin\lean.exe --compile-u64-o examples\Mix.lean demo.o
   bin\lean.exe --disassemble-u64-o demo.o > recovered.s
+  bin\lean-math-check.exe
   bin\mathlib-pairing.exe fib 100
   bin\mathlib-ltar.exe --lookup examples\Tiny.ltar cacheStageSix
   bin\mathlib-olean.exe --term examples\Tiny.olean cacheStageSix
@@ -40,6 +41,7 @@ Windows 7 复测
 lean-runtime-check.exe 单独验证闭包、引用计数和惰性求值。正确的证明命令和运行时自测通常没有输出，退出码为 0。Reject.lean 是故意保留的反例，退出码应为 1。
 命令行写入 .o 时要求目标文件尚不存在。二进制输出使用完整文件名，避免经过旧版 PowerShell 的文本管道。示例文件和 .s 源码均为 UTF-8。
 --disassemble-u64-o 只读取本程序直接生成的 Windows x64 目标文件。它不会执行文件或改写 Lean 源码。
+lean-math-check 核对 12 个来自 Lean 标准库和 Mathlib 的函数，共 133,136 个结果。examples\LeanMath.s 保留编译器输出的指令，LeanMathTest.s 是手写测试。两个文件可分别使用 GNU as --64 --defsym WIN64=1 组装。
 mix(7, 2) = (7 - 2) * 3 + 7 = 22。对应的 x64 公开入口名为 lean_u64_eval。单个编译单元最多六个 UInt64 参数，公开最后一个定义。目标文件可由 MinGW-w64 ld 或 LLVM lld 链接。
 
 缓存与工具链

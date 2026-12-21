@@ -67,6 +67,9 @@ def runtime(out):
         p = run(probe, arg, status=1)
         check(not p.stdout and p.stderr == f"INTERNAL PANIC: {msg}\n".encode(), arg, p)
     print(f"Runtime: {len(names)+2} assembly suites and 18 negative controls", flush=True)
+    p = run(out / "bin/lean-math-check.exe")
+    check(p.stdout == b"PASS: 12 functions, 133136 results (Lean SDK + Mathlib)\n" and not p.stderr, p)
+    print(p.stdout.decode().strip(), flush=True)
 
 
 def frontend(out, work):

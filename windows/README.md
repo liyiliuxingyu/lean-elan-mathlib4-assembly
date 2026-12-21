@@ -14,6 +14,7 @@
 | `bin\lean.exe` | 与原项目相同的命题、依赖类型和 UInt64 子集。不会在失败时调用官方 Lean。 |
 | `bin\lean-check.exe`、`lean-core-check.exe`、`lean-u64-compile.exe` | 分开的命题检查、依赖核心检查和汇编生成入口。 |
 | `bin\lean-runtime-check.exe` | 自测闭包、引用计数、惰性值及 [UTF-8 字符串](../lean4/string-core.md)。指定 `strings` 单独测试字符串。 |
+| `bin\lean-math-check.exe` | 独立核对 12 个来自 Lean 标准库和 Mathlib 的函数。对应源码在 `examples\LeanMath.s` 和 `examples\LeanMathTest.s`。 |
 | `bin\lean-cache-check.exe` | 检查固定 Lean 4.19.0 生成的部分闭证明。可显式提供模块，或用 `--lean-path` 读取普通导入。 |
 | `bin\mathlib-*.exe` | 配对及自然数运算、LGZ、LTAR、缓存和索引。`selftest.exe` 检查项目的 `Nat.succ_injective` 汇编样本，`export-lean.exe` 导出 Lean 证明。 |
 | `elan\elan.exe` | 离线安装、选择、代理和卸载本地工具链。默认示例工具链标记为 `assembly/lean:v4.19.0`，仅包含汇编版 Lean。 |
@@ -50,6 +51,10 @@ bin\lean-cache-check.exe examples\RelationTests.olean RelationTests.sameEnd
 bin\lean-cache-check.exe examples\RelationForward.olean chained --lean-path
 echo %ERRORLEVEL%
 ```
+
+### 从工具链副本批量生成汇编
+
+可选的[批量导出工具](../tools/README.md)能将同一份输入编译成两种目标格式。`--platform windows` 生成 Win64 汇编和 AMD64 COFF。`--platform both` 一并生成 Linux 的 System V 汇编和 ELF64。两种输出按模块归档。先用 `--sample` 检查环境。基础便携包已包含一组来自真实模块的[汇编](lean-math.s)，直接运行 `bin\lean-math-check.exe` 可复验，无需安装 Clang。
 
 ## 汇编实现
 
@@ -94,7 +99,7 @@ python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
 python -B windows/audit.py build/LeanAsm-Windows-x64
 ```
 
-基础包带 20 项自测，含[闭包与惰性求值](../lean4/closure.md)、字符串与两份目标文件还原。加入 `--lean419` 生成的七个缓存样本后增加十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 35 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+基础包带 21 项自测，含[闭包与惰性求值](../lean4/closure.md)、字符串、两份目标文件还原和标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的七个缓存样本后增加十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 v5 样本后增加三项。发布包启用了全部 36 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
 
 附加的[缓存验证套件](../tests/core-check/cache.md)从官方 Lean 4.19 的副本生成缓存，随后在清空 PATH 的子进程中运行。`--save` 可保存跨平台复验用的输入。目标目录应为空。
 
@@ -126,6 +131,6 @@ python -B windows/release_check.py ../lean-4.19.0-windows.tar.zst
 - 新版 Mathlib 根模块的 8,804 条显式导入和两条 Init 记录顺序一致。另有 15 份截断或字段错误样本被拒绝。
 - 发布 ZIP 在含有中文和空格的新目录中解压，移除开发工具搜索路径后通过。故意破坏一份示例可使自测失败，另外四个错误的 PE 测试副本也会被静态检查拒绝。
 
-[静态审核工具](audit.py)核对每个发布 EXE 的 AMD64、PE32+、系统及子系统版本 6.1、NX、动态基址标志及导入表，拒绝未审核符号、序号导入、延迟导入和 CLR 依赖。[API 对照表](win7-apis.tsv)逐个链接到 Microsoft Learn。当前 27 个 EXE 共 6 个系统 DLL 的 70 个直接导入。可对照 [PE/COFF 格式](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)和 [Windows 目标版本](https://learn.microsoft.com/en-us/windows/win32/winprog/using-the-windows-headers)。
+[静态审核工具](audit.py)核对每个发布 EXE 的 AMD64、PE32+、系统及子系统版本 6.1、NX、动态基址标志及导入表，拒绝未审核符号、序号导入、延迟导入和 CLR 依赖。[API 对照表](win7-apis.tsv)逐个链接到 Microsoft Learn。当前 28 个 EXE 共 6 个系统 DLL 的 70 个直接导入。可对照 [PE/COFF 格式](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)和 [Windows 目标版本](https://learn.microsoft.com/en-us/windows/win32/winprog/using-the-windows-headers)。
 
 **Windows 7 x64 尚未实机验证。** 以上检查不能覆盖系统补丁、实际加载行为、驱动、文件系统、权限或所有执行分支。请在目标机运行 `Win7-Test.cmd`，保留 `WinCheck-OS-*.txt`，再打开窗口检查文件和保存功能。不要把开发机上的新版官方工具链当成 Win7 便携包的一部分。

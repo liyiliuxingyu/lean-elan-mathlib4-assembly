@@ -9,7 +9,7 @@ tmp=$(mktemp -d "$out/.package.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 root=$tmp/$name
 mkdir -p "$root/bin" "$root/elan" "$root/examples" "$root/lib"
-for name1 in lean lean-u64-compile lean-cache-check lean-runtime-check; do
+for name1 in lean lean-u64-compile lean-cache-check lean-runtime-check lean-math-check; do
     cp "$out/lean4/$name1" "$root/bin/"
 done
 cp "$out/lean4/frontend/lean-check" "$root/bin/"
@@ -44,6 +44,8 @@ if [ -n "${RELATION_FIXTURES:-}" ]; then
     done
 fi
 cp linux/check.sh linux/QuickStart.txt LICENSE "$root/"
+cp linux/lean-math.s "$root/examples/LeanMath.s"
+cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"
 for example in Mix Six; do
     "$root/bin/lean" --compile-u64 "$root/examples/$example.lean" > "$root/examples/$example.s"

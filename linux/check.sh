@@ -7,6 +7,8 @@ trap 'rm -rf -- "$tmp"' EXIT
 export ELAN_HOME="$tmp/elan"
 sha256sum -c SHA256SUMS >/dev/null
 bin/lean --version
+bin/lean-math-check > "$tmp/selected.log"
+grep -Fx "PASS: 12 functions, 133136 results (Lean SDK + Mathlib)" "$tmp/selected.log"
 bin/lean-runtime-check
 echo 'PASS: closure application, ownership and thunk evaluation'
 bin/lean-runtime-check strings

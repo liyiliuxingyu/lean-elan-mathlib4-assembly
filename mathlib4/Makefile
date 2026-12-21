@@ -12,6 +12,17 @@ cache_test := $(BUILD_DIR)/olean_test.o
 .PHONY: all test test-lean test-cache test-graph test-term
 all: $(BUILD_DIR)/selftest $(BUILD_DIR)/export-lean $(BUILD_DIR)/mathlib-olean $(BUILD_DIR)/mathlib-ltar $(BUILD_DIR)/mathlib-lgz
 
+all: $(BUILD_DIR)/mathlib-v5
+.PHONY: test-v5
+test: test-v5
+test-v5: $(BUILD_DIR)/mathlib-v5
+	python3 -B ../tests/v5/check.py "$<"
+
+$(BUILD_DIR)/module_v5.o: v5_regions.inc v5_versions.inc v5_records.inc v5_output.inc
+$(BUILD_DIR)/olean_read.o: olean_v5.inc v5_versions.inc
+$(BUILD_DIR)/mathlib-v5: $(BUILD_DIR)/module_v5.o $(BUILD_DIR)/catalog_input.o $(BUILD_DIR)/catalog_memory.o
+	$(LD) $(LDFLAGS) -o "$@" $^
+
 $(BUILD_DIR):
 	mkdir -p "$@"
 

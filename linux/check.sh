@@ -18,6 +18,15 @@ rc=0
 bin/lean examples/Reject.lean > "$tmp/out" 2> "$tmp/error" || rc=$?
 test "$rc" = 1 && grep -q "proof type mismatch" "$tmp/error" || exit 1
 bin/lean-core-check examples/Core.lean
+if [ -f examples/PartExample.olean ]; then
+    f=examples/PartExample.olean
+    name=AssemblyV5.flipEquality
+    bin/mathlib-v5 --public "$f" "$name" > "$tmp/pub"
+    bin/mathlib-v5 "$f" "$name" > "$tmp/full"
+    printf 'stored-axiom\t%s\n' "$name" | cmp - "$tmp/pub"
+    printf 'stored-theorem\t%s\n' "$name" | cmp - "$tmp/full"
+    echo 'PASS: public and full declarations across v5 module parts'
+fi
 if [ -f examples/RecordForward.olean ]; then
     export LEAN_PATH=examples
     bin/lean-cache-check examples/CacheImportRoot.olean CacheImportRoot.transitiveLevel --lean-path

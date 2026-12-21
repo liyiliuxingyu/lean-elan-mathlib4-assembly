@@ -27,6 +27,8 @@ sh LeanAsm-Linux-x64/check.sh
 
 ## 可选的跨模块缓存自测
 
+`make -C linux package V5_FIXTURES=/path/to/parts` 可把[Lean 4.39 样例](../tests/v5/README.md)的 `PartExample.lean`、`PartExample.olean`、`PartExample.olean.server`、`PartExample.olean.private` 放入包中。`bin/mathlib-v5 --roots examples/PartExample.olean AssemblyV5.flipEquality` 显示类型和证明在文件中的位置。`check.sh` 分别核对公开和完整视图。
+
 用官方 Lean 4.19.0 的副本生成[样例](../tests/core-check/native.py)。可在另一台电脑上生成并复制整个样例目录。打包时可选传入 `CACHE_FIXTURES`，将其中的五个自测模块和 Lean 源文件装入发布包。另可传入 `RELATION_FIXTURES`，加入两个[自反关系样例](../tests/core-check/relations.py)。包内自测离线运行。
 
 ```sh

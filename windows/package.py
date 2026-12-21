@@ -83,7 +83,7 @@ def stage(out, root, work, lean419, nightly):
     shutil.copyfile(ROOT / "tests/export/leaf.s", examples / "LeanMathTest.s")
     for folder, files in (
         ("bin", "lean lean-check lean-core-check lean-u64-compile lean-cache-check lean-runtime-check lean-math-check selftest "
-                "export-lean mathlib-pairing mathlib-olean mathlib-lgz mathlib-ltar mathlib-catalog".split()),
+                "export-lean mathlib-pairing mathlib-olean mathlib-v5 mathlib-lgz mathlib-ltar mathlib-catalog".split()),
         ("elan", ["elan", "elan-asm-descriptor", "elan-asm-proxy", "elan-asm-run", *ALIASES]),
     ):
         (root / folder).mkdir()
@@ -173,6 +173,12 @@ def stage(out, root, work, lean419, nightly):
         shutil.copyfile(examples / "Mix.lean", work / "Mix.lean")
         run(lean, "-j1", "-o", "Mix.olean", "Mix.lean", cwd=work, env=env)
         shutil.copyfile(work / "Mix.olean", examples / "Mix-v5.olean")
+        shutil.copyfile(ROOT / "tests/v5/PartExample.lean", work / "PartExample.lean")
+        run(lean, "-j1", "-o", "PartExample.olean", "PartExample.lean", cwd=work, env=env)
+        for ext in ("lean", "olean", "olean.server", "olean.private"):
+            src = work / ("PartExample." + ext)
+            shutil.copyfile(src, examples / src.name)
+        split = "examples/PartExample.olean AssemblyV5.flipEquality"
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -180,6 +186,13 @@ def stage(out, root, work, lean419, nightly):
              b"import\tInit.olean\nimport\tInit.olean\n"),
             ("4.19 / reject v5 as proof", "bin/lean-cache-check.exe examples/Mix-v5.olean mix", 2,
              b"lean-cache-check: bad input or incompatible Lean version\n"),
+            ("4.39 / public placeholder", "bin/mathlib-v5.exe --public " + split, 0,
+             b"stored-axiom\tAssemblyV5.flipEquality\n"),
+            ("4.39 / full theorem", "bin/mathlib-v5.exe " + split, 0,
+             b"stored-theorem\tAssemblyV5.flipEquality\n"),
+            ("4.39 / private declaration",
+             "bin/mathlib-v5.exe examples/PartExample.olean _private.PartExample.#0.AssemblyV5.keptOnlyHere", 0,
+             b"stored-theorem\t_private.PartExample.#0.AssemblyV5.keptOnlyHere\n"),
         ]
     table(work, cases)
     gui(root / "WinCheck.exe", "wincheck.s", work, (examples / "Mix.o", work / "six-test.o"))

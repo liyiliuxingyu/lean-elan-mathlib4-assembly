@@ -142,6 +142,7 @@ def build(out, prefix, jobs, tests):
     target("bin/selftest", proof, m("selftest"))
     target("bin/export-lean", proof, m("export_lean"))
     target("bin/mathlib-pairing", m("pairing_cli pairing_nat"))
+    target("bin/mathlib-v5", m("module_v5 catalog_input catalog_memory"))
     lgz = [add(p) for p in LGZ.split()]
     archive = (m("ltar_directory catalog_archive zstd_dict " + READER + " " + ZSTD)
                + lgz + [add("lean4/utf8")])

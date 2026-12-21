@@ -334,6 +334,8 @@ def main():
     out = parser.parse_args().out.resolve()
     with tempfile.TemporaryDirectory(prefix="check ", dir=out) as tmp:
         work = Path(tmp)
+        print(run(sys.executable, "-B", TESTS / "v5/check.py", out / "bin/mathlib-v5.exe",
+                  "--scratch", work).stdout.decode().strip(), flush=True)
         mathlib(out, work)
         elan(out, work)
         runtime(out)

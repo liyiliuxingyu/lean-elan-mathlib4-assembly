@@ -14,7 +14,7 @@ for name1 in lean lean-u64-compile lean-cache-check lean-runtime-check lean-math
 done
 cp "$out/lean4/frontend/lean-check" "$root/bin/"
 cp "$out/lean4/lean-core-check" "$root/bin/"
-for name1 in selftest export-lean mathlib-pairing mathlib-olean mathlib-lgz mathlib-ltar mathlib-catalog; do
+for name1 in selftest export-lean mathlib-pairing mathlib-olean mathlib-v5 mathlib-lgz mathlib-ltar mathlib-catalog; do
     cp "$out/mathlib4/$name1" "$root/bin/"
 done
 for name1 in elan elan-asm-descriptor elan-asm-proxy elan-asm-run; do
@@ -44,6 +44,11 @@ if [ -n "${RELATION_FIXTURES:-}" ]; then
     done
 fi
 cp linux/check.sh linux/QuickStart.txt LICENSE "$root/"
+if [ -n "${V5_FIXTURES:-}" ]; then
+    for ext in lean olean olean.server olean.private; do
+        cp "$V5_FIXTURES/PartExample.$ext" "$root/examples/"
+    done
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"

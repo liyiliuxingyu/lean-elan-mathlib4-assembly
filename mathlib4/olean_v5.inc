@@ -2,15 +2,7 @@
 # Opt-in metadata reader for the two builds present in the 4.39 nightly
 # distribution. Not linked into the theorem checker, decompressor or catalog.
 # Only imports, declaration names and ConstantInfo tags are interpreted.
-.section .rodata
-.Lv5_nightly:
-    .asciz "4.39.0-nightly-2026-12-19"
-    .zero 33-(.-.Lv5_nightly)
-    .ascii "d633083e56e123dccdbeb6ca4e392fa47ad54e5a"
-.Lv5_pre:
-    .asciz "4.39.0-pre"
-    .zero 33-(.-.Lv5_pre)
-    .ascii "fed0884904026e1ec30c1dc41ea8f0be88d9ad12"
+.include "v5_versions.inc"
 .text
 .globl mathlib_olean_parse_v5_metadata
 mathlib_olean_parse_v5_metadata:

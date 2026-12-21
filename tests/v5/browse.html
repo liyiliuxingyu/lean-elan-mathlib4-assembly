@@ -1,0 +1,150 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LeanAsm · 声明检索</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172b46;background:#f2f5f7;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header div{max-width:1160px;margin:auto;padding:0 24px}header{background:#102640;color:#f6fbff;padding:20px 0 30px}
+.brand{letter-spacing:2px;font:bold 15px/2 Consolas,monospace;color:#74e1cf}.build{float:right;letter-spacing:0;color:#b5ccdf;font:14px/2 "Segoe UI",sans-serif}
+h1{margin:16px 0 5px;font-size:31px;font-weight:600;letter-spacing:1px}
+header p{margin:0;color:#cadbea}.stats{display:flex;flex-wrap:wrap;gap:12px;padding:20px 0}
+.stats div{flex:1;min-width:152px;padding:4px 14px;border-left:3px solid #388982;color:#4f6074}
+strong{display:block;color:#0c3c51;font-size:25px;font-weight:600;font-variant-numeric:tabular-nums}
+section{background:white;padding:18px;border:1px solid #d9e2e9;border-radius:9px;margin-bottom:16px}
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{display:block;font-size:13px;font-weight:600;flex:1;min-width:142px}
+.wide{flex:2;min-width:210px}input,select,button{font:inherit;font-size:15px;line-height:1.3;border:1px solid #bbcbd9;border-radius:5px;color:#172b46;background:#fff;padding:8px 10px;height:40px}
+input,select{display:block;width:100%;margin-top:4px}button{cursor:pointer}button:hover{background:#e5f4f3}
+#go{padding:8px 24px;border:0;background:#056860;color:white}#go:hover{background:#024c47}
+.hints{padding-top:14px;color:#576676;font-size:14px}.hints button{border:none;font-family:Consolas,monospace;font-size:14px;padding:3px 8px;height:auto;color:#075c76;text-decoration:underline}
+#status{font-size:14px;color:#425a73;margin:10px 2px}#list{padding:0;overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left;table-layout:fixed;min-width:740px}
+th,td{padding:11px 14px;vertical-align:top;border-bottom:1px solid #e9eff4;overflow-wrap:anywhere;word-break:break-word}
+td{font:14px/1.5 Consolas,"Microsoft YaHei",monospace}td:first-child{font-weight:600}
+td+td{color:#4b6580}th{background:#e8eef3;color:#4b5a6d;font-size:13px}
+td small{display:block;font:12px/1.6 "Segoe UI",sans-serif;color:#6a8190}td span{display:inline-block;color:#354c62;background:#e9f0f6;border-radius:4px;padding:1px 6px;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+td .theorem{color:#065c4a;background:#dff5ee}td .axiom{color:#89422b;background:#fff0dc}
+td .none{color:#788294;background:#f1f4f6}#more{margin:0 auto 16px}footer{font-size:14px;color:#516577;padding:6px 0 28px}a{color:#005e73}
+@media(max-width:630px){main,header div{padding:0 12px}h1{font-size:25px}.build{float:none;display:block}.stats div{min-width:132px}.wide{min-width:100%}}
+</style>
+</head><body>
+<header><div><span class="build">Lean 4.39 · 2026-12-19 · 离线索引</span><span class="brand">LEAN / ASM</span>
+<h1>对照公开与完整声明</h1>
+<p>同一个名字在公开分片中可能列为公理，读齐三个分片后才显示为定理。这里显示文件记录，未验证证明。</p></div></header>
+<main>
+<div class="stats">
+<div><strong>{{modules}}</strong>模块</div><div><strong>{{declarations}}</strong>完整声明</div>
+<div><strong>{{theorems}}</strong>完整视图中的定理</div><div><strong>{{placeholders}}</strong>公开为公理，完整为定理</div>
+</div>
+<section><form id="search">
+<label class="wide">声明名<input autocomplete="off" id="name" placeholder="例如 Set.ext"></label>
+<label class="wide">模块名<input autocomplete="off" id="module" placeholder="例如 Mathlib.Data.Set"></label>
+<label>所属库<select id="lib"><option value="">全部库</option></select></label>
+<label>类别<select id="kind">
+<option value="">全部记录</option><option value="ph">公理 → 定理</option>
+<option value="private">仅在完整视图</option><option value="theorem">定理</option><option value="definition">定义</option>
+<option value="inductive">归纳类型</option><option value="constructor">构造器</option><option value="recursor">递归器</option>
+<option value="axiom">公理</option><option value="opaque">不透明常量</option><option value="quotient">商类型</option></select></label>
+<button id="go" type="submit">查找</button><button type="button" id="reset">清空</button></form>
+<div class="hints">试一试
+<button id="set">Set.ext</button><button id="imp">imp_intro</button><button id="eq">Eq.trans</button>
+支持部分名称，区分大小写。单一类别按完整记录筛选。</div></section>
+<noscript>请打开 JavaScript，或用文本工具查阅同目录下的 TSV 文件。</noscript>
+<p id="status" role="status" aria-live="polite">正在读取本地索引…</p>
+<section id="list">
+<table><thead><tr><th style="width:41%">声明名</th><th style="width:31%">库与模块</th><th>公开</th><th>完整</th></tr></thead>
+<tbody id="rows"></tbody></table></section>
+<button id="more" style="display:none">再显示 100 条</button>
+<footer>名称中的 %2E 表示组件内的点，%23 表示井号，%25 表示百分号，# 后跟数字表示数字组件。保留 index.html 与 data 目录的相对位置。<br>
+下载同目录的 <a href="MODULES.tsv">模块表</a>、<a href="DECLARATIONS.tsv">声明表</a> 或 <a href="RESULTS.tsv">分库统计及摘要</a>。所有检索都在本机进行。</footer>
+</main>
+<script>
+"use strict";
+var config=/*DATA*/null, manifest=config[0], labels={"-":"未列出",axiom:"公理",definition:"定义",theorem:"定理",inductive:"归纳类型",constructor:"构造器",recursor:"递归器",opaque:"不透明常量",quotient:"商类型"};
+var task=null, current=-1, chunk=null;
+function el(id){return document.getElementById(id);}
+function element(tag,parent,text){
+  var child=document.createElement(tag);
+  if(text!==undefined)child.textContent=text;
+  parent.appendChild(child);
+  return child;
+}
+function acceptChunk(n,values){current=n;chunk=values;}
+function pause(q){
+  if(task!==q)return;
+  el("status").textContent="已显示 "+q.count+" 条。继续查找可加载更多匹配项。";
+  el("more").style.display="block";
+}
+function show(q,lib,mod,item){
+  var tr=element("tr",el("rows"));
+  element("td",tr,item[0]);
+  var source=element("td",tr);
+  element("small",source,lib);element("div",source,mod);
+  for(var k=1;k<=2;k++){
+    var td=element("td",tr), pill=element("span",td,labels[item[k]]);
+    pill.className=item[k]==="-"?"none":item[k];pill.title=item[k];
+  }
+  q.count++;
+}
+function fits(q,item){
+  if(item[0].indexOf(q.name)<0)return false;
+  if(q.kind==="ph")return item[1]==="axiom" && item[2]==="theorem";
+  if(q.kind==="private")return item[1]==="-" && item[2]!=="-";
+  return !q.kind || item[2]===q.kind;
+}
+function read(q){
+  if(task!==q)return;
+  while(q.i<manifest.length){
+    var m=manifest[q.i], lib=m[0], modules=m[1];
+    if(!q.lib || lib===q.lib){
+      for(;q.j<modules.length;q.j++){
+        var mod=modules[q.j];
+        if(mod.indexOf(q.module)<0)continue;
+        if(current!==q.i){
+          el("status").textContent="正在查找 · "+(q.i+1)+" / "+manifest.length+" 组，已显示 "+q.count+" 条";
+          var s=document.createElement("script");
+          s.charset="utf-8";s.src="data/"+q.i+".js";
+          s.onload=function(){s.parentNode.removeChild(s);if(current===q.i)read(q);else failed(q);};
+          s.onerror=function(){s.parentNode.removeChild(s);failed(q);};
+          document.head.appendChild(s);
+          return;
+        }
+        var items=chunk[q.j];
+        while(q.k<items.length){
+          var item=items[q.k++];
+          if(fits(q,item)){show(q,lib,mod,item);if(q.count>=q.limit){pause(q);return;}}
+        }
+        q.k=0;
+      }
+    }
+    q.j=0;q.i++;
+  }
+  el("status").textContent=q.count?"检索完成，共 "+q.count+" 条匹配记录。":"没有找到匹配记录。试试缩短名字或清空筛选条件。";
+}
+function failed(q){
+  if(task===q)el("status").textContent="无法读取 data/"+q.i+".js。请先完整解压，再打开 index.html。";
+}
+function start(){
+  el("more").style.display="none";
+  el("rows").textContent="";
+  task={name:el("name").value.trim(),module:el("module").value.trim(),lib:el("lib").value,
+        kind:el("kind").value,i:0,j:0,k:0,limit:100,count:0};
+  read(task);
+}
+function example(name,mod,lib){
+  el("name").value=name;el("module").value=mod;el("lib").value=lib;el("kind").value="";
+  start();
+}
+for(var i=0;i<config[1].length;i++){
+  element("option",el("lib"),config[1][i]).value=config[1][i];
+}
+el("more").onclick=function(){this.style.display="none";task.limit+=100;read(task);};
+el("search").onsubmit=function(event){event.preventDefault();start();};
+el("reset").onclick=function(){example("","","");el("name").focus();};
+el("set").onclick=function(){example("Set.ext","Mathlib.Data.Set","Mathlib");};
+el("imp").onclick=function(){example("imp_intro","Init.","LeanSDK");};
+el("eq").onclick=function(){example("Eq.trans","Init.Prelude","LeanSDK");};
+el("set").onclick();
+</script></body></html>

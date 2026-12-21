@@ -1,0 +1,69 @@
+# Lean 4.39 · 公开与完整模块
+
+`mathlib-v5` 是独立的 x86-64 [汇编命令](../../mathlib4/module_v5.s)。Windows 的程序名加 `.exe`。以下示例可在带分片样本的便携包根目录运行。
+
+```sh
+bin/mathlib-v5 examples/PartExample.olean
+bin/mathlib-v5 --public examples/PartExample.olean AssemblyV5.flipEquality
+bin/mathlib-v5 --roots examples/PartExample.olean AssemblyV5.flipEquality
+bin/mathlib-v5 --list examples/PartExample.olean
+```
+
+第二条输出 `stored-axiom`。第三条输出 `stored-theorem`，随后列出类型和证明的根节点在各分片内的十进制字节偏移，起点为文件开头。没有定理证明字段则显示 `-`。`--roots` 不带名字时列出全部条目。完整视图直接读取最后一段的声明表，不将各段的条目累加。用库名、模块名、声明名关联两种视图，同一条声明在两张表中的次序可能不同。
+
+## 支持范围
+
+- 输入是带 [v5 版本头](../../mathlib4/v5_versions.inc)的 64 位小端缓存，标志字节须为 0。固定为 `4.39.0-nightly-2026-12-19` 的 `d633083e56e123dccdbeb6ca4e392fa47ad54e5a` 和同一工具链中部分标准库使用的 `4.39.0-pre` 的 `fed0884904026e1ec30c1dc41ea8f0be88d9ad12`。
+- `isModule` 为真时，默认依次只读映射 `X.olean`、`X.olean.server` 与 `X.olean.private`。缺少任一部分均失败。普通单文件按一段处理。加 `--public` 时始终只读第一段。
+- [区域读取器](../../mathlib4/v5_regions.inc)依据文件内保存的基址换算引用，不在原址加载或执行代码。检查地址对齐、分片间距、文件边界、版本一致、模块根布局、共享导入向量和数组长度。[声明读取器](../../mathlib4/v5_records.inc)核对名字表、声明记录及类型和定理证明的表达式根。它不解释全部扩展数据，不对文件做来源认证。请使用同一构建生成且读取期间不会被改写的输入。
+- `stored-*` 表示文件内的记录类别。读取到定理记录只说明找到了保存的声明。检查 Lean 4.19.0 证明子集使用单独的 [lean-cache-check](../core-check/cache.md)，它拒绝 v5 输入。
+- 名称按 UTF-8 输出，用点分隔组件。数字节点写作 `#7`，空字符串组件为 `%_`。字面量点、井号、百分号写作 `%2E`、`%23`、`%25`，控制字节和 DEL 以大写十六进制 `%HH` 表示。查询使用相同拼法，区分大小写。每个名字最多 4,096 个组件，转义后最多 1 MiB。输入路径限 32 KiB 以内，另受宿主文件系统限制。
+- `--batch` 从标准输入读取连续的非空 UTF-8 路径，每条以 NUL 结束。每个模块一行 TSV，字段依次为 `module`、分片数、直接导入记录数、声明总数、八类声明数。类别顺序见 [RESULTS.tsv](RESULTS.tsv)。`--batch-list` 在每个模块的汇总行之前列出声明。两者都可在前面加 `--public`。先检查退出码，再使用批量输出，后续错误可能留下先前的结果。
+- 成功退出 0。有未找到的声明返回 1，缺失项打印 `missing`。参数、读取、格式或输出错误返回 2。
+
+## 两平台测试
+
+```sh
+python -B tests/v5/check.py build/windows/bin/mathlib-v5.exe
+python3 -B tests/v5/check.py build/mathlib4/mathlib-v5
+```
+
+[测试](check.py)构造共享分片、中文文件名、带转义字符的名字、跨读取缓冲区的输入以及 52 份损坏或截断的文件。损坏输入只交给汇编程序。可用 `--fixtures DIR` 加载 [PartExample.lean](PartExample.lean) 的三份缓存及 `public.tsv`、`full.tsv`。在样例目录中用指定的编译器副本运行 `lean -j1 -o PartExample.olean PartExample.lean`，再将 `PartExample.olean` 这一行送给下述对照程序，加 `--public` 和不加选项各运行一次，分别保存两份 UTF-8 输出。Windows 完整打包可直接传 `--nightly`，Linux 打包可传 `V5_FIXTURES`。
+
+## 全量复验
+
+[ReadParts.lean](ReadParts.lean) 调用官方 `Lean.readModuleDataParts`。它只接收可信的本地构建结果。以下为 Windows PowerShell 示例，在仓库根目录启动，输入路径应指向已独立复制的工具链与已构建的 Mathlib。所有编译和写入均在新工作目录。对照使用与副本匹配的 MinGW 版 Clang 和 LLD。
+
+```powershell
+$tc = (Resolve-Path ../dev/tc).Path
+$ml = (Resolve-Path ../dev/ml).Path
+$clang = (Resolve-Path ../dev/clang64/bin/clang.exe).Path
+$env:LEAN_SYSROOT = $tc
+$env:LEAN_PATH = "$tc/lib/lean"
+$env:PATH = "$tc/bin;" + (Split-Path $clang) + ";" + $env:PATH
+New-Item -ItemType Directory -Path build/parts | Out-Null
+Copy-Item tests/v5/ReadParts.lean,tests/v5/PartExample.lean build/parts/
+Push-Location build/parts
+try {
+    & "$tc/bin/lean.exe" -j1 -o PartExample.olean PartExample.lean
+    & "$tc/bin/lean.exe" -j1 -c ReadParts.c ReadParts.lean
+    $libs = (Get-ChildItem "$tc/lib/lean/lib*shared*.dll.a").FullName
+    & $clang -O1 -I "$tc/include" -fuse-ld=lld ReadParts.c @libs -o ReadParts.exe
+} finally {
+    Pop-Location
+}
+python -B tests/v5/check.py build/windows/bin/mathlib-v5.exe
+python -B tests/v5/corpus.py --reader build/windows/bin/mathlib-v5.exe --oracle build/parts/ReadParts.exe --toolchain $tc --mathlib $ml --out build/parts/index
+python -B tests/v5/browse.py build/parts/index
+```
+
+[corpus.py](corpus.py) 需要 Python 3.10 及以上版本。按库名和文件相对路径排序，以至多 192 个模块为一组，逐字节比对 UTF-8 名称、记录类别、次序和汇总行。仅将官方 Windows 文本流中的 CRLF 规范为 LF。每个库、每种视图的 SHA-256 覆盖重复拼接的模块名、一个零字节和该模块的完整输出。摘要并非上游二进制文件摘要。请使用新的输出目录。完成后打开 `index.html` 可离线查找声明。`MODULES.tsv` 和 `DECLARATIONS.tsv` 可直接交给文本工具。
+
+| 范围 | 模块数 | 公开声明 | 完整声明 | 完整视图中的定理 |
+| --- | ---: | ---: | ---: | ---: |
+| Mathlib | 8,803 | 504,464 | 612,500 | 478,189 |
+| 七个依赖包 | 427 | 15,028 | 21,926 | 7,735 |
+| Lean 工具链 | 2,890 | 172,541 | 250,339 | 99,880 |
+| 合计 | 12,120 | 692,033 | 884,765 | 585,804 |
+
+全量对照在 Windows x64 完成，其中 12,117 个模块具有三个分片。七个依赖包的范围按已生成 C 的模块确定。Linux x86-64 在离线虚拟机中运行构造测试、三分片真实样例和包内复验。

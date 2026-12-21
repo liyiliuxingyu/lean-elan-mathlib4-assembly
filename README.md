@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十二阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十三阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 33 阶段 · 在汇编中读取 Lean 4.39 的完整模块
+
+- [mathlib-v5](mathlib4/module_v5.s) 按顺序读取 `.olean`、`.olean.server` 与 `.olean.private`，支持查询名字、列举全部声明和定位类型与定理证明的根节点。加 `--public` 可只读公开分片。随包样例 `AssemblyV5.flipEquality` 在公开分片中是 `stored-axiom`，在完整模块中是 `stored-theorem`。
+- [对照测试](tests/v5/README.md)覆盖 8,803 个 Mathlib 模块、427 个依赖模块和 2,890 个 Lean 工具链模块。Windows 汇编程序的两次输出分别与官方 Lean 的 `readModuleDataParts` 逐字节一致。完整视图含 884,765 条声明，其中 585,804 条保存为定理。这里统计文件内容，尚未检查这些证明是否成立。
 
 ## 第 32 阶段 · Lean、Mathlib 批量汇编与可运行示例
 

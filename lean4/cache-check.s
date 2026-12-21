@@ -140,6 +140,9 @@ _start:
     xor edi,edi
     jmp .Lexit
 
+.ifdef CACHE_V5
+.include "cache-v5.inc"
+.else
 # Map one raw .olean or one-module .ltar into a module entry.
 # RDI = file, RSI = entry. EAX = 0 on success.
 .Lmap_module:
@@ -166,6 +169,7 @@ _start:
 .Lmap_done:
     pop rbx
     ret
+.endif
 
 # Parse NAME=FILE. Store NAME as the exact import path NAME.olean, with
 # namespace dots changed to slashes. ASCII identifiers and UTF-8 bytes are
@@ -700,9 +704,18 @@ _start:
     mov rdi,r14
     mov rsi,[rsp]
     mov edx,\bytes
+.ifdef CACHE_V5
+    .if (\bytes==48) || (\bytes==56)
+        sub edx,7                    # exact v5 sizes for binders and let
+    .endif
+.endif
     call mathlib_olean_object
     test rax,rax
     jz .Lfailure
+.ifdef CACHE_V5
+    cmp word ptr [rax+4],dx
+    jne .Lfailure
+.endif
     mov [rsp+40],rax
 .endm
 .macro decode offset,slot,visit=.Lexpression
@@ -935,12 +948,21 @@ _start:
     mov edx,.Lsize\@
     jmp .Lreport
 .endm
+.ifdef CACHE_V5
+message .Lunknown,1,"lean-v5-check: unsupported or malformed term"
+message .Lusage,2,"usage: lean-v5-check ROOT.olean THEOREM [--lean-path | MODULE=FILE ...]"
+message .Lbad,2,"lean-v5-check: bad input, incomplete module or incompatible Lean version"
+message .Lmissing,1,"lean-v5-check: declaration not found"
+message .Lrejected,1,"lean-v5-check: type or proof rejected by core"
+message .Linternal,3,"lean-v5-check: ownership error"
+.else
 message .Lunknown,1,"lean-cache-check: unsupported or malformed term"
 message .Lusage,2,"usage: lean-cache-check ROOT.olean|ROOT.ltar THEOREM [--lean-path | MODULE=FILE ...]"
 message .Lbad,2,"lean-cache-check: bad input or incompatible Lean version"
 message .Lmissing,1,"lean-cache-check: declaration not found"
 message .Lrejected,1,"lean-cache-check: type or proof rejected by core"
 message .Linternal,3,"lean-cache-check: ownership error"
+.endif
 .Lreport:
     mov edi,2
     mov eax,1

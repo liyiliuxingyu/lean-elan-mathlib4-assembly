@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import zipfile
 
@@ -82,7 +83,7 @@ def stage(out, root, work, lean419, nightly):
     shutil.copyfile(WIN / "lean-math.s", examples / "LeanMath.s")
     shutil.copyfile(ROOT / "tests/export/leaf.s", examples / "LeanMathTest.s")
     for folder, files in (
-        ("bin", "lean lean-check lean-core-check lean-u64-compile lean-cache-check lean-runtime-check lean-math-check selftest "
+        ("bin", "lean lean-check lean-core-check lean-u64-compile lean-cache-check lean-v5-check lean-runtime-check lean-math-check selftest "
                 "export-lean mathlib-pairing mathlib-olean mathlib-v5 mathlib-lgz mathlib-ltar mathlib-catalog".split()),
         ("elan", ["elan", "elan-asm-descriptor", "elan-asm-proxy", "elan-asm-run", *ALIASES]),
     ):
@@ -179,6 +180,16 @@ def stage(out, root, work, lean419, nightly):
             src = work / ("PartExample." + ext)
             shutil.copyfile(src, examples / src.name)
         split = "examples/PartExample.olean AssemblyV5.flipEquality"
+        sys.path.insert(0, str(ROOT/"tests/v5"))
+        from proof_fixtures import PACKAGE, PARTS, prepare
+        proofs = work/"proofs-v5"
+        prepare(tc, proofs, PACKAGE)
+        (examples/"v5").mkdir()
+        for stem in PACKAGE:
+            for suffix in PARTS:
+                item = proofs/(stem+suffix)
+                shutil.copyfile(item, examples/"v5"/item.name)
+        command = "bin/lean-v5-check.exe examples/v5/"
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -195,6 +206,14 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / private declaration",
              "bin/mathlib-v5.exe examples/PartExample.olean _private.PartExample.#0.AssemblyV5.keptOnlyHere", 0,
              b"stored-theorem\t_private.PartExample.#0.AssemblyV5.keptOnlyHere\n"),
+            ("4.39 / proof from private part", command+"ChoiceProof.olean ChoiceProof.usesPrivate", 0, b""),
+            ("4.39 / reject axiom", command+"ChoiceProof.olean ChoiceProof.usesAssumption", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / dependent transport", command+"RelationTests.olean RelationTests.transport", 0, b""),
+            ("4.39 / cross-module proof", command+"RelationForward.olean chained "
+             "RelationTests=examples/v5/RelationTests.olean", 0, b""),
+            ("4.39 / refuse v2", "bin/lean-v5-check.exe examples/Tiny.olean x", 2,
+             b"lean-v5-check: bad input, incomplete module or incompatible Lean version\n"),
         ]
     table(work, cases)
     gui(root / "WinCheck.exe", "wincheck.s", work, (examples / "Mix.o", work / "six-test.o"))

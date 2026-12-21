@@ -12,6 +12,7 @@
 .equ LOOKUP_ORDINAL, LOOKUP_FIRST + 8
 .equ NAME_STACK_BYTES, LOOKUP_ORDINAL + 8
 
+.ifndef CACHE_V5
 .section .rodata
 .Llean_commit:
     .ascii "6caaee842e9495688c1567e78c0e68dbb96942aa"
@@ -119,6 +120,8 @@ mathlib_olean_parse:
     xor eax, eax
     ret
 .size mathlib_olean_parse, . - mathlib_olean_parse
+.endif
+.text
 
 # Public checked translation for readers of typed cached objects.
 .globl mathlib_olean_object
@@ -133,6 +136,13 @@ mathlib_olean_object:
 # rdi = view, rax = serialized pointer, r10 = required length.
 # Returns rax = mapped pointer or 0; clobbers rcx only besides rax.
 .Lpointer:
+.ifdef CACHE_V5
+    mov rcx, r10
+    jmp mathlib_v5_address
+.Lbad_pointer:
+    xor eax, eax
+    ret
+.else
     sub rax, [rdi + VIEW_BASE]
     jc .Lbad_pointer
     cmp rax, HEADER_BYTES
@@ -179,6 +189,7 @@ mathlib_olean_object:
     cmp r10, rcx
     ja .Lbad_pointer
     ret
+.endif
 
 .globl mathlib_olean_import_path
 .type mathlib_olean_import_path, @function
@@ -211,11 +222,25 @@ mathlib_olean_import_entry:
     mov rax, [rdi + VIEW_IMPORT_DATA]
     mov rax, [rax + rsi * 8]
     mov r10d, 17
+.ifdef CACHE_V5
+    mov r10d, 19
+.endif
     call .Lpointer
     test rax, rax
     jz .Limport_malformed
     cmp word ptr [rax + 6], 0x0001  # Import: one object field, then Bool
     jne .Limport_malformed
+.ifdef CACHE_V5
+    # All three flags describe import visibility / elaboration. A graph
+    # edge only grants reachability; each referenced body is rechecked.
+    cmp word ptr [rax+4], 19
+    jne .Limport_malformed
+    test word ptr [rax+16], 0xfefe
+    jnz .Limport_malformed
+    cmp byte ptr [rax+18], 1
+    ja .Limport_malformed
+    jmp .Limport_name
+.endif
 .ifdef OLEAN_V5_METADATA
     mov rcx, [rdi+VIEW_MAPPING]
     cmp byte ptr [rcx+5], 5
@@ -280,13 +305,18 @@ mathlib_olean_import_entry:
     jz .Limport_malformed
     cmp byte ptr [rax + 7], 249     # LeanString
     jne .Limport_malformed
+.ifdef CACHE_V5
+    lea r9, [rcx-32]
+.endif
     mov rcx, [rax + 8]
     cmp rcx, 2                     # Nonempty component plus NUL
     jb .Limport_malformed
     lea rsi, [rax + 32]
+.ifndef CACHE_V5
     mov r9, [r12 + VIEW_MAPPING]
     add r9, [r12 + VIEW_SIZE]
     sub r9, rsi
+.endif
     cmp rcx, r9
     ja .Limport_malformed
     dec rcx
@@ -494,6 +524,9 @@ mathlib_olean_lookup_cached:
     jz .Lbad_cache
     cmp byte ptr [rax + 7], 249      # LeanString
     jne .Lbad_cache
+.ifdef CACHE_V5
+    lea r9, [rcx-32]
+.endif
     mov rdx, [rax + 8]
     test rdx, rdx
     jz .Lbad_cache
@@ -502,9 +535,11 @@ mathlib_olean_lookup_cached:
     cmp rdx, r8
     jne .Lnext_candidate
     lea rdi, [rax + 32]
+.ifndef CACHE_V5
     mov r9, [r12 + VIEW_MAPPING]
     add r9, [r12 + VIEW_SIZE]
     sub r9, rdi
+.endif
     cmp rdx, r9
     ja .Lbad_cache
     cmp byte ptr [rdi + rcx], 0
@@ -643,15 +678,27 @@ mathlib_olean_record:
 .size mathlib_olean_record, .-mathlib_olean_record
 
 .Lexpr_offset:
+.ifdef CACHE_V5
+    push rax
+.else
     sub rsp, 8
+.endif
     mov r10d, 8
     call .Lpointer
+.ifdef CACHE_V5
+    pop rcx
+.else
     add rsp, 8
+.endif
     test rax, rax
     jz .Lbad_pointer
     cmp byte ptr [rax + 7], 11       # Lean.Expr constructor range
     ja .Lbad_pointer
+.ifdef CACHE_V5
+    mov rax, rcx
+.else
     sub rax, [rdi + VIEW_MAPPING]
+.endif
     ret
 
 # Split once so the same components can be reused for every declaration.

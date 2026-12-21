@@ -29,6 +29,8 @@ sh LeanAsm-Linux-x64/check.sh
 
 `make -C linux package V5_FIXTURES=/path/to/parts` 可把[Lean 4.39 样例](../tests/v5/README.md)的 `PartExample.lean`、`PartExample.olean`、`PartExample.olean.server`、`PartExample.olean.private` 放入包中。`bin/mathlib-v5 --roots examples/PartExample.olean AssemblyV5.flipEquality` 显示类型和证明在文件中的位置。`check.sh` 分别核对公开和完整视图，并用 `--expr` 比较不同表达式节点的计数和对 `sorryAx` 的直接引用。
 
+`V5_PROOFS` 指向[新版证明自测](../tests/v5/proofs.md)的生成目录。`make -C linux package V5_PROOFS=/path/to/proofs` 会带上三个模块的全部分片。运行 `LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chained --lean-path` 可检查一个跨模块证明。
+
 用官方 Lean 4.19.0 的副本生成[样例](../tests/core-check/native.py)。可在另一台电脑上生成并复制整个样例目录。打包时可选传入 `CACHE_FIXTURES`，将其中的五个自测模块和 Lean 源文件装入发布包。另可传入 `RELATION_FIXTURES`，加入两个[自反关系样例](../tests/core-check/relations.py)。包内自测离线运行。
 
 ```sh

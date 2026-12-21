@@ -9,7 +9,7 @@ tmp=$(mktemp -d "$out/.package.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 root=$tmp/$name
 mkdir -p "$root/bin" "$root/elan" "$root/examples" "$root/lib"
-for name1 in lean lean-u64-compile lean-cache-check lean-runtime-check lean-math-check; do
+for name1 in lean lean-u64-compile lean-cache-check lean-v5-check lean-runtime-check lean-math-check; do
     cp "$out/lean4/$name1" "$root/bin/"
 done
 cp "$out/lean4/frontend/lean-check" "$root/bin/"
@@ -49,6 +49,14 @@ if [ -n "${V5_FIXTURES:-}" ]; then
         cp "$V5_FIXTURES/PartExample.$ext" "$root/examples/"
     done
 fi
+if [ -n "${V5_PROOFS:-}" ]; then
+    mkdir "$root/examples/v5"
+    for stem in ChoiceProof RelationTests RelationForward; do
+        for ext in lean olean olean.server olean.private; do
+            cp "$V5_PROOFS/$stem.$ext" "$root/examples/v5/"
+        done
+    done
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"
@@ -58,7 +66,12 @@ for example in Mix Six; do
 done
 (
     cd "$root"
-    sha256sum bin/* elan/* lib/* examples/* check.sh QuickStart.txt LICENSE > SHA256SUMS
+    {
+        sha256sum bin/* elan/* lib/* check.sh QuickStart.txt LICENSE
+        for item in examples/* examples/v5/*; do
+            if [ -f "$item" ]; then sha256sum "$item"; fi
+        done
+    } > SHA256SUMS
     sh ./check.sh
 )
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C "$tmp" -cf "$tmp/archive.tar" "$name"

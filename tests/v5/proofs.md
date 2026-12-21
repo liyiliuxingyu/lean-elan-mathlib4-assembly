@@ -1,0 +1,55 @@
+# 从 Lean 4.39 分片重新检查定理
+
+`lean-v5-check` 为指定的定理建立独立的内核对象，检查声明的类型属于 `Prop`，再检查证明是否具有声明的类型。它与检查 4.19 缓存的 `lean-cache-check` 分开构建。两个程序均链接仓库中的[汇编内核](../../lean4/STANDALONE.md)，运行时不需要官方 Lean。
+
+## 随包示例
+
+Windows 在便携包根目录运行以下命令。成功时返回 0，不打印文字。
+
+```bat
+bin\lean-v5-check.exe examples\v5\ChoiceProof.olean ChoiceProof.usesPrivate
+bin\lean-v5-check.exe examples\v5\RelationTests.olean RelationTests.transport
+bin\lean-v5-check.exe examples\v5\RelationForward.olean chained RelationTests=examples\v5\RelationTests.olean
+```
+
+Linux 可以显式传入同样的依赖，也可以自动查找。
+
+```sh
+bin/lean-v5-check examples/v5/ChoiceProof.olean ChoiceProof.usesPrivate
+LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chained --lean-path
+```
+
+将第一行中的名字换为 `ChoiceProof.usesAssumption` 时程序应返回 1。它依赖未检查的公理。只用 `mathlib-v5 --expr` 看表达式时仍然可以读出这个定理，因为类型与证明都是闭合的表达式。
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 支持的内核规则接受本次检查 |
+| 1 | 未找到、缺少所需声明、超出支持范围，或内核拒绝类型或证明。详见标准错误 |
+| 2 | 参数不正确、模块读取失败、分片不完整、版本不符或导入图不合法 |
+| 3 | 检查器内部对象释放计数异常 |
+
+## 读取与验证的范围
+
+- 版本与分片规则见 [v5 模块](README.md)。[适配层](../../lean4/cache-v5.inc)为每个模块保存一至三个独立的只读映射。读取时按当前模块的区域表检查地址、对齐、文件头和本次访问长度，随后才将文件里的地址换算成本进程的指针。不会将三个文件按字节简单拼接。旧式单文件也必须符合固定的 v5 版本和布局。`.ltar` 和 v2 缓存不进入该入口。
+- [共享检查路径](../../lean4/cache-check.s)将受支持的表达式和层级重建为独立对象，按声明验证引用的定理与安全定义。核对命题结构的字段、构造器和投影，以及具有同一形状的索引自反关系、构造器和消去规则。v5 的绑定表达式、let 和声明记录使用各自的精确长度，并检查对应版本的消去与投影标记。
+- 可显式提供最多 31 个 `模块名=文件` 参数。仅能从导入图可达的模块解析外部引用。`--lean-path` 通过 `LEAN_PATH` 查找依赖，最多载入 1,024 个模块，包含根模块。导入图用于判定可达性，未复现官方命名空间解析、访问权限、元编程和全部模块语义。遇到缺少的导入、导入环或重名候选时可能失败。请使用来源可信、版本一致且读取期间保持不变的缓存。
+- 查找声明使用旧检查器的点分名字语法，最多 64 个组件。`mathlib-v5` 的全部转义形式并未扩展到此命令。每次检查有表达式深度、展开数量、名称扫描与内核资源上限。一般递归归纳类型、任意消去器、完整算术与所有 Mathlib 证明尚未支持。检查失败不能直接推导命题为假。
+- [声明表与表达式图统计](README.md)只说明读取覆盖。测试中的 79 次成功包含同一证明在不同依赖配置下的复验，不作为独立定理覆盖数。
+
+## 复验
+
+只使用已复制的工具链。Windows 的 `--nightly` 打包选项会单独在 `examples\v5` 下准备三个示例，避免与 4.19 缓存重名。Linux 可用生成好的样例打包。以下命令在仓库根目录运行。
+
+```sh
+python3 -B tests/v5/proof_fixtures.py --toolchain /copy/lean4 --out build/proofs-v5
+python3 -B tests/v5/proofs.py build/lean4/lean-v5-check build/mathlib4/mathlib-v5 --prepared build/proofs-v5 --sdk-lib /copy/lean4/lib/lean
+make -C linux package V5_PROOFS="$PWD/build/proofs-v5"
+```
+
+```powershell
+python -B tests/v5/proofs.py build/windows/bin/lean-v5-check.exe build/windows/bin/mathlib-v5.exe --toolchain ../dev/tc
+```
+
+[样例生成器](proof_fixtures.py)复用原有关系、结构与导入测试的 Lean 源码，增加 `module` 和公开导入，并将空前导环境中的 `ident` 标为 `noncomputable` 以免依赖代码生成用的 `lcAny`。测试只检查其定义体。另含[私有定理与两种不同类型的选择证明](ChoiceProof.lean)、单文件样本和跨三个分片的构造样例。
+
+[测试程序](proofs.py)在 Windows x64 和 Linux x86-64 上各执行 131 项，含 79 次通过、43 次拒绝或超出范围、9 次输入错误。25 项独立改动中，交换 `ChoiceProof.left` 和 `ChoiceProof.right` 的证明后，`mathlib-v5 --expr` 仍能读取闭合的证明图，内核则拒绝错误类型。只有汇编程序读取改动过的文件。实际 SDK 样本选自 `Init.Prelude` 的 `Eq.symm`、`Eq.trans`、`Eq.subst`、`congrArg`、`And.left`、`And.right` 以及 `Init.Core` 的 `imp_intro`、`Iff.mp`、`Iff.mpr`、`id_def`、`proof_irrel`、`cast_eq`。

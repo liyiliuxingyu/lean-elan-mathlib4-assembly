@@ -5,7 +5,6 @@
 .bss
 .balign 8
 .Lvp_used: .quad 0
-.Lvp_digits: .skip 32
 .Lvp_out: .skip VP_CAP
 
 .section .rodata
@@ -48,20 +47,6 @@
     inc rdx
     jmp 1b
 
-# RAX = unsigned. Returns RSI and RDX. Keeps R8 and R9 intact.
-.Lvp_decimal:
-    lea rsi,[rip+.Lvp_digits+32]
-    mov ecx,10
-1:  xor edx,edx
-    div rcx
-    add dl,'0'
-    dec rsi
-    mov [rsi],dl
-    test rax,rax
-    jnz 1b
-    lea rdx,[rip+.Lvp_digits+32]
-    sub rdx,rsi
-    ret
 .Lvp_uint:
     call .Lvp_decimal
 .Lvp_append:

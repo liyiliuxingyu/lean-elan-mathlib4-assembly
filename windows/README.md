@@ -66,6 +66,7 @@ echo %ERRORLEVEL%
 
 ## 版本隔离
 
+- `bin\lean-v5-check.exe examples\v5\ChoiceProof.olean ChoiceProof.usesPrivate` 重新检查受支持的 4.39 定理。支持显式依赖和 `--lean-path`。仅支持[固定构建的原始模块](../tests/v5/proofs.md)，不接受 v2、`.ltar` 或不完整的分片。
 - `bin\mathlib-v5.exe --roots examples\PartExample.olean AssemblyV5.flipEquality` 一次读取[三段缓存](../tests/v5/README.md)，显示声明类别以及类型与证明各自所在分片和偏移。加 `--public` 只打开第一个文件。两种模式均不调用官方 Lean。
 - v2 证明检查固定 Lean 4.19.0 的提交 `6caaee842e9495688c1567e78c0e68dbb96942aa` 和 GMP 布局。原 `--term` 和重放命令的限制保持不变。
 - `mathlib-olean --v5-info FILE.olean [NAME ...]` 及 `--v5-imports FILE.olean` 只查询指定 4.39 开发构建的公开元数据。[读取器](../mathlib4/olean_v5.inc) 对照版本及提交，支持 `4.39.0-nightly-2026-12-19` 的 `d633083e56e123dccdbeb6ca4e392fa47ad54e5a` 和同一副本部分标准库 `4.39.0-pre` 的 `fed0884904026e1ec30c1dc41ea8f0be88d9ad12`。不读取关联的 `.private` 和 `.server` 部分。
@@ -100,7 +101,7 @@ python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
 python -B windows/audit.py build/LeanAsm-Windows-x64
 ```
 
-基础包带 21 项自测，含[闭包与惰性求值](../lean4/closure.md)、字符串、两份目标文件还原和标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的七个缓存样本后增加十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 v5 样本后增加七项，含公开、完整和私有声明查询及表达式图遍历。发布包启用了全部 40 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+基础包带 21 项自测，含[闭包与惰性求值](../lean4/closure.md)、字符串、两份目标文件还原和标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的七个缓存样本后增加十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 v5 样本后增加十二项，含公开、完整和私有声明查询、表达式图遍历、证明复核和版本隔离。发布包启用了全部 45 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
 
 附加的[缓存验证套件](../tests/core-check/cache.md)从官方 Lean 4.19 的副本生成缓存，随后在清空 PATH 的子进程中运行。`--save` 可保存跨平台复验用的输入。目标目录应为空。
 
@@ -132,6 +133,6 @@ python -B windows/release_check.py ../lean-4.19.0-windows.tar.zst
 - 新版 Mathlib 根模块的 8,804 条显式导入和两条 Init 记录顺序一致。另有 15 份截断或字段错误样本被拒绝。
 - 发布 ZIP 在含有中文和空格的新目录中解压，移除开发工具搜索路径后通过。故意破坏一份示例可使自测失败，另外四个错误的 PE 测试副本也会被静态检查拒绝。
 
-[静态审核工具](audit.py)核对每个发布 EXE 的 AMD64、PE32+、系统及子系统版本 6.1、NX、动态基址标志及导入表，拒绝未审核符号、序号导入、延迟导入和 CLR 依赖。[API 对照表](win7-apis.tsv)逐个链接到 Microsoft Learn。当前 29 个 EXE 共 6 个系统 DLL 的 70 个直接导入。可对照 [PE/COFF 格式](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)和 [Windows 目标版本](https://learn.microsoft.com/en-us/windows/win32/winprog/using-the-windows-headers)。
+[静态审核工具](audit.py)核对每个发布 EXE 的 AMD64、PE32+、系统及子系统版本 6.1、NX、动态基址标志及导入表，拒绝未审核符号、序号导入、延迟导入和 CLR 依赖。[API 对照表](win7-apis.tsv)逐个链接到 Microsoft Learn。当前 30 个 EXE 共 6 个系统 DLL 的 70 个直接导入。可对照 [PE/COFF 格式](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)和 [Windows 目标版本](https://learn.microsoft.com/en-us/windows/win32/winprog/using-the-windows-headers)。
 
 **Windows 7 x64 尚未实机验证。** 以上检查不能覆盖系统补丁、实际加载行为、驱动、文件系统、权限或所有执行分支。请在目标机运行 `Win7-Test.cmd`，保留 `WinCheck-OS-*.txt`，再打开窗口检查文件和保存功能。不要把开发机上的新版官方工具链当成 Win7 便携包的一部分。

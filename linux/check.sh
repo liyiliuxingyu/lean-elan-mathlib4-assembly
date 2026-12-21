@@ -30,6 +30,16 @@ if [ -f examples/PartExample.olean ]; then
     echo 'PASS: expression graphs and direct sorryAx flags'
     echo 'PASS: public and full declarations across v5 module parts'
 fi
+if [ -f examples/v5/ChoiceProof.olean ]; then
+    f=examples/v5/ChoiceProof.olean
+    bin/lean-v5-check "$f" ChoiceProof.usesPrivate
+    rc=0
+    bin/lean-v5-check "$f" ChoiceProof.usesAssumption > "$tmp/out" 2> "$tmp/error" || rc=$?
+    test "$rc" = 1 && grep -q "unsupported" "$tmp/error" || exit 1
+    bin/lean-v5-check examples/v5/RelationTests.olean RelationTests.transport
+    LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chained --lean-path
+    echo 'PASS: v5 proofs, dependent transport, cross-module proofs and axiom rejection'
+fi
 if [ -f examples/RecordForward.olean ]; then
     export LEAN_PATH=examples
     bin/lean-cache-check examples/CacheImportRoot.olean CacheImportRoot.transitiveLevel --lean-path

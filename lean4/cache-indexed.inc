@@ -87,10 +87,19 @@
 .macro ix_node tag,fields,size
     mov rdi,r14
     mov edx,\size
+.ifdef CACHE_V5
+    .if (\tag==6) || (\tag==7)
+        mov edx,41
+    .endif
+.endif
     call mathlib_olean_object
     test rax,rax
     jz .Lix_expr_fail
+.ifdef CACHE_V5
+    cmp word ptr [rax+4],dx
+.else
     cmp word ptr [rax+4],\size
+.endif
     jne .Lix_expr_fail
     cmp word ptr [rax+6],((\tag)<<8)|(\fields)
     jne .Lix_expr_fail
@@ -319,6 +328,10 @@
     jne .Lix_bad
     cmp byte ptr [rbx+58],0
     jne .Lix_bad
+.ifdef CACHE_V5
+    cmp dword ptr [rbx+59],0x01000001  # K, no projections or eta, large elimination
+    jne .Lix_bad
+.endif
     mov rsi,[rbx+32]
     call .Lsingleton_ptr
     cmp rax,[r12+IX_NAME]

@@ -24,6 +24,12 @@
     cmp eax,7
     jne .Lparts_fail
 .Lparts_map:
+.ifdef CACHE_V5
+    # The two v5 pins report exact allocation sizes, without alignment
+    # padding. The loader checked all ConstantInfo and nested headers.
+    lea rdx,[rip+.Lvp_layouts]
+    movzx edx,word ptr [rdx+rax*4]
+.endif
     mov rdi,r14
     mov rsi,[rbx+8]
     call mathlib_olean_object
@@ -31,8 +37,15 @@
     jz .Lparts_fail
     cmp word ptr [rax+4],dx
     jne .Lparts_fail
+.ifdef CACHE_V5
+    movzx edx,byte ptr [rbx+7]
+    lea rcx,[rip+.Lvp_layouts]
+    mov edx,[rcx+rdx*4]
+    shr edx,16
+.else
     shr edx,3
     sub edx,2
+.endif
     cmp word ptr [rax+6],dx
     jne .Lparts_fail
     mov r12,rax
@@ -124,7 +137,11 @@
     call mathlib_olean_object
     test rax,rax
     jz .Ldef_done
+.ifdef CACHE_V5
+    mov rax,rsi
+.else
     sub rax,[r14+VIEW_MAPPING]
+.endif
     mov [rbp+RESULT_PROOF],rax
     mov rdx,[rsp]
     mov rsi,[rdx+24]
@@ -133,7 +150,11 @@
     call mathlib_olean_object
     test rax,rax
     jz .Ldef_done
+.ifdef CACHE_V5
+    mov rax,rsi
+.else
     sub rax,[r14+VIEW_MAPPING]
+.endif
     mov [rbp+RESULT_TYPE],rax
     mov rax,[rsp]
     jmp .Ldef_done

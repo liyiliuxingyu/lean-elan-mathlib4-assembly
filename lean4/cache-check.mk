@@ -1,6 +1,17 @@
 .PHONY: cache-check test-cache-check-oracle test-cache-check-imports
 all: cache-check
-cache-check: $(runtime)/lean-cache-check
+cache-check: $(runtime)/lean-cache-check $(runtime)/lean-v5-check
+
+# Keep the v5 view and checked pointer translations out of the v2 programs.
+v5_reader := $(addprefix $(runtime)/v5-,olean_read.o olean_term_data.o olean_index.o olean_search_path.o)
+$(runtime)/v5-%.o: mathlib4/%.s mathlib4/olean_layout.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 -I mathlib4 -o "$@" "$<"
+
+$(runtime)/cache-v5.o: lean4/cache-check.s lean4/cache-v5.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 -I mathlib4 -I lean4 -o "$@" "$<"
+
+$(runtime)/lean-v5-check: $(runtime)/cache-v5.o $(v5_reader) $(standalone)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
 
 $(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-path.inc lean4/record-layout.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc mathlib4/olean_layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -I mathlib4 -I lean4 -o "$@" "$<"
@@ -20,6 +31,10 @@ test-cache-check-imports: $(runtime)/lean-cache-check
 
 .PHONY: test-cache-check-real test-cache-check-init test-cache-check-invalid test-cache-native
 test: test-cache-check-invalid
+.PHONY: test-v5-proofs
+test: test-v5-proofs
+test-v5-proofs: $(runtime)/lean-v5-check mathlib4
+	python3 -B tests/v5/proofs.py "$<" "$(mathlib_out)/mathlib-v5"
 test-upstream: test-cache-check-init test-cache-check-imports test-cache-native
 test-cache-native: $(runtime)/lean-cache-check
 	@set -eu; $(shift_lean_environment); \

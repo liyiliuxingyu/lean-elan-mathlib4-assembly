@@ -38,5 +38,12 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
 
 第三条的四列数字 16、0、18、0 表示类型有 16 个节点，证明有 18 个节点，二者均未直接引用 sorryAx。该命令不沿定理引用继续追踪。
 
-证明检查支持 Lean 4.19.0 的子集。Elan 是离线工具链管理器，lake 等代理需配合真实工具链。
+若有 examples/v5 目录，可复核 4.39 缓存的部分证明。以下三条成功时不输出文字，退出码为 0。
+
+    bin/lean-v5-check examples/v5/ChoiceProof.olean ChoiceProof.usesPrivate
+    bin/lean-v5-check examples/v5/RelationTests.olean RelationTests.transport
+    LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chained --lean-path
+
+将第一条的名字换为 ChoiceProof.usesAssumption，检查器应当拒绝。退出码 1 也可能表示依赖缺失或超出支持范围。
+lean-cache-check支持 Lean 4.19.0 的子集。Elan 是离线工具链管理器，lake 等代理需配合真实工具链。
 要试用 Elan，请先设置独立的 ELAN_HOME，避免与自己的默认安装混用。

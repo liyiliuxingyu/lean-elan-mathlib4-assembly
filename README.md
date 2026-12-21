@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十四阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十五阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 35 阶段 · 用汇编内核复核 Lean 4.39 的证明子集
+
+- [lean-v5-check](tests/v5/proofs.md) 可从完整分片重建受支持的类型与证明，并交给独立汇编内核逐项检查。支持显式提供依赖，也可通过 `--lean-path` 读取导入图。原 `lean-cache-check` 保留 4.19 格式。两个程序都不会自动转交给官方 Lean。
+- 两平台分别执行 [131 项测试](tests/v5/proofs.py)，包括官方模块中的 `Eq.symm`、`Eq.trans`、`congrArg`、`Iff.mp` 等定理。25 处独立改动包括互换两条不同类型的证明。被替换的表达式虽然仍然闭合，类型检查会拒绝。当前仅支持有限的构造和消去规则，前两阶段的全量统计不能算作证明通过数。
 
 ## 第 34 阶段 · 定理证明的表达式图
 

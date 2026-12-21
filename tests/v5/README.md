@@ -29,7 +29,7 @@ bin/mathlib-v5 --public --expr examples/PartExample.olean AssemblyV5.flipEqualit
 - 输入是带 [v5 版本头](../../mathlib4/v5_versions.inc)的 64 位小端缓存，标志字节须为 0。固定为 `4.39.0-nightly-2026-12-19` 的 `d633083e56e123dccdbeb6ca4e392fa47ad54e5a` 和同一工具链中部分标准库使用的 `4.39.0-pre` 的 `fed0884904026e1ec30c1dc41ea8f0be88d9ad12`。
 - `isModule` 为真时，默认依次只读映射 `X.olean`、`X.olean.server` 与 `X.olean.private`。缺少任一部分均失败。普通单文件按一段处理。加 `--public` 时始终只读第一段。
 - [区域读取器](../../mathlib4/v5_regions.inc)依据文件内保存的基址换算引用，不在原址加载或执行代码。检查地址对齐、分片间距、文件边界、版本一致、模块根布局、共享导入向量和数组长度。[声明读取器](../../mathlib4/v5_records.inc)核对名字表、声明记录及类型和定理证明的表达式根。它不解释全部扩展数据，不对文件做来源认证。请使用同一构建生成且读取期间不会被改写的输入。
-- `stored-*` 表示文件内的记录类别。读取到定理记录只说明找到了保存的声明。检查 Lean 4.19.0 证明子集使用单独的 [lean-cache-check](../core-check/cache.md)，它拒绝 v5 输入。
+- `stored-*` 表示文件内的记录类别。读取到定理记录只说明找到了保存的声明。检查 Lean 4.19.0 证明子集使用单独的 [lean-cache-check](../core-check/cache.md)，它拒绝 v5 输入。 检查 4.39 的证明子集使用 [lean-v5-check](proofs.md)。
 - 名称按 UTF-8 输出，用点分隔组件。数字节点写作 `#7`，空字符串组件为 `%_`。字面量点、井号、百分号写作 `%2E`、`%23`、`%25`，控制字节和 DEL 以大写十六进制 `%HH` 表示。查询使用相同拼法，区分大小写。每个名字最多 4,096 个组件，转义后最多 1 MiB。输入路径限 32 KiB 以内，另受宿主文件系统限制。
 - `--batch` 从标准输入读取连续的非空 UTF-8 路径，每条以 NUL 结束。每个模块一行 TSV，字段依次为 `module`、分片数、直接导入记录数、声明总数、八类声明数。类别顺序见 [RESULTS.tsv](RESULTS.tsv)。`--batch-list` 在每个模块的汇总行之前列出声明。两者都可在前面加 `--public`。先检查退出码，再使用批量输出，后续错误可能留下先前的结果。
 - 成功退出 0。有未找到的声明返回 1，缺失项打印 `missing`。参数、读取、格式或输出错误返回 2。

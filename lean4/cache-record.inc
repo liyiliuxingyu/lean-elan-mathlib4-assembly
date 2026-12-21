@@ -35,9 +35,18 @@
 .macro rec_expr tag,fields,bytes
     mov rdi,r14
     mov edx,\bytes
+.ifdef CACHE_V5
+    .if \tag==7
+        mov edx,41
+    .endif
+.endif
     call mathlib_olean_object
     test rax,rax
     jz .Lschema_bad
+.ifdef CACHE_V5
+    cmp word ptr [rax+4],dx
+    jne .Lschema_bad
+.endif
     cmp word ptr [rax+6],((\tag)<<8)|(\fields)
     jne .Lschema_bad
 .endm
@@ -145,7 +154,12 @@
     jne .Lschema_bad
     cmp word ptr [r12+56],0            # non-recursive and safe
     jne .Lschema_bad
-    cmp byte ptr [r12+58],0            # no reflexive declaration
+.ifdef CACHE_V5
+    # Exact 4.39 flags for the supported nonempty Prop structures.
+    cmp dword ptr [r12+59],0x01010100  # no K, projections, eta, large elimination
+    jne .Lschema_bad
+.endif
+    cmp byte ptr [r12+58],0            # v2 reflexive / v5 impredicative flag
     jne .Lschema_bad
     mov rcx,[r12+16]
     shr rcx,1

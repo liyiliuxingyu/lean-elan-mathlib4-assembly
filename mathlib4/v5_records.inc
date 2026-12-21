@@ -20,7 +20,23 @@
 .Lvp_name_size: .quad 0
 .Lvp_stack: .skip VP_DEPTH*8
 .Lvp_name: .skip VP_NAME_MAX+8
+.Lvp_digits: .skip 32
 .text
+
+# RAX = unsigned. Returns RSI and RDX. Keeps R8 and R9 intact.
+.Lvp_decimal:
+    lea rsi,[rip+.Lvp_digits+32]
+    mov ecx,10
+1:  xor edx,edx
+    div rcx
+    add dl,'0'
+    dec rsi
+    mov [rsi],dl
+    test rax,rax
+    jnz 1b
+    lea rdx,[rip+.Lvp_digits+32]
+    sub rdx,rsi
+    ret
 
 # RBP = zero-based declaration ordinal. Preserves RBP and R12..R15.
 .Lvp_record:

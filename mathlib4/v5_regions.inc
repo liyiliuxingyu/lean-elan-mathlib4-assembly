@@ -18,6 +18,7 @@
 .Lvp_count: .quad 0
 .Lvp_end: .quad 0
 .Lvp_names: .quad 0
+.Lvp_import_data: .quad 0
 .Lvp_constants: .quad 0
 .Lvp_stat: .skip 160
 .Lvp_path: .skip VP_PATH_MAX+16
@@ -206,6 +207,7 @@
     mov rax,[r15+8]
     call .Lvp_get_array
     mov [rip+.Lvp_imports],rdx
+    mov [rip+.Lvp_import_data],rax
     mov rax,[r15+16]
     call .Lvp_get_array
     mov [rip+.Lvp_names],rax

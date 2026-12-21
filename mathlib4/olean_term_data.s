@@ -19,6 +19,10 @@
     sub rax, [rdi + VIEW_BASE]
     jc .Lbad_ptr
 .Loffset_ptr:
+.ifdef CACHE_V5
+    mov rcx, r8
+    jmp mathlib_v5_address
+.else
     cmp rax, TERM_HEADER_BYTES
     jb .Lbad_ptr
     test al, 7
@@ -30,6 +34,7 @@
     ja .Lbad_ptr
     add rax, [rdi + VIEW_MAPPING]
     ret
+.endif
 .Lbad_ptr:
     xor eax, eax
     ret
@@ -50,9 +55,13 @@
     cmp rdx, [rax + 16]
     jne .Lbad_ptr
     lea rax, [rax + 32]
+.ifdef CACHE_V5
+    sub rcx, 32
+.else
     mov rcx, [rdi + VIEW_MAPPING]
     add rcx, [rdi + VIEW_SIZE]
     sub rcx, rax
+.endif
     cmp rdx, rcx
     ja .Lbad_ptr
     dec rdx

@@ -3,6 +3,7 @@
 .intel_syntax noprefix
 .include "olean_layout.inc"
 .text
+.ifndef CACHE_V5
 .globl mathlib_olean_index_new
 .type mathlib_olean_index_new,@function
 # (view, outstanding queries) -> temporary index or NULL for linear lookup.
@@ -127,6 +128,7 @@ mathlib_olean_index_free:
 .Lfree_done:
     ret
 .size mathlib_olean_index_free, .-mathlib_olean_index_free
+.endif
 
 .globl mathlib_olean_leaf_hash
 .hidden mathlib_olean_leaf_hash

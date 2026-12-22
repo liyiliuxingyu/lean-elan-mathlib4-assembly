@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "system": "Windows 11 x64",
+  "revision": "d633083e56e123dccdbeb6ca4e392fa47ad54e5a",
+  "archive": {
+    "name": "LeanAsm-Windows-Complete-x64.zip",
+    "bytes": 3796144068,
+    "uncompressed": 12594507584,
+    "sha256": "fa540cd0a906b224a9226c43b3d9977dd4ef695835424d38e0c02077fc22b984"
+  },
+  "relocation": {
+    "exit": 0,
+    "list_sha256": "ad9ed86d79d53d8a326a361bbe2b9711343fdf24d66830a0a570a8ea7d7fab2d",
+    "space_in_path": true,
+    "suites": 4,
+    "unicode_path": true,
+    "verified_including_manifest": 73298
+  },
+  "offline": {
+    "processes": 18,
+    "inputs": 264,
+    "reference_sha256": "409fe0cf3b4c603134e15929ce7afb44afa27c46d31040d2517cf23a406e08b8",
+    "manifest": "ca05079fdef838d6b0a6fdca1f48d45198c396b4004723eb26c488bb10dc58a8"
+  },
+  "shell": "fe2827a29282cd06a8883dd8397e8ee2fe31a00a36b9c80910092315154e0c62",
+  "replay": {
+    "axioms": 4,
+    "constants": 70441,
+    "direct_sorry": 0,
+    "duplicates_rechecked": 1048,
+    "inputs": {
+      "exe": "bef43ad58102802d0b8ef2ef3c24177b676c45b18be8294e46665e6be665ff69",
+      "inventory": "a254270b8c8ba75fe69bbed171acf0ecd065a9bf660c3f17380618326a3d943a",
+      "kit": "ca05079fdef838d6b0a6fdca1f48d45198c396b4004723eb26c488bb10dc58a8"
+    },
+    "log_sha256": "6f5f621ae69cfe2735b3f30a57346b5e3b3a20fe8eac182bf78b7f476afe37a2",
+    "modules": 687,
+    "roots": [
+      "Init"
+    ],
+    "table_sha256": "1a7ac435ea1a7256900e1b2bb56d454251f744429a85cb40be7158f9077c0ae9",
+    "tag": "Init",
+    "theorems": 49313,
+    "unsafe_or_partial": 782
+  },
+  "examples": {
+    "Probe": {
+      "cases": 33,
+      "inputs_per_route": 262,
+      "exe_bytes": 260746240,
+      "exe_sha256": "ddab992098ad9da7ad03dac80a395dcff5153bd2163d7107ce67755ca8a3f814",
+      "normalized_coff_sha256": "63cea684fa3e5448fdcc75a305c68e8b20ae6d0aa99a4308a452aa299cce5db7",
+      "reference_sha256": "1b5aa29ac97ae9f704051ce0ded098e140627347e5093d05d635815ef2b53b84",
+      "builder_sha256": "b6f76742618078380c29f5141d8acf33bffbd5e4eb8c9dd673d0b4f3a969b2ca"
+    },
+    "Everything": {
+      "cases": 33,
+      "inputs_per_route": 262,
+      "exe_bytes": 293768192,
+      "exe_sha256": "42a279ef10f6d99ee872fd920cfe16d67bae858cfe0001ea2c5f944c51dcc085",
+      "normalized_coff_sha256": "edb54728485951cef380f39e9712bdd5c23649b92a158c66304a53c5605e6319",
+      "reference_sha256": "1b5aa29ac97ae9f704051ce0ded098e140627347e5093d05d635815ef2b53b84",
+      "builder_sha256": "b6f76742618078380c29f5141d8acf33bffbd5e4eb8c9dd673d0b4f3a969b2ca"
+    }
+  }
+}

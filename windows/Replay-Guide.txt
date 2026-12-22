@@ -1,0 +1,26 @@
+LeanAsm · 证明复核
+
+本目录需与相同版本的 Lean-4.39 并列。只使用可信的原始模块文件。
+双击 Replay-Test.cmd 检查 Init.Prelude 与 Init.Core。测试会在内存中将一份
+Eq.symm 的证明换成类型错误的值，分别检查首次出现和重名证明都被拒绝。
+不会改写输入缓存。加 --batch 可跳过结束前的按键等待。
+
+命令行运行 Replay-Test.cmd --all 可按六组复核所有目标模块。每个组都从空的
+内核环境开始，只加载 .olean 及必要的 .server、.private 部分。程序读入完整的
+私有声明，调用重建的上游 Lean 内核逐条检查。重复定理会另外用临时新名称再验
+一次证明体。不加载 .ir 文件，也不运行 Lake。完成一个模块就往相应的 TSV 写一行。
+空闲物理内存或可提交内存低于 1536 MiB 时，批处理启动的全量复核会暂停读入新模块。
+若程序被中断，只有 TSV 中列出的模块已处理，整个组须以程序正常退出为准。
+
+表中 constants 是声明记录总数。unsafe_or_partial 是跳过的声明数。
+axioms 是接受的安全公理数。theorems 是定理记录数。duplicates_rechecked 是
+在本组内另验了证明体的重名定理数。direct_sorry 统计定理类型或证明体中直接
+出现的 sorry，未分析间接依赖。公理不会变成定理，接受也不代表消除了所有假设。
+
+各组的依赖会重叠。需要自动核对清单、按模块去重和生成汇总时，可在这个目录用
+Python 3.10+ 运行下列可选命令。请另选空的可写输出目录，保留各组日志以便复查。
+
+python -B replay.py --exe ReplayModules.exe --kit ..\Lean-4.39 --modules MODULES.tsv --case all --verify-inputs --reserve-mib 1536 --out ..\Replay-Reports
+
+代码、目标文件、反汇编和 LINK.json 来自同一次构建。依赖许可见相邻
+Lean-4.39\LICENSES。此工具使用上游内核，与手写汇编子集的证明检查器分开。

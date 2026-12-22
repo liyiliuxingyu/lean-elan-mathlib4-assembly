@@ -1,0 +1,68 @@
+# Windows x64 离线整合包
+
+把 `LeanAsm-Windows-Complete-x64.zip` 用支持 ZIP64 的解压工具解到**新的可写短路径**。保留 `LeanAsm` 下各子目录名称。建议为压缩包、解压文件和测试输出预留至少 20 GB。只编译可信的源码和缓存。Lean 宏、编译期代码和最终程序都可以执行本机操作。
+
+| 想做什么 | 入口 |
+| --- | --- |
+| 在现代 Windows 上检查安装 | 双击 `Test-All.cmd`。脚本按顺序运行四组自测，任一失败都会返回非零状态。命令行用 `Test-All.cmd --batch` |
+| 从自己的源码得到汇编 | 把单个 `.lean` 文件拖到 `Lean-Builder\Build-File.cmd`。按 1 生成 C、汇编、COFF 和反汇编，有 `main` 时按 2 可再链接 EXE。见[编译指南](BUILDER.md) |
+| 在命令行处理 Lean 和 Mathlib | 从压缩包根目录运行 `Lean-4.39\bin\lean.exe --version`。更多命令见[离线版](RUNTIME.md) |
+| 检查证明体 | 双击 `Kernel-Replay\Replay-Test.cmd` 快速测试。完整复核见下文 |
+| 测 Windows 7 x64 | **只带走 `LeanAsm-Windows-x64` 整个目录**，运行 `Win7-Test.cmd`，并检查中文窗口 `LeanAsm.exe`。兼容范围见[便携版](README.md) |
+
+所有入口可离线运行。使用预构建包无需安装 Python、Elan、编译器或修改系统 PATH。现代工具链使用 [UTF-8 进程代码页](https://learn.microsoft.com/en-us/windows/apps/design/globalizing/use-utf8-code-page)。这个选项自 Windows 10 1903 起可用。在本机 Windows 11 x64 上实测了中文和空格目录，未据此推断旧系统兼容性。Windows 7 便携版保留独立的静态兼容检查和自测，尚未在 Windows 7 实机运行。
+
+## 为什么需要两条验证路径
+
+1. **运行程序**。Lean 4 的编译器主体由 Lean 编写，内核和运行时也使用 C++。本项目用 Lean 的 C 后端导出 C，再用 Clang 生成可汇编的 Intel 语法 `.s` 和可重定位的 AMD64 COFF `.o`。用同一份 C 直接生成另一个目标文件，除时间戳外逐字节比较。`llvm-objdump -dr` 的结果用于对照机器指令和重定位，不能直接替代 `.s`。原来的[手写 UInt64 后端](../lean4/UINT64-COMPILER.md)能直接生成其支持范围内的目标文件。
+2. **检查证明**。可执行代码中通常不保留证明体。[ReplayModules.lean](../tests/export/ReplayModules.lean) 读同一版本的 `.olean` 及相应的 `.server` 和 `.private`。它从空内核环境出发，按依赖顺序调用以汇编重建的上游 `Kernel.Environment.replay`，不加载 `.ir` 或预先导入整个环境。遇到重名定理，另取临时名称让内核再检查该证明体。自测先接受 `Eq.symm` 的有效副本，再检查首次出现和重复出现的错误证明都被拒绝。该验证器和[手写汇编检查器](../tests/v5/proofs.md)分别统计。
+
+`Replay-Test.cmd --all --batch` 运行六组导入，每组单独启动一个进程。完整 Mathlib 占用较多内存，可能需要数小时。内存不足时，[Win64 汇编例程](replay_budget.s)查询可用物理内存与剩余提交量，低于阈值时在模块之间暂停。这个检查不能保证运行期间一定有足够内存。只有正常退出并输出接受消息才代表该组完成。
+
+要核对[独立清单](../tests/v5/proofs.md)并在合并时去掉重复模块，可在解压的 `LeanAsm` 目录使用 Python 3.10 或更新版本执行下列命令。第一次使用全新的输出目录。原命令可以复用已经完成且哈希匹配的组。中断的组从该组开头开始。
+
+```powershell
+python -B Kernel-Replay/replay.py --kit Lean-4.39 --exe Kernel-Replay/ReplayModules.exe --modules Kernel-Replay/MODULES.tsv --out ../Replay-Reports --case all --verify-inputs --reserve-mib 4096
+```
+
+- `COVERAGE.tsv` 每个模块一行，`RESULT.json` 保留各组和合并后的统计。记录数按模块计算，并非全局去重后的常量名数。`duplicates_rechecked` 与导入顺序有关，只在组内统计。
+- `unsafe_or_partial` 统计跳过的声明，`axioms` 是内核接受的安全公理。`direct_sorry` 只是定理类型或证明体中直接出现占位证明的记录数，未追踪间接依赖，也未消除公理。
+- 此检验适用于指定快照及可信的输入文件。核对整包请先使用单独公布的 SHA-256。包内 `SHA256SUMS.txt` 覆盖它自身之外的所有发布文件。
+
+## 从工作副本构建
+
+在仓库根目录运行 PowerShell。先按[运行时说明](RUNTIME.md)准备 `$tc`、`$ml`、`$cc`、`$native`、`$runtime` 和 `$common`，只用工作副本。便携包使用[第 41 阶段](README.md)的构建结果。下例的 `$modules` 是第 33 阶段完整的 `MODULES.tsv`，包含公开和完整视图。它和静态库的 `MODULES.tsv` 用途不同。按实际位置设置下面三个输入路径。
+
+```powershell
+$portable = '..\Stage41\LeanAsm-Windows-x64.zip'
+$modules = '..\Stage33\Declarations\MODULES.tsv'
+$checker = 'build\windows\bin\lean-v5-check.exe'
+$b = '..\programs43'
+$d = '..\drop43'
+$a = '..\LeanAsm-Windows-Complete-x64.zip'
+python -B windows/link_assembly.py @common --utf8 --shell --out "$b\shell"
+python -B windows/link_assembly.py @common --utf8 --program LakeMain --out "$b\lake"
+python -B windows/link_assembly.py @common --utf8 --program LeanChecker --out "$b\checker"
+python -B windows/link_assembly.py @common --utf8 --program LeanExport --out "$b\export"
+python -B windows/link_assembly.py @common --utf8 --program LeanIR --out "$b\ir"
+python -B windows/link_assembly.py @common --utf8 --compiler "$b\shell\lean.exe" --source tests/export/Everything.lean --out "$b\everything"
+python -B windows/link_assembly.py @common --utf8 --compiler "$b\shell\lean.exe" --source tests/export/ReplayModules.lean --support-asm windows/replay_budget.s --out "$b\replay"
+python -B windows/offline.py @common --build $b --out "$d\Lean-4.39"
+python -B windows/builder.py --out "$d\Lean-Builder" --kit "$d\Lean-4.39" --native $native --runtime $runtime --toolchain $tc --llvm (Split-Path $cc) --checker $checker
+python -B windows/combined.py --kit "$d\Lean-4.39" --builder "$d\Lean-Builder" --portable $portable --modules $modules --replay "$b\replay" --archive $a --extract '..\中文 测试'
+```
+
+[打包脚本](combined.py)对本地目录只复制清单内的文件，核对编译器、库和 [UTF-8 清单资源](utf8.s)是否一致。打包后先读回所有条目验证，再发布 ZIP。压缩包内第一层目录是 `LeanAsm`。选用 `--check --archive 路径` 可只复验已存在的整合包。
+
+```powershell
+$root = '..\中文 测试\LeanAsm'
+python -B tests/export/replay_check.py
+python -B tests/export/combined_check.py $root --out ..\suite-log
+python -B tests/export/offline_check.py "$root\Lean-4.39" --report ..\offline.json
+python -B tests/export/builder_check.py "$root\Lean-Builder" --out ..\probe
+python -B tests/export/builder_check.py "$root\Lean-Builder" --everything --out ..\everything
+```
+
+验收时清空 PATH，设置无效的外部 Lean 路径，检查程序是否仍能定位同包工具。四组自测结束后，对照清单重新计算全部原始文件的哈希。编译器专项测试同时覆盖拒绝错误证明、保护现有输出目录、中文路径和三种输入下生成的程序。
+
+[Windows 11 x64 实测数据](../tests/export/COMPLETE.json)记录 ZIP、入口程序、示例程序和 Init 复核的摘要。复现 Init 记录可将 `--case all` 改为 `--case Init`。Init 共 687 个模块和 49,313 条定理记录。两次构建的复核程序分别带有和不带 UTF-8 资源，生成的 Init 明细逐字节相同。

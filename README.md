@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第四十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第四十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 43 阶段 · Windows 离线整合包与证明复核
+
+- [Windows 离线整合包](windows/COMPLETE.md)包含原生 Lean 与 Mathlib、编译工具、证明复核和独立的手写汇编便携目录。现代工具使用[汇编写入的 UTF-8 资源](windows/utf8.s)。在 Windows 11 x64 的中文和空格目录解压运行四组自测后，全部 73,298 个发布文件通过校验。Windows 7 兼容检查只覆盖便携目录。
+- [本机验收记录](tests/export/COMPLETE.json)包含两个从 Lean、C 和汇编构建的样例及 Init 复核。重建的上游内核从空环境载入 687 个模块，检查了 49,313 条定理记录，包含 1,048 条额外验过证明体的重名记录。手写汇编内核的独立覆盖范围见第 41 阶段。
 
 ## 第 42 阶段 · 在 Windows 上把自己的 Lean 文件编到 EXE
 

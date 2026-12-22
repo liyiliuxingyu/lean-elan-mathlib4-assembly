@@ -125,6 +125,17 @@ def compile_driver(source, compiler, stock, tc, out, run, rows):
     return obj, roots
 
 
+def assemble_utf8(out, run):
+    """Build the modern Windows RT_MANIFEST resource directly from assembly."""
+    (out / "utf8.s").write_bytes((HERE / "utf8.s").read_bytes())
+    run("clang", "-cc1as", "-triple", TRIPLE_WIN, *AS_FLAGS, "utf8.s", "-o", "utf8.o")
+    obj = out / "utf8.o"
+    data = normalize(obj.read_bytes(), "windows")
+    require(b".rsrc" in data and b">UTF-8</activeCodePage>" in data, "missing UTF-8 resource")
+    obj.write_bytes(data)
+    return obj.name
+
+
 def build(args):
     require(os.name == "nt", "use a Windows x64 host with Clang + MinGW-w64")
     folder = args.native.resolve(strict=True)
@@ -181,6 +192,20 @@ def build(args):
             compiler = args.compiler.resolve(strict=True) if args.compiler else tc / "bin/lean.exe"
             name = "asm-lean" if args.frontend else source.stem
             driver, roots = compile_driver(source, compiler, not args.compiler, tc, out, run, rows)
+        if args.support_asm:
+            support = args.support_asm.resolve(strict=True)
+            require(support.suffix == ".s" and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", support.stem)
+                    and support.stem.lower() != name.lower(), "choose a separate support .s file")
+            (out / support.name).write_bytes(support.read_bytes())
+            obj = support.stem + ".o"
+            run("clang", "-cc1as", "-triple", TRIPLE_WIN, *AS_FLAGS, support.name, "-o", obj)
+            (out / obj).write_bytes(normalize((out / obj).read_bytes(), "windows"))
+            listing = run("llvm-objdump", "-dr", "--x86-asm-syntax=intel", obj)
+            (out / (support.stem + ".disasm.txt")).write_bytes(listing)
+            extra.append(obj)
+        if args.utf8:
+            require(name.lower() != "utf8" and not (out / "utf8.s").exists(), "reserved name utf8")
+            extra.append(assemble_utf8(out, run))
         if args.frontend or args.shell:
             symbols = run("llvm-nm", "--defined-only", "-g", "--just-symbol-name", archive)
             exports = make_exports(symbols, rows, out / "frontend.def")
@@ -196,6 +221,8 @@ def build(args):
         (out / "IMPORTS.txt").write_bytes(report)
         dlls = sorted({x.decode().lower() for x in re.findall(rb"Name: (\S+\.dll)", report, re.I)})
         require(dlls and all("lean" not in d for d in dlls), "unexpected Lean DLL dependency")
+        if args.utf8:
+            require(b">UTF-8</activeCodePage>" in (out / exe).read_bytes(), "missing manifest")
         modules = ["module\tin_import_graph\n"]
         modules.extend(f"{key}\t{int(key in wanted)}\n" for key in sorted(linked))
         (out / "LINKED.tsv").write_bytes("".join(modules).encode())
@@ -222,12 +249,16 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="new program directory")
     parser.add_argument("--compiler", type=Path, help="trusted asm-lean.exe for compiling the driver")
     parser.add_argument("--runtime", type=Path, help="C++ assembly output from cpp_archive.py")
+    parser.add_argument("--support-asm", type=Path, help="trusted Win64 .s file for --source")
+    parser.add_argument("--utf8", action="store_true", help="embed UTF-8 manifest for modern Windows")
     program = parser.add_mutually_exclusive_group(required=True)
     program.add_argument("--frontend", action="store_true", help="build asm-lean.exe")
     program.add_argument("--shell", action="store_true", help="link upstream CLI using --runtime")
     program.add_argument("--source", type=Path, help="trusted .lean source with main")
     program.add_argument("--program", choices=sorted(PROGRAMS), help="link an existing program object")
     args = parser.parse_args()
+    if args.support_asm and not args.source:
+        parser.error("--support-asm requires --source")
     if (args.program or args.shell) and args.compiler:
         parser.error("--program and --shell do not compile source")
     if args.shell and not args.runtime:

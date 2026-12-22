@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 
 from link_assembly import HERE, AS_FLAGS, FLAGS, TRIPLE_WIN, LIBS, canonical, hash_path, require
+from link_assembly import assemble_utf8
 from cpp_archive import LIBRARIES
 from audit import inspect
 
@@ -27,7 +28,7 @@ LICENSES = ("clang clang-libs lld llvm-libs llvm-tools libffi libiconv libxml2 z
 MANIFEST = "BUILDER.json"
 
 
-def options():
+def options(utf8=False):
     # Substituted paths are always double-quoted. No user-provided switch is
     # interpreted by Clang. The executable directory is denoted by @.
     common = ["--target=" + TRIPLE_WIN, *FLAGS, r'-I"@\include"', '"-ffile-prefix-map=@=LeanSDK"']
@@ -37,14 +38,15 @@ def options():
         "asm_flags": ["-cc1as", "-triple", TRIPLE_WIN, *AS_FLAGS, "Program.s", "-o", "Program.o"],
         "link_flags": ["--target=" + TRIPLE_WIN, "-fuse-ld=lld", "-static", "-o", "Program.exe",
                        "-Wl,--stack,104857600", "-Wl,--gc-sections", "-Wl,--no-insert-timestamp",
-                       "Program.o", r'-L"@\lib"', "-lLeanAsm", "-lLeanCoreAsm", "-lLeanRuntimeAsm",
+                       "Program.o", *([r'"@\lib\utf8.o"'] if utf8 else []), r'-L"@\lib"',
+                       "-lLeanAsm", "-lLeanCoreAsm", "-lLeanRuntimeAsm",
                        "-lcadical", *("-l" + s for s in LIBS)],
     }
 
 
-def build_driver(dst):
+def build_driver(dst, utf8=False):
     args = ['.section .rdata,"dr"']
-    for key, flags in options().items():
+    for key, flags in options(utf8).items():
         value = " ".join(flags)
         require(len(value) < 3000 and value.count("@") <= 4, "command too long")
         args.append(key + ": .asciz " + json.dumps(value))
@@ -119,7 +121,19 @@ def assemble(args, dst):
                 require(path.resolve().is_relative_to(folder), "unexpected external license")
                 copy(path, prefix + "/" + path.relative_to(folder).as_posix())
 
-    build_driver(dst)
+    utf8 = "utf8.o" in history["files"]
+    if utf8:
+        lib = dst / "lib"
+        lib.mkdir()
+
+        def run(tool, *argv):
+            subprocess.run([llvm / "bin" / (tool + ".exe"), *argv], cwd=lib,
+                           check=True, stdin=subprocess.DEVNULL, timeout=60)
+
+        assemble_utf8(lib, run)
+        require(hash_path(lib / "utf8.o") == history["files"]["utf8.o"],
+                "manifest object differs from the compiler")
+    build_driver(dst, utf8)
     version, extra = headers(llvm, tc, dst)
     print("Driver built,", len(extra), "required Clang/CRT headers", flush=True)
     for name, expected in archive["headers"].items():
@@ -151,7 +165,7 @@ def assemble(args, dst):
         (dst / name).write_bytes(data)
     files = {p.relative_to(dst).as_posix(): hash_path(p) for p in sorted(dst.rglob("*")) if p.is_file()}
     info = dict(schema=1, target=TRIPLE_WIN, clang=version, compiler=offline["files"]["bin/lean.exe"],
-                sdk=SDK, flags=options(), files=files)
+                sdk=SDK, flags=options(utf8), files=files)
     (dst / MANIFEST).write_bytes(canonical(info))
     print("Prepared", len(files), "files", flush=True)
 
@@ -159,7 +173,7 @@ def assemble(args, dst):
 def validate(info):
     files = info["files"]
     require(info["schema"] == 1 and info["sdk"] == SDK and info["target"] == TRIPLE_WIN and
-            info["flags"] == options() and len(files) == len({name.casefold() for name in files}),
+            info["flags"] == options("lib/utf8.o" in files) and len(files) == len({name.casefold() for name in files}),
             "wrong builder format")
     require({"lib/libLeanAsm.a", "LeanAsmBuild.exe", "lean-v5-check.exe", "Builder-Test.cmd",
              "Build-File.cmd",

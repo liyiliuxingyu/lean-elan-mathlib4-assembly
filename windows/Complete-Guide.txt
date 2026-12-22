@@ -1,0 +1,46 @@
+LeanAsm · Windows x64 离线版
+==============================
+
+先完整解压到可写的短路径，例如 E:\LeanAsm。建议预留 20 GB 磁盘空间。
+请保留同级目录的名称。所有入口均可离线运行，无须安装 Elan、Python 或全局编译器。
+只处理可信的 Lean 文件、C 文件、汇编文件和编译缓存。Lean 可以在编译时执行代码。
+
+现代 Windows x64
+-----------------
+
+1. 双击 Test-All.cmd。它依次运行手写汇编版自测、Lean 与 Mathlib 测试、
+   编译及链接测试、证明复核测试。看到 PASS - all four Windows suites 即通过。
+   测试会在相应目录留下结果。批处理可加 --batch 取得退出码。
+
+2. 将一个可信的 .lean 文件拖到 Lean-Builder\Build-File.cmd。
+   按 1 生成 C、汇编、目标文件和反汇编。按 2 还会链接 EXE，源文件须提供 main。
+   可先试 Lean-Builder\examples\Identity.lean（选 1）和 Probe.lean（选 2）。
+   结果保存在 Lean-Builder\Build-数字-数字 中。原始文件保持不变。
+   Program.s 是编译器输出的汇编源码。Program.o 是可重定位的 COFF 机器码。
+   Program.disasm.txt 是带重定位信息的反汇编清单。证明保存在 .olean，
+   生成的 C 和机器码通常省略证明项。其余用法见 Lean-Builder\README.txt。
+
+3. 使用 Lean-4.39\bin\lean.exe 运行完整 Lean 命令，示例在 Lean-4.39\examples。
+   Lean-4.39\bin\Everything.exe 是已链接完整 Mathlib 导入的样例程序。
+   这个工具包使用汇编重建的上游 Lean 和运行时，保留了与该版本匹配的模块缓存。
+   编译器与 LLVM 工具较大，完整 Mathlib 导入需要较多内存。
+
+4. 双击 Kernel-Replay\Replay-Test.cmd 可快速验证正确和错误的证明。
+   全库复核可在命令行运行 Kernel-Replay\Replay-Test.cmd --all。
+   它可能需要数小时和大量内存。各组的依赖有重合，不可将模块数直接相加。
+   详细说明在 Kernel-Replay\README.txt。
+
+Windows 7 x64 兼容检查
+----------------------
+
+只复制 LeanAsm-Windows-x64 整个目录。双击其中的 Win7-Test.cmd，
+在同一目录查看 WinCheck-OS-数字-数字.txt，确认 WinCheck exit code 0。
+也可打开 LeanAsm.exe 查看中文窗口、示例和汇编输出。这是手写汇编子集。
+已在现代 Windows x64 上自测，并对这个便携目录执行 Windows 7 静态兼容检查。
+仍需在真实的 Windows 7 x64 系统上验证。其余目录和 Test-All.cmd 面向现代系统。
+
+源码与许可
+----------
+
+https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly
+各组件附带相应许可。SHA256SUMS.txt 记录发布文件的校验值。

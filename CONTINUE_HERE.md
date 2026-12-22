@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第四十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第四十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -23,6 +23,8 @@
 ## Windows 接续
 
 先读 [Windows 验收与复验步骤](windows/README.md)。第 25 阶段在 Windows 11 x64 上增加了原生程序、图形界面、UInt64 的直接 COFF 输出、离线 Elan、v2 缓存检查和独立的 v5 元数据读取入口。原 Linux 工作流仍在下文。
+
+现代系统请看[整合包与证明复核](windows/COMPLETE.md)。`python -B tests/export/replay_check.py` 可在不安装 Lean 的情况下检查报告解析、去重、断点复用和 ZIP 清单。全库复核使用上游 `Lean.Replay` 和指定快照的完整私有缓存，不能记入手写汇编检查器的通过数。
 
 下一步是在 Windows 7 x64 上解压相同 ZIP，运行随包自测和图形窗口，保留系统版本、包哈希和输出。当前只做了 PE 检查和 API 文档对照。另一条独立工作线是扩充缓存证明验证。v5 公开元数据无法证明对应定理，切勿把公开缓存中的占位条目交给 v2 证明路径。
 

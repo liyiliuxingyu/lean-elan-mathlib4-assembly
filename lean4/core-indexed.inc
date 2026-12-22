@@ -17,30 +17,43 @@ asm_core_same_level:
     ret
 .size asm_core_same_level,.-asm_core_same_level
 
-# RDI = WHNF of a function, RSI = its borrowed final argument, RCX = rule
-# table. The six arguments and the registered eliminator are required.
-# Permit the K rule only for identical endpoints (pointer identity or the
-# very same bound variable). Otherwise require an actual constructor.
-# Return an owned minor premise, or null if the term is stuck.
+# RDI is the function in WHNF, RSI the final argument, RCX the rule table.
+# Count all applications before dispatch: a partial heterogeneous
+# eliminator has the arity of a full homogeneous one and must stay stuck.
+# K is allowed only for identical endpoints (and identical indices for
+# the heterogeneous type). Otherwise require a genuine constructor.
+.macro j_same_or_ctor x,y
+    cmp \x,\y
+    je 1f
+    cmp byte ptr [\x+7],0
+    jne .Lj_constructor
+    cmp byte ptr [\y+7],0
+    jne .Lj_constructor
+    mov rax,[\x+8]
+    cmp rax,[\y+8]
+    jne .Lj_constructor
+1:
+.endm
 .Lreduce_indexed:
+    mov rdx,rdi
+    mov r8d,1
+.Lj_spine:
     guard .Lno
     cmp byte ptr [rdi+7],5
-    jne .Lno
-    mov r10,[rdi+16]                   # right endpoint
+    jne .Lj_head
+    cmp r8d,7
+    jae .Lno
+    inc r8d
     mov rdi,[rdi+8]
-    cmp byte ptr [rdi+7],5
+    jmp .Lj_spine
+.Lj_head:
+    cmp byte ptr [rdi+7],4
     jne .Lno
-    mov r8,[rdi+16]                     # minor premise
-.rept 2
-    mov rdi,[rdi+8]
-    cmp byte ptr [rdi+7],5
-    jne .Lno
-.endr
-    mov r11,[rdi+16]                   # left endpoint
-    mov rdi,[rdi+8]
-    cmp byte ptr [rdi+7],5
-    jne .Lno
-    mov rdi,[rdi+8]
+    cmp r8d,3
+    je .Lj_lookup
+    cmp r8d,6
+    jb .Lno
+.Lj_lookup:
     mov r9,[rcx]
     add rcx,8
 .Lj_search:
@@ -53,15 +66,30 @@ asm_core_same_level:
     dec r9
     jmp .Lj_search
 .Lj_found:
-    cmp r10,r11
-    je .Lj_same
-    cmp byte ptr [r10+7],0
-    jne .Lj_constructor
-    cmp byte ptr [r11+7],0
-    jne .Lj_constructor
-    mov rax,[r10+8]
-    cmp rax,[r11+8]
-    jne .Lj_constructor
+    cmp [rcx+J_ARITY],r8
+    jne .Lno
+    cmp r8d,3
+    jne .Lj_relation
+    mov r8,[rdx+16]                   # singleton: J M r h
+    jmp .Lj_same
+.Lj_relation:
+    mov r10,[rdx+16]                  # right endpoint
+    mov rdx,[rdx+8]
+    cmp r8d,7
+    jne .Lj_minor
+    mov r9,[rdx+16]                   # right type B
+    mov rdx,[rdx+8]
+.Lj_minor:
+    mov r8,[rdx+16]                   # minor premise r
+    mov rdi,[rdx+8]
+    mov rdi,[rdi+8]                   # J A a
+    mov r11,[rdi+16]
+    j_same_or_ctor r10,r11
+    cmp qword ptr [rcx+J_ARITY],7
+    jne .Lj_same
+    mov rdi,[rdi+8]                   # J A
+    mov r11,[rdi+16]
+    j_same_or_ctor r9,r11
 .Lj_same:
     mov rdi,r8
     jmp .Lretain_expr

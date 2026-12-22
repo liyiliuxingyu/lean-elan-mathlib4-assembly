@@ -55,7 +55,9 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 
 `imports` 对 `Init.Prelude`、`Init.Coe`、`Init.Notation`、`Init.SizeOf`、`Init.Tactics` 和 `Init.Core` 的同一批 662 条定理补齐依赖再测。通过数由 23 增至 56，另有 605 条暂不支持、1 条 `apply_eqRec` 被当前内核拒绝。这 662 条已计入 `single`。两系统的六模块明细、模块统计和汇总文件逐字节一致。每组 SHA-256 按模块名称排序，依次输入模块名的 UTF-8 字节、一个 NUL 和该模块所有逐定理行（含 LF）的原始 SHA-256 摘要，空模块也计入。
 
-第 37 阶段加入[刚性参数的层级等价判断](../core-check/README.md#刚性宇宙层级)后，所有 `single` 记录保持不变。六模块的 `imports` 现在有 56 条通过、606 条暂不支持、0 条拒绝。`apply_eqRec` 的声明类型可以通过，证明体中的构造仍超出实现范围。两平台的六模块报告已重新逐字节比较。
+第 37 阶段加入[刚性参数的层级等价判断](../core-check/README.md#刚性宇宙层级)后，所有 `single` 记录保持不变。六模块的 `imports` 当时有 56 条通过、606 条暂不支持、0 条拒绝。`apply_eqRec` 的声明类型可以通过，证明体中的构造仍超出实现范围。两平台的六模块报告已重新逐字节比较。
+
+第 41 阶段新增零个或一个无字段构造器的命题消去，以及异构相等的[双索引规则](../core-check/cache.md#普通相等与异构相等的消去)。`single` 下 Lean SDK 通过 30 条，Mathlib 通过 5 条，另有 585,769 条暂不支持。六个 Init 模块单独检查有 25 条通过，补齐依赖后有 118 条通过、544 条暂不支持、0 条拒绝。通过的包括 `eq_of_heq`、`heq_of_eq`、`apply_eqRec`、`HEq.symm` 和 `HEq.trans`。两平台的六模块清单、计数与摘要逐字节一致。
 
 ## 读取与验证的范围
 
@@ -63,7 +65,7 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 - [共享检查路径](../../lean4/cache-check.s)将受支持的表达式和层级重建为独立对象，按声明验证引用的定理与安全定义。核对命题结构的字段、构造器和投影，以及具有同一形状的索引自反关系、构造器和消去规则。v5 的绑定表达式、let 和声明记录使用各自的精确长度，并检查对应版本的消去与投影标记。
 - 可显式提供最多 31 个 `模块名=文件` 参数。仅能从导入图可达的模块解析外部引用。`--lean-path` 通过 `LEAN_PATH` 查找依赖，最多载入 1,024 个模块，包含根模块。导入图用于判定可达性，未复现官方命名空间解析、访问权限、元编程和全部模块语义。遇到缺少的导入、导入环或重名候选时可能失败。请使用来源可信、版本一致且读取期间保持不变的缓存。
 - 查找声明使用旧检查器的点分名字语法，最多 64 个组件。`mathlib-v5` 的全部转义形式并未扩展到此命令。每次检查有表达式深度、展开数量、名称扫描与内核资源上限。一般递归归纳类型、任意消去器、完整算术与所有 Mathlib 证明尚未支持。检查失败不能直接推导命题为假。
-- [声明表与表达式图统计](README.md)只说明读取覆盖。测试中的 85 次成功包含同一证明在不同依赖配置下的复验，不作为独立定理覆盖数。
+- [声明表与表达式图统计](README.md)只说明读取覆盖。测试中的 104 次成功包含同一证明在不同依赖配置下的复验，不作为独立定理覆盖数。
 
 ## 复验
 
@@ -81,4 +83,4 @@ python -B tests/v5/proofs.py build/windows/bin/lean-v5-check.exe build/windows/b
 
 [样例生成器](proof_fixtures.py)复用原有关系、结构与导入测试的 Lean 源码，增加 `module` 和公开导入，并将空前导环境中的 `ident` 标为 `noncomputable` 以免依赖代码生成用的 `lcAny`。测试只检查其定义体。另含[私有定理与两种不同类型的选择证明](ChoiceProof.lean)、单文件样本和跨三个分片的构造样例。
 
-[测试程序](proofs.py)在 Windows x64 和 Linux x86-64 上各执行 137 项，含 85 次通过、43 次拒绝或超出范围、9 次输入错误。其中六条定理需要在含刚性参数的层级表达式之间转换。25 项独立改动中，交换 `ChoiceProof.left` 和 `ChoiceProof.right` 的证明后，`mathlib-v5 --expr` 仍能读取闭合的证明图，内核则拒绝错误类型。只有汇编程序读取改动过的文件。实际 SDK 样本选自 `Init.Prelude` 的 `Eq.symm`、`Eq.trans`、`Eq.subst`、`congrArg`、`And.left`、`And.right` 以及 `Init.Core` 的 `imp_intro`、`Iff.mp`、`Iff.mpr`、`id_def`、`proof_irrel`、`cast_eq`。
+[测试程序](proofs.py)在 Windows x64 和 Linux x86-64 上各执行 220 项单条检查，含 104 次通过、107 次拒绝或超出范围、9 次输入错误。另有 20 次批量调用。89 项独立改动覆盖互换闭合证明、替换构造器、删改规则、混用两个归纳族的索引数、伪造分配长度和更换束缚变量等。改坏的文件只交给汇编程序。测试使用 `--sdk-lib` 额外验证了 `Init.Prelude` 和 `Init.Core` 的 20 条真实定理。

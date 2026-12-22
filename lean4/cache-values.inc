@@ -55,6 +55,8 @@
     call mathlib_olean_object
     test rax,rax
     jz .Lparts_fail
+    cmp word ptr [rax+4],32
+    jne .Lparts_fail
     cmp word ptr [rax+6],3
     jne .Lparts_fail
     mov r13,rax

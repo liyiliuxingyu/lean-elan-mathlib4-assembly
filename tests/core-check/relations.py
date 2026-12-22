@@ -73,7 +73,9 @@ def verify(exe, saved, work):
                      "one", "towers", "distinct", "sameEnd", "differentEnds", "functions",
                      "mixed", "Both.forward", "Both.back", "apply", "swap", "beta",
                      "openTerms", "combine", "Combination.first", "Combination.second",
-                     "Combination.third"):
+                     "Combination.third", "impossible", "point", "otherPoint", "sole", "unitBeta",
+                     "acrossSelf", "acrossSymm", "acrossTrans", "acrossBeta", "acrossSame",
+                     "acrossDifferent"):
             check(name, ext=ext)
         for name in ("Same", "Same.base", "Same.rec", "substitute", "unverified",
                      "viaAxiom", "notReflexivity"):
@@ -149,6 +151,30 @@ def verify(exe, saved, work):
     # For distinct variable endpoints, the neutral eliminator must not
     # reduce to the input value. This changes the proof from hz to hb.
     bad("differentEnds", f.descend(f.body("differentEnds"),8)+24,
+        f.word(f.descend(f.body("self"),1)+16))
+    # Empty and singleton eliminators have different minor counts, K
+    # flags and computation rules. Their tails must agree with the parent.
+    empty, unit = f.val("VoidCase.rec"), f.val("Only.rec")
+    for key, one, other in (("impossible", empty, unit), ("sole", unit, empty)):
+        for field in (16, 48, 56):
+            bad(key, one+field, f.word(other+field))
+        bad(key, one+64, f.data[one+64] ^ 1, 1)
+        bad(key, one+65, 1, 1)
+        bad(key, f.ptr(one+8)+16, 1)
+        bad(key, f.ptr(one+8)+24, f.word(f.ptr(other+8)+24))
+    bad("point", f.val("point")+16, f.word(f.val("otherPoint")+16))
+    unit_rule = f.ptr(f.ptr(unit+56)+8)
+    bad("sole", unit_rule+8, f.word(f.const("Second.point")+8))
+    bad("sole", unit_rule+24, f.word(rule+24))
+    across = f.val("Across.rec")
+    bad("acrossSelf", f.val("Across")+24, 3)
+    bad("acrossSelf", f.const("Across.base")+24, f.word(f.const("Same.base")+24))
+    bad("acrossSymm", across+32, 3)
+    bad("acrossSymm", f.const("Across.rec")+24, f.word(f.const("Same.rec")+24))
+    bad("acrossSymm", f.ptr(f.ptr(across+56)+8)+24, f.word(rule+24))
+    # The heterogeneous eliminator on different endpoints must stay
+    # neutral. Replacing hz by hb would be sound only after a reduction.
+    bad("acrossDifferent", f.descend(f.body("acrossDifferent"),9)+24,
         f.word(f.descend(f.body("self"),1)+16))
     # Only parameter-to-parameter arrows are admitted as record fields.
     first = f.descend(f.pi("Both.mk"),2)

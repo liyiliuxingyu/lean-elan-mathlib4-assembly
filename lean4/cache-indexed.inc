@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
-# A single indexed family schema. R and its constructor C may have any
-# names. The type, constructor, dependent eliminator and only computation
-# rule are validated as syntax, never accepted by spelling or cached hashes.
+# Two reflexivity schemas plus nullary empty and singleton predicates.
+# The types, constructors, dependent eliminators and computation rules
+# are validated as syntax, never accepted by spelling or cached hashes.
 #   R : {A : Sort u} -> A -> A -> Prop
 #   C : {A : Sort u} -> (a : A) -> R a a
 #   J : (A a) -> (M : (b : A) -> R a b -> Sort v) ->
 #       M a (C a) -> (b : A) -> (h : R a b) -> M b h
 
-# Trusted, finite prefix trees. Bytes 0..4 mean de Bruijn variables.
+# The second schema has the additional index B : Sort u before b : B.
+# Trusted, finite prefix trees. Bytes 0..7 mean de Bruijn variables.
 .equ IX_P,8
 .equ IX_U,9
 .equ IX_V,10
@@ -16,6 +17,8 @@
 .equ IX_APP,13
 .equ IX_PI,14
 .equ IX_LAM,15
+.equ IX_Z,16                          # nullary predicate (no levels)
+.equ IX_INTRO,17                      # its unique constructor (no levels)
 .section .rodata
 .Lix_type:
     .byte IX_PI,IX_U, IX_PI,0, IX_PI,1, IX_P
@@ -40,7 +43,44 @@
     .byte IX_LAM
     ix_minor
     .byte 0
+.Lhix_type:
+    .byte IX_PI,IX_U, IX_PI,0, IX_PI,IX_U, IX_PI,0, IX_P
+.Lhix_ctor:
+    .byte IX_PI,IX_U, IX_PI,0, IX_APP,IX_APP,IX_APP,IX_APP,IX_R,1,0,1,0
+.macro hix_motive
+    .byte IX_PI,IX_U, IX_PI,0, IX_PI,IX_APP,IX_APP,IX_APP,IX_APP,IX_R,3,2,1,0, IX_V
+.endm
+.macro hix_minor
+    .byte IX_APP,IX_APP,IX_APP,0,2,1, IX_APP,IX_APP,IX_C,2,1
+.endm
+.Lhix_elim:
+    .byte IX_PI,IX_U, IX_PI,0, IX_PI
+    hix_motive
+    .byte IX_PI
+    hix_minor
+    .byte IX_PI,IX_U, IX_PI,0, IX_PI,IX_APP,IX_APP,IX_APP,IX_APP,IX_R,5,4,1,0
+    .byte IX_APP,IX_APP,IX_APP,4,2,1,0
+.Lhix_rhs:
+    .byte IX_LAM,IX_U, IX_LAM,0, IX_LAM
+    hix_motive
+    .byte IX_LAM
+    hix_minor
+    .byte 0
+.Lempty_elim:
+    .byte IX_PI,IX_PI,IX_Z,IX_V, IX_PI,IX_Z,IX_APP,1,0
+.Lunit_elim:
+    .byte IX_PI,IX_PI,IX_Z,IX_V, IX_PI,IX_APP,0,IX_INTRO, IX_PI,IX_Z,IX_APP,2,0
+.Lunit_rhs:
+    .byte IX_LAM,IX_PI,IX_Z,IX_V, IX_LAM,IX_APP,0,IX_INTRO,0
 .text
+
+.macro ix_template part
+    lea rbx,[rip+.Lix_\part]
+    cmp qword ptr [r12+IX_INDICES],3
+    je 1f
+    lea rbx,[rip+.Lhix_\part]
+1:
+.endm
 
 # Scratch owned by .Lindexed_symbol. All serialized addresses are local to
 # view R14. R12 points at the canonical family instance, R13 at this frame.
@@ -55,6 +95,7 @@
 .equ XI_U,64
 .equ XI_V,72
 .equ XI_RULE,80
+.equ XI_ARITY,88
 .equ XI_FRAME,96
 
 # Check one non-anonymous level name, returning its serialized pointer.
@@ -146,6 +187,19 @@
     jmp .Lix_expr_done
 .Lix_const:
     ix_node 4,2,32
+    cmp dword ptr [rsp+8],IX_Z
+    jb .Lix_poly_const
+    cmp qword ptr [rax+16],1
+    jne .Lix_expr_fail
+    mov rcx,[r12+REC_NAME]
+    mov rdi,[r12+REC_TYPE]
+    cmp dword ptr [rsp+8],IX_INTRO
+    cmove rcx,[r12+REC_CTOR_NAME]
+    cmove rdi,[r12+REC_CTOR]
+    cmp [rax+8],rcx
+    jne .Lix_expr_fail
+    jmp .Lix_retain
+.Lix_poly_const:
     mov rcx,[r12+IX_NAME]
     cmp dword ptr [rsp+8],IX_C
     cmove rcx,[r12+IX_CONAME]
@@ -170,6 +224,7 @@
     mov rdi,[r12+IX_TYPE]
     cmp dword ptr [rsp+8],IX_C
     cmove rdi,[r12+IX_CTOR]
+.Lix_retain:
     mov [rsp],rdi
     call lean_inc
     mov rax,[rsp]
@@ -261,6 +316,8 @@
     mov rsi,[rax+16]
     jmp .Lix_find_ind
 .Lix_rec_request:
+    cmp qword ptr [rbp+NARGS],1
+    je .Lix_nullary
     cmp qword ptr [rbp+NARGS],2
     jne .Lix_bad
     mov [r13+XI_V],rcx
@@ -320,8 +377,13 @@
     mov rbx,[r13+XI_IND]
     cmp qword ptr [rbx+16],5          # 2 parameters
     jne .Lix_bad
-    cmp qword ptr [rbx+24],3          # 1 index
+    mov rcx,[rbx+24]
+    cmp rcx,3                         # 1 index
+    je .Lix_indices
+    cmp rcx,5                         # 2 indices
     jne .Lix_bad
+.Lix_indices:
+    mov [r12+IX_INDICES],rcx
     cmp qword ptr [rbx+48],1          # no nested inductives
     jne .Lix_bad
     cmp word ptr [rbx+56],0           # non-recursive, safe
@@ -348,7 +410,7 @@
     jz .Lix_bad
     mov [r13+XI_ULABEL],rax
     mov rsi,[rbx+24]
-    lea rbx,[rip+.Lix_type]
+    ix_template type
     call .Lix_expr
     test rax,rax
     jz .Lix_bad
@@ -389,7 +451,7 @@
     jz .Lix_bad
     mov [r13+XI_ULABEL],rax
     mov rsi,[rbx+24]
-    lea rbx,[rip+.Lix_ctor]
+    ix_template ctor
     call .Lix_expr
     test rax,rax
     jz .Lix_bad
@@ -413,9 +475,13 @@
 
 # The elimination rule is registered separately for each motive universe.
 .Lix_rec:
+    mov rax,[r12+IX_INDICES]
+    shr rax,1
+    add rax,5
+    mov [r13+XI_ARITY],rax
+.Lix_intern:
     lea rbx,[rip+.Lrules+8]
-    mov rdx,[rip+.Lrules]
-    shl rdx,5
+    imul rdx,qword ptr [rip+.Lrules],J_BYTES
     add rdx,rbx
     mov [r13+XI_RULE],rdx
 .Lix_j_find:
@@ -439,9 +505,12 @@
     cmp qword ptr [rip+.Lrules],J_LIMIT
     jae .Lix_bad
     mov rbx,[r13+XI_VAL]
+    cmp qword ptr [rbp+NARGS],1
+    je .Lix_nullary_new
     cmp qword ptr [rbx+24],5          # 2 parameters
     jne .Lix_bad
-    cmp qword ptr [rbx+32],3          # 1 index
+    mov rcx,[r12+IX_INDICES]
+    cmp [rbx+32],rcx
     jne .Lix_bad
     cmp qword ptr [rbx+40],3          # 1 motive
     jne .Lix_bad
@@ -457,6 +526,8 @@
     call mathlib_olean_object
     test rax,rax
     jz .Lix_bad
+    cmp word ptr [rax+4],24
+    jne .Lix_bad
     cmp word ptr [rax+6],0x0102
     jne .Lix_bad
     mov rbx,[rax+16]
@@ -472,6 +543,9 @@
     cmp rax,[r13+XI_VLABEL]
     je .Lix_bad
     mov [r13+XI_ULABEL],rax
+    mov rcx,[r12+IX_CONAME]
+    mov [r13+XI_PARENT],rcx           # expected rule constructor
+.Lix_one_rule:
     mov rax,[r13+XI_VAL]
     mov rsi,[rax+56]
     call .Lsingleton_ptr                     # singleton List RecursorRule
@@ -483,15 +557,23 @@
     call mathlib_olean_object
     test rax,rax
     jz .Lix_bad
+    cmp word ptr [rax+4],32
+    jne .Lix_bad
     cmp word ptr [rax+6],3
     jne .Lix_bad
-    mov rcx,[r12+IX_CONAME]
+    mov rcx,[r13+XI_PARENT]
     cmp [rax+8],rcx
     jne .Lix_bad
     cmp qword ptr [rax+16],1          # no constructor fields
     jne .Lix_bad
     mov rsi,[rax+24]
-    lea rbx,[rip+.Lix_rhs]
+    cmp qword ptr [rbp+NARGS],1
+    je .Lix_unit_rule
+    ix_template rhs
+    jmp .Lix_match_rule
+.Lix_unit_rule:
+    lea rbx,[rip+.Lunit_rhs]
+.Lix_match_rule:
     call .Lix_expr
     test rax,rax
     jz .Lix_bad
@@ -499,7 +581,11 @@
     call lean_dec
     mov rax,[r13+XI_CV]
     mov rsi,[rax+24]
-    lea rbx,[rip+.Lix_elim]
+    lea rbx,[rip+.Lunit_elim]
+    cmp qword ptr [rbp+NARGS],1
+    je .Lix_match_elim
+    ix_template elim
+.Lix_match_elim:
     call .Lix_expr
     test rax,rax
     jz .Lix_bad
@@ -514,8 +600,79 @@
     mov [rbx+J_NAME],rcx
     mov rcx,[r13+XI_V]
     mov [rbx+J_LEVEL],rcx
+    mov rcx,[r13+XI_ARITY]
+    mov [rbx+J_ARITY],rcx
     inc qword ptr [rip+.Lrules]
     jmp .Lix_done
+
+# Empty: (M : Z -> Sort v) -> (h : Z) -> M h
+# Unit:  (M : Z -> Sort v) -> M intro -> (h : Z) -> M h
+# Both have exactly one motive universe. The validated parent determines
+# the number of minors, flags and rules. Empty has no reduction at all.
+.Lix_nullary:
+    mov [r13+XI_V],rcx
+    mov rsi,[rax+16]
+    call .Lsingleton_ptr
+    test rax,rax
+    jz .Lix_bad
+    mov [r13+XI_PARENT],rax
+    mov rsi,rax
+    call .Lunique_member
+    test rax,rax
+    jz .Lix_bad
+    cmp byte ptr [rax+7],5
+    jne .Lix_bad
+    mov rdi,rax
+    call .Lrecord_symbol
+    test rax,rax
+    jz .Lix_bad
+    mov r12,rdx
+    mov rcx,[r13+XI_PARENT]
+    cmp [r12+REC_NAME],rcx
+    jne .Lix_bad
+    cmp qword ptr [r12+REC_PARAMS],0
+    jne .Lix_bad
+    cmp qword ptr [r12+REC_FIELDS],0
+    jne .Lix_bad
+    xor eax,eax
+    cmp qword ptr [r12+REC_CTOR],0
+    setne al
+    lea rax,[rax+rax*2]
+    mov [r13+XI_ARITY],rax
+    jmp .Lix_intern
+.Lix_nullary_new:
+    cmp qword ptr [rbx+24],1          # no parameters or indices
+    jne .Lix_bad
+    cmp qword ptr [rbx+32],1
+    jne .Lix_bad
+    cmp qword ptr [rbx+40],3          # one motive
+    jne .Lix_bad
+    mov rax,[r13+XI_CV]
+    mov rsi,[rax+16]
+    call .Lix_one_param
+    test rax,rax
+    jz .Lix_bad
+    mov [r13+XI_VLABEL],rax
+    mov rcx,[r12+REC_CTOR_NAME]
+    test rcx,rcx
+    jz .Lix_empty
+    cmp qword ptr [rbx+48],3
+    jne .Lix_bad
+    cmp word ptr [rbx+64],1           # singleton K, safe
+    jne .Lix_bad
+    mov [r13+XI_PARENT],rcx
+    jmp .Lix_one_rule
+.Lix_empty:
+    cmp qword ptr [rbx+48],1
+    jne .Lix_bad
+    cmp qword ptr [rbx+56],1          # no rules
+    jne .Lix_bad
+    cmp word ptr [rbx+64],0
+    jne .Lix_bad
+    mov rax,[r13+XI_CV]
+    mov rsi,[rax+24]
+    lea rbx,[rip+.Lempty_elim]
+    jmp .Lix_match_elim
 .Lix_bad:
     xor eax,eax
 .Lix_done:

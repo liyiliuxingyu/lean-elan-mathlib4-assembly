@@ -158,6 +158,9 @@ def stage(out, root, work, lean419, nightly):
             ("4.19 / implication field", rel+"combine", 0, b""),
             ("4.19 / symmetry", rel+"symm", 0, b""),
             ("4.19 / substitution", rel+"reduce", 0, b""),
+            ("4.19 / empty elimination", rel+"impossible", 0, b""),
+            ("4.19 / singleton reduction", rel+"unitBeta", 0, b""),
+            ("4.19 / heterogeneous equality", rel+"acrossBeta", 0, b""),
             ("4.19 / imported transitivity",
              "bin/lean-cache-check.exe examples/RelationForward.olean chained --lean-path", 0, b""),
             ("4.19 / reject unchecked relation", rel+"viaAxiom", 1,
@@ -212,6 +215,9 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / reject axiom", command+"ChoiceProof.olean ChoiceProof.usesAssumption", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / dependent transport", command+"RelationTests.olean RelationTests.transport", 0, b""),
+            ("4.39 / empty elimination", command+"RelationTests.olean RelationTests.impossible", 0, b""),
+            ("4.39 / singleton reduction", command+"RelationTests.olean RelationTests.unitBeta", 0, b""),
+            ("4.39 / heterogeneous equality", command+"RelationTests.olean RelationTests.acrossSame", 0, b""),
             ("4.39 / cross-module proof", command+"RelationForward.olean chained "
              "RelationTests=examples/v5/RelationTests.olean", 0, b""),
             ("4.39 / four checked roots", command+"RelationForward.olean --all "

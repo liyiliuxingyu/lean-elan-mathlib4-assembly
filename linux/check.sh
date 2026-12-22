@@ -39,7 +39,9 @@ if [ -f examples/v5/ChoiceProof.olean ]; then
     rc=0
     bin/lean-v5-check "$f" ChoiceProof.usesAssumption > "$tmp/out" 2> "$tmp/error" || rc=$?
     test "$rc" = 1 && grep -q "unsupported" "$tmp/error" || exit 1
-    bin/lean-v5-check examples/v5/RelationTests.olean RelationTests.transport
+    for name in transport impossible unitBeta acrossSame; do
+        bin/lean-v5-check examples/v5/RelationTests.olean "RelationTests.$name"
+    done
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chained --lean-path
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path > "$tmp/checked"
     printf 'checked\tforwardTransport\nchecked\tbackward\nchecked\tchained\nchecked\treverse\nmodule\t4\t4\t0\t0\n' | cmp - "$tmp/checked"
@@ -59,7 +61,7 @@ if [ -f examples/RecordForward.olean ]; then
 fi
 if [ -f examples/RelationForward.olean ]; then
     export LEAN_PATH=examples
-    for name in combine symm reduce; do
+    for name in combine symm reduce impossible unitBeta acrossBeta; do
         bin/lean-cache-check examples/RelationTests.olean "RelationTests.$name"
     done
     bin/lean-cache-check examples/RelationForward.olean chained --lean-path

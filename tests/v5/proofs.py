@@ -220,7 +220,9 @@ def verify(checker, reader, work, saved=None, sdk=None):
         group("RecordTests", "viaAxiom unsupported keep", 1)
         group("RelationTests", "self repeatSelf symm trans transport reduce zero one towers distinct "
               "sameEnd differentEnds functions mixed Both.forward Both.back apply swap beta openTerms "
-              "combine Combination.first Combination.second Combination.third")
+              "combine Combination.first Combination.second Combination.third "
+              "impossible point otherPoint sole unitBeta acrossSelf acrossSymm acrossTrans "
+              "acrossBeta acrossSame acrossDifferent")
         group("RelationTests", "viaAxiom notReflexivity unverified", 1)
         check("PlainExample", "plain")
         for stem, parent, names in (
@@ -255,12 +257,59 @@ def verify(checker, reader, work, saved=None, sdk=None):
         for off in (64, 65):
             change(rel, rel.value("RelationTests.Same.rec")+off,
                    b"\0" if off == 64 else b"\1", "RelationTests", "RelationTests.symm")
+
+        def val(name):
+            return rel.value("RelationTests."+name)
+
+        def cv(name):
+            return rel.word(val(name)+8)
+
+        def bad(case, slot, new):
+            change(rel, slot, new, "RelationTests", "RelationTests."+case)
+
+        for name, case in (("VoidCase", "impossible"), ("Only", "sole"), ("Across", "acrossSymm")):
+            recursor = val(name+".rec")
+            for base, span in ((val(name), range(56, 63)), (recursor, (64, 65))):
+                for off in span:
+                    _, data, pos = rel.where(base+off, 1)
+                    bad(case, base+off, bytes([data[pos] ^ 1]))
+            for field in (24, 32, 40, 48):
+                bad(case, recursor+field, rel.word(recursor+field) ^ 2)
+            bad(case, rel.word(recursor+16)+4, b"\x20")
+            bad(case, cv(name+".rec")+16, 1)
+            bad(case, cv(name+".rec")+24, rel.word(cv("Same.rec")+24))
+
+        empty, unit = val("VoidCase.rec"), val("Only.rec")
+        for field in (16, 56):
+            bad("impossible", empty+field, rel.word(unit+field))
+            bad("sole", unit+field, rel.word(empty+field))
+        bad("point", val("point")+16, rel.word(val("otherPoint")+16))
+        bad("acrossSelf", val("Across")+24, 3)
+        bad("acrossSelf", cv("Across.base")+24, rel.word(cv("Same.base")+24))
+        same_rule = rel.word(rel.word(val("Same.rec")+56)+8)
+        for name, case in (("Only", "sole"), ("Across", "acrossSymm")):
+            rule = rel.word(rel.word(val(name+".rec")+56)+8)
+            bad(case, rule+4, b"\x28")
+            bad(case, rule+8, rel.word(cv("Second.point")+8))
+            bad(case, rule+16, 3)
+            bad(case, rule+24, rel.word(same_rule+24))
+
+        # Keep the same type and all ten lambda binders. Change only
+        # the last body from hz (index 1) to hb (index 0).
+        body = rel.body("RelationTests.acrossDifferent")
+        for _ in range(9):
+            body = rel.word(body+24)
+        zero = rel.word(rel.word(rel.body("RelationTests.self")+24)+16)
+        change(rel, body+24, zero, "RelationTests", "RelationTests.acrossDifferent",
+               why=b"rejected by core", inspect=True)
         check("ChoiceProof", left)
 
     if sdk is not None:
         le = dict(env, LEAN_PATH=str(sdk))
-        for module, names in (("Prelude", "Eq.symm Eq.trans Eq.subst congrArg And.left And.right"),
-                              ("Core", "imp_intro Iff.mp Iff.mpr id_def proof_irrel cast_eq")):
+        for module, names in (("Prelude", "Eq.symm Eq.trans Eq.subst congrArg And.left And.right "
+                               "eq_of_heq heq_of_eq"),
+                              ("Core", "imp_intro Iff.mp Iff.mpr id_def proof_irrel cast_eq "
+                               "trivial apply_eqRec HEq.symm HEq.trans HEq.subst false_ne_true")):
             for name in names.split():
                 run(checker, [sdk/"Init"/(module+".olean"), name, "--lean-path"], 0, environment=le)
     print("lean-v5-check:", sum(counts.values()), "tests,", counts[0], "accepted,", counts[1],

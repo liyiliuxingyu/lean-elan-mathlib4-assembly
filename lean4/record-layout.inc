@@ -24,11 +24,13 @@
 .equ IX_LEVEL,24
 .equ IX_TYPE,32
 .equ IX_CTOR,40
-.equ IX_BYTES,48
+.equ IX_INDICES,48                    # tagged Nat, one or two indices
+.equ IX_BYTES,56
 .equ IX_LIMIT,128
 .equ J_FN,0
-.equ J_FAMILY,8
+.equ J_FAMILY,8                       # IX_* family or nullary REC_* predicate
 .equ J_NAME,16
 .equ J_LEVEL,24
-.equ J_BYTES,32
+.equ J_ARITY,32                       # 0 (no rule), 3, 6 or 7
+.equ J_BYTES,40
 .equ J_LIMIT,128

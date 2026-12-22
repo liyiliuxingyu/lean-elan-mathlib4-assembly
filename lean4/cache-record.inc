@@ -17,6 +17,8 @@
     call mathlib_olean_object
     test rax,rax
     jz .Lone_done
+    cmp word ptr [rax+4],24
+    jne .Lone_bad
     cmp word ptr [rax+6],0x0102
     jne .Lone_bad
     cmp qword ptr [rax+16],1
@@ -43,10 +45,8 @@
     call mathlib_olean_object
     test rax,rax
     jz .Lschema_bad
-.ifdef CACHE_V5
     cmp word ptr [rax+4],dx
     jne .Lschema_bad
-.endif
     cmp word ptr [rax+6],((\tag)<<8)|(\fields)
     jne .Lschema_bad
 .endm
@@ -92,7 +92,8 @@
 .endm
 
 # RDI = mapped, checked info. R14 is the module view.
-# Return a borrowed canonical type or constructor symbol, or null.
+# Return a borrowed canonical type or constructor symbol and its descriptor
+# in RDX, or null. The descriptor is also used to validate eliminators.
 .Lrecord_symbol:
     push rbp
     push rbx
@@ -154,11 +155,6 @@
     jne .Lschema_bad
     cmp word ptr [r12+56],0            # non-recursive and safe
     jne .Lschema_bad
-.ifdef CACHE_V5
-    # Exact 4.39 flags for the supported nonempty Prop structures.
-    cmp dword ptr [r12+59],0x01010100  # no K, projections, eta, large elimination
-    jne .Lschema_bad
-.endif
     cmp byte ptr [r12+58],0            # v2 reflexive / v5 impredicative flag
     jne .Lschema_bad
     mov rcx,[r12+16]
@@ -177,7 +173,13 @@
 
     mov rsi,[r12+40]
     cmp rsi,1
-    je .Lrecord_build
+    jne .Lrecord_singleton
+.ifdef CACHE_V5
+    cmp dword ptr [r12+59],0x01000000  # empty: large elimination only
+    jne .Lschema_bad
+.endif
+    jmp .Lrecord_build
+.Lrecord_singleton:
     call .Lsingleton_ptr
     test rax,rax
     jz .Lschema_bad
@@ -214,6 +216,15 @@
     cmp rcx,REC_ARITY
     ja .Lschema_bad
     mov [r13+REC_FIELDS],rcx
+.ifdef CACHE_V5
+    # Projections, eta and large elimination. K iff there are no fields.
+    xor edx,edx
+    test rcx,rcx
+    sete dl
+    or edx,0x01010100
+    cmp [r12+59],edx
+    jne .Lschema_bad
+.endif
     rec_parameters
     xor r8d,r8d
 .Lrecord_fields:
@@ -345,6 +356,7 @@
 .Lrecord_ready_to_use:
     inc qword ptr [rip+.Lrecords]
 .Lrecord_pick:
+    mov rdx,r13
     mov rax,[r13+REC_TYPE]
     cmp byte ptr [rbp+7],5
     je .Lrecord_done

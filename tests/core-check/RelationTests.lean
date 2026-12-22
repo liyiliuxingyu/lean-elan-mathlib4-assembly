@@ -53,4 +53,42 @@ structure Combination (p q s : Prop) : Prop where
   second : p → q
   third : q → s
 theorem combine (p q s : Prop) (c : Combination p q s) : s := c.third (c.second c.first)
+
+inductive VoidCase : Prop
+inductive Only : Prop where
+  | point
+inductive Second : Prop where
+  | point
+theorem impossible (p : Prop) (x : VoidCase) : p :=
+  VoidCase.rec (motive := fun _ => p) x
+theorem point : Only := Only.point
+theorem otherPoint : Second := Second.point
+theorem sole (p : Only → Prop) (a : p Only.point) (h : Only) : p h :=
+  Only.rec (motive := p) a h
+noncomputable def byUnit.{v} (p : Only → Sort v) (a : p Only.point) (h : Only) : p h :=
+  Only.rec (motive := p) a h
+theorem unitBeta.{v} (α : Sort v) (a : α) (q : α → Prop) (ha : q a) (x : Only) :
+    q (byUnit (fun _ => α) a x) := ha
+
+inductive Across.{u} {α : Sort u} (x : α) : {β : Sort u} → β → Prop where
+  | base : Across x x
+theorem acrossSelf.{u} (α : Sort u) (x : α) : Across x x := Across.base
+theorem acrossSymm.{u} (α β : Sort u) (x : α) (y : β) (h : Across x y) : Across y x :=
+  @Across.rec α x (fun {_} z _ => Across z x) Across.base β y h
+theorem acrossTrans.{u} (α β γ : Sort u) (x : α) (y : β) (z : γ)
+    (h : Across x y) (k : Across y z) : Across x z :=
+  @Across.rec β y (fun {_} w _ => Across x w) h γ z k
+noncomputable def moveAcross.{u,v} (α β : Sort u) (x : α) (y : β)
+    (p : (δ : Sort u) → δ → Sort v) (a : p α x) (h : Across x y) : p β y :=
+  @Across.rec α x (fun {δ} z _ => p δ z) a β y h
+theorem acrossBeta.{u,v} (α : Sort u) (x : α) (p : (δ : Sort u) → δ → Sort v)
+    (a : p α x) (q : p α x → Prop) (ha : q a) :
+    q (moveAcross α α x x p a Across.base) := ha
+theorem acrossSame.{u,v} (α : Sort u) (x : α) (p : (δ : Sort u) → δ → Sort v)
+    (a : p α x) (q : p α x → Prop) (ha : q a) (h : Across x x) :
+    q (moveAcross α α x x p a h) := ha
+theorem acrossDifferent.{u,v} (α β : Sort u) (x : α) (y : β) (h : Across x y)
+    (γ : Sort v) (b : γ) (q : γ → Prop)
+    (hz : q (moveAcross α β x y (fun _ _ => γ) b h)) (_hb : q b) :
+    q (moveAcross α β x y (fun _ _ => γ) b h) := hz
 end RelationTests

@@ -1,0 +1,518 @@
+# SPDX-License-Identifier: Apache-2.0
+# Modern Windows x64. Run the real Lean -> C -> Intel ASM -> COFF pipeline.
+# No shell, response-file argument supplied by the user, or system toolchain.
+# The output directory must be new. Never run the resulting program here.
+.intel_syntax noprefix
+.include "build-args.inc"
+
+.equ MODE_LINK,0
+.equ MODE_COMPILE,1
+.equ MODE_ASM,2
+.equ MODE_DUMP,3
+.equ MODE_CMP,4
+.equ MODE_C,5
+.equ CAP,1024
+.equ CHUNK,65536
+.bss
+.balign 16
+root:       .skip CAP*2
+folder:     .skip CAP*2
+source:     .skip CAP*2
+windir:     .skip CAP*2
+app:        .skip 4096
+command:    .skip 65536
+environment:.skip 65536
+startup:    .skip 104
+process:    .skip 24
+h_output:   .skip 8
+h_left:     .skip 8
+h_right:    .skip 8
+argc:       .skip 4
+written:    .skip 4
+child_rc:   .skip 4
+got_left:   .skip 4
+got_right:  .skip 4
+.balign 16
+left:       .skip CHUNK
+right:      .skip CHUNK
+
+.section .rdata,"dr"
+.balign 8
+input_names:
+    .quad input_lean,input_lean,input_s,input_o,0,input_c
+inherit: .long 24,0
+         .quad 0
+         .long 1,0
+opt_compile: .asciz "--object-only"
+opt_asm:     .asciz "--assemble"
+opt_dump:    .asciz "--disassemble"
+opt_compare: .asciz "--compare"
+opt_c:       .asciz "--from-c"
+opt_help:    .asciz "--help"
+usage:
+    .ascii "LeanAsmBuild / Windows x64\r\n"
+    .ascii "  LeanAsmBuild source.lean NEW_DIR            emit code and link Program.exe\r\n"
+    .ascii "  LeanAsmBuild --object-only source.lean NEW_DIR    stop after COFF check\r\n"
+    .ascii "  LeanAsmBuild --from-c source.c NEW_DIR     start at generated C\r\n"
+    .ascii "  LeanAsmBuild --assemble source.s NEW_DIR   assemble, list and link\r\n"
+    .ascii "  LeanAsmBuild --disassemble file.o NEW_DIR  inspect an AMD64 object\r\n"
+    .ascii "  LeanAsmBuild --compare A.o B.o             ignore only COFF timestamps\r\n"
+    .asciz "Only build trusted input. Each new build uses the module name Program.\r\n"
+bad_path: .asciz "Cannot use input, tool or destination path. Use a new, short local folder.\r\n"
+bad_copy: .asciz "Cannot stage input. Check the input file and write permission.\r\n"
+bad_launch: .asciz "Could not start or wait for the selected tool. Check both extracted folders.\r\n"
+bad_child: .asciz "Build stopped. The preceding command failed.\r\n"
+bad_pair: .asciz "COFF comparison failed (input, header, size or content).\r\n"
+bad_output: .asciz "Cannot create Program.disasm.txt.\r\n"
+ok_pair: .asciz "MATCH  AMD64 COFF, ignoring only the four-byte timestamp\r\n"
+ok_object: .asciz "OK     Program.o and Program.disasm.txt\r\n"
+ok_exe: .asciz "OK     Program.exe (not run)\r\n"
+step_lean: .asciz "LEAN   Program.lean -> Program.c\r\n"
+step_c: .asciz "CLANG  Program.c -> Program.s (Intel)\r\n"
+step_as: .asciz "ASM    Program.s -> Program.o\r\n"
+step_direct: .asciz "CHECK  Program.c -> Direct.obj\r\n"
+step_dump: .asciz "DUMP   Program.o -> Program.disasm.txt\r\n"
+step_link: .asciz "LINK   Program.o + Lean assembly libraries -> Program.exe\r\n"
+# The only substitutions are absolute paths obtained from Windows.
+# @ = builder, # = fresh output, ? = Windows. No input is re-scanned.
+env_spec:
+    .asciz "HOME=#"
+    .asciz "LEAN_NUM_THREADS=2"
+    .asciz "PATH=@\\llvm\\bin;?\\System32"
+    .asciz "SystemRoot=?"
+    .asciz "TEMP=#"
+    .asciz "TMP=#"
+    .asciz "TMPDIR=#"
+    .asciz "USERPROFILE=#"
+    .asciz "WINDIR=?"
+    .byte 0
+lean_tool:  .asciz "@\\..\\Lean-4.39\\bin\\lean.exe"
+cc_tool:    .asciz "@\\llvm\\bin\\clang.exe"
+ld_tool:    .asciz "@\\llvm\\bin\\clang++.exe"
+dump_tool:  .asciz "@\\llvm\\bin\\llvm-objdump.exe"
+lean_flags: .asciz "-j2 --root=. -o Program.olean -i Program.ilean -c Program.c Program.lean"
+dump_flags: .asciz "-dr --x86-asm-syntax=intel Program.o"
+
+.text
+.macro say msg
+    lea rsi,[rip+\msg]
+    mov ecx,-11
+    call .Lsay
+.endm
+.macro tool prog,opts
+    lea rsi,[rip+\prog]
+    lea rbx,[rip+\opts]
+    call .Llaunch
+.endm
+.macro option text,mode
+    mov rcx,[r15+8]
+    lea rdx,[rip+\text]
+    call .Lequal
+    jne 1f
+    mov r12d,\mode
+    jmp .Largs
+1:
+.endm
+
+.globl win_start
+win_start:
+    and rsp,-16
+    sub rsp,96
+    cld
+    call GetCommandLineW
+    mov rcx,rax
+    lea rdx,[rip+argc]
+    call CommandLineToArgvW
+    test rax,rax
+    jz .Lusage
+    mov r15,rax
+    cmp dword ptr [rip+argc],2
+    jne .Lbuild_args
+    mov rcx,[r15+8]
+    lea rdx,[rip+opt_help]
+    call .Lequal
+    jne .Lusage
+    say usage
+    jmp .Lok
+.Lbuild_args:
+    xor r12d,r12d
+    cmp dword ptr [rip+argc],3
+    je .Largs
+    cmp dword ptr [rip+argc],4
+    jne .Lusage
+    option opt_compile,MODE_COMPILE
+    option opt_asm,MODE_ASM
+    option opt_dump,MODE_DUMP
+    option opt_compare,MODE_CMP
+    option opt_c,MODE_C
+    jmp .Lusage
+.Largs:
+    mov eax,[rip+argc]
+    mov r13,[r15+rax*8-16]
+    mov r14,[r15+rax*8-8]
+    cmp r12d,MODE_CMP
+    je .Lcompare_only
+    xor ecx,ecx
+    lea rdx,[rip+root]
+    mov r8d,CAP
+    call GetModuleFileNameW
+    test eax,eax
+    jz .Lpath
+    cmp eax,CAP
+    jae .Lpath
+    lea rdi,[rip+root]
+.Lstrip_name:
+    test eax,eax
+    jz .Lpath
+    dec eax
+    cmp word ptr [rdi+rax*2],92
+    jne .Lstrip_name
+    mov word ptr [rdi+rax*2],0
+    lea rcx,[rip+windir]
+    mov edx,CAP
+    call GetWindowsDirectoryW
+    test eax,eax
+    jz .Lpath
+    cmp eax,CAP
+    jae .Lpath
+    mov rcx,r13
+    mov edx,CAP
+    lea r8,[rip+source]
+    xor r9d,r9d
+    call GetFullPathNameW
+    test eax,eax
+    jz .Lpath
+    cmp eax,CAP
+    jae .Lpath
+    lea rcx,[rip+source]
+    call GetFileAttributesW
+    cmp eax,-1
+    je .Lpath
+    test eax,0x10
+    jnz .Lpath
+    mov rcx,r14
+    xor edx,edx
+    call CreateDirectoryW
+    test eax,eax
+    jz .Lpath
+    mov rcx,r14
+    call SetCurrentDirectoryW
+    test eax,eax
+    jz .Lpath
+    mov ecx,CAP
+    lea rdx,[rip+folder]
+    call GetCurrentDirectoryW
+    test eax,eax
+    jz .Lpath
+    cmp eax,CAP
+    jae .Lpath
+
+    lea rsi,[rip+env_spec]
+    lea rdi,[rip+environment]
+.Lenv:
+    call .Lexpand
+    cmp byte ptr [rsi],0
+    jne .Lenv
+    mov word ptr [rdi],0
+    lea rdx,[rip+input_names]
+    mov rdx,[rdx+r12*8]
+    lea rcx,[rip+source]
+    mov r8d,1
+    call CopyFileW
+    test eax,eax
+    jz .Lcopy_error
+    cmp r12d,MODE_DUMP
+    je .Ldump
+    cmp r12d,MODE_ASM
+    je .Lassemble
+    cmp r12d,MODE_C
+    je .Lcompile
+    say step_lean
+    tool lean_tool,lean_flags
+.Lcompile:
+    say step_c
+    tool cc_tool,c_flags
+.Lassemble:
+    say step_as
+    tool cc_tool,asm_flags
+    cmp r12d,MODE_ASM
+    je .Ldump
+    say step_direct
+    tool cc_tool,direct_flags
+    lea r13,[rip+input_o]
+    lea r14,[rip+direct_o]
+    call .Lcheck_pair
+    say ok_pair
+.Ldump:
+    say step_dump
+    lea rcx,[rip+listing]
+    mov edx,0x40000000
+    mov r8d,1
+    lea r9,[rip+inherit]
+    mov qword ptr [rsp+32],1             # CREATE_NEW
+    mov qword ptr [rsp+40],128
+    mov qword ptr [rsp+48],0
+    call CreateFileW
+    cmp rax,-1
+    je .Loutput_error
+    mov [rip+h_output],rax
+    tool dump_tool,dump_flags
+    mov rcx,[rip+h_output]
+    call CloseHandle
+    mov qword ptr [rip+h_output],0
+    cmp r12d,MODE_COMPILE
+    je .Lobject
+    cmp r12d,MODE_DUMP
+    je .Lobject
+    say step_link
+    tool ld_tool,link_flags
+    say ok_exe
+    jmp .Lok
+.Lobject:
+    say ok_object
+    jmp .Lok
+.Lcompare_only:
+    call .Lcheck_pair
+    say ok_pair
+.Lok:
+    xor ecx,ecx
+    call ExitProcess
+.Lusage:
+    lea rsi,[rip+usage]
+    mov ecx,-12
+    call .Lsay
+    mov ecx,2
+    call ExitProcess
+.Lpath:
+    lea rsi,[rip+bad_path]
+    jmp .Lerror
+.Lcopy_error:
+    lea rsi,[rip+bad_copy]
+    jmp .Lerror
+.Loutput_error:
+    lea rsi,[rip+bad_output]
+    jmp .Lerror
+.Lchild_error:
+    lea rsi,[rip+bad_child]
+    jmp .Lerror
+.Lprocess_error:
+    lea rsi,[rip+bad_launch]
+    jmp .Lerror
+.Lmismatch:
+    lea rsi,[rip+bad_pair]
+.Lerror:
+    and rsp,-16
+    sub rsp,32
+    mov ecx,-12
+    call .Lsay
+    mov ecx,1
+    call ExitProcess
+
+# This private ABI preserves R12 (mode), R13 and R14 (operands).
+# Calls to the OS follow Win64 alignment, shadow space and argument rules.
+.Lsay:
+    sub rsp,56
+    call GetStdHandle
+    mov rcx,rax
+    mov rdx,rsi
+    xor r8d,r8d
+1:  cmp byte ptr [rsi+r8],0
+    je 2f
+    inc r8d
+    jmp 1b
+2:  lea r9,[rip+written]
+    mov qword ptr [rsp+32],0
+    call WriteFile
+    add rsp,56
+    ret
+
+# Wide option in RCX, fixed ASCII in RDX. Return ZF on equality.
+.Lequal:
+    movzx eax,byte ptr [rdx]
+    cmp [rcx],ax
+    jne 1f
+    test eax,eax
+    jz 1f
+    add rcx,2
+    inc rdx
+    jmp .Lequal
+1:  ret
+
+# Append the wide string at RDX without its NUL to RDI.
+.Lappend:
+    mov ax,[rdx]
+    test ax,ax
+    jz 1f
+    stosw
+    add rdx,2
+    jmp .Lappend
+1:  ret
+
+# All templates are fixed, ASCII and bounded by the builder. Each path
+# substitution is < CAP UTF-16 words. Output includes one trailing NUL.
+.Lexpand:
+    sub rsp,40
+.Lexpand_next:
+    movzx eax,byte ptr [rsi]
+    inc rsi
+    lea rdx,[rip+root]
+    cmp al,'@'
+    je .Lexpand_path
+    lea rdx,[rip+folder]
+    cmp al,'#'
+    je .Lexpand_path
+    lea rdx,[rip+windir]
+    cmp al,'?'
+    je .Lexpand_path
+    stosw
+    test ax,ax
+    jnz .Lexpand_next
+    add rsp,40
+    ret
+.Lexpand_path:
+    call .Lappend
+    jmp .Lexpand_next
+
+# Pass the absolute executable name separately to CreateProcessW. Only
+# generated paths enter the command. User file names go through CopyFileW.
+.Llaunch:
+    sub rsp,88
+    lea rdi,[rip+app]
+    call .Lexpand
+    lea rdi,[rip+command]
+    mov ax,34
+    stosw
+    lea rdx,[rip+app]
+    call .Lappend
+    mov ax,34
+    stosw
+    mov ax,32
+    stosw
+    mov rsi,rbx
+    call .Lexpand
+    mov dword ptr [rip+startup],104
+    mov dword ptr [rip+startup+60],0
+    cmp qword ptr [rip+h_output],0
+    je .Lstart
+    mov dword ptr [rip+startup+60],0x100
+    mov ecx,-10
+    call GetStdHandle
+    mov [rip+startup+80],rax
+    mov rax,[rip+h_output]
+    mov [rip+startup+88],rax
+    mov ecx,-12
+    call GetStdHandle
+    mov [rip+startup+96],rax
+.Lstart:
+    lea rcx,[rip+app]
+    lea rdx,[rip+command]
+    xor r8d,r8d
+    xor r9d,r9d
+    mov qword ptr [rsp+32],1
+    mov qword ptr [rsp+40],0x400         # CREATE_UNICODE_ENVIRONMENT
+    lea rax,[rip+environment]
+    mov [rsp+48],rax
+    mov qword ptr [rsp+56],0
+    lea rax,[rip+startup]
+    mov [rsp+64],rax
+    lea rax,[rip+process]
+    mov [rsp+72],rax
+    call CreateProcessW
+    test eax,eax
+    jz .Lprocess_error
+    mov rcx,[rip+process+8]
+    call CloseHandle
+    mov rcx,[rip+process]
+    mov edx,-1
+    call WaitForSingleObject
+    test eax,eax
+    jnz .Lprocess_error
+    mov rcx,[rip+process]
+    lea rdx,[rip+child_rc]
+    call GetExitCodeProcess
+    test eax,eax
+    jz .Lprocess_error
+    mov rcx,[rip+process]
+    call CloseHandle
+    cmp dword ptr [rip+child_rc],0
+    jne .Lchild_error
+    add rsp,88
+    ret
+
+.Lopen_read:
+    sub rsp,56
+    mov edx,0x80000000
+    mov r8d,1
+    xor r9d,r9d
+    mov qword ptr [rsp+32],3
+    mov qword ptr [rsp+40],128
+    mov qword ptr [rsp+48],0
+    call CreateFileW
+    cmp rax,-1
+    je .Lmismatch
+    mov rbx,rax
+    mov rcx,rax
+    call GetFileType
+    cmp eax,1
+    jne .Lmismatch
+    mov rax,rbx
+    add rsp,56
+    ret
+
+# Read-only, bounded comparison of standard AMD64 COFF files. Check the
+# machine and lack of optional header. Ignore only TimeDateStamp in memory.
+.Lcheck_pair:
+    sub rsp,56
+    mov rcx,r13
+    call .Lopen_read
+    mov [rip+h_left],rax
+    mov rcx,r14
+    call .Lopen_read
+    mov [rip+h_right],rax
+    xor ebx,ebx
+.Lread_pair:
+    mov rcx,[rip+h_left]
+    lea rdx,[rip+left]
+    mov r8d,CHUNK
+    lea r9,[rip+got_left]
+    mov qword ptr [rsp+32],0
+    call ReadFile
+    test eax,eax
+    jz .Lmismatch
+    mov rcx,[rip+h_right]
+    lea rdx,[rip+right]
+    mov r8d,CHUNK
+    lea r9,[rip+got_right]
+    mov qword ptr [rsp+32],0
+    call ReadFile
+    test eax,eax
+    jz .Lmismatch
+    mov ecx,[rip+got_left]
+    cmp ecx,[rip+got_right]
+    jne .Lmismatch
+    lea rsi,[rip+left]
+    lea rdi,[rip+right]
+    test ebx,ebx
+    jnz .Lcompare_block
+    cmp ecx,20
+    jbe .Lmismatch
+    cmp word ptr [rsi],0x8664
+    jne .Lmismatch
+    cmp word ptr [rsi+16],0
+    jne .Lmismatch
+    mov dword ptr [rsi+4],0
+    mov dword ptr [rdi+4],0
+    mov ebx,1
+.Lcompare_block:
+    test ecx,ecx
+    jz .Lclose_pair
+    repe cmpsb
+    jne .Lmismatch
+    jmp .Lread_pair
+.Lclose_pair:
+    mov rcx,[rip+h_left]
+    call CloseHandle
+    mov rcx,[rip+h_right]
+    call CloseHandle
+    add rsp,56
+    ret

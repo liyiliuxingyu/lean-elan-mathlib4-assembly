@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Test a staged Windows builder without relying on the developer's PATH."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "windows"))
+import builder
+from assembly_export import normalize
+
+
+def check(ok, *why):
+    if not ok:
+        raise ValueError(why)
+
+
+def exercise(folder, out, everything=False):
+    manifest = builder.verify(folder)
+    folder = folder.resolve(strict=True)
+    kit = folder.parent / builder.SDK
+    out = out.resolve()
+    check(not out.exists() and not out.is_relative_to(folder) and not out.is_relative_to(kit),
+          "select a new scratch folder outside both packages")
+    out.mkdir(parents=True)
+    env = {key: os.environ[key] for key in ("SystemRoot", "WINDIR", "COMSPEC") if key in os.environ}
+    scratch = out / "临时 文件"
+    scratch.mkdir()
+    env.update(PATH="", LEAN_SYSROOT=str(out / "unused"), LEAN_PATH=str(out / "missing"),
+               ELAN_HOME=str(out / "unused"), HOME=str(scratch), USERPROFILE=str(scratch),
+               TEMP=str(scratch), TMP=str(scratch), TMPDIR=str(scratch))
+    tool = folder / "LeanAsmBuild.exe"
+    calls = []
+
+    def run(label, exe, *args, status=0, required=b""):
+        result = subprocess.run([exe, *args], cwd=out, env=env, input=b"", capture_output=True,
+                                creationflags=subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS,
+                                timeout=5400)
+        check(result.returncode == status and required in result.stdout + result.stderr, label,
+              result.returncode, result.stdout[-500:], result.stderr[-500:])
+        calls.append({"test": label, "exit": status})
+        print(label, result.returncode, flush=True)
+        return result.stdout
+
+    def same_object(path):
+        obj = (path / "Program.o").read_bytes()
+        direct = (path / "Direct.obj").read_bytes()
+        check(normalize(obj, "windows") == normalize(direct, "windows"), "independent COFF mismatch")
+        listing = (path / "Program.disasm.txt").read_bytes()
+        check(b"coff-x86-64" in listing and b"Disassembly of section" in listing,
+              "no instructions in listing")
+        return obj
+
+    examples = folder / "examples"
+    run("help", tool, "--help", required=b"--object-only")
+    run("unknown option", tool, "--unknown", "x", "y", status=2, required=b"--object-only")
+    run("missing input", tool, "missing.lean", "absent", status=1)
+    check(not (out / "absent").exists(), "created output for absent input")
+    theory = out / "证明 1"
+    run("no main", tool, "--object-only", examples / "Identity.lean", theory, required=b"MATCH")
+    check(not (theory / "Program.exe").exists(), "unexpected executable")
+    run("handwritten checker", folder / "lean-v5-check.exe", theory / "Program.olean", "--all",
+        required=b"checked\tcheck_id\nmodule\t1\t1\t0\t0")
+    run("wrong proof", tool, "--object-only", examples / "Rejected.lean", "bad", status=1,
+        required=b"Type mismatch")
+    check(not (out / "bad/Program.o").exists(), "unexpected output after rejection")
+
+    stem = "Everything" if everything else "Probe"
+    source = out / "源码 & 演示 (1).lean"
+    input_bytes = (examples / (stem + ".lean")).read_bytes()
+    source.write_bytes(input_bytes)
+    target = out / "程序 & 空格"
+    run("Lean to EXE", tool, source, target, required=b"MATCH")
+    check(source.read_bytes() == (target / "Program.lean").read_bytes() == input_bytes,
+          "source changed")
+    obj = same_object(target)
+    outputs = {f.name: builder.hash_path(f) for f in target.iterdir() if f.is_file()}
+    check({"Program.c", "Program.s", "Program.o", "Direct.obj", "Program.disasm.txt",
+           "Program.olean", "Program.ilean", "Program.exe"} <= outputs.keys(), "missing output")
+    run("reject existing target", tool, source, target, status=1)
+    check(outputs == {f.name: builder.hash_path(f) for f in target.iterdir() if f.is_file()},
+          "existing target changed")
+    run("from C", tool, "--from-c", target / "Program.c", "c", required=b"MATCH")
+    run("from assembly", tool, "--assemble", target / "Program.s", "asm", required=b"LINK")
+    check(normalize(same_object(out / "c"), "windows") == normalize(obj, "windows"), "C round trip")
+    run("from object", tool, "--disassemble", target / "Program.o", "dump", required=b"DUMP")
+    for path in [out / mode for mode in ("c", "asm", "dump")]:
+        run("compare " + path.name, tool, "--compare", target / "Program.o", path / "Program.o",
+            required=b"MATCH")
+        check(outputs["Program.disasm.txt"] == builder.hash_path(path / "Program.disasm.txt"),
+              "listing differs", path)
+    args = [str(n) for n in (*range(256), 256, 257, 65535, 1 << 32, 1 << 63, 2**64-1)]
+    oracle = run("bundled native reference", kit / "bin/Everything.exe", *args)
+    check(len(oracle.splitlines()) == len(args), "reference row count")
+    for mode, path in [("Lean", target), ("C", out / "c"), ("ASM", out / "asm")]:
+        check(run("native " + mode, path / "Program.exe", *args) == oracle, mode)
+        check(builder.hash_path(path / "Program.exe") == outputs["Program.exe"], "EXE differs", mode)
+    run("invalid program argument", target / "Program.exe", "bad", status=2)
+
+    # Force a read beyond the first 64 KiB even if the program is small.
+    large = obj + bytes(131072)
+    sample, changed = out / "base.obj", out / "changed.o"
+    sample.write_bytes(large)
+    for i in (4, 5, 6, 7, 0, 3, 8, 16, 65535, 65536, len(large)-1):
+        data = bytearray(large)
+        data[i] ^= 1
+        changed.write_bytes(data)
+        run("compare byte " + str(i), tool, "--compare", sample, changed,
+            status=0 if 4 <= i < 8 else 1)
+        check(changed.read_bytes() == data, "comparison changed bytes")
+    for label, data in [("short header", b""), ("wrong length", large[:-1]), ("extra bytes", large+b"x")]:
+        changed.write_bytes(data)
+        run(label, tool, "--compare", sample, changed, status=1)
+    check(sample.read_bytes() == large, "left operand changed")
+    report = dict(tests=calls, program=stem, runtime_inputs=len(args), files=outputs,
+                  exe_bytes=(target / "Program.exe").stat().st_size,
+                  normalized_coff_sha256=hashlib.sha256(normalize(obj, "windows")).hexdigest(),
+                  reference_sha256=hashlib.sha256(oracle).hexdigest(),
+                  builder_sha256=manifest["files"][tool.name])
+    (out / "TESTS.json").write_bytes(builder.canonical(report))
+    print(len(calls), "processes passed,", len(args), "inputs per native route")
+    print(stem, len(calls), len(args), report["exe_bytes"], report["normalized_coff_sha256"],
+          outputs["Program.exe"], report["reference_sha256"], sep="\t")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("folder", type=Path)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--everything", action="store_true", help="use import Mathlib instead of two modules")
+    a = p.parse_args()
+    exercise(a.folder.resolve(strict=True), a.out, a.everything)

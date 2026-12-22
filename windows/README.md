@@ -2,7 +2,7 @@
 
 本目录把上游汇编移植工程的三个部分编成原生 64 位 Windows 命令，另外提供中文窗口和离线自测。主程序、窗口、自测和 COFF 写入器都用 GNU 汇编实现。Python 负责构建和开发测试。`compare.py` 中的 C 程序只用于调用两条路线生成的函数。
 
-处理现有 Lean 项目和完整 Mathlib 导入时，可按[第 40 阶段说明](RUNTIME.md)生成现代 Windows x64 离线工具包。它包括通过 C++ 汇编重建的上游 Lean 内核和运行时。下面的 Windows 7 兼容性说明只适用于手写汇编便携包。
+处理现有 Lean 项目和完整 Mathlib 导入时，可按[第 40 阶段说明](RUNTIME.md)生成现代 Windows x64 离线工具包。它包括通过 C++ 汇编重建的上游 Lean 内核和运行时。需要把单个源文件编成 EXE 时，在旁边解压 [Lean-Builder](BUILDER.md)，拖动源码到 `Build-File.cmd`，或使用 `LeanAsmBuild.exe`。下面的 Windows 7 兼容性说明只适用于手写汇编便携包。
 
 ## 先运行便携包
 

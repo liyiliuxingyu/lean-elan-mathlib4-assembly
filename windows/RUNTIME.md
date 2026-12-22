@@ -11,7 +11,7 @@
 | SDK 副本和依赖 | 与上一阶段相同的 Windows 头文件，以及 SDK 的 `libcadical.a` 和 [CaDiCaL 3.0.1 头文件](https://github.com/arminbiere/cadical/tree/rel-3.0.1)。LLVM/MinGW-w64 提供 libc++、libuv、ICU、GMP、OpenSSL 等。 |
 | 离线模块数据 | 从工作副本复制同一批 12,120 个模块的 `.olean`、`.ilean` 及已有的 `.olean.private`、`.olean.server`、`.ir` 和 `.ir.sig`。没有打包宿主机的 Lean DLL。 |
 
-这里只重建 Lean 自己的 C++ 编译单元。第三方库、编译器工具、模块数据与项目中的[手写汇编内核](../lean4/STANDALONE.md)分别记录。`util/ffi.cpp` 的构建参数占位符替换为空，避免嵌入原安装路径。能用 `lean -c` 导出 C，本地测试包没有配备通用 `leanc` 工具链。ICU 通过 `unicode/ucal.h` 与 `unicode/ustring.h` 引入。该版本的 CaDiCaL 头文件重定义了 MinGW 的 stdio 宏，运行时的 `free_sized` 定义也有属性重声明警告。编译器保留了这些诊断。
+这里只重建 Lean 自己的 C++ 编译单元。第三方库、编译器工具、模块数据与项目中的[手写汇编内核](../lean4/STANDALONE.md)分别记录。`util/ffi.cpp` 的构建参数占位符替换为空，避免嵌入原安装路径。离线包能用 `lean -c` 导出 C。另有[第 42 阶段的编译工具](BUILDER.md)，可用配套的 Clang/LLVM 将它编译、组装、比较并链接成 EXE。ICU 通过 `unicode/ucal.h` 与 `unicode/ustring.h` 引入。该版本的 CaDiCaL 头文件重定义了 MinGW 的 stdio 宏，运行时的 `free_sized` 定义也有属性重声明警告。编译器保留了这些诊断。
 
 ## 为什么保存两种汇编
 

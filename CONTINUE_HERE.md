@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第四十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第四十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -17,6 +17,8 @@
 第 40 阶段改动[上游 C++ 汇编流程](windows/RUNTIME.md)时，先运行 `python -B tests/export/runtime.py`，再核对全部目标、GNU 静态库和导出证明的负例。离线包带自测，另有在包外工作目录运行的 `tests/export/offline_check.py`。后续自举测试须明确是否沿用了已有 `.olean`，保持与独立手写内核的结果分开。
 
 第 41 阶段扩展[手写检查器](tests/core-check/cache.md)的归纳族和消去规则。修改后检查 `tests/core-check/relations.py`、`tests/core-check/imported.py` 和 `tests/v5/proofs.py`。保留对不完整应用、不同端点、错误的规则和标志的检查。比较逐条结果，不能只看通过总数。
+
+第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 
 ## Windows 接续
 

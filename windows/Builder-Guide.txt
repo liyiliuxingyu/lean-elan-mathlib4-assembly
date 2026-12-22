@@ -1,0 +1,45 @@
+LeanAsmBuild · Windows x64 本机编译工具
+
+需要现代 Windows x64。把两个压缩包完整解压到同一个父目录，形成并列的 Lean-4.39 和 Lean-Builder。
+请保留各自目录内的文件布局。工具直接调用随包的 Lean、Clang、LLVM 和静态库，不调用系统的 Elan、Python 或 leanc。
+先双击 Lean-Builder 目录的 Builder-Test.cmd。脚本会在新目录中构建并运行随包的 Probe 示例，比较两次程序输出。
+测试可能需要几分钟，生成的 EXE 较大。输出目录留作检查。运行自己编写的程序前请先确认来源可信。
+
+也可以直接把一个 .lean 文件拖到 Build-File.cmd 上。按 1 生成目标文件，按 2 还会链接带 main 的程序。
+这样生成的文件放在此目录下新的 Build-数字-数字 文件夹里，不会在源码所在目录编译。
+
+在 Lean-Builder 文件夹打开命令提示符，每次指定一个尚不存在的输出目录。
+
+  LeanAsmBuild.exe examples\Probe.lean Demo
+  Demo\Program.exe 65 97
+  LeanAsmBuild.exe --object-only examples\Identity.lean Theory
+  lean-v5-check.exe Theory\Program.olean --all
+  LeanAsmBuild.exe --from-c Demo\Program.c FromC
+  LeanAsmBuild.exe --assemble Demo\Program.s FromAsm
+  LeanAsmBuild.exe --disassemble Demo\Program.o Inspect
+  LeanAsmBuild.exe --compare Demo\Program.o FromAsm\Program.o
+
+构建工具先将输入复制到新目录，原文件保持不变。每次将单个源文件视作模块 Program。
+常规模式要求 main，完成后自行运行 Program.exe。没有 main 的定理、定义或库用 --object-only。
+可导入随包的 Lean 与 Mathlib 模块。不解析其他本地项目的 lakefile，外部包和自定义原生依赖需另行配置。
+输入文件可以放在其他目录。路径含空格时请加双引号，并尽量用短路径。
+
+  Program.lean         本次输入的 Lean 源码副本
+  Program.olean        模块数据，含定理和证明信息（可另有对应分片）
+  Program.ilean        源码位置与交互信息
+  Program.c            重新汇编的 Lean 编译器生成的 C
+  Program.s            Clang 生成的 Intel 语法汇编，可用 --assemble 重新组装
+  Program.o            从 Program.s 组装出的 AMD64 COFF 可重定位目标文件
+  Direct.obj           同一份 C 和同一组优化选项直接编译出的对照目标
+  Program.disasm.txt   含符号与重定位信息的反汇编清单
+  Program.exe          从 Program.o 和静态库链接出的本机程序
+
+--compare 按字节对比两个标准 AMD64 COFF 文件，仅忽略文件头第 4 至第 7 字节（偏移从 0 开始）的时间戳。
+--disassemble 只生成阅读清单。清单不包含还原原始 C 或 Lean 所需的全部信息，也不能直接当作 .s 文件重新组装。
+Lean 证明项通常会被编译器擦除。需要查看证明时请另行保留 .lean 和 .olean。
+lean-v5-check 是本项目手写的汇编检查器，只支持部分证明。Identity 示例应显示 checked 和 check_id。
+遇到 unsupported 可能是依赖不足或尚未实现对应规则，不能据此判断定理为假。
+工具只构建，不自动运行用户程序。返回 0 表示所选步骤成功，1 表示失败，2 表示用法错误。
+编译失败后请查看错误提示和本次留下的中间文件。再次尝试时选择新的输出目录。
+
+本工具与 Win7-Test.cmd 所在的手写汇编便携包分别提供。这个工具使用的编译器和第三方库需要现代 Windows。

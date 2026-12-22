@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第四十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 40 阶段 · 从汇编重建 Windows 上游内核和运行时
+
+- [重建流程](windows/RUNTIME.md)覆盖所选 Windows 配置的 77 个上游 C++ 编译单元。经汇编和直接编译的 COFF 目标只清零时间戳后逐字节一致。新 `lean.exe` 由这两个 C++ 库、两个入口目标和第 38 阶段的模块库链接，仍使用第三方原生库。
+- [离线测试包生成器](windows/offline.py)包含 Lean、Lake、LeanExport、LeanChecker、LeanIR、完整 Mathlib 示例和 12,120 个模块的数据。解压到不同位置，通过[离线自测](windows/Offline-Test.cmd)和 [18 项独立进程测试](tests/export/offline_check.py)，包括篡改证明的反例与完整 Mathlib 导出 C 的对照。
+- 这是现代 Windows x64 工具。已有模块数据取自快照。这里的证明重放使用上游内核，项目独立的手写汇编内核覆盖率另计。
 
 ## 第 39 阶段 · Windows 上运行重新汇编的 Lean 模块
 

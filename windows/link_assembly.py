@@ -130,9 +130,10 @@ def build(args):
     folder = args.native.resolve(strict=True)
     tc, tools = (p.resolve(strict=True) for p in (args.toolchain, args.clang_dir))
     ml = args.mathlib.resolve(strict=True) if args.mathlib else None
+    runtime_dir = args.runtime.resolve(strict=True) if args.runtime else None
     dest = args.out.resolve()
     require(not dest.exists(), "choose a new output directory")
-    for path in (tc, tools.parent, ml, folder):
+    for path in (tc, tools.parent, ml, folder, runtime_dir):
         require(not path or not dest.is_relative_to(path), "choose an output outside the inputs")
     meta, rows = verify(folder, "windows")
     lib = tc / "lib/lean"
@@ -140,6 +141,13 @@ def build(args):
     require({p.relative_to(headers).as_posix(): hash_path(p) for p in headers.rglob("*.h")}
             == meta["headers"], "the Lean headers do not match the assembly library")
     archive = folder / "libLeanAsm.a"
+    if runtime_dir:
+        import cpp_archive
+        cpp_archive.verify(runtime_dir, meta["headers"])
+        runtime = [runtime_dir / name for name in cpp_archive.LIBRARIES.values()]
+    else:
+        runtime = [lib / ("lib" + key + ".a") for key in ("leancpp", "leanrt")]
+    runtime.append(lib / "libcadical.a")
     dest.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as td:
         tmp = Path(td)
@@ -157,7 +165,12 @@ def build(args):
             return result.stdout
 
         extra, exports = [], 0
-        if args.program:
+        if args.shell:
+            name = "lean"
+            roots = ["Lean"]
+            driver = runtime_dir / "lean.o"
+            extra.append(runtime_dir / "shell.o")
+        elif args.program:
             name = args.program
             driver = folder / "programs" / (name + ".o")
             require(driver.is_file() and driver.relative_to(folder).as_posix() in meta["programs"],
@@ -168,12 +181,11 @@ def build(args):
             compiler = args.compiler.resolve(strict=True) if args.compiler else tc / "bin/lean.exe"
             name = "asm-lean" if args.frontend else source.stem
             driver, roots = compile_driver(source, compiler, not args.compiler, tc, out, run, rows)
-        if args.frontend:
+        if args.frontend or args.shell:
             symbols = run("llvm-nm", "--defined-only", "-g", "--just-symbol-name", archive)
             exports = make_exports(symbols, rows, out / "frontend.def")
             extra.append("frontend.def")
         exe = name + ".exe"
-        runtime = [lib / ("lib" + key + ".a") for key in ("leancpp", "leanrt", "cadical")]
         # No Lean-generated SDK archive and no Lean import library appears here.
         run("clang++", "--target=" + TRIPLE_WIN, "-fuse-ld=lld", "-static", "-o", exe,
             "-Wl,--stack,104857600", "-Wl,--gc-sections", "-Wl,--no-insert-timestamp",
@@ -193,6 +205,8 @@ def build(args):
                        required=len(wanted), linked=len(linked),
                        mathlib=sum(k == "Mathlib" or k.startswith("Mathlib.") for k in linked),
                        files={p.name: hash_path(p) for p in out.iterdir() if p.is_file()})
+        if runtime_dir:
+            summary["cpp_build_sha256"] = hash_path(runtime_dir / "RUNTIME.json")
         (out / "LINK.json").write_bytes(canonical(summary))
         out.rename(dest)
         print(f"{exe}: {len(linked)} linked modules, {summary['mathlib']} Mathlib, "
@@ -207,13 +221,17 @@ def main():
     parser.add_argument("--mathlib", type=Path, help="physical copy of a built Mathlib project")
     parser.add_argument("--out", type=Path, required=True, help="new program directory")
     parser.add_argument("--compiler", type=Path, help="trusted asm-lean.exe for compiling the driver")
+    parser.add_argument("--runtime", type=Path, help="C++ assembly output from cpp_archive.py")
     program = parser.add_mutually_exclusive_group(required=True)
     program.add_argument("--frontend", action="store_true", help="build asm-lean.exe")
+    program.add_argument("--shell", action="store_true", help="link upstream CLI using --runtime")
     program.add_argument("--source", type=Path, help="trusted .lean source with main")
     program.add_argument("--program", choices=sorted(PROGRAMS), help="link an existing program object")
     args = parser.parse_args()
-    if args.program and args.compiler:
-        parser.error("--program does not compile source")
+    if (args.program or args.shell) and args.compiler:
+        parser.error("--program and --shell do not compile source")
+    if args.shell and not args.runtime:
+        parser.error("--shell requires --runtime")
     build(args)
 
 

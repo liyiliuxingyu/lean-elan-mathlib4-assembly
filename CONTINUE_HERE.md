@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第三十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第四十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -12,7 +12,9 @@
 
 第 38 阶段的[静态库](tools/README.md#静态库)生成后，先用 `tools/verify_native.py` 和原始 ZIP 全量对照，核查 `MODULES.tsv`、索引、模块依赖、独立入口。修改导出路径后重新运行 `python -B tests/export/archive.py`。Windows 目标用 COFF，Linux 目标用 ELF，库的文件名相同，存放时保留平台目录。
 
-第 39 阶段的[现代 Windows 重建](windows/ASSEMBLY.md)使用物理副本。修改前端或链接脚本时同时重编两个入口，运行 `tests/export/windows_native.py`。须保留官方对照、负例和无 Lean DLL 条件。继续重建 C++ 运行时与内核时，检查异常处理表和间接尾跳转的重组结果。
+第 39 阶段的[现代 Windows 重建](windows/ASSEMBLY.md)使用物理副本。修改前端或链接脚本时同时重编两个入口，运行 `tests/export/windows_native.py`。须保留官方对照、负例和无 Lean DLL 条件。
+
+第 40 阶段改动[上游 C++ 汇编流程](windows/RUNTIME.md)时，先运行 `python -B tests/export/runtime.py`，再核对全部目标、GNU 静态库和导出证明的负例。离线包带自测，另有在包外工作目录运行的 `tests/export/offline_check.py`。后续自举测试须明确是否沿用了已有 `.olean`，保持与独立手写内核的结果分开。
 
 ## Windows 接续
 

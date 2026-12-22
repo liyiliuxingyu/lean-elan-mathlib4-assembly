@@ -1,0 +1,23 @@
+LeanAsm • Lean 4.39 的 Windows x64 离线工具
+
+在现代 Windows x64 上把整个压缩包解到可写的短路径，例如 E:\Lean40。
+双击 Offline-Test.cmd。看到 PASS 后，打开命令提示符进入这个目录。
+
+bin\lean.exe --version
+bin\lean.exe -j2 examples\Identity.lean
+bin\lean.exe -j2 -c Identity.c examples\Identity.lean
+bin\lean.exe -j2 --run examples\Probe.lean 48 65 97
+bin\Everything.exe 48 65 97
+bin\leanexport.exe Init -- Nat.add_comm > Nat.jsonl
+bin\leanchecker.exe --from-export Nat.jsonl
+
+examples\Rejected.lean 是刻意写错的证明，单独运行时应报告 Type mismatch。
+自测会建立一个 Test- 开头的报告目录。命令行调用 Offline-Test.cmd --batch 可关闭暂停。
+包内的 lean、lake、leanexport、leanchecker、leanir 和示例程序使用经过回编核对的机器码。
+lib\lean 中是已有的模块数据。无需另外安装 Lean、Elan 或 Python 来运行自测。
+工具会执行可信源码中的元程序及模块初始化。请只加载可信的源码和模块。
+请保留 bin、lib、examples、LICENSES 和报告清单的相对位置。
+
+这份本地测试包使用了现代 Windows 系统接口。Windows 7 请使用独立便携包的 Win7-Test.cmd。
+工具包不含外部 C/C++ 编译器、链接器、完整 leanc 配置、第三方项目源码或网络安装程序。
+可以直接检查 Lean 源码、导出 C 和运行 Lean 程序。构建任意 Lake 项目可能仍需要外部工具和依赖。

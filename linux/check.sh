@@ -32,6 +32,9 @@ if [ -f examples/PartExample.olean ]; then
 fi
 if [ -f examples/v5/ChoiceProof.olean ]; then
     f=examples/v5/ChoiceProof.olean
+    bin/lean-v5-check "$f" ChoiceProof.nested
+    bin/lean-v5-check "$f" ChoiceProof.branch
+    echo 'PASS: nested imax and imax over max'
     bin/lean-v5-check "$f" ChoiceProof.usesPrivate
     rc=0
     bin/lean-v5-check "$f" ChoiceProof.usesAssumption > "$tmp/out" 2> "$tmp/error" || rc=$?

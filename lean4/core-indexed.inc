@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Compare two reified levels for the private family/rule interner. Use
-# exactly the kernel's structural test, including complete numeric names.
+# the same equivalence test as Sort conversion, including numeric names.
 .globl asm_core_same_level
 .hidden asm_core_same_level
 .type asm_core_same_level,@function
@@ -10,7 +10,7 @@ asm_core_same_level:
     sub rsp,8
     lea r14,[rsp-262144]
     mov r15d,100000
-    call .Llevel_structural
+    call .Llevel_equiv
     add rsp,8
     pop r15
     pop r14

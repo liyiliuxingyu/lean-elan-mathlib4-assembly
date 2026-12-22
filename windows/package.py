@@ -207,6 +207,8 @@ def stage(out, root, work, lean419, nightly):
              "bin/mathlib-v5.exe examples/PartExample.olean _private.PartExample.#0.AssemblyV5.keptOnlyHere", 0,
              b"stored-theorem\t_private.PartExample.#0.AssemblyV5.keptOnlyHere\n"),
             ("4.39 / proof from private part", command+"ChoiceProof.olean ChoiceProof.usesPrivate", 0, b""),
+            ("4.39 / nested imax", command+"ChoiceProof.olean ChoiceProof.nested", 0, b""),
+            ("4.39 / imax over max", command+"ChoiceProof.olean ChoiceProof.branch", 0, b""),
             ("4.39 / reject axiom", command+"ChoiceProof.olean ChoiceProof.usesAssumption", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / dependent transport", command+"RelationTests.olean RelationTests.transport", 0, b""),

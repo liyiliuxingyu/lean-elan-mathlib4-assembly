@@ -170,7 +170,7 @@ def build(out, prefix, jobs, tests):
         INCLUDES.append(obj)
         with (obj / "nat-arith-vectors.inc").open("wb") as f:
             run(sys.executable, ROOT / "lean4/nat-arith-test.py", stdout=f)
-        for name in ("core-check", "env", "standalone-memory", "array-core", "nat-arith",
+        for name in ("core-check", "core-level", "env", "standalone-memory", "array-core", "nat-arith",
                      "level-construct", "hash", "utf8", "utf8-extra", "kernel-data"):
             deps = [add("lean4/kernel-data")] if name == "kernel-data" else rt
             target("test/" + name, [add("lean4/" + name + "-test")], deps)

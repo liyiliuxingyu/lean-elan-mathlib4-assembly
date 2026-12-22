@@ -214,6 +214,7 @@ def verify(checker, reader, work, saved=None, sdk=None):
                 check(stem, stem+"."+part, code)
 
         group("ChoiceProof", "left right restore dependent usesPrivate")
+        group("ChoiceProof", "commute distribute absorb nested branch positive")
         group("ChoiceProof", "assumed usesAssumption", 1)
         group("RecordTests", "make get beta via pair left right swap last unfold fold useIdent")
         group("RecordTests", "viaAxiom unsupported keep", 1)

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十六阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十七阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -9,10 +9,15 @@
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
 
+## 第 37 阶段 · 刚性宇宙层级的等价判断
+
+- [汇编实现](lean4/core-level.inc)在结构不同的情况下可以判断含 `max`、`imax` 和后继的表达式是否对所有参数取值都相等。精确比较最多处理七个不同参数，超过资源上限会保守地返回失败。[5,260 对样本](tests/core-check/README.md#刚性宇宙层级)在两平台的两条汇编路径中结果一致，并与 Lean 4.39 的 `Level.isEquiv` 相符。
+- `ChoiceProof` 增加六个通过的层级变换样例。Windows 包的 48 项自测包含其中两条。对六个 Init 模块再测，附带依赖的 662 条定理中 56 条通过、606 条暂不支持。`apply_eqRec` 的声明类型现在通过了检查，证明体仍未通过。未附带依赖的 [12,120 个模块](tests/v5/PROOF_RESULTS.tsv)结果与上一阶段一致。
+
 ## 第 36 阶段 · 批量复核与逐库覆盖率
 
 - `lean-v5-check ROOT.olean --all` 按缓存中的顺序逐项检查，支持 `--lean-path` 与显式依赖。`--batch` 接受 NUL 分隔的模块路径，每次独立检查一个模块。用法与状态码见[批量检查](tests/v5/proofs.md#批量检查)。
-- Windows 全量[结果](tests/v5/PROOF_RESULTS.tsv)覆盖 12,120 个模块，定理名称和顺序与同版 Lean 的记录逐项一致。在不提供外部模块时，585,804 条中有 33 条通过，585,771 条暂不支持。另选六个 Init 模块的 662 条定理，在提供依赖后有 56 条通过，605 条暂不支持，1 条被当前内核拒绝。六模块的两种结果已在 Linux 逐条复验。未通过不表示命题为假。
+- Windows 全量[结果](https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly/blob/stage36/tests/v5/PROOF_RESULTS.tsv)覆盖 12,120 个模块，定理名称和顺序与同版 Lean 的记录逐项一致。在不提供外部模块时，585,804 条中有 33 条通过，585,771 条暂不支持。另选六个 Init 模块的 662 条定理，在提供依赖后有 56 条通过，605 条暂不支持，1 条被当前内核拒绝。六模块的两种结果已在 Linux 逐条复验。未通过不表示命题为假。
 
 ## 第 35 阶段 · 用汇编内核复核 Lean 4.39 的证明子集
 

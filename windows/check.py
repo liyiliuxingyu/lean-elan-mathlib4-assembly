@@ -35,6 +35,8 @@ def check(cond, *details):
 
 def runtime(out):
     exe = out / "test"
+    print(run(sys.executable, "-B", TESTS / "core-check/levels.py", exe / "core-level.exe")
+          .stdout.decode().strip(), flush=True)
     names = ("core-check", "env", "standalone-memory", "array-core", "nat-arith",
              "level-construct", "hash", "utf8", "utf8-extra", "kernel-data",
              "olean", "descriptor", "settings")

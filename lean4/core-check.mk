@@ -1,10 +1,17 @@
 # Verify closure of the whole standalone library, including normally unused
 # members. Undefined runtime symbols or dynamic loading fail the build.
 .PHONY: test-core-static test-expr-construct-oracle test-core-oracle test-core-cases
-test: test-core-static
+test: test-core-static test-core-levels
 test-upstream: test-expr-construct-oracle test-core-oracle
 
-$(runtime)/core-check.o: lean4/core-record.inc lean4/core-indexed.inc lean4/record-layout.inc
+$(runtime)/core-check.o: lean4/core-record.inc lean4/core-indexed.inc lean4/core-level.inc lean4/record-layout.inc
+
+$(runtime)/core-level-test: $(runtime)/core-level-test.o $(standalone)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" "$<" "$(standalone)"
+
+.PHONY: test-core-levels
+test-core-levels: $(runtime)/core-level-test
+	python3 -B tests/core-check/levels.py "$<"
 
 $(runtime)/core-check-test: $(runtime)/core-check-test.o $(standalone)
 	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" "$<" --whole-archive "$(standalone)" --no-whole-archive

@@ -403,7 +403,7 @@ asm_core_check_env_rules:
     mov rdi,[rdi+8]
     mov rsi,[rsp+8]
     mov rsi,[rsi+8]
-    call .Llevel_structural
+    call .Llevel_equiv
     jmp .Leq_both
 .Leq_mixed:
     # Compare one lambda with a neutral function by eta expansion. Infer
@@ -886,6 +886,7 @@ asm_core_check_env_rules:
     mov rdi,[rdi+8]
     mov rsi,[rsi+8]
     jmp lean_asm_name_eq_structural
+.include "lean4/core-level.inc"
 .include "lean4/core-record.inc"
 .include "lean4/core-indexed.inc"
 .section .note.GNU-stack,"",@progbits

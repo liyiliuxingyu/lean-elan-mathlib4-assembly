@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 39 阶段 · Windows 上运行重新汇编的 Lean 模块
+
+- [现代 Windows 构建说明](windows/ASSEMBLY.md)提供精简的 Lean 前端、两个 Mathlib 程序和 Lake 入口。完整 `import Mathlib` 的程序保留了全部 8,803 个 Mathlib 模块的初始化符号。运行时无需 Lean DLL。
+- [25 项进程测试](tests/export/windows_native.py)包含证明正反例、元数据、C 输出、错误处理和四种执行方式各 264 个输入。使用重建前端再次编译前端入口和完整导入程序，生成的两个 EXE 分别与第一次构建逐字节一致。
+- 这组构建使用已有的模块数据、C++ 内核和运行时，要求现代 Windows。Windows 7 的静态检查和自测仍针对便携包。
 
 ## 第 38 阶段 · 两个平台的完整模块导出与静态库
 

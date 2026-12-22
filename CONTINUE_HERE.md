@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第三十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第三十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -11,6 +11,8 @@
 `lean-math-check` 链接从三个模块中选出的 12 个函数。实际生成的 [Windows](windows/lean-math.s) 和 [Linux](linux/lean-math.s) 汇编分开存放。更新上游版本时先按[批量导出流程](tools/README.md)生成小样，检查许可证、函数签名、外部引用、汇编及运行结果，再更新两份文件。保留其编译器生成标记。批量归档在工作目录外单独保存，勿把膨胀的中间产物加入 Git。
 
 第 38 阶段的[静态库](tools/README.md#静态库)生成后，先用 `tools/verify_native.py` 和原始 ZIP 全量对照，核查 `MODULES.tsv`、索引、模块依赖、独立入口。修改导出路径后重新运行 `python -B tests/export/archive.py`。Windows 目标用 COFF，Linux 目标用 ELF，库的文件名相同，存放时保留平台目录。
+
+第 39 阶段的[现代 Windows 重建](windows/ASSEMBLY.md)使用物理副本。修改前端或链接脚本时同时重编两个入口，运行 `tests/export/windows_native.py`。须保留官方对照、负例和无 Lean DLL 条件。继续重建 C++ 运行时与内核时，检查异常处理表和间接尾跳转的重组结果。
 
 ## Windows 接续
 

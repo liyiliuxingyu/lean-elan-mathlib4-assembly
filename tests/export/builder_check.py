@@ -69,6 +69,12 @@ def exercise(folder, out, everything=False):
         required=b"Type mismatch")
     check(not (out / "bad/Program.o").exists(), "unexpected output after rejection")
 
+    if "examples/Solver.lean" in manifest["files"]:
+        trial = out / "solver"
+        run("build solver", tool, examples / "Solver.lean", trial, required=b"MATCH")
+        same_object(trial)
+        text = run("native solver", trial / "Program.exe")
+        check(text.replace(b"\r\n", b"\n") == b"UNSAT SAT SAT UNSAT\n", "unexpected solver result")
     stem = "Everything" if everything else "Probe"
     source = out / "源码 & 演示 (1).lean"
     input_bytes = (examples / (stem + ".lean")).read_bytes()

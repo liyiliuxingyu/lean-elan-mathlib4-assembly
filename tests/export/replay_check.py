@@ -20,6 +20,25 @@ EXPECTED = {"Init.Prelude": ("LeanSDK", 7, 4)}
 
 
 class Results(unittest.TestCase):
+    def test_solver_binding(self):
+        with tempfile.TemporaryDirectory() as td:
+            kit = Path(td).resolve()
+            (kit / "reports").mkdir()
+            key = "reports/SOLVER.json"
+            replay.record(kit / key, {"files": {"libcadical.a": "library"}})
+            h = replay.sha(kit / key)
+            manifest = {"files": {key: h}, "solver_build_sha256": h}
+            link = {"runtime": {"libcadical.a": "library"}, "solver_build_sha256": h}
+            replay.check_solver(kit, manifest, link)
+            replay.check_solver(kit, {"files": {}}, {})
+            for other in ({}, {**link, "solver_build_sha256": "other"},
+                          {**link, "runtime": {"libcadical.a": "old"}}):
+                with self.assertRaises(ValueError):
+                    replay.check_solver(kit, manifest, other)
+            (kit / key).write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "changed solver report"):
+                replay.check_solver(kit, manifest, link)
+
     def test_counters(self):
         records = replay.parse(HEADER + BODY, EXPECTED)
         self.assertEqual(records["Init.Prelude"]["duplicates_rechecked"], 1)

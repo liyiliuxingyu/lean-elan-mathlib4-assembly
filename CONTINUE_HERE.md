@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第四十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第四十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -33,6 +33,8 @@
 现代系统请看[整合包与证明复核](windows/COMPLETE.md)。`python -B tests/export/replay_check.py` 可在不安装 Lean 的情况下检查报告解析、去重、断点复用和 ZIP 清单。全库复核使用上游 `Lean.Replay` 和指定快照的完整私有缓存，不能记入手写汇编检查器的通过数。
 
 第 47 阶段的 [Windows 源码重建](windows/BOOTSTRAP.md)验收了 SDK、自举后的链接与全库基线重放。`tests/export/rebuild_check.py` 检查重建状态、缓存文件、归档与依赖失败传播。重建 Mathlib 要使用冻结的源码、9 个 ProofWidgets 资源、2 份 JSON 配置和完全重建的 SDK。等所有模块完成，再比较生成的 C、汇编、目标文件、原始缓存及各组证明重放记录。
+
+[第 48 阶段的求解器构建](windows/SOLVER.md)需要把同一份 `--solver` 传给链接器、离线包和编译包。执行 `python -B tests/export/solver_check.py` 和 `python -B tests/export/archive.py` 检查异常输入。更换求解器后要重新链接并复验所有程序。
 
 下一步是在 Windows 7 x64 上解压相同 ZIP，运行随包自测和图形窗口，保留系统版本、包哈希和输出。当前只做了 PE 检查和 API 文档对照。另一条独立工作线是扩充缓存证明验证。v5 公开元数据无法证明对应定理，切勿把公开缓存中的占位条目交给 v2 证明路径。
 

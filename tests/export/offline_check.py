@@ -42,6 +42,12 @@ def exercise(folder, cwd):
 
     for key in offline.EXAMPLES:
         shutil.copyfile(folder / "examples" / (key + ".lean"), cwd / (key + ".lean"))
+    solver = "examples/Solver.lean"
+    if solver in spec["files"]:
+        require(hash_path(folder / solver) == spec["files"][solver], "different solver example")
+        shutil.copyfile(folder / solver, cwd / "Solver.lean")
+        require(run("solver", "lean", "-j1", "--run", "Solver.lean") == b"UNSAT SAT SAT UNSAT\n",
+                "unexpected SAT result")
     prefix = run("prefix", "lean", "--print-prefix")
     require(Path(prefix.decode().strip()).samefile(folder), "incorrect prefix after relocation")
     version = run("version", "lean", "--version")

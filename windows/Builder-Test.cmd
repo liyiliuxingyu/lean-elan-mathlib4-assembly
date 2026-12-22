@@ -13,6 +13,10 @@ set "TMP=%TEMP%"
 LeanAsmBuild.exe --object-only examples\Identity.lean "%RUN%\Theory" || goto failed
 lean-v5-check.exe "%RUN%\Theory\Program.olean" check_id || goto failed
 lean-v5-check.exe "%RUN%\Theory\Program.olean" --all || goto failed
+LeanAsmBuild.exe examples\Solver.lean "%RUN%\Solver" || goto failed
+"%RUN%\Solver\Program.exe" >"%RUN%\Solver.txt" || goto failed
+findstr.exe /x /c:"UNSAT SAT SAT UNSAT" "%RUN%\Solver.txt" || goto failed
+echo PASS - native incremental SAT solver
 LeanAsmBuild.exe examples\Probe.lean "%RUN%\Test" || goto failed
 LeanAsmBuild.exe --compare "%RUN%\Test\Direct.obj" "%RUN%\Test\Program.o" || goto failed
 LeanAsmBuild.exe --disassemble "%RUN%\Test\Program.o" "%RUN%\Inspect" || goto failed

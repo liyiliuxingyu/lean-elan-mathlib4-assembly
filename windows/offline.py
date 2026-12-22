@@ -66,6 +66,14 @@ def assemble(args, dst):
                 require(p.resolve().is_relative_to(folder), "external file in license tree")
                 put(prefix + "/" + p.relative_to(folder).as_posix(), p.read_bytes())
 
+    solver_hash = None
+    if args.solver:
+        import solver_archive
+        solver = args.solver.resolve(strict=True)
+        solver_spec = solver_archive.verify(solver)
+        data = (solver / "SOLVER.json").read_bytes()
+        solver_hash = digest(data)
+        put("reports/SOLVER.json", data)
     for name, target in PROGRAMS.items():
         folder = build / name
         data = (folder / "LINK.json").read_bytes()
@@ -74,6 +82,10 @@ def assemble(args, dst):
                 hash_path(rt / "RUNTIME.json") == info["cpp_build_sha256"], "different link inputs")
         require(all(info["runtime"][n] == runtime["files"][n] for n in cpp_archive.LIBRARIES.values()),
                 "different runtime")
+        require(info.get("solver_build_sha256") == solver_hash, "different solver build")
+        if solver_hash is not None:
+            require(info["runtime"]["libcadical.a"] == solver_spec["files"]["libcadical.a"],
+                    "different solver library")
         exe = info["executable"]
         require(Path(exe).name == exe and exe.lower().endswith(".exe"), "wrong program name")
         binary = (folder / exe).read_bytes()
@@ -88,6 +100,7 @@ def assemble(args, dst):
     for name in EXAMPLES:
         file = name + ".lean"
         put("examples/" + file, (HERE.parent / "tests/export" / file).read_bytes())
+    put("examples/Solver.lean", (HERE.parent / "tests/export/Solver.lean").read_bytes())
     put("Offline-Test.cmd", (HERE / "Offline-Test.cmd").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     put("README.txt", (HERE / "Offline-Guide.txt").read_bytes())
     put("LICENSES/LeanAsm/LICENSE", (HERE.parent / "LICENSE").read_bytes())
@@ -118,6 +131,8 @@ def assemble(args, dst):
     if args.rebuilt:
         require(not expected, "omitted source-stage artifacts")
         summary["source_rebuild"] = origin
+    if solver_hash:
+        summary["solver_build_sha256"] = solver_hash
     (dst / "OFFLINE.json").write_bytes(canonical(summary))
     print(dict(counts), "files", len(inventory), flush=True)
     return summary
@@ -133,6 +148,11 @@ def validate(summary):
     for n in files:
         require(n and "\\" not in n and ":" not in n and not {"", ".", ".."}.intersection(n.split("/")),
                 "bad file path")
+    require(summary.get("solver_build_sha256") == files.get("reports/SOLVER.json"),
+            "inconsistent solver manifest")
+    if summary.get("solver_build_sha256"):
+        require({"examples/Solver.lean", "LICENSES/CaDiCaL/LICENSE"} <= files.keys(),
+                "missing solver test or license")
     counts = Counter(n[n.index("."):] for n in files if n.startswith("lib/lean/"))
     require(counts == summary["metadata"] and counts[".olean"] == 12120, "wrong module counts")
 
@@ -180,6 +200,7 @@ def main():
     group.add_argument("--pack", type=Path, help="pack a previously assembled folder")
     group.add_argument("--verify", type=Path, help="read back an existing ZIP")
     parser.add_argument("--archive", type=Path, help="ZIP destination")
+    parser.add_argument("--solver", type=Path, help="verified solver library used by all programs")
     parser.add_argument("--rebuilt", action="store_true",
                         help="--toolchain and --mathlib are completed rebuild_sdk and rebuild_mathlib stages")
     inputs = ("native", "toolchain", "mathlib", "runtime", "build", "clang-dir")
@@ -203,6 +224,8 @@ def main():
             if not p:
                 parser.error("missing --" + name)
             require(not source.is_relative_to(p.resolve()), "keep output outside input folders")
+        if args.solver:
+            require(not source.is_relative_to(args.solver.resolve()), "choose an output outside the solver")
         source.parent.mkdir(exist_ok=True, parents=True)
         with tempfile.TemporaryDirectory(dir=source.parent) as td:
             dst = Path(td) / "kit"

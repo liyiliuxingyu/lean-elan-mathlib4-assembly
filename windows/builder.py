@@ -145,7 +145,19 @@ def assemble(args, dst):
     objects = ["crtbegin.o", "crtend.o", "crt2.o", "clang/23/lib/windows/libclang_rt.builtins-x86_64.a"]
     for name in objects + sorted({"lib" + n + ".a" for n in CRT + LIBS}):
         copy(llvm / "lib" / name, "llvm/lib/" + name)
-    copy(tc / "lib/lean/libcadical.a", "lib/libcadical.a", history["runtime"]["libcadical.a"])
+    solver_hash = offline["files"].get("reports/SOLVER.json")
+    require(solver_hash == history.get("solver_build_sha256") and bool(solver_hash) == bool(args.solver),
+            "use the same --solver setting as the offline kit")
+    if args.solver:
+        import solver_archive
+        solver = args.solver.resolve(strict=True)
+        solver_archive.verify(solver)
+        require(hash_path(solver / "SOLVER.json") == solver_hash, "different CaDiCaL build")
+        copy(solver / "SOLVER.json", "lib/SOLVER.json", solver_hash)
+        library = solver / "libcadical.a"
+    else:
+        library = tc / "lib/lean/libcadical.a"
+    copy(library, "lib/libcadical.a", history["runtime"]["libcadical.a"])
     for name in LIBRARIES.values():
         copy(rt / name, "lib/" + name, runtime["files"][name])
     copy(native / "libLeanAsm.a", "lib/libLeanAsm.a", archive["archive_sha256"])
@@ -153,6 +165,8 @@ def assemble(args, dst):
     for key in LICENSES:
         if not (dst / "LICENSES/clang64" / key).exists():
             tree(llvm / "share/licenses" / key, "LICENSES/clang64/" + key)
+    copy(HERE.parent / "tests/export/Solver.lean", "examples/Solver.lean",
+         offline["files"].get("examples/Solver.lean"))
     for sample in ("Probe", "Rejected", "Identity", "Everything"):
         name = "examples/" + sample + ".lean"
         copy(kit / name, name, offline["files"][name])
@@ -178,6 +192,8 @@ def validate(info):
     require({"lib/libLeanAsm.a", "LeanAsmBuild.exe", "lean-v5-check.exe", "Builder-Test.cmd",
              "Build-File.cmd",
              *("llvm/bin/" + name for name in BIN)} <= files.keys(), "incomplete builder")
+    if "lib/SOLVER.json" in files:
+        require({"examples/Solver.lean", "lib/libcadical.a"} <= files.keys(), "incomplete solver files")
     for name in files:
         require(not name.startswith("/") and ":" not in name and "\\" not in name and
                 not set(name.split("/")) & {"", ".", ".."}, "invalid member name")
@@ -191,6 +207,11 @@ def verify(folder):
         require(path.is_relative_to(folder) and hash_path(path) == digest, "changed file " + name)
     require(hash_path(folder.parent / SDK / "bin/lean.exe") == info["compiler"],
             "need the matching sibling " + SDK)
+    if "lib/SOLVER.json" in info["files"]:
+        manifest = json.loads((folder / "lib/SOLVER.json").read_bytes())
+        require(manifest["files"]["libcadical.a"] == info["files"]["lib/libcadical.a"] and
+                hash_path(folder.parent / SDK / "reports/SOLVER.json") == info["files"]["lib/SOLVER.json"],
+                "solver and sibling compiler do not agree")
     print("Verified builder and sibling compiler", flush=True)
     return info
 
@@ -218,7 +239,7 @@ def main():
     action.add_argument("--out", type=Path, help="new builder directory next to the unpacked offline kit")
     action.add_argument("--verify", type=Path)
     action.add_argument("--pack", type=Path)
-    for option in ("archive", "toolchain", "llvm", "native", "runtime", "kit", "checker"):
+    for option in ("archive", "toolchain", "llvm", "native", "runtime", "kit", "checker", "solver"):
         p.add_argument("--" + option, type=Path)
     a = p.parse_args()
     require(os.name == "nt", "Windows x64 required")
@@ -230,6 +251,8 @@ def main():
     else:
         inputs = (a.toolchain, a.llvm, a.native, a.runtime, a.kit, a.checker)
         require(all(inputs), "provide --toolchain --llvm --native --runtime --kit --checker")
+        if a.solver:
+            inputs += (a.solver,)
         out = a.out.resolve()
         require(not out.exists() and all(not out.is_relative_to(i.resolve()) for i in inputs),
                 "choose a new output folder outside input trees")

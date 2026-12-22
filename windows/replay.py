@@ -154,6 +154,19 @@ def merge(groups, expected):
     return buf.getvalue().encode(), libraries, totals
 
 
+def check_solver(kit, manifest, link):
+    """The replay driver must use the solver recorded with this compiler."""
+    key = "reports/SOLVER.json"
+    expected = manifest["files"].get(key)
+    require(expected == link.get("solver_build_sha256") == manifest.get("solver_build_sha256"),
+            "mixed solver builds")
+    if expected is not None:
+        solver = kit / key
+        require(solver.resolve().is_relative_to(kit) and sha(solver) == expected, "changed solver report")
+        files = json.loads(solver.read_bytes())["files"]
+        require(files["libcadical.a"] == link["runtime"]["libcadical.a"], "different solver library")
+
+
 def execute(args):
     require(os.name == "nt", "use modern x64 Windows")
     exe, kit, modules = (p.resolve(strict=True) for p in (args.exe, args.kit, args.modules))
@@ -168,6 +181,7 @@ def execute(args):
     require(manifest["modules"] == len(expected) and listed == expected.keys(),
             "offline kit and inventory name different modules")
     link = json.loads((exe.parent / "LINK.json").read_bytes())
+    check_solver(kit, manifest, link)
     signature = dict(exe=sha(exe), kit=sha(info), inventory=sha(modules))
     require(signature["exe"] == link["files"][exe.name] and
             link["cpp_build_sha256"] == manifest["files"]["reports/RUNTIME.json"] and

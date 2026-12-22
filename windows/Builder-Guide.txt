@@ -3,6 +3,7 @@ LeanAsmBuild · Windows x64 本机编译工具
 需要现代 Windows x64。把两个压缩包完整解压到同一个父目录，形成并列的 Lean-4.39 和 Lean-Builder。
 请保留各自目录内的文件布局。工具直接调用随包的 Lean、Clang、LLVM 和静态库，不调用系统的 Elan、Python 或 leanc。
 先双击 Lean-Builder 目录的 Builder-Test.cmd。脚本会在新目录中构建并运行随包的 Probe 示例，比较两次程序输出。
+还会把 Solver.lean 编译成 EXE，检查临时假设、模型和空子句，预期输出为 UNSAT SAT SAT UNSAT。
 测试可能需要几分钟，生成的 EXE 较大。输出目录留作检查。运行自己编写的程序前请先确认来源可信。
 
 也可以直接把一个 .lean 文件拖到 Build-File.cmd 上。按 1 生成目标文件，按 2 还会链接带 main 的程序。

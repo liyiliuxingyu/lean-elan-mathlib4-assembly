@@ -1,0 +1,72 @@
+{
+  "clang": "clang version 23.1.7 (https://github.com/msys2/MINGW-packages 253c93ee2d549c2a3d50317fad8abb09541a8985)",
+  "comparisons": 92,
+  "files": {
+    "CaDiCaL-Windows-x64.zip": "21d165e54d8526c2bfba8459403e44da062fa6c386fdb2ce3c3ec97dd1cb16b4",
+    "libcadical.a": "710473aab16eef98f1f54fe653fbb90893c9620e2776ec783644332bda6a7db5"
+  },
+  "handlers": 241,
+  "jumps": 0,
+  "lean_archive": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da",
+  "members": 92,
+  "output": "UNSAT SAT SAT UNSAT",
+  "programs": {
+    "checker": {
+      "executable": "LeanChecker.exe",
+      "linked": 2705,
+      "required": 942,
+      "sha256": "d97bc1de1a43ab1f0a2e1d61ffadf9937f79adc458ada5e5a4b3fe65782b8f86"
+    },
+    "everything": {
+      "executable": "Everything.exe",
+      "linked": 11937,
+      "required": 11542,
+      "sha256": "c992d155caa4c0f1c6c8050b075641e76f0b958c44e66c575c62a37627df7478"
+    },
+    "export": {
+      "executable": "LeanExport.exe",
+      "linked": 2707,
+      "required": 2707,
+      "sha256": "25a08ef6da03a7d4ddd41b953381d6408935694d32a5100df49fcb6bfc5075e2"
+    },
+    "ir": {
+      "executable": "LeanIR.exe",
+      "linked": 2702,
+      "required": 1253,
+      "sha256": "fbe23a64f575b904af801ca8774fd8ec4cf3e503e6c095999c93e6d0a07a71dc"
+    },
+    "lake": {
+      "executable": "LakeMain.exe",
+      "linked": 2865,
+      "required": 2865,
+      "sha256": "a83bce917329d2e1e248363262bcc5f9d6aa4a11d27101bdb1b87b5b0f20fba5"
+    },
+    "replayc": {
+      "executable": "ReplayModules.exe",
+      "linked": 2701,
+      "required": 838,
+      "sha256": "3e0624d3f0ccb9f46ab0159f734db29f3d6c980c7f27f2dc892a5e0a9c0dc981"
+    },
+    "shell": {
+      "executable": "lean.exe",
+      "linked": 2701,
+      "required": 2701,
+      "sha256": "501edfc2088ea7bcb02dcfe0a6f53d43367522cbda534612e3b1cb8414a7d849"
+    },
+    "solver": {
+      "executable": "Solver.exe",
+      "linked": 2701,
+      "required": 692,
+      "sha256": "04c24b95dd04fc0ce157bac9efd77b2b56fbdbf764b1b8fcfc73fb8c6b72e111"
+    }
+  },
+  "revision": "c60730422e758ef1cebe7aeddf2dda31c996bf04",
+  "schema": 1,
+  "solver_manifest": "b07fae0f3956d8f99ae1c4d7a350448efb4708e4f2e904bb8993dc621287dc39",
+  "tarball": "2dccd6ecc1878348dd70194d51df6b69006bf86439b5b3c395a5c5dd8863201e",
+  "target": "x86_64-w64-windows-gnu",
+  "unindexed": {
+    "src/logging.cpp": "81bbad8086b0debc6db394577998c8670d1ef26694c299a20189f6b421cffaf5"
+  },
+  "version": "3.0.1"
+}

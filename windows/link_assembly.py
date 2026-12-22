@@ -142,9 +142,10 @@ def build(args):
     tc, tools = (p.resolve(strict=True) for p in (args.toolchain, args.clang_dir))
     ml = args.mathlib.resolve(strict=True) if args.mathlib else None
     runtime_dir = args.runtime.resolve(strict=True) if args.runtime else None
+    solver = args.solver.resolve(strict=True) if args.solver else None
     dest = args.out.resolve()
     require(not dest.exists(), "choose a new output directory")
-    for path in (tc, tools.parent, ml, folder, runtime_dir):
+    for path in (tc, tools.parent, ml, folder, runtime_dir, solver):
         require(not path or not dest.is_relative_to(path), "choose an output outside the inputs")
     meta, rows = verify(folder, "windows")
     lib = tc / "lib/lean"
@@ -158,7 +159,12 @@ def build(args):
         runtime = [runtime_dir / name for name in cpp_archive.LIBRARIES.values()]
     else:
         runtime = [lib / ("lib" + key + ".a") for key in ("leancpp", "leanrt")]
-    runtime.append(lib / "libcadical.a")
+    if solver:
+        import solver_archive
+        solver_archive.verify(solver)
+        runtime.append(solver / solver_archive.NAME)
+    else:
+        runtime.append(lib / "libcadical.a")
     dest.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as td:
         tmp = Path(td)
@@ -234,6 +240,8 @@ def build(args):
                        files={p.name: hash_path(p) for p in out.iterdir() if p.is_file()})
         if runtime_dir:
             summary["cpp_build_sha256"] = hash_path(runtime_dir / "RUNTIME.json")
+        if solver:
+            summary["solver_build_sha256"] = hash_path(solver / "SOLVER.json")
         (out / "LINK.json").write_bytes(canonical(summary))
         out.rename(dest)
         print(f"{exe}: {len(linked)} linked modules, {summary['mathlib']} Mathlib, "
@@ -250,6 +258,7 @@ def main():
     parser.add_argument("--compiler", type=Path, help="trusted asm-lean.exe for compiling the driver")
     parser.add_argument("--runtime", type=Path, help="C++ assembly output from cpp_archive.py")
     parser.add_argument("--support-asm", type=Path, help="trusted Win64 .s file for --source")
+    parser.add_argument("--solver", type=Path, help="CaDiCaL output from solver_archive.py")
     parser.add_argument("--utf8", action="store_true", help="embed UTF-8 manifest for modern Windows")
     program = parser.add_mutually_exclusive_group(required=True)
     program.add_argument("--frontend", action="store_true", help="build asm-lean.exe")
@@ -261,6 +270,8 @@ def main():
         parser.error("--support-asm requires --source")
     if (args.program or args.shell) and args.compiler:
         parser.error("--program and --shell do not compile source")
+    if args.solver and not args.runtime:
+        parser.error("--solver requires --runtime")
     if args.shell and not args.runtime:
         parser.error("--shell requires --runtime")
     build(args)

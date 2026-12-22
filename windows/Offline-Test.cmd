@@ -11,6 +11,9 @@ if exist "%report%" goto failed
 mkdir "%report%" || goto failed
 bin\lean.exe --version || goto failed
 bin\lake.exe --version || goto failed
+bin\lean.exe -j1 --run examples\Solver.lean >"%report%\Solver.txt" || goto failed
+findstr.exe /x /c:"UNSAT SAT SAT UNSAT" "%report%\Solver.txt" || goto failed
+echo PASS - incremental SAT solver
 bin\lean.exe -j2 -c "%report%\Identity.c" -o "%report%\Identity.olean" examples\Identity.lean || goto failed
 bin\lean.exe -j2 examples\Rejected.lean >"%report%\Rejected.txt" 2>&1
 if "%errorlevel%" NEQ "1" goto failed

@@ -64,8 +64,12 @@ def symbol_table(data, width, members):
     return indexed, initializers
 
 
-def audit_archive(stream, members, expected=None):
-    """Check every embedded member after LLVM has added the symbol index."""
+def audit_archive(stream, members, expected=None, *, unindexed=()):
+    """Check all member bytes and every index offset, including known empty objects."""
+    empty = set(unindexed)
+    require(empty <= members.keys() and (not empty or expected is None) and len(empty) < len(members),
+            "invalid unindexed member list")
+    exported = members.keys() - empty
     require(stream.read(8) == b"!<arch>\n", "not an embedded GNU archive")
     seen = {}
     indexed = None
@@ -81,7 +85,7 @@ def audit_archive(stream, members, expected=None):
                     "unexpected symbol table")
             data = stream.read(size)
             require(len(data) == size, "truncated symbol table")
-            indexed, inits = symbol_table(data, 4 if raw == b"/" else 8, members)
+            indexed, inits = symbol_table(data, 4 if raw == b"/" else 8, exported)
             del data
         else:
             require(raw.endswith(b"/"), "unexpected member name")
@@ -98,7 +102,7 @@ def audit_archive(stream, members, expected=None):
             require(h.hexdigest() == members[name], "member mismatch " + name)
         if size % 2:
             require(stream.read(1) == b"\n", "bad ar padding")
-    require(indexed == set(seen.values()) and seen.keys() == members.keys(),
+    require(seen.keys() == members.keys() and indexed == {seen[name] for name in exported},
             "missing member, symbol table or invalid index offset")
     if expected is not None:
         require(inits == {symbol: seen[member] for member, symbol in expected.items()},

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第四十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第四十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 48 阶段 · Windows 求解器的汇编链接
+
+- [CaDiCaL 构建](windows/SOLVER.md)从固定源码生成 92 份汇编和 AMD64 COFF。与直接编译逐一对照，92 份全部相同。静态库还核对了每个成员和符号索引。
+- Lean、Lake、检查工具和测试程序共 8 份链接记录使用同一求解器库。[原生测试](tests/export/Solver.lean)检查临时假设、两种模型和空子句，得到 `UNSAT SAT SAT UNSAT`。见[构建摘要](tests/export/SOLVER-RESULTS.json)。
 
 ## 第 47 阶段 · 用重建的编译器再编译 Lean SDK
 

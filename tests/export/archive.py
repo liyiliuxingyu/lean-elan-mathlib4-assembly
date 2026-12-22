@@ -49,6 +49,26 @@ class ArchiveTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit_archive(io.BytesIO(bad), MEMBERS, INITS)
 
+    def test_empty_object(self):
+        # A debug-only object still needs an exact byte match, but no index entry.
+        out = io.BytesIO()
+        out.write(b"!<arch>\n")
+        symbol = b"public_name\0"
+        offset = 68 + 8 + len(symbol)
+        write_member(out, "", (1).to_bytes(4, "big") + offset.to_bytes(4, "big") + symbol)
+        write_member(out, A, b"odd")
+        write_member(out, B, b"even")
+        data = out.getvalue()
+        audit_archive(io.BytesIO(data), MEMBERS, unindexed={B})
+        for skip in (set(), {A}, {A, B}, {"unknown.o"}):
+            with self.assertRaises(ValueError):
+                audit_archive(io.BytesIO(data), MEMBERS, unindexed=skip)
+        for bad in (data[:-64], data[:-1] + b"X", archive()):
+            with self.assertRaises(ValueError):
+                audit_archive(io.BytesIO(bad), MEMBERS, unindexed={B})
+        with self.assertRaises(ValueError):
+            audit_archive(io.BytesIO(data), MEMBERS, INITS, unindexed={B})
+
     def test_imports(self):
         self.assertEqual(dependencies(ROWS, iter(["B"])), {"A", "B"})
         self.assertEqual(dependencies(ROWS, ["A"]), {"A"})

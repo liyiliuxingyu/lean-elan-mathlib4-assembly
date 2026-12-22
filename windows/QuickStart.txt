@@ -85,6 +85,13 @@ Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 C
 
 把第一行的 BranchTests.nested 换成 BranchTests.wrongShape，程序应报告不支持并返回 1。
 
+若有 WitnessTests.olean，可以复核一个见证和随见证变化的证明字段。
+
+  bin\lean-cache-check.exe examples\WitnessTests.olean WitnessTests.twoBeta
+  bin\lean-v5-check.exe examples\v5\WitnessForward.olean acrossMap WitnessTests=examples\v5\WitnessTests.olean
+
+第一行的 twoBeta 换成 extra 时应返回 1。当前规则只接受经过核对的一或两个字段。
+
 一次检查整个样例模块中的定理
 
   bin\lean-v5-check.exe examples\v5\RelationForward.olean --all RelationTests=examples\v5\RelationTests.olean

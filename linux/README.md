@@ -35,6 +35,8 @@ sh LeanAsm-Linux-x64/check.sh
 
 `BRANCH_FIXTURES` 可指向[双分支测试](../tests/core-check/cache.md#两个构造器的分支)生成的目录，内含 `v2` 和 `v5` 两个子目录。运行 `make -C linux package BRANCH_FIXTURES="$PWD/build/branches"` 可将这两组样例和离线检查一起打包。
 
+`WITNESS_FIXTURES` 使用同样的目录结构。用 [branches.py --witness](../tests/core-check/cache.md#见证与依赖字段) 生成两种版本，再传入 `WITNESS_FIXTURES="$PWD/build/witness"`。两组参数可以一起使用，也可以单独使用。解压后用 `sh check.sh` 检查两个版本的构造、依赖消去、跨模块调用及拒绝额外字段。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

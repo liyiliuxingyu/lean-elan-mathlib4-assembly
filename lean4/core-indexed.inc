@@ -50,10 +50,6 @@ asm_core_same_level:
     cmp byte ptr [rdi+7],4
     jne .Lno
     cmp r8d,3
-    je .Lj_lookup
-    cmp r8d,4
-    je .Lj_lookup
-    cmp r8d,6
     jb .Lno
 .Lj_lookup:
     mov r9,[rcx]
@@ -70,8 +66,10 @@ asm_core_same_level:
 .Lj_found:
     cmp [rcx+J_ARITY],r8
     jne .Lno
-    cmp qword ptr [rcx+J_BRANCH],0
-    jne .Lbranch_reduce
+    cmp qword ptr [rcx+J_KIND],J_SUM
+    je .Lbranch_reduce
+    cmp qword ptr [rcx+J_KIND],J_WITNESS
+    je .Lw_reduce
     cmp r8d,3
     jne .Lj_relation
     mov r8,[rdx+16]                   # singleton: J M r h
@@ -129,3 +127,4 @@ asm_core_same_level:
     ret
 
 .include "lean4/core-branch.inc"
+.include "lean4/core-witness.inc"

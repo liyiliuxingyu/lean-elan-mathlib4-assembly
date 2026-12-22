@@ -978,6 +978,7 @@ _start:
 .include "cache-record.inc"
 .include "cache-indexed.inc"
 .include "cache-branch.inc"
+.include "cache-witness.inc"
 
 .macro message label,status,content
 \label:

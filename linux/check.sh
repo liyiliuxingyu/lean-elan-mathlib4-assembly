@@ -88,6 +88,24 @@ if [ -f examples/BranchForward.olean ]; then
     branch_checks bin/lean-cache-check examples
     branch_checks bin/lean-v5-check examples/v5
 fi
+witness_checks() {
+    checker=$1
+    folder=$2
+    for name in map lift preserve dep oneBeta twoBeta; do
+        "$checker" "$folder/WitnessTests.olean" "WitnessTests.$name"
+    done
+    for name in acrossMap acrossPack acrossWitness; do
+        LEAN_PATH="$folder" "$checker" "$folder/WitnessForward.olean" "$name" --lean-path
+    done
+    rc=0
+    "$checker" "$folder/WitnessTests.olean" WitnessTests.extra 2> "$tmp/error" || rc=$?
+    test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    echo "PASS: $checker witness fields, motives, imports and rejection of a third field"
+}
+if [ -f examples/WitnessForward.olean ]; then
+    witness_checks bin/lean-cache-check examples
+    witness_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

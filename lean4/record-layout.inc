@@ -15,7 +15,7 @@
 .equ REC_LIMIT,128
 .equ REC_ARITY,16
 
-# One indexed reflexivity family at a concrete (possibly rigid) level.
+# One polymorphic proposition family at a concrete (possibly rigid) level.
 # The published types own the level and the regular environment owns the
 # constant keys. The rule table borrows these objects until final cleanup.
 .equ IX_VIEW,0
@@ -24,15 +24,18 @@
 .equ IX_LEVEL,24
 .equ IX_TYPE,32
 .equ IX_CTOR,40
-.equ IX_INDICES,48                    # tagged Nat, one or two indices
-.equ IX_BYTES,56
+.equ IX_INDICES,48                    # tagged Nat, zero for a witness family
+.equ IX_PARAMS,56                     # tagged Nat, one or two parameters
+.equ IX_BYTES,64
 .equ IX_LIMIT,128
 .equ J_FN,0
 .equ J_FAMILY,8                       # IX_*, BR_* or nullary REC_* descriptor
 .equ J_NAME,16
 .equ J_LEVEL,24
-.equ J_ARITY,32                       # 0 (no rule), 3, 4, 6 or 7
-.equ J_BRANCH,40                      # two constructors, 0 for earlier schemas
+.equ J_ARITY,32                       # 0 (no rule), or 3 through 7
+.equ J_KIND,40                        # zero for reflexive and nullary families
+.equ J_SUM,1
+.equ J_WITNESS,2
 .equ J_BYTES,48
 .equ J_LIMIT,128
 

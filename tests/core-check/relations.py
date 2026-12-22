@@ -22,7 +22,7 @@ class Sample(Fixture):
         return pos
 
 
-def build(folder, tc, leantar):
+def build(folder, tc, leantar, stems=("RelationTests", "RelationForward")):
     folder.mkdir(parents=True, exist_ok=True)
     require(not any(folder.iterdir()), "Use an empty directory for --save")
     base = tc.parent.parent
@@ -34,7 +34,7 @@ def build(folder, tc, leantar):
     if leantar:
         require(subprocess.check_output([leantar, "--version"], env=env, cwd=folder,
                                          timeout=60).strip() == b"leantar 0.1.15")
-    for stem in ("RelationTests", "RelationForward"):
+    for stem in stems:
         shutil.copyfile(HERE/(stem+".lean"), folder/(stem+".lean"))
         subprocess.run([tc, "-j1", "-o", stem+".olean", stem+".lean"],
                        cwd=folder, env=env, timeout=90, check=True)

@@ -59,6 +59,8 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 
 第 41 阶段新增零个或一个无字段构造器的命题消去，以及异构相等的[双索引规则](../core-check/cache.md#普通相等与异构相等的消去)。`single` 下 Lean SDK 通过 30 条，Mathlib 通过 5 条，另有 585,769 条暂不支持。六个 Init 模块单独检查有 25 条通过，补齐依赖后有 118 条通过、544 条暂不支持、0 条拒绝。通过的包括 `eq_of_heq`、`heq_of_eq`、`apply_eqRec`、`HEq.symm` 和 `HEq.trans`。两平台的六模块清单、计数与摘要逐字节一致。
 
+第 44 阶段加入[两个构造器的分支](../core-check/cache.md#两个构造器的分支)。在 Windows 上重新检查全部 12,120 个模块，`single` 下 Lean SDK 通过 40 条，Mathlib 通过 5 条，另有 585,759 条暂不支持，0 条拒绝。六个 Init 模块单独检查通过 35 条，补齐依赖后通过 135 条、527 条暂不支持、0 条拒绝。此前通过的均保留。全库的上游内核复核使用不同的检查程序和依赖范围，结果单独统计。
+
 ## 读取与验证的范围
 
 - 版本与分片规则见 [v5 模块](README.md)。[适配层](../../lean4/cache-v5.inc)为每个模块保存一至三个独立的只读映射。读取时按当前模块的区域表检查地址、对齐、文件头和本次访问长度，随后才将文件里的地址换算成本进程的指针。不会将三个文件按字节简单拼接。旧式单文件也必须符合固定的 v5 版本和布局。`.ltar` 和 v2 缓存不进入该入口。
@@ -69,7 +71,7 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 
 ## 复验
 
-只使用已复制的工具链。Windows 的 `--nightly` 打包选项会单独在 `examples\v5` 下准备三个示例，避免与 4.19 缓存重名。Linux 可用生成好的样例打包。以下命令在仓库根目录运行。
+只使用已复制的工具链。Windows 的 `--nightly` 打包选项会单独在 `examples\v5` 下准备五个示例，避免与 4.19 缓存重名。Linux 可用生成好的样例打包。以下命令在仓库根目录运行。
 
 ```sh
 python3 -B tests/v5/proof_fixtures.py --toolchain /copy/lean4 --out build/proofs-v5

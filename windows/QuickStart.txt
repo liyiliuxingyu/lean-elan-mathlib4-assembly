@@ -78,6 +78,13 @@ Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 C
 
 将第一条的名字换为 ChoiceProof.usesAssumption，检查器应当拒绝。此检查器只处理受支持的证明子集，退出码 1 也可能表示缺少依赖。4.19 和 4.39 的样例按目录分开。
 
+若有 BranchTests.olean 和 BranchForward.olean，可以复核嵌套分支和跨模块证明。
+
+  bin\lean-cache-check.exe examples\BranchTests.olean BranchTests.nested
+  bin\lean-v5-check.exe examples\v5\BranchForward.olean useHigh BranchTests=examples\v5\BranchTests.olean
+
+把第一行的 BranchTests.nested 换成 BranchTests.wrongShape，程序应报告不支持并返回 1。
+
 一次检查整个样例模块中的定理
 
   bin\lean-v5-check.exe examples\v5\RelationForward.olean --all RelationTests=examples\v5\RelationTests.olean

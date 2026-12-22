@@ -84,6 +84,22 @@ J : (A : Sort u) → (a : A) →
 
 一般归纳族、通用递归器、商和待求解的宇宙元变量仍不支持。依赖证明不通过时，调用方的证明无法重建。退出码 1 本身不能证明一个命题为假。
 
+## 两个构造器的分支
+
+[声明读取器](../../lean4/cache-branch.inc)按结构检查两类有限的非递归声明。名字不决定类型。`Signal` 和 `Color` 即使形状相同，类型与构造器也分别登记。
+
+- `T : Type` 有两个无参数构造器 `a b : T`。动机可以是任意 `M : T → Sort v`。消去器在 `a` 上返回第一个分支，在 `b` 上返回第二个分支。遇到无法归约的主参数，保持原表达式。
+- `S : Prop → Prop → Prop` 的两个构造器分别接收一个 `p` 或 `q` 的证明，返回 `S p q`。动机限于 `S p q → Prop`。4.19 的缓存保存两条规则，[归约器](../../lean4/core-branch.inc)把相应分支应用到证明字段。当前 4.39 快照在这个位置没有计算规则，只检查消去器的类型，不补造计算规则。
+
+检查声明时逐项核对参数、索引、构造器顺序、所属的归纳族、字段数量、安全标记、宇宙参数、动机、分支类型和已保存的规则体。只有形状相符的完整应用才会归约。三个构造器和两支都取相同证明字段的样例超出范围。
+
+[正反样例](branches.py)在生成缓存后清空可执行文件搜索路径，使用独立副本篡改字段、规则与证明。原始样例见 [BranchTests.lean](BranchTests.lean) 和 [BranchForward.lean](BranchForward.lean)。包含压缩输入的 v2 测试共 134 次，含 88 个独立改动。v5 单条测试 112 次，含 89 个独立改动，另有一次模块批量检查。用 `--prepared 目录` 替代编译器和保存参数可直接复测，v5 仍需传 `--v5`。
+
+```sh
+python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --lean /copy/lean419/bin/lean --leantar /copy/bin/leantar --save build/branches/v2
+python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --v5 --lean /copy/lean439/bin/lean --save build/branches/v5
+```
+
 检查器从支持的语法节点重建对象，不依赖缓存中的 `Expr.Data`，也不核对不影响 α 转换的绑定名称。它不保证模块中其他声明正确，不验证与该条证明无关的数据或缓存元数据，也不验证归档来源。若同时把类型和证明替换成另一对相符的闭项，类型检查仍会通过。
 
 ## 测试结果
@@ -98,12 +114,12 @@ LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/Relatio
 
 [imported.py](imported.py) 从固定的六个 Mathlib 归档恢复模块，另指定 Lean 4.19.0 的 Init、Init.Prelude、Init.Core 和 Init.PropLemmas。对每个根只传入其余九个模块的映射。Init 提供导入边，计数覆盖另外九个模块。通过集合[逐条锁定](imported-passed.tsv)，仅用于回归测试。该清单不进入产品。
 
-| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 |
-| --- | ---: | ---: | ---: |
-| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 |
-| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 |
+| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 |
+| --- | ---: | ---: | ---: | ---: |
+| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 |
+| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 |
 
-第 41 阶段中，Mathlib.Logic.Basic 通过 33 条，Equiv.Defs 通过 7 条，Function.Basic 通过 5 条，Lemmas 通过 2 条。Nonempty 和 Unique 尚无通过项。817 条记录在原始和压缩输入上的判定全部一致。该测试只给出十个固定模块。自动搜索完整导入图和不提供外部依赖的结果另计。
+第 44 阶段中，Mathlib.Logic.Basic 通过 35 条，Equiv.Defs 通过 7 条，Function.Basic 通过 5 条，Lemmas 通过 2 条。Nonempty 和 Unique 尚无通过项。817 条记录在原始和压缩输入上的判定全部一致。该测试只给出十个固定模块。自动搜索完整导入图和不提供外部依赖的结果另计。
 
 [native.py](native.py) 用官方 Lean 4.19 编译[结构样例](RecordTests.lean)、[跨模块样例](RecordForward.lean)等，再清空可执行文件搜索路径，独立验证 81 次。36 次通过，39 次拒绝或不支持，6 次输入错误。包括 72 个模块的跨位图字边界测试、传递导入、包优先级、循环和重名，以及对索引、类型、构造器、结构元数据、定义体的 28 项单独修改。两平台可共用同一份样例。
 

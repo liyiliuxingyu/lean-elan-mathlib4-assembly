@@ -1,0 +1,357 @@
+# SPDX-License-Identifier: Apache-2.0
+# Two finite, nonrecursive declarations, with no universe parameters.
+# T : Type                      A B : T
+# S : Prop -> Prop -> Prop      L : P -> S P Q   R : Q -> S P Q
+# Rebuild the complete telescopes. No name identifies a built-in type.
+
+.section .rodata
+.Lbr_bit_type:
+    .byte IX_TYPE0
+.Lbr_bit_ctor:
+    .byte IX_BRANCH
+.macro br_bit_cases binder
+    .byte \binder,IX_PI,IX_BRANCH,IX_V
+    .byte \binder,IX_APP,0,IX_FIRST
+    .byte \binder,IX_APP,1,IX_SECOND
+.endm
+.Lbr_bit_elim:
+    br_bit_cases IX_PI
+    .byte IX_PI,IX_BRANCH, IX_APP,3,0
+.Lbr_bit_left:
+    br_bit_cases IX_LAM
+    .byte 1
+.Lbr_bit_right:
+    br_bit_cases IX_LAM
+    .byte 0
+
+.Lbr_prop_type:
+    .byte IX_PI,IX_P, IX_PI,IX_P, IX_P
+.Lbr_left_ctor:
+    .byte IX_PI,IX_P, IX_PI,IX_P, IX_PI,1, IX_APP,IX_APP,IX_BRANCH,2,1
+.Lbr_right_ctor:
+    .byte IX_PI,IX_P, IX_PI,IX_P, IX_PI,0, IX_APP,IX_APP,IX_BRANCH,2,1
+.macro br_prop_cases binder
+    .byte \binder,IX_P, \binder,IX_P
+    .byte \binder,IX_PI,IX_APP,IX_APP,IX_BRANCH,1,0,IX_P
+    .byte \binder,IX_PI,2, IX_APP,1, IX_APP,IX_APP,IX_APP,IX_FIRST,3,2,0
+    .byte \binder,IX_PI,2, IX_APP,2, IX_APP,IX_APP,IX_APP,IX_SECOND,4,3,0
+.endm
+.Lbr_prop_elim:
+    br_prop_cases IX_PI
+    .byte IX_PI,IX_APP,IX_APP,IX_BRANCH,4,3, IX_APP,3,0
+.ifndef CACHE_V5
+.Lbr_prop_left:
+    br_prop_cases IX_LAM
+    .byte IX_LAM,4, IX_APP,2,0
+.Lbr_prop_right:
+    br_prop_cases IX_LAM
+    .byte IX_LAM,3, IX_APP,1,0
+.endif
+.text
+
+# RSI points into the serialized image. Return exactly two different
+# non-scalar values in RAX, RDX. Never dereference a serialized address.
+.Lbr_pair:
+    sub rsp,8
+    mov rdi,r14
+    mov edx,24
+    call mathlib_olean_object
+    test rax,rax
+    jz .Lbr_pair_bad
+    cmp dword ptr [rax+4],0x01020018
+    jne .Lbr_pair_bad
+    mov rcx,[rax+8]
+    test rcx,rcx
+    jz .Lbr_pair_bad
+    test cl,1
+    jnz .Lbr_pair_bad
+    mov [rsp],rcx
+    mov rsi,[rax+16]
+    call .Lsingleton_ptr
+    test rax,rax
+    jz .Lbr_pair_bad
+    mov rdx,rax
+    mov rax,[rsp]
+    cmp rax,rdx
+    jne .Lbr_pair_done
+.Lbr_pair_bad:
+    xor eax,eax
+.Lbr_pair_done:
+    add rsp,8
+    ret
+
+.macro br_publish slot
+    call .Lix_expr
+    test rax,rax
+    jz .Lix_bad
+    mov rdi,rax
+    call .Linsert_global
+    test rax,rax
+    jz .Lix_bad
+    mov [r12+\slot],rax
+.endm
+
+.macro br_constructor index,side
+    mov rsi,[r12+BR_LEFT_NAME+8*\index]
+    call .Lunique_member
+    test rax,rax
+    jz .Lix_bad
+    cmp byte ptr [rax+7],6
+    jne .Lix_bad
+    mov rdi,rax
+    call .Lparts
+    test rax,rax
+    jz .Lix_bad
+    mov rcx,[rdx+8]
+    cmp rcx,[r12+BR_LEFT_NAME+8*\index]
+    jne .Lix_bad
+    cmp qword ptr [rdx+16],1
+    jne .Lix_bad
+    mov rcx,[rax+16]
+    cmp rcx,[r12+BR_NAME]
+    jne .Lix_bad
+    cmp qword ptr [rax+24],2*\index+1
+    jne .Lix_bad
+    mov rcx,[r12+BR_PARAMS]
+    cmp [rax+32],rcx
+    jne .Lix_bad
+    cmp byte ptr [rax+48],0
+    jne .Lix_bad
+    mov rsi,[rdx+24]
+    lea rbx,[rip+.Lbr_bit_ctor]
+    cmp rcx,1
+    jne 1f
+    cmp qword ptr [rax+40],1
+    jne .Lix_bad
+    jmp 2f
+1:
+    cmp qword ptr [rax+40],3
+    jne .Lix_bad
+    lea rbx,[rip+.Lbr_\side\()_ctor]
+2:
+    br_publish BR_LEFT+8*\index
+.endm
+
+# Use the existing template frame, interner, and cleanup paths. The
+# environment owns the constants even if a later constructor fails.
+.Lbranch_symbol:
+    push rbx
+    push r12
+    push r13
+    sub rsp,XI_FRAME
+    mov r13,rsp
+    mov qword ptr [r13+XI_BRANCH],1
+    mov qword ptr [r13+XI_V],1
+    call .Lparts
+    test rax,rax
+    jz .Lix_bad
+    mov [r13+XI_VAL],rax
+    mov [r13+XI_CV],rdx
+    mov rcx,[rdx+8]
+    mov [r13+XI_REQ],rcx
+    cmp qword ptr [rbp+RESULT_KIND],5
+    je .Lbr_ind
+    mov rsi,[rax+16]
+    cmp qword ptr [rbp+RESULT_KIND],6
+    je .Lbr_parent
+    cmp qword ptr [rbp+RESULT_KIND],7
+    jne .Lix_bad
+    call .Lsingleton_ptr
+    test rax,rax
+    jz .Lix_bad
+    mov rsi,rax
+.Lbr_parent:
+    mov [r13+XI_PARENT],rsi
+    call .Lunique_member
+    test rax,rax
+    jz .Lix_bad
+    cmp byte ptr [rax+7],5
+    jne .Lix_bad
+    mov rdi,rax
+    call .Lparts
+    test rax,rax
+    jz .Lix_bad
+    mov rcx,[rdx+8]
+    cmp rcx,[r13+XI_PARENT]
+    jne .Lix_bad
+.Lbr_ind:
+    cmp qword ptr [rdx+16],1
+    jne .Lix_bad
+    mov [r13+XI_IND],rax
+    mov [r13+XI_IND_CV],rdx
+    mov rcx,[rdx+8]
+    mov r8,[rip+.Lbranches]
+    lea r12,[rip+.Lbranches+8]
+.Lbr_find:
+    test r8,r8
+    jz .Lbr_new
+    cmp [r12+BR_VIEW],r14
+    jne .Lbr_next
+    cmp [r12+BR_NAME],rcx
+    je .Lbr_pick
+.Lbr_next:
+    add r12,BR_BYTES
+    dec r8
+    jmp .Lbr_find
+.Lbr_new:
+    cmp qword ptr [rip+.Lbranches],BR_LIMIT
+    jae .Lix_bad
+    mov [r12+BR_VIEW],r14
+    mov [r12+BR_NAME],rcx
+    cmp qword ptr [rax+24],1         # no indices
+    jne .Lix_bad
+    cmp qword ptr [rax+48],1         # no nested inductives
+    jne .Lix_bad
+    cmp word ptr [rax+56],0          # nonrecursive, safe
+    jne .Lix_bad
+    cmp byte ptr [rax+58],0
+    jne .Lix_bad
+    mov rcx,[rax+16]
+    mov [r12+BR_PARAMS],rcx
+    cmp rcx,1
+    je .Lbr_bit
+    cmp rcx,5
+    jne .Lix_bad
+.ifdef CACHE_V5
+    cmp dword ptr [rax+59],0         # no K, projections, eta, or large elimination
+    jne .Lix_bad
+.endif
+    lea rbx,[rip+.Lbr_prop_type]
+    jmp .Lbr_lists
+.Lbr_bit:
+.ifdef CACHE_V5
+    cmp dword ptr [rax+59],0x01000000
+    jne .Lix_bad
+.endif
+    lea rbx,[rip+.Lbr_bit_type]
+.Lbr_lists:
+    mov rsi,[rax+32]
+    call .Lsingleton_ptr
+    cmp rax,[r12+BR_NAME]
+    jne .Lix_bad
+    mov rax,[r13+XI_IND]
+    mov rsi,[rax+40]
+    call .Lbr_pair
+    test rax,rax
+    jz .Lix_bad
+    mov [r12+BR_LEFT_NAME],rax
+    mov [r12+BR_RIGHT_NAME],rdx
+    mov rax,[r13+XI_IND_CV]
+    mov rsi,[rax+24]
+    br_publish BR_TYPE
+    br_constructor 0,left
+    br_constructor 1,right
+    inc qword ptr [rip+.Lbranches]
+.Lbr_pick:
+    cmp qword ptr [rbp+RESULT_KIND],7
+    je .Lbr_recursor
+    cmp qword ptr [rbp+NARGS],0
+    jne .Lix_bad
+    mov rax,[r12+BR_TYPE]
+    cmp qword ptr [rbp+RESULT_KIND],5
+    je .Lix_done
+    mov rcx,[r13+XI_REQ]
+    mov rax,[r12+BR_LEFT]
+    cmp rcx,[r12+BR_LEFT_NAME]
+    je .Lix_done
+    mov rax,[r12+BR_RIGHT]
+    cmp rcx,[r12+BR_RIGHT_NAME]
+    jne .Lix_bad
+    jmp .Lix_done
+
+.Lbr_recursor:
+    mov rax,[r13+XI_CV]
+    mov rsi,[rax+16]
+    cmp qword ptr [r12+BR_PARAMS],1
+    je .Lbr_bit_rec
+    cmp qword ptr [rbp+NARGS],0      # Prop motives only
+    jne .Lix_bad
+    cmp rsi,1
+    jne .Lix_bad
+.ifdef CACHE_V5
+    mov qword ptr [r13+XI_ARITY],0   # this snapshot stores no computation rules
+.else
+    mov qword ptr [r13+XI_ARITY],6
+.endif
+    jmp .Lix_intern
+.Lbr_bit_rec:
+    cmp qword ptr [rbp+NARGS],1
+    jne .Lix_bad
+    call .Lix_one_param
+    test rax,rax
+    jz .Lix_bad
+    mov [r13+XI_VLABEL],rax
+    mov rax,[rbp+ARGS]
+    mov [r13+XI_V],rax
+    mov qword ptr [r13+XI_ARITY],4
+    jmp .Lix_intern
+
+.macro br_match_rule index,side
+    mov rdi,r14
+    mov edx,32
+    call mathlib_olean_object
+    test rax,rax
+    jz .Lix_bad
+    cmp dword ptr [rax+4],0x00030020
+    jne .Lix_bad
+    mov rcx,[rax+8]
+    cmp rcx,[r12+BR_LEFT_NAME+8*\index]
+    jne .Lix_bad
+    mov rsi,[rax+24]
+    lea rbx,[rip+.Lbr_bit_\side]
+.ifndef CACHE_V5
+    cmp qword ptr [r12+BR_PARAMS],1
+    je 1f
+    cmp qword ptr [rax+16],3
+    jne .Lix_bad
+    lea rbx,[rip+.Lbr_prop_\side]
+    jmp 2f
+.endif
+1:
+    cmp qword ptr [rax+16],1
+    jne .Lix_bad
+2:
+    call .Lix_expr
+    test rax,rax
+    jz .Lix_bad
+    mov rdi,rax
+    call lean_dec
+.endm
+
+.Lbr_elim:
+    mov rcx,[r12+BR_PARAMS]
+    cmp [rbx+24],rcx
+    jne .Lix_bad
+    cmp qword ptr [rbx+32],1
+    jne .Lix_bad
+    cmp qword ptr [rbx+40],3
+    jne .Lix_bad
+    cmp qword ptr [rbx+48],5
+    jne .Lix_bad
+    cmp word ptr [rbx+64],0
+    jne .Lix_bad
+    mov rsi,[rbx+56]
+.ifdef CACHE_V5
+    cmp rcx,1
+    je .Lbr_check_pair
+    cmp rsi,1
+    jne .Lix_bad
+    jmp .Lbr_match_type
+.endif
+.Lbr_check_pair:
+    call .Lbr_pair
+    test rax,rax
+    jz .Lix_bad
+    mov [r13+XI_IND],rdx
+    mov rsi,rax
+    br_match_rule 0,left
+    mov rsi,[r13+XI_IND]
+    br_match_rule 1,right
+.Lbr_match_type:
+    mov rax,[r13+XI_CV]
+    mov rsi,[rax+24]
+    lea rbx,[rip+.Lbr_bit_elim]
+    cmp qword ptr [r12+BR_PARAMS],1
+    je .Lix_match_elim
+    lea rbx,[rip+.Lbr_prop_elim]
+    jmp .Lix_match_elim

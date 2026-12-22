@@ -57,6 +57,17 @@ if [ -n "${V5_PROOFS:-}" ]; then
         done
     done
 fi
+if [ -n "${BRANCH_FIXTURES:-}" ]; then
+    mkdir -p "$root/examples/v5"
+    for stem in BranchTests BranchForward; do
+        for ext in lean olean; do
+            cp "$BRANCH_FIXTURES/v2/$stem.$ext" "$root/examples/"
+        done
+        for ext in lean olean olean.server olean.private; do
+            cp "$BRANCH_FIXTURES/v5/$stem.$ext" "$root/examples/v5/"
+        done
+    done
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"

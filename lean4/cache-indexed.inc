@@ -19,6 +19,10 @@
 .equ IX_LAM,15
 .equ IX_Z,16                          # nullary predicate (no levels)
 .equ IX_INTRO,17                      # its unique constructor (no levels)
+.equ IX_TYPE0,18                      # Sort (succ zero)
+.equ IX_BRANCH,19                     # constant triples for a checked sum
+.equ IX_FIRST,20
+.equ IX_SECOND,21
 .section .rodata
 .Lix_type:
     .byte IX_PI,IX_U, IX_PI,0, IX_PI,1, IX_P
@@ -96,7 +100,8 @@
 .equ XI_V,72
 .equ XI_RULE,80
 .equ XI_ARITY,88
-.equ XI_FRAME,96
+.equ XI_BRANCH,96
+.equ XI_FRAME,112
 
 # Check one non-anonymous level name, returning its serialized pointer.
 .Lix_name:
@@ -164,6 +169,8 @@
     je .Lix_pi
     cmp eax,IX_LAM
     je .Lix_lam
+    cmp eax,IX_TYPE0
+    je .Lix_type0
     cmp eax,IX_R
     jae .Lix_const
     cmp eax,IX_P
@@ -185,12 +192,34 @@
     mov edi,1
     call lean_expr_mk_sort
     jmp .Lix_expr_done
+.Lix_type0:
+    ix_node 3,1,24
+    mov rsi,[rax+8]
+    ix_node 1,1,24
+    cmp qword ptr [rax+8],1
+    jne .Lix_expr_fail
+    mov edi,1
+    call lean_level_mk_succ
+    mov rdi,rax
+    call lean_expr_mk_sort
+    jmp .Lix_expr_done
 .Lix_const:
     ix_node 4,2,32
     cmp dword ptr [rsp+8],IX_Z
     jb .Lix_poly_const
     cmp qword ptr [rax+16],1
     jne .Lix_expr_fail
+    mov ecx,[rsp+8]
+    sub ecx,IX_BRANCH
+    jb .Lix_record_const
+    cmp ecx,2
+    ja .Lix_expr_fail
+    mov rdi,[r12+BR_TYPE+rcx*8]
+    mov rcx,[r12+BR_NAME+rcx*8]
+    cmp [rax+8],rcx
+    jne .Lix_expr_fail
+    jmp .Lix_retain
+.Lix_record_const:
     mov rcx,[r12+REC_NAME]
     mov rdi,[r12+REC_TYPE]
     cmp dword ptr [rsp+8],IX_INTRO
@@ -294,6 +323,7 @@
     push r13
     sub rsp,XI_FRAME
     mov r13,rsp
+    mov qword ptr [r13+XI_BRANCH],0
     call .Lparts
     test rax,rax
     jz .Lix_bad
@@ -505,6 +535,8 @@
     cmp qword ptr [rip+.Lrules],J_LIMIT
     jae .Lix_bad
     mov rbx,[r13+XI_VAL]
+    cmp qword ptr [r13+XI_BRANCH],0
+    jne .Lbr_elim
     cmp qword ptr [rbp+NARGS],1
     je .Lix_nullary_new
     cmp qword ptr [rbx+24],5          # 2 parameters
@@ -602,6 +634,8 @@
     mov [rbx+J_LEVEL],rcx
     mov rcx,[r13+XI_ARITY]
     mov [rbx+J_ARITY],rcx
+    mov rcx,[r13+XI_BRANCH]
+    mov [rbx+J_BRANCH],rcx
     inc qword ptr [rip+.Lrules]
     jmp .Lix_done
 

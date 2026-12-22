@@ -36,6 +36,7 @@
 .endif
 .equ MAX_ENV,512
 .Lrecords: .skip 8+REC_LIMIT*REC_BYTES
+.Lbranches: .skip 8+BR_LIMIT*BR_BYTES
 .Lfamilies: .skip 8+IX_LIMIT*IX_BYTES
 .Lrules: .skip 8+J_LIMIT*J_BYTES
 .Lroot: .skip FRAME_SIZE
@@ -660,11 +661,28 @@ _start:
     mov rdi,[rsp+RESULT_RECORD]
     add rdi,[r14+VIEW_MAPPING]
     call .Lrecord_symbol
-    jmp .Lref_borrowed
+    test rax,rax
+    jnz .Lref_borrowed
+    cmp qword ptr [rsp+REQUIRE_RECORD],0  # never project a sum as a record
+    jne .Lref_fail
+    mov rbp,rsp
+    jmp .Lref_branch
 .Lref_indexed:
+    cmp qword ptr [rbp+NARGS],0
+    je .Lref_branch
     mov rdi,[rbp+RESULT_RECORD]
     add rdi,[r14+VIEW_MAPPING]
     call .Lindexed_symbol
+    test rax,rax
+    jnz .Lref_borrowed
+    cmp qword ptr [rbp+RESULT_KIND],7
+    jne .Lref_fail
+    cmp qword ptr [rbp+NARGS],1
+    jne .Lref_fail
+.Lref_branch:
+    mov rdi,[rbp+RESULT_RECORD]
+    add rdi,[r14+VIEW_MAPPING]
+    call .Lbranch_symbol
 .Lref_borrowed:
     test rax,rax
     jz .Lref_fail
@@ -959,6 +977,7 @@ _start:
 .include "cache-values.inc"
 .include "cache-record.inc"
 .include "cache-indexed.inc"
+.include "cache-branch.inc"
 
 .macro message label,status,content
 \label:

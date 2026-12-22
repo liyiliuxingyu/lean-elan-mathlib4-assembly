@@ -70,6 +70,24 @@ if [ -f examples/RelationForward.olean ]; then
     test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
     echo 'PASS: implication fields, indexed relations, substitution and transitivity'
 fi
+branch_checks() {
+    checker=$1
+    folder=$2
+    for name in dependent lowBeta highBeta nested stuck; do
+        "$checker" "$folder/BranchTests.olean" "BranchTests.$name"
+    done
+    for name in flipChoice useSignal useHigh; do
+        LEAN_PATH="$folder" "$checker" "$folder/BranchForward.olean" "$name" --lean-path
+    done
+    rc=0
+    "$checker" "$folder/BranchTests.olean" BranchTests.wrongShape 2> "$tmp/error" || rc=$?
+    test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    echo "PASS: $checker two branches, neutral and reduced cases, imports and incorrect shape"
+}
+if [ -f examples/BranchForward.olean ]; then
+    branch_checks bin/lean-cache-check examples
+    branch_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

@@ -4,7 +4,7 @@
 test: test-core-static test-core-levels
 test-upstream: test-expr-construct-oracle test-core-oracle
 
-$(runtime)/core-check.o: lean4/core-record.inc lean4/core-indexed.inc lean4/core-level.inc lean4/record-layout.inc
+$(runtime)/core-check.o: lean4/core-record.inc lean4/core-indexed.inc lean4/core-branch.inc lean4/core-level.inc lean4/record-layout.inc
 
 $(runtime)/core-level-test: $(runtime)/core-level-test.o $(standalone)
 	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" "$<" "$(standalone)"

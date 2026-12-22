@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第四十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第四十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -17,6 +17,8 @@
 第 40 阶段改动[上游 C++ 汇编流程](windows/RUNTIME.md)时，先运行 `python -B tests/export/runtime.py`，再核对全部目标、GNU 静态库和导出证明的负例。离线包带自测，另有在包外工作目录运行的 `tests/export/offline_check.py`。后续自举测试须明确是否沿用了已有 `.olean`，保持与独立手写内核的结果分开。
 
 第 41 阶段扩展[手写检查器](tests/core-check/cache.md)的归纳族和消去规则。修改后检查 `tests/core-check/relations.py`、`tests/core-check/imported.py` 和 `tests/v5/proofs.py`。保留对不完整应用、不同端点、错误的规则和标志的检查。比较逐条结果，不能只看通过总数。
+
+第 44 阶段加入两个构造器的依赖消去。用 [branches.py](tests/core-check/branches.py) 分别验证两种缓存，v2 同时检查压缩输入。对 4.39 的命题消去器，保留缺少计算规则时的中性行为。重新生成 v5 汇总要同时更新 [PROOF_RESULTS.tsv](tests/v5/PROOF_RESULTS.tsv)。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 
@@ -36,7 +38,7 @@
 
 - `build/lean4/lean` 将三种运行模式链接到同一静态 ELF。检查依赖类型源码、检查命题策略、编译 UInt64 函数分别有独立的语法限制。没有自动调用官方 Lean 的后备路径。
 - 独立静态库提供原生对象管理、[闭包与惰性求值](lean4/closure.md)、[UTF-8 字符串](lean4/string-core.md)、Nat 算术、对象数组、六种 Level 和十二种 Expr 构造器、变量与绑定操作，以及受限依赖类型检查。运行时链接边界及入口见[独立内核](lean4/STANDALONE.md)。
-- `lean-cache-check` 检查原始或压缩模块中的一个定理及其依赖。显式提供最多 31 个 `MODULE=FILE`，或用 `--lean-path` 自动读取最多 1,024 个模块（含根）。程序拒绝导入环，只解析当前模块可达的声明。它会重检定理与安全定义的声明和主体，支持有限的 Prop 结构、蕴含字段、构造器、投影、空命题和单元素命题的消去，以及形如 Eq、HEq 的归纳族。六个真实 Mathlib 模块单独检查时可通过 4/817。在十个模块组成的固定集合中，为每个根提供其余九个模块的映射，可通过 47/817 条 Mathlib 定理和 144/795 条 Init 定理，两种平台结果一致。原有 `mathlib-ltar --replay` 使用另一套带签名规则的检查器。保留第二十一阶段 9,931 条原始重放记录，不将新结果直接加到旧统计中。
+- `lean-cache-check` 检查原始或压缩模块中的一个定理及其依赖。显式提供最多 31 个 `MODULE=FILE`，或用 `--lean-path` 自动读取最多 1,024 个模块（含根）。程序拒绝导入环，只解析当前模块可达的声明。它会重检定理与安全定义的声明和主体，支持有限的 Prop 结构、蕴含字段、构造器、投影、空命题和单元素命题的消去，以及形如 Eq、HEq、Or、Bool 的归纳族。六个真实 Mathlib 模块单独检查时可通过 4/817。在十个模块组成的固定集合中，为每个根提供其余九个模块的映射，可通过 49/817 条 Mathlib 定理和 167/795 条 Init 定理，两种平台结果一致。原有 `mathlib-ltar --replay` 使用另一套带签名规则的检查器。保留第二十一阶段 9,931 条原始重放记录，不将新结果直接加到旧统计中。
 
 ## 复验
 

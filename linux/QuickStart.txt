@@ -47,6 +47,13 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
 
 将第一条的名字换为 ChoiceProof.usesAssumption，检查器应当拒绝。退出码 1 也可能表示依赖缺失或超出支持范围。
 
+包内有 BranchTests.olean 时可以复验两个构造器的嵌套归约和跨模块依赖。
+
+    bin/lean-cache-check examples/BranchTests.olean BranchTests.nested
+    LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/BranchForward.olean useHigh --lean-path
+
+把第一行的 BranchTests.nested 换成 BranchTests.wrongShape，程序应报告不支持并返回 1。
+
 一次检查整个样例模块中的定理
 
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path

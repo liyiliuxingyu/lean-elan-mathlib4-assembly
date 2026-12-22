@@ -59,7 +59,8 @@ def baseline(toolchain, examples, checker):
             b"6caaee842e9495688c1567e78c0e68dbb96942aa"):
         raise ValueError("--lean419 must point to the official 4.19.0 Windows distribution")
     for stem in ("CacheImportLeaf", "CacheImportMiddle", "CacheImportRoot",
-                 "RecordTests", "RecordForward", "RelationTests", "RelationForward"):
+                 "RecordTests", "RecordForward", "RelationTests", "RelationForward",
+                 "BranchTests", "BranchForward"):
         original = "c"+stem[1:] if stem.startswith("Cache") else stem
         shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
         run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
@@ -68,7 +69,8 @@ def baseline(toolchain, examples, checker):
             "CacheImportMiddle=CacheImportMiddle.olean", "CacheImportLeaf=CacheImportLeaf.olean", cwd=examples)
     run(checker, "RecordForward.olean", "throughRecord", "--lean-path", cwd=examples, env=env)
     run(checker, "RelationForward.olean", "chained", "--lean-path", cwd=examples, env=env)
-    print("Lean 4.19.0: built and checked seven local proof fixtures", flush=True)
+    run(checker, "BranchForward.olean", "flipChoice", "--lean-path", cwd=examples, env=env)
+    print("Lean 4.19.0: built and checked nine local proof fixtures", flush=True)
 
 
 def stage(out, root, work, lean419, nightly):
@@ -145,6 +147,7 @@ def stage(out, root, work, lean419, nightly):
         middle = "CacheImportMiddle=examples/CacheImportMiddle.olean"
         leaf = "CacheImportLeaf=examples/CacheImportLeaf.olean"
         rel = "bin/lean-cache-check.exe examples/RelationTests.olean RelationTests."
+        branch = "bin/lean-cache-check.exe examples/BranchTests.olean BranchTests."
         cases += [
             ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
             ("4.19 / reject missing dependency", root_check + middle, 1,
@@ -164,6 +167,13 @@ def stage(out, root, work, lean419, nightly):
             ("4.19 / imported transitivity",
              "bin/lean-cache-check.exe examples/RelationForward.olean chained --lean-path", 0, b""),
             ("4.19 / reject unchecked relation", rel+"viaAxiom", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / dependent alternatives", branch+"dependent", 0, b""),
+            ("4.19 / first reduction", branch+"lowBeta", 0, b""),
+            ("4.19 / nested reduction", branch+"nested", 0, b""),
+            ("4.19 / imported second reduction",
+             "bin/lean-cache-check.exe examples/BranchForward.olean useHigh --lean-path", 0, b""),
+            ("4.19 / reject wrong constructor", branch+"wrongShape", 1,
              b"lean-cache-check: unsupported or malformed term\n"),
         ]
     if nightly:
@@ -186,13 +196,15 @@ def stage(out, root, work, lean419, nightly):
         sys.path.insert(0, str(ROOT/"tests/v5"))
         from proof_fixtures import PACKAGE, PARTS, prepare
         proofs = work/"proofs-v5"
-        prepare(tc, proofs, PACKAGE)
+        stems = (*PACKAGE, "BranchTests", "BranchForward")
+        prepare(tc, proofs, stems)
         (examples/"v5").mkdir()
-        for stem in PACKAGE:
+        for stem in stems:
             for suffix in PARTS:
                 item = proofs/(stem+suffix)
                 shutil.copyfile(item, examples/"v5"/item.name)
         command = "bin/lean-v5-check.exe examples/v5/"
+        branch = command+"BranchTests.olean BranchTests."
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -225,6 +237,13 @@ def stage(out, root, work, lean419, nightly):
              b"checked\tforwardTransport\nchecked\tbackward\nchecked\tchained\nchecked\treverse\nmodule\t4\t4\t0\t0\n"),
             ("4.39 / refuse v2", "bin/lean-v5-check.exe examples/Tiny.olean x", 2,
              b"lean-v5-check: bad input, incomplete module or incompatible Lean version\n"),
+            ("4.39 / dependent alternatives", branch+"dependent", 0, b""),
+            ("4.39 / second reduction", branch+"highBeta", 0, b""),
+            ("4.39 / nested reduction", branch+"nested", 0, b""),
+            ("4.39 / imported alternatives", command+"BranchForward.olean flipChoice "
+             "BranchTests=examples/v5/BranchTests.olean", 0, b""),
+            ("4.39 / reject wrong constructor", branch+"wrongShape", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
         ]
     table(work, cases)
     gui(root / "WinCheck.exe", "wincheck.s", work, (examples / "Mix.o", work / "six-test.o"))
@@ -267,7 +286,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=ROOT / "build/windows")
     parser.add_argument("--dest", type=Path, required=True, help="empty directory")
     parser.add_argument("--zip", type=Path, help="new ZIP file")
-    parser.add_argument("--lean419", type=Path, help="also generate the seven cache proof fixtures")
+    parser.add_argument("--lean419", type=Path, help="also generate the nine cache proof fixtures")
     parser.add_argument("--nightly", type=Path, help="copied 2026-12-19 nightly root for an optional v5 fixture")
     options = parser.parse_args()
     package(options.out.resolve(), options.dest.resolve(), options.zip, options.lean419, options.nightly)

@@ -1,3 +1,5 @@
+Init.Core	Bool.of_not_eq_false
+Init.Core	Bool.of_not_eq_true
 Init.Core	Eq.comm
 Init.Core	Eq.substr
 Init.Core	Eq.to_iff
@@ -6,6 +8,8 @@ Init.Core	Function.comp_const
 Init.Core	Function.comp_def
 Init.Core	Function.const_apply
 Init.Core	Function.const_comp
+Init.Core	Function.false_comp
+Init.Core	Function.true_comp
 Init.Core	HEq.comm
 Init.Core	HEq.subst
 Init.Core	HEq.symm
@@ -24,6 +28,8 @@ Init.Core	Ne.irrefl
 Init.Core	Ne.symm
 Init.Core	Not.imp
 Init.Core	Not.intro
+Init.Core	Or.comm
+Init.Core	Or.symm
 Init.Core	cast_eq
 Init.Core	decidable_of_decidable_of_eq.proof_1
 Init.Core	decidable_of_decidable_of_iff.proof_1
@@ -95,6 +101,7 @@ Init.Core	not_of_not_imp
 Init.Core	not_true
 Init.Core	of_iff_true
 Init.Core	optParam_eq
+Init.Core	or_comm
 Init.Core	proof_irrel
 Init.Core	trivial
 Init.Core	true_eq_false_of_false
@@ -107,13 +114,24 @@ Init.Prelude	And.right
 Init.Prelude	Eq.subst
 Init.Prelude	Eq.symm
 Init.Prelude	Eq.trans
+Init.Prelude	Or.elim
+Init.Prelude	Or.intro_left
+Init.Prelude	Or.intro_right
+Init.Prelude	Or.neg_resolve_left
+Init.Prelude	Or.neg_resolve_right
+Init.Prelude	Or.resolve_left
+Init.Prelude	Or.resolve_right
 Init.Prelude	congr
 Init.Prelude	congrArg
 Init.Prelude	congrFun
+Init.Prelude	eq_false_of_ne_true
 Init.Prelude	eq_of_heq
+Init.Prelude	eq_true_of_ne_false
 Init.Prelude	id_eq
 Init.Prelude	instDecidableAnd.proof_1
 Init.Prelude	instDecidableAnd.proof_2
+Init.Prelude	instDecidableOr.proof_1
+Init.Prelude	ne_false_of_eq_true
 Init.PropLemmas	And.imp
 Init.PropLemmas	And.imp_left
 Init.PropLemmas	And.imp_right
@@ -122,6 +140,8 @@ Init.PropLemmas	and_congr_left'
 Init.PropLemmas	and_congr_right'
 Init.PropLemmas	and_iff_left
 Init.PropLemmas	and_iff_right
+Init.PropLemmas	decidable_of_bool.proof_1
+Init.PropLemmas	decidable_of_bool.proof_2
 Init.PropLemmas	eq_mp_eq_cast
 Init.PropLemmas	eq_mpr_eq_cast
 Init.PropLemmas	forall_apply_eq_imp_iff₂
@@ -140,7 +160,10 @@ Init.PropLemmas	forall₅_congr
 Init.PropLemmas	imp_and
 Init.PropLemmas	ne_of_apply_ne
 Init.PropLemmas	not_and_of_not_left
+Init.PropLemmas	not_and_of_not_or_not
 Init.PropLemmas	not_and_of_not_right
+Init.PropLemmas	not_not_em
+Init.PropLemmas	not_or_intro
 Init.PropLemmas	peirce'
 Mathlib.Logic.Basic	BAll.imp_left
 Mathlib.Logic.Basic	BAll.imp_right
@@ -154,6 +177,8 @@ Mathlib.Logic.Basic	Iff.ne
 Mathlib.Logic.Basic	Iff.not
 Mathlib.Logic.Basic	Imp.swap
 Mathlib.Logic.Basic	Ne.trans_eq
+Mathlib.Logic.Basic	Or.elim3
+Mathlib.Logic.Basic	Xor'.eq_1
 Mathlib.Logic.Basic	cast_heq_iff_heq
 Mathlib.Logic.Basic	congr_heq
 Mathlib.Logic.Basic	eqRec_heq'

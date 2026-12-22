@@ -28,9 +28,23 @@
 .equ IX_BYTES,56
 .equ IX_LIMIT,128
 .equ J_FN,0
-.equ J_FAMILY,8                       # IX_* family or nullary REC_* predicate
+.equ J_FAMILY,8                       # IX_*, BR_* or nullary REC_* descriptor
 .equ J_NAME,16
 .equ J_LEVEL,24
-.equ J_ARITY,32                       # 0 (no rule), 3, 6 or 7
-.equ J_BYTES,40
+.equ J_ARITY,32                       # 0 (no rule), 3, 4, 6 or 7
+.equ J_BRANCH,40                      # two constructors, 0 for earlier schemas
+.equ J_BYTES,48
 .equ J_LIMIT,128
+
+# Two disjoint constructors. The serialized keys and rebuilt constants
+# occupy parallel triples so the expression templates can index them.
+.equ BR_VIEW,0
+.equ BR_NAME,8
+.equ BR_LEFT_NAME,16
+.equ BR_RIGHT_NAME,24
+.equ BR_TYPE,32
+.equ BR_LEFT,40
+.equ BR_RIGHT,48
+.equ BR_PARAMS,56                     # tagged count, 0 or 2 Prop parameters
+.equ BR_BYTES,64
+.equ BR_LIMIT,128

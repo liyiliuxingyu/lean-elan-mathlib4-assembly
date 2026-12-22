@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第四十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第四十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 44 阶段 · 手写汇编内核核对两个构造器和分支
+
+- [读取器](lean4/cache-branch.inc)按结构识别形如 `Bool` 和 `Or` 的归纳声明。[归约器](lean4/core-branch.inc)区分两侧构造器、嵌套归约和暂时无法计算的参数。Windows 便携版自测增加到 64 项，随包附有 [Win7-Test.cmd](windows/Win7-Test.cmd)。
+- Lean 4.19 的[固定依赖样本](tests/core-check/cache.md#测试结果)中，Mathlib 通过 49/817，Init 通过 167/795。两套缓存的[分支测试](tests/core-check/branches.py)包含 177 个独立改动的反例。
+- Lean 4.39 的[六个 Init 模块](tests/v5/proofs.md)提供依赖后通过 135/662，比上一版多 17 条。单模块模式在 585,804 条定理记录中通过 45 条。手写汇编验证器只覆盖有限的类型和规则，另有一套使用上游内核的全库复核流程。
 
 ## 第 43 阶段 · Windows 离线整合包与证明复核
 

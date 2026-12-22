@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Link the 12 selected leaf functions in two trusted, same-platform exports.
+"""Link 12 leaf functions from two trusted exports or an indexed Linux library.
 
 Reassemble complete modules and compare the resulting objects to the ZIPs.
 Keep only the named leaf sections for the test. Do not link or run the
@@ -60,9 +60,15 @@ def load_selected(path, kind):
 
 
 def link(args, tmp):
-    platform, sdk = load_selected(args.sdk, "sdk")
-    other, mathlib = load_selected(args.mathlib, "mathlib")
-    require(platform == other, "choose archives for the same platform")
+    if args.native:
+        from verify_native import verify
+        directory = args.native.resolve(strict=True)
+        verify(directory, "linux")
+        platform, sdk, mathlib = "linux", [], []
+    else:
+        platform, sdk = load_selected(args.sdk, "sdk")
+        other, mathlib = load_selected(args.mathlib, "mathlib")
+        require(platform == other, "choose archives for the same platform")
     win = platform == "windows"
     triple = TRIPLE[platform]
     tools = args.clang_dir.resolve(strict=True)
@@ -84,7 +90,7 @@ def link(args, tmp):
         (tmp / "input.s").write_bytes(src)
         run("clang", "-cc1as", "-triple", triple, *AS_FLAGS, "input.s", "-o", name)
 
-    objects = []
+    objects = ["--gc-sections", directory / "libLeanAsm.a"] if args.native else []
     for n, (mod, symbols, src, expected) in enumerate(sdk + mathlib):
         full, part = f"module-{n}.o", f"selected-{n}.o"
         assemble(src, full)
@@ -115,6 +121,11 @@ def link(args, tmp):
             "driver.o", *objects, "-o", "leaf")
         obj = tmp / "leaf"
         require(not run("llvm-nm", "--undefined-only", obj).strip(), "unexpected Linux imports")
+        symbols = set(run("llvm-nm", "--defined-only", "--just-symbol-name", obj).splitlines())
+        for group in SELECT.values():
+            for required in group.values():
+                require(set(required) <= symbols, "missing selected function")
+        require(not any("initialize_" in name for name in symbols), "unexpected initialization code")
     os.link(obj, target)
     if not win and os.name != "nt":
         target.chmod(0o755)
@@ -123,12 +134,16 @@ def link(args, tmp):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sdk", type=Path, required=True, help="Lean SDK export ZIP")
-    parser.add_argument("--mathlib", type=Path, required=True, help="Mathlib export ZIP")
+    parser.add_argument("--sdk", type=Path, help="Lean SDK export ZIP")
+    parser.add_argument("--mathlib", type=Path, help="Mathlib export ZIP")
+    parser.add_argument("--native", type=Path, help="verified Linux native_archive directory")
     parser.add_argument("--clang-dir", type=Path, required=True, help="Clang/LLVM bin directory with LLD")
     parser.add_argument("--kernel32", type=Path, help="MinGW libkernel32.a for Windows targets")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if (args.native and (args.sdk or args.mathlib or args.kernel32)) or (
+            not args.native and not (args.sdk and args.mathlib)):
+        parser.error("use --sdk and --mathlib together, or only --native for a Linux library")
     args.output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=args.output.parent.resolve()) as td:
         link(args, Path(td))

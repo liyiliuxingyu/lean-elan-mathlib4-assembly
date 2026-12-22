@@ -89,6 +89,45 @@ node tests/export/index.cjs
 
 合计 133,136 次。成功输出 `PASS: 12 functions, 133136 results (Lean SDK + Mathlib)`。失败返回 1 至 12，编号对应驱动中调用的次序。Windows 7 x64 只做静态兼容检查，可用便携包的 `Win7-Test.cmd` 复测。
 
+## 静态库
+
+第 38 阶段使用上述完整导出的六份 ZIP。每个目标平台分别传入三份包，顺序由脚本固定。以下命令从仓库根目录运行。使用同一套 LLVM 里的 `llvm-ar`，新建输出目录。Windows 使用 Python 和对应路径即可。
+
+```sh
+for p in Windows Linux; do
+    if [ "$p" = Windows ]; then t=windows; else t=linux; fi
+    python3 -B tools/native_archive.py --clang-dir ../copy/llvm/bin --platform "$t" \
+        --sdk "../example/LeanSDK-$p-x64.zip" --packages "../example/Packages-$p-x64.zip" \
+        --mathlib "../example/Mathlib-$p-x64.zip" --out "../example/$p/Native" || exit 1
+    python3 -B tools/verify_native.py "../example/$p/Native" --platform "$t" \
+        --sdk "../example/LeanSDK-$p-x64.zip" --packages "../example/Packages-$p-x64.zip" \
+        --mathlib "../example/Mathlib-$p-x64.zip" || exit 1
+done
+python3 -B tests/export/archive.py
+```
+
+可以只传 `--sdk` 处理整个 SDK。若只做本地读回校验，可用 `python -B tools/verify_native.py ../example/Windows/Native`。同时传入对应 ZIP 时还会重算每个 C 文件的直接导入、每个目标文件的摘要、入口和库成员的映射。库验证仅用 Python 标准库，检查 GNU 符号索引中的成员偏移、初始化符号、表头、填充、每个成员的内容、五个独立入口和依赖闭包。对来源不明的文件还要核对可信渠道给出的摘要。
+
+| 输出 | 用途 |
+| --- | --- |
+| `libLeanAsm.a` | 12,115 个经过重新汇编的目标。Windows 库中是 AMD64 COFF，Linux 库中是 x86-64 ELF。 |
+| `programs/` | `LakeMain`、`Leanc`、`LeanChecker`、`LeanExport`、`LeanIR` 各自包含 `main`，链接时按需选一个。 |
+| `MODULES.tsv` | 模块名、组别、包名、成员名、初始化符号、目标摘要和直接导入的初始化符号。根模块行可能超过 500 KiB。 |
+| `NATIVE.json` | 目标、头文件指纹、清单与库摘要、独立入口和各根的传递依赖数。 |
+| `LICENSES/` | 对应导出包附带的上游许可文件。 |
+
+[本次结果](RESULTS.tsv)的模块总数是每个平台 12,120。按生成的 C 中 `initialize_*` 的导入关系计算，含根自身，`Init` 可达 687 个模块，`Std` 1,019 个，`Lean` 2,701 个，`Lake` 1,282 个，`Mathlib` 11,542 个。实际链接还可能引入额外符号。编译后的可执行部分不包含所有定理的证明项，定理检查另见 [v5 验证记录](../tests/v5/proofs.md)。
+
+Linux 可以让 LLD 直接从整库选取并保留用到的函数段。手写驱动没有导入 C++ 运行时。下面的命令还会检查生成结果的未定义符号和 12 个目标函数。该方式在 Linux 6.12 x86-64 虚拟机中通过了上面的 133,136 项对照。
+
+```sh
+python3 -B tests/export/link.py --native ../example/Linux/Native \
+    --clang-dir ../copy/llvm/bin --output ../example/Linux/LeanAsm-Archive-Test
+../example/Linux/LeanAsm-Archive-Test
+```
+
+Windows 的完整模块含有 Lean 运行时引用。`--native` 的小型 ELF 链接测试仅针对 Linux。Windows 便携包沿用上面的独立代码节测试。构建一般 Lean 应用时还需匹配的 C++ 内核、运行时和系统依赖。
+
 仓库另保留[Windows](../windows/lean-math.s)和[Linux](../linux/lean-math.s)两份经过整理的 GNU as 源码。仅调整节及符号指令、注释、空白和局部标签，保留编译器的函数指令和原始版权声明。普通构建直接组装这两份文件。下面以 Linux 为例检查它们与导出内容的一致性，换用两个 Windows 归档即可检查 Windows。操作不会覆盖仓库文件。
 
 ```sh

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第三十七阶段。产品命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第三十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 38 阶段 · 两个平台的完整模块导出与静态库
+
+- 同一份 4.39 快照在 Windows x64 和 Linux x86-64 各导出 [12,120 个模块](tools/RESULTS.tsv)，包括 2,890 个 SDK 模块、7 个依赖包的 427 个模块、8,803 个 Mathlib 模块。每个平台都有 517,741 个公开函数标签，包含初始化、装箱和辅助函数。
+- [复现方法](tools/README.md#静态库)提供 Lean、C、Intel 汇编、可重定位目标和反汇编清单。两平台逐模块核对了输入、重组结果和符号。各自的 `libLeanAsm.a` 含 12,115 个模块，另存五个带入口的目标。Linux 用整库链接测试程序并运行，12 个函数的 133,136 个结果全部通过。
+- 这些是编译器生成的汇编。便携版的手写内核、第三十七阶段的证明覆盖率和 Windows 7 静态检查范围保持不变。Git 保存导出与验证工具、测试和摘要，大体积生成文件留在本地。
 
 ## 第 37 阶段 · 刚性宇宙层级的等价判断
 

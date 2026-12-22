@@ -11,6 +11,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "windows"))
 import combined
+import compare_replay
 import replay
 
 HEADER = ("module\t" + "\t".join(replay.FIELDS) + "\n").encode()
@@ -50,6 +51,64 @@ class Results(unittest.TestCase):
         b["Init.Prelude"]["axioms"] = 1
         with self.assertRaises(ValueError):
             replay.merge(groups, EXPECTED)
+
+    def test_full_comparison(self):
+        catalog = dict(EXPECTED)
+        for roots in replay.ROOTS.values():
+            for name in roots:
+                catalog[name] = ("Other", 1, 0)
+
+        def fixture(folder, different=False):
+            folder.mkdir(exist_ok=True)
+            sig = {"inventory": "catalog", "exe": folder.name}
+
+            def case(key, roots):
+                table = folder / (key + ".tsv")
+                diag = folder / (key + ".log")
+                body = BODY
+                if different and key == "Leanc":
+                    body = body.replace(b"\t1\t0\n", b"\t2\t0\n")
+                control = key == "Controls"
+                if not control:
+                    body += b"".join(n.encode() + b"\t1\t0\t0\t0\t0\t0\n" for n in roots)
+                table.write_bytes(HEADER + body)
+                n = len(body.splitlines())
+                diag.write_bytes((replay.CONTROL + b"\n" if control else b"") +
+                                 f"Accepted {n} modules\n".encode())
+                rows, data = replay.validate(table, diag, catalog, key, roots, sig)
+                replay.record(folder / (key + ".json"), data)
+                return rows, data
+
+            _, controls = case("Controls", ("--self-test",))
+            groups = {k: case(k, v) for k, v in replay.ROOTS.items()}
+            buf, libs, totals = replay.merge(groups, catalog)
+            coverage = folder / "COVERAGE.tsv"
+            coverage.write_bytes(buf)
+            replay.record(folder / "RESULT.json", dict(inputs=sig, controls=controls,
+                          runs={k: pair[1] for k, pair in groups.items()}, libraries=libs,
+                          totals=totals, coverage_sha256=replay.sha(coverage)))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = Path(tmp) / "a", Path(tmp) / "b"
+            fixture(a)
+            fixture(b)
+            matched = compare_replay.compare([a, b], catalog, "catalog")
+            self.assertEqual(len(matched["identical_files"]), 15)
+            self.assertEqual(matched["totals"]["modules"], len(catalog))
+            for folders, sha in [([a, a], "catalog"), ([a], "catalog"), ([a, b], "other")]:
+                with self.assertRaises(ValueError):
+                    compare_replay.compare(folders, catalog, sha)
+            for name in ("RESULT.json", "Controls.json", "COVERAGE.tsv", "LeanIR.log", "Lake.tsv"):
+                path = b / name
+                saved = path.read_bytes()
+                path.write_bytes(b"{}")
+                with self.assertRaises((ValueError, KeyError)):
+                    compare_replay.compare([a, b], catalog, "catalog")
+                path.write_bytes(saved)
+            # Equal merged totals cannot hide a change in the per-root proof count.
+            fixture(b, different=True)
+            with self.assertRaisesRegex(ValueError, "different replay output: Leanc.tsv"):
+                compare_replay.compare([a, b], catalog, "catalog")
 
     def test_reuse(self):
         with tempfile.TemporaryDirectory() as tmp:

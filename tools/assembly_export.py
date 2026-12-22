@@ -132,7 +132,7 @@ def open_tree(path, ext):
 
 
 class Builder:
-    def __init__(self, args):
+    def __init__(self, args, *, modules=None, toolchain_id=None):
         self.root = (args.mathlib or args.sdk_tree or args.packages).resolve(strict=True)
         self.kind = "sdk" if args.sdk_tree else "packages" if args.packages else "mathlib"
         self.sdk = args.toolchain.resolve(strict=True)
@@ -140,7 +140,7 @@ class Builder:
         self.cc, self.objdump = open_tree(args.clang_dir, ".exe" if os.name == "nt" else "")
         for src in (self.root, self.sdk, self.cc.parent):
             require(not self.out.is_relative_to(src), "keep --out outside all input trees")
-        self.catalog = catalog(args, self.root, self.sdk)
+        self.catalog = modules if modules is not None else catalog(args, self.root, self.sdk)
         self.keys = sorted(self.catalog)
         self.out.mkdir(parents=True, exist_ok=True)
         self.env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "COMSPEC") if k in os.environ}
@@ -163,7 +163,7 @@ class Builder:
                            headers={p.relative_to(inc).as_posix(): digest(p.read_bytes())
                                     for p in sorted(inc.rglob("*.h"))},
                            flags=self.flags, assembler=AS_FLAGS,
-                           toolchain=(self.root / "lean-toolchain").read_text().strip())
+                           toolchain=toolchain_id or (self.root / "lean-toolchain").read_text().strip())
         if self.kind != "mathlib":
             self.config["kind"] = self.kind
         self.config_hash = digest(canonical(self.config))

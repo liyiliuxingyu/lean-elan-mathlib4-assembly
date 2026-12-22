@@ -22,11 +22,13 @@ CLANG_LICENSES = ("compiler-rt", "crt", "headers", "libc++", "libc++-runtime", "
                   "libuv", "openssl", "libwinpthread", "winpthreads")
 
 
-def module_files(rows, tc, ml):
+def module_files(rows, tc, ml, rebuilt=False):
     library = tc / "lib/lean"
     for mod, kind, pkg, *_ in rows:
         if kind == "sdk":
             base, root = library, tc
+        elif rebuilt:
+            base, root = ml / "lib/lean", ml
         else:
             project = ml if kind == "mathlib" else ml / ".lake/packages" / pkg
             base, root = project / ".lake/build/lib/lean", ml
@@ -99,14 +101,23 @@ def assemble(args, dst):
     for name in CLANG_LICENSES:
         copy_tree(clang.parent / "share/licenses" / name, "LICENSES/clang64/" + name)
     counts = Counter()
-    for i, (key, file) in enumerate(module_files(rows, tc, ml), 1):
-        put(key, file.read_bytes())
+    if args.rebuilt:
+        from rebuild_mathlib import rebuilt_inputs
+        origin, expected = rebuilt_inputs(tc, ml, native)
+    for i, (key, file) in enumerate(module_files(rows, tc, ml, args.rebuilt), 1):
+        data = file.read_bytes()
+        if args.rebuilt:
+            require(expected.pop(file, None) == digest(data), "changed source-stage output: " + key)
+        put(key, data)
         counts[key[key.index("."):]] += 1
         if i % 2000 == 0:
             print(i, "module files", flush=True)
     require(counts[".olean"] == len(rows), "incomplete module inventory")
     summary = dict(schema=1, revision=cpp_archive.REVISION, programs=PROGRAMS,
                    modules=len(rows), metadata=dict(counts), files=inventory)
+    if args.rebuilt:
+        require(not expected, "omitted source-stage artifacts")
+        summary["source_rebuild"] = origin
     (dst / "OFFLINE.json").write_bytes(canonical(summary))
     print(dict(counts), "files", len(inventory), flush=True)
     return summary
@@ -169,10 +180,14 @@ def main():
     group.add_argument("--pack", type=Path, help="pack a previously assembled folder")
     group.add_argument("--verify", type=Path, help="read back an existing ZIP")
     parser.add_argument("--archive", type=Path, help="ZIP destination")
+    parser.add_argument("--rebuilt", action="store_true",
+                        help="--toolchain and --mathlib are completed rebuild_sdk and rebuild_mathlib stages")
     inputs = ("native", "toolchain", "mathlib", "runtime", "build", "clang-dir")
     for name in inputs:
         parser.add_argument("--" + name, type=Path)
     args = parser.parse_args()
+    if args.rebuilt and not args.out:
+        parser.error("--rebuilt requires --out")
     if args.verify:
         check_zip(args.verify)
         return

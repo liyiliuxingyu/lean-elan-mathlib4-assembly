@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第四十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第四十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 47 阶段 · 用重建的编译器再编译 Lean SDK
+
+- Windows x64 上，用汇编链接的 `lean.exe` 从空模块目录开始[重编 SDK](windows/BOOTSTRAP.md)。2,890 个模块的 C 输出逐字节一致，重新生成的汇编、COFF、反汇编和整个 SDK ZIP 与对照相同。
+- 再次生成静态库并链接编译器，普通版和 UTF-8 版分别与各自首轮的 EXE 逐字节相同。两种程序加载新生成的模块，10 项独立测试全部通过。缓存文件另外比对，17,328 个文件中 81 个在版本与提交标记之外仍有差异。见[实测摘要](tests/export/SDK-RESULTS.json)。
+- 重建的 SDK 由上游内核重新检查，覆盖 99,880 条定理记录。另在完整基线上重放 12,120 个模块，共 585,804 条定理记录。接受的公理、跳过的声明与手写汇编检查器的覆盖率分别统计。
 
 ## 第 46 阶段 · 手写汇编检查可判定命题
 

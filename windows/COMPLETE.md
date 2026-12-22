@@ -29,6 +29,8 @@ python -B Kernel-Replay/replay.py --kit Lean-4.39 --exe Kernel-Replay/ReplayModu
 - `unsafe_or_partial` 统计跳过的声明，`axioms` 是内核接受的安全公理。`direct_sorry` 只是定理类型或证明体中直接出现占位证明的记录数，未追踪间接依赖，也未消除公理。
 - 此检验适用于指定快照及可信的输入文件。核对整包请先使用单独公布的 SHA-256。包内 `SHA256SUMS.txt` 覆盖它自身之外的所有发布文件。
 
+完整基线已按上述命令复核 12,120 个模块。用 [compare_replay.py](compare_replay.py) 可以核对两次完整运行的原始记录与统计。使用自己重建的模块文件时，参见[SDK 和库源码重建](BOOTSTRAP.md)。
+
 ## 从工作副本构建
 
 在仓库根目录运行 PowerShell。先按[运行时说明](RUNTIME.md)准备 `$tc`、`$ml`、`$cc`、`$native`、`$runtime` 和 `$common`，只用工作副本。便携包使用[第 41 阶段](README.md)的构建结果。下例的 `$modules` 是第 33 阶段完整的 `MODULES.tsv`，包含公开和完整视图。它和静态库的 `MODULES.tsv` 用途不同。按实际位置设置下面三个输入路径。

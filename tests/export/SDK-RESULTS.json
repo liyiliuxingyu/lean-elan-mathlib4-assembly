@@ -1,0 +1,131 @@
+{
+  "build": "c4007f4dd3e3313cbb732d395d176f4d9d5c7f706f19518a2cbddb4e308c7910",
+  "cache_files": {
+    "header_only": 14359,
+    "identical": 2888,
+    "other": 81,
+    "total": 17328,
+    "versions": [
+      [
+        "4.39.0-nightly-2026-12-19 d633083e56e123dccdbeb6ca4e392fa47ad54e5a",
+        "4.39.0-pre fed0884904026e1ec30c1dc41ea8f0be88d9ad12"
+      ]
+    ]
+  },
+  "inventory": "a254270b8c8ba75fe69bbed171acf0ecd065a9bf660c3f17380618326a3d943a",
+  "matched_c": 2890,
+  "replay": {
+    "full_baseline": {
+      "axioms": 85,
+      "constants": 884765,
+      "direct_sorry": 0,
+      "modules": 12120,
+      "theorems": 585804,
+      "unsafe_or_partial": 7028
+    },
+    "full_coverage": "362f7a08df352add58d8076676da63e299b376f3598b8f9500dd43158bbd1117",
+    "identical": {
+      "Controls.log": "202472b6377cf26dce5d49da6e4100083247a2fac02f0a2fd6f2d92524b60fc3",
+      "Controls.tsv": "97047829bce44f813b321200a96f42d5d2f50deb86ba036cf544ba23d1cac16c",
+      "Lake.log": "305b2384680c777d8aa222e47c0b974d4da9dab559dd4b84be42df176f9393dc",
+      "Lake.tsv": "59fcbfe81fb699bfe98af810accf8faf433e7b9c78558e263c402c411f9c6400",
+      "LeanChecker.log": "07db11bd5a4d3ef0db28e73bbbbbbe59c021cc8d7db39cfc290d46e5f3c416b9",
+      "LeanChecker.tsv": "e6ac8f5585bc9ba2f7c7dc408c1cf5a9fed8b375c052fb867bd00a7b3cfc236b",
+      "LeanExport.log": "c2ce851922b25deb48e2dd34a2e3c6b0e0835a52e1970848afcec3675ef98ee0",
+      "LeanExport.tsv": "a26687dc128fab0ea7cf93db579eb3f448c8dfd49f3726f8c166e3788dc6887d",
+      "LeanIR.log": "c1329f346e9b2deeda69bc64bbac379186866a75380c3554ca85dd12da8bb3c6",
+      "LeanIR.tsv": "12f7821e716386f188b0824cba798c1a4453dec3595cce96fa29f0232ed7d307",
+      "Leanc.log": "42b8632a8faaf1012685e8f62685d1dc7e11f5aab69b973cae2af8d83505720e",
+      "Leanc.tsv": "acb9d763a1dc4fa65ce5487f0d5bfaf84fb1a1fe40599990bf84b4d7a24fe8a5"
+    },
+    "mathlib_group": {
+      "axioms": 4,
+      "constants": 850852,
+      "direct_sorry": 0,
+      "duplicates_rechecked": 10741,
+      "inputs": {
+        "exe": "fcf9c908774ab4f23e5d2b600bf322875617617b5644d39e519cbb0ddf8a994c",
+        "inventory": "a254270b8c8ba75fe69bbed171acf0ecd065a9bf660c3f17380618326a3d943a",
+        "kit": "00d9a63ebcdb0edbcc9ced034b8dbb7b58747c5294cabd307218f5fccd041450"
+      },
+      "log_sha256": "1e2522ff7a57517e007055b69bf70d85009ae9d8b3d271e37d9ec9220cd7f079",
+      "modules": 11542,
+      "roots": [
+        "Mathlib"
+      ],
+      "table_sha256": "5f30a129adf2343db11cc86c5ee17775d22e02740ecf86efbe92554ffb0384d4",
+      "tag": "Mathlib",
+      "theorems": 581541,
+      "unsafe_or_partial": 6178
+    },
+    "sdk": {
+      "axioms": 85,
+      "constants": 250339,
+      "direct_sorry": 0,
+      "modules": 2890,
+      "theorems": 99880,
+      "unsafe_or_partial": 5057
+    },
+    "sdk_coverage": "4c5a1c1940b456e5b853ec44c9ee095d9e03668d90addbfa0b9c734bb5990b78"
+  },
+  "schema": 1,
+  "sdk": {
+    "archive": "d61577ce17076976204e2678fad9c8937ba213ddb4a99dfff12172dcc3c7e586",
+    "compiler": "5d63758afc0e9d6a338bac84bd9731bc278a403077eeb62af8bb99d5eedafcfc",
+    "graph": "9e639fd1ddd3cd66859a0e15514a32da53e5c3068ce896a1523aa7c1bbf5bfb6",
+    "schema": 1
+  },
+  "sdk_zip_identical": true,
+  "second_generation": {
+    "bootstrap_c": "435433f2cc9d5ea09b11322c18f1a319d5fb8fa64247e109b98665f9c89ab56c",
+    "cases": {
+      "plain": [
+        [
+          "prefix",
+          0
+        ],
+        [
+          "version",
+          0
+        ],
+        [
+          "compile",
+          0
+        ],
+        [
+          "run",
+          0
+        ],
+        [
+          "reject",
+          1
+        ]
+      ],
+      "utf8": [
+        [
+          "prefix",
+          0
+        ],
+        [
+          "version",
+          0
+        ],
+        [
+          "compile",
+          0
+        ],
+        [
+          "run",
+          0
+        ],
+        [
+          "reject",
+          1
+        ]
+      ]
+    },
+    "native": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da",
+    "plain": "5d63758afc0e9d6a338bac84bd9731bc278a403077eeb62af8bb99d5eedafcfc",
+    "utf8": "fe2827a29282cd06a8883dd8397e8ee2fe31a00a36b9c80910092315154e0c62"
+  }
+}

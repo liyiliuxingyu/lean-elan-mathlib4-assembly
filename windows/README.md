@@ -6,6 +6,8 @@
 
 处理现有 Lean 项目和完整 Mathlib 导入时，可按[第 40 阶段说明](RUNTIME.md)生成现代 Windows x64 离线工具包。它包括通过 C++ 汇编重建的上游 Lean 内核和运行时。需要把单个源文件编成 EXE 时，在旁边解压 [Lean-Builder](BUILDER.md)，拖动源码到 `Build-File.cmd`，或使用 `LeanAsmBuild.exe`。
 
+[从源码重编 SDK](BOOTSTRAP.md)说明如何让汇编链接的编译器在空目录中重建 2,890 个模块，再从新生成的 C 重建汇编、COFF 和编译器。也列出了源构建、缓存文件比较与证明重放的不同结果。
+
 ## 先运行便携包
 
 想弄清 Lean 生成 C、汇编和目标文件之间的关系，可以先读 [Lean 编译对照实验](LAB.md)。文中用同一个函数逐条解释两套工具的实际输出。

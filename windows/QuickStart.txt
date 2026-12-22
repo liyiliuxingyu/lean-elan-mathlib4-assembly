@@ -92,6 +92,13 @@ Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 C
 
 第一行的 twoBeta 换成 extra 时应返回 1。当前规则只接受经过核对的一或两个字段。
 
+若有 DecisionTests.olean，可以复核可判定命题的分支和跨模块证明。
+
+  bin\lean-cache-check.exe examples\DecisionTests.olean DecisionTests.noBeta
+  bin\lean-v5-check.exe examples\v5\DecisionForward.olean acrossRecord DecisionTests=examples\v5\DecisionTests.olean
+
+第一行的 noBeta 换成 axiomField 时应返回 1。该例的字段依赖未经证明的公理。
+
 一次检查整个样例模块中的定理
 
   bin\lean-v5-check.exe examples\v5\RelationForward.olean --all RelationTests=examples\v5\RelationTests.olean

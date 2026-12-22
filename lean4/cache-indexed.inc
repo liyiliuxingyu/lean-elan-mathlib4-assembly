@@ -23,6 +23,8 @@
 .equ IX_BRANCH,19                     # constant triples for a checked sum
 .equ IX_FIRST,20
 .equ IX_SECOND,21
+.equ IX_DATA,22
+.equ IX_PRED,23
 .section .rodata
 .Lix_type:
     .byte IX_PI,IX_U, IX_PI,0, IX_PI,1, IX_P
@@ -114,7 +116,8 @@
 .equ XI_RULE,80
 .equ XI_ARITY,88
 .equ XI_KIND,96
-.equ XI_FRAME,112
+.equ XI_LOCAL,112
+.equ XI_FRAME,XI_LOCAL+BR_BYTES
 
 # Check one non-anonymous level name, returning its serialized pointer.
 .Lix_name:
@@ -223,6 +226,8 @@
     cmp qword ptr [rax+16],1
     jne .Lix_expr_fail
     mov ecx,[rsp+8]
+    cmp ecx,IX_DATA
+    jae .Ldc_external
     sub ecx,IX_BRANCH
     jb .Lix_record_const
     cmp ecx,2
@@ -587,6 +592,8 @@
     je .Lbr_elim
     cmp qword ptr [r13+XI_KIND],J_WITNESS
     je .Lw_elim
+    cmp qword ptr [r13+XI_KIND],J_REFLECT
+    je .Ldc_reflect_elim
     cmp qword ptr [rbp+NARGS],1
     je .Lix_nullary_new
     cmp qword ptr [rbx+24],5          # 2 parameters
@@ -646,6 +653,8 @@
     mov rcx,[r13+XI_PARENT]
     cmp [rax+8],rcx
     jne .Lix_bad
+    cmp qword ptr [r13+XI_KIND],J_REFLECT
+    je .Ldc_reflect_rule
 .ifndef CACHE_V5
     cmp qword ptr [r13+XI_KIND],J_WITNESS
     je .Lw_rule
@@ -669,6 +678,8 @@
     mov rsi,[rax+24]
     cmp qword ptr [r13+XI_KIND],J_WITNESS
     je .Lw_type
+    cmp qword ptr [r13+XI_KIND],J_REFLECT
+    je .Ldc_reflect_type
     lea rbx,[rip+.Lunit_elim]
     cmp qword ptr [rbp+NARGS],1
     je .Lix_match_elim

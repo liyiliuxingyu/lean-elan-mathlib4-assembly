@@ -106,6 +106,24 @@ if [ -f examples/WitnessForward.olean ]; then
     witness_checks bin/lean-cache-check examples
     witness_checks bin/lean-v5-check examples/v5
 fi
+decision_checks() {
+    checker=$1
+    folder=$2
+    for name in cases noBeta yesBeta second computed nested; do
+        "$checker" "$folder/DecisionTests.olean" "DecisionTests.$name"
+    done
+    for name in acrossChoice acrossRecord acrossFlag; do
+        LEAN_PATH="$folder" "$checker" "$folder/DecisionForward.olean" "$name" --lean-path
+    done
+    rc=0
+    "$checker" "$folder/DecisionTests.olean" DecisionTests.axiomField 2> "$tmp/error" || rc=$?
+    test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    echo "PASS: $checker decisions, dependent projections, imports and untrusted field rejection"
+}
+if [ -f examples/DecisionForward.olean ]; then
+    decision_checks bin/lean-cache-check examples
+    decision_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

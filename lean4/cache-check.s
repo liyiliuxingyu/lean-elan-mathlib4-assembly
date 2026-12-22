@@ -37,6 +37,7 @@
 .equ MAX_ENV,512
 .Lrecords: .skip 8+REC_LIMIT*REC_BYTES
 .Lbranches: .skip 8+BR_LIMIT*BR_BYTES
+.Lchecking_field: .skip 8
 .Lfamilies: .skip 8+IX_LIMIT*IX_BYTES
 .Lrules: .skip 8+J_LIMIT*J_BYTES
 .Lroot: .skip FRAME_SIZE
@@ -663,8 +664,6 @@ _start:
     call .Lrecord_symbol
     test rax,rax
     jnz .Lref_borrowed
-    cmp qword ptr [rsp+REQUIRE_RECORD],0  # never project a sum as a record
-    jne .Lref_fail
     mov rbp,rsp
     jmp .Lref_branch
 .Lref_indexed:
@@ -979,6 +978,7 @@ _start:
 .include "cache-indexed.inc"
 .include "cache-branch.inc"
 .include "cache-witness.inc"
+.include "cache-decision.inc"
 
 .macro message label,status,content
 \label:

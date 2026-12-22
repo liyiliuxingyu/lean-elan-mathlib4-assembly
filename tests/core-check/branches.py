@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check direct and imported branch and witness proofs in v2, ltar, and split v5."""
+"""Check direct and imported branch, witness and decision proofs in v2, ltar, and split v5."""
 from argparse import ArgumentParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,6 +16,7 @@ from proofs import Module, prepare
 
 BRANCH = ("BranchTests", "BranchForward")
 WITNESS = ("WitnessTests", "WitnessForward")
+DECISION = ("DecisionTests", "DecisionForward")
 
 
 class V2(Module):
@@ -32,8 +33,12 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    witness = stems == WITNESS
-    if witness:
+    if stems == DECISION:
+        good = ("fromNo fromYes cases twin noBeta yesBeta depends second other projected "
+                "computed positive negative nested Answer.valid Other.valid").split()
+        unsupported = ("extra", "axiomField")
+        forwarded = ("acrossFlag", "acrossChoice", "acrossRecord")
+    elif stems == WITNESS:
         good = "make alt pack lift map preserve eliminate dep forget oneBeta twoBeta".split()
         unsupported = ("extra",)
         forwarded = ("acrossPack", "acrossMap", "acrossWitness")
@@ -110,7 +115,9 @@ def verify(exe, saved, work, split, stems):
         finally:
             p.write_bytes(data)
 
-    if witness:
+    if stems == DECISION:
+        decision_changes(word, val, cv, bad, split)
+    elif stems == WITNESS:
         witness_changes(word, val, cv, bad, split)
     else:
         branch_changes(word, val, cv, bad, split)
@@ -223,11 +230,94 @@ def witness_changes(word, val, cv, bad, split):
     bad("pack", body+16, word(cv("Has")+24))
 
 
+def decision_changes(word, val, cv, bad, split):
+    # Neither the constructor, the rule nor the projection of an identically
+    # shaped but independently declared type may be substituted here.
+    for key, other in (("second", "other"), ("other", "second"), ("cases", "twin"),
+                       ("twin", "cases"), ("noBeta", "yesBeta"), ("yesBeta", "noBeta"),
+                       ("positive", "negative"), ("depends", "cases")):
+        bad(key, val(key)+16, word(val(other)+16), core=True)
+
+    for name, key, other, ctors in (
+            ("Choice", "cases", "Twin", ["no", "yes"]),
+            ("Answer", "depends", "Other", ["mk"])):
+        ty, rec = val(name), val(name+".rec")
+        for off, value in ((16, 5), (24, 3), (32, word(val(other)+32)),
+                           (40, word(val(other)+40)), (48, 3)):
+            bad(key, ty+off, value)
+        for off in range(56, 63 if split else 59):
+            bad(key, ty+off, 1 ^ (word(ty+56) >> (8*(off-56)) & 255), 1)
+        bad(key, cv(name)+24, word(cv("Bit")+24))
+        bad(key, cv(name)+16, word(cv(name+".rec")+16))
+        for i, short in enumerate(ctors):
+            label = name+"."+short
+            ctor = val(label)
+            bad(key, ctor+16, word(cv(other)+8))
+            bad(key, ctor+24, 1 if i else 3)
+            bad(key, ctor+32, 1)
+            bad(key, ctor+40, 1)
+            bad(key, ctor+48, 1, 1)
+            bad(key, cv(label)+16, word(cv(name+".rec")+16))
+            bad(key, cv(label)+24, word(cv(other+"."+short)+24))
+        bad(key, rec+16, word(val(other+".rec")+16))
+        for off, value in ((24, 1), (32, 3), (40, 1), (48, 1), (56, 1)):
+            bad(key, rec+off, value)
+        for off in (64, 65):
+            bad(key, rec+off, 1, 1)
+        bad(key, cv(name+".rec")+16, 1)
+        bad(key, cv(name+".rec")+24, word(cv(other+".rec")+24))
+        rules = word(rec+56)
+        for short in ctors:
+            rule = word(rules+8)
+            bad(key, rule+8, word(cv(other+"."+short)+8))
+            bad(key, rule+16, 1)
+            bad(key, rule+24, word(cv(name)+24))
+            rules = word(rules+16)
+        require(rules == 1, "unexpected rule tail")
+
+    def body(name):
+        return word(word(word(val(name)+16)+24)+24)
+
+    for label in ("Answer.flag", "Answer.valid"):
+        proj = body(label)
+        bad("second", proj+8, word(cv("Other")+8))
+        bad("second", proj+8, word(cv("Choice")+8))
+        bad("second", proj+16, 5)
+        bad("second", proj+16, 4)
+        # A bad definition is unsupported by its caller. A direct theorem
+        # with the wrong projection must be rejected by the type checker.
+        if label == "Answer.flag":
+            bad("second", proj+16, 3)
+        else:
+            bad("Answer.valid", proj+16, 1, core=True)
+    ctor = word(cv("Answer.mk")+24)
+    bind = word(ctor+24)
+    field = word(bind+16)
+    pred = word(word(word(word(bind+24)+16)+8)+8)
+    for replacement in ("Answer", "Answer.mk", "Reflect", "undecided", "Bit.low"):
+        bad("depends", field+8, word(cv(replacement)+8))
+    for replacement in ("Bit", "Opposite", "Answer", "Answer.valid", "undecided"):
+        bad("depends", pred+8, word(cv(replacement)+8))
+    for key, dependency, other in (("cases", "Opposite", "Reflect"),
+                                   ("depends", "Reflect", "Opposite")):
+        bad(key, val(dependency)+16, word(val(other)+16))
+        bad(key, cv(dependency)+24, word(cv(other)+24))
+    # One-parameter choices have exactly two distinct alternatives.
+    pair = word(val("Choice")+40)
+    bad("cases", pair+16, 1)
+    bad("cases", word(pair+16)+8, word(pair+8))
+    rules = word(val("Choice.rec")+56)
+    bad("cases", rules+16, 1)
+    bad("cases", word(rules+8)+24, word(word(word(rules+16)+8)+24))
+
+
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
-    parser.add_argument("--witness", action="store_true", help="test one or two witness fields")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--witness", action="store_true", help="test one or two witness fields")
+    modes.add_argument("--decision", action="store_true", help="test both decision encodings")
     src = parser.add_mutually_exclusive_group(required=True)
     src.add_argument("--lean", type=Path, help="path to a copied compiler")
     src.add_argument("--prepared", type=Path)
@@ -235,7 +325,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = WITNESS if opts.witness else BRANCH
+    stems = DECISION if opts.decision else WITNESS if opts.witness else BRANCH
     if (not opts.lean and (opts.save or opts.leantar)) or (opts.v5 and opts.leantar):
         parser.error("--save needs --lean and --leantar requires a v2 compiler")
     with TemporaryDirectory(dir=opts.scratch) as temp:

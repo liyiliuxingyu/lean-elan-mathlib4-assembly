@@ -25,6 +25,10 @@ def source(stem):
     # The empty prelude has no runtime type lcAny. Only the body is used.
     if stem == "RecordTests":
         s = s.replace("def ident.", "noncomputable def ident.")
+    if stem == "DecisionTests":
+        # The empty v5 prelude needs the compiler's erased-field placeholder.
+        # No proof is allowed to use that axiom as a dependency.
+        s = s.replace("namespace DecisionTests", "unsafe axiom lcErased : Type\nnamespace DecisionTests")
     return s.replace("set_option autoImplicit", "@[expose] public section\nset_option autoImplicit", 1).encode()
 
 

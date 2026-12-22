@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第四十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第四十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -20,7 +20,9 @@
 
 第 44 阶段加入两个构造器的依赖消去。用 [branches.py](tests/core-check/branches.py) 分别验证两种缓存，v2 同时检查压缩输入。对 4.39 的命题消去器，保留缺少计算规则时的中性行为。重新生成 v5 汇总要同时更新 [PROOF_RESULTS.tsv](tests/v5/PROOF_RESULTS.tsv)。
 
-第 45 阶段覆盖单个见证和依赖它的证明字段。用 `branches.py --witness` 复测[规则与变异样例](tests/core-check/cache.md#见证与依赖字段)。4.19 的固定依赖样本现有 282 条通过。4.39 的 `single` 通过 48 条，六模块 `imports` 通过 138 条。变更规则后应检查新增条目和回退项，并在两平台复测。
+第 45 阶段覆盖单个见证和依赖它的证明字段。用 `branches.py --witness` 复测[规则与变异样例](tests/core-check/cache.md#见证与依赖字段)。4.19 的固定依赖样本当时有 282 条通过。4.39 的 `single` 通过 48 条，六模块 `imports` 通过 138 条。变更规则后应检查新增条目和回退项，并在两平台复测。
+
+第 46 阶段新增[可判定命题](tests/core-check/cache.md#可判定命题)。用 `branches.py --decision` 复测两种缓存和 `--all`。4.19 的固定依赖样本通过 325/1,612，4.39 的 `single` 通过 56/585,804，六模块 `imports` 通过 160/662。后续扩展消去器时应保留外部常量的闭合性与类型验证、同族检查及表满时的失败路径。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 

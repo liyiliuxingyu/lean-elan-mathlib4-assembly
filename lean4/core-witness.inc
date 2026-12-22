@@ -14,10 +14,13 @@
     mov qword ptr [rsp+32],0
     mov rcx,[rsp+8]
     mov r8,[rcx+J_FAMILY]
+    cmp qword ptr [rcx+J_KIND],J_REFLECT
+    je .Lw_two
     cmp qword ptr [rcx+J_ARITY],4
     je .Lw_field
     cmp qword ptr [rcx+J_ARITY],5
     jne .Lw_neutral
+.Lw_two:
     cmp byte ptr [rax+7],5
     jne .Lw_neutral
     mov rdx,[rax+16]                   # hx

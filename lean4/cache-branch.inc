@@ -125,6 +125,22 @@
     jne .Lix_bad
     jmp 2f
 1:
+    cmp rcx,3
+    jne 3f
+    lea rbx,[rip+.Ldc_\side\()_ctor]
+.if \index == 0
+    cmp qword ptr [r12+BR_RIGHT_NAME],0
+    jne 4f
+    cmp qword ptr [rax+40],5
+    jne .Lix_bad
+    lea rbx,[rip+.Ldc_reflect_ctor]
+    jmp 2f
+.endif
+4:
+    cmp qword ptr [rax+40],3
+    jne .Lix_bad
+    jmp 2f
+3:
     cmp qword ptr [rax+40],3
     jne .Lix_bad
     lea rbx,[rip+.Lbr_\side\()_ctor]
@@ -210,6 +226,8 @@
     mov [r12+BR_PARAMS],rcx
     cmp rcx,1
     je .Lbr_bit
+    cmp rcx,3
+    je .Ldc_new
     cmp rcx,5
     jne .Lix_bad
 .ifdef CACHE_V5
@@ -243,6 +261,13 @@
     br_constructor 1,right
     inc qword ptr [rip+.Lbranches]
 .Lbr_pick:
+    cmp qword ptr [rbp+REQUIRE_RECORD],0
+    je .Lbr_select
+    cmp qword ptr [r12+BR_PARAMS],3
+    jne .Lix_bad
+    cmp qword ptr [r12+BR_RIGHT_NAME],0
+    jne .Lix_bad
+.Lbr_select:
     cmp qword ptr [rbp+RESULT_KIND],7
     je .Lbr_recursor
     cmp qword ptr [rbp+NARGS],0
@@ -262,6 +287,8 @@
 .Lbr_recursor:
     mov rax,[r13+XI_CV]
     mov rsi,[rax+16]
+    cmp qword ptr [r12+BR_PARAMS],3
+    je .Ldc_rec
     cmp qword ptr [r12+BR_PARAMS],1
     je .Lbr_bit_rec
     cmp qword ptr [rbp+NARGS],0      # Prop motives only
@@ -299,6 +326,13 @@
     jne .Lix_bad
     mov rsi,[rax+24]
     lea rbx,[rip+.Lbr_bit_\side]
+    cmp qword ptr [r12+BR_PARAMS],3
+    jne 3f
+    cmp qword ptr [rax+16],3
+    jne .Lix_bad
+    lea rbx,[rip+.Ldc_\side\()_rule]
+    jmp 2f
+3:
 .ifndef CACHE_V5
     cmp qword ptr [r12+BR_PARAMS],1
     je 1f
@@ -332,8 +366,8 @@
     jne .Lix_bad
     mov rsi,[rbx+56]
 .ifdef CACHE_V5
-    cmp rcx,1
-    je .Lbr_check_pair
+    cmp rcx,5
+    jne .Lbr_check_pair
     cmp rsi,1
     jne .Lix_bad
     jmp .Lbr_match_type
@@ -352,6 +386,9 @@
     mov rsi,[rax+24]
     lea rbx,[rip+.Lbr_bit_elim]
     cmp qword ptr [r12+BR_PARAMS],1
+    je .Lix_match_elim
+    lea rbx,[rip+.Ldc_elim]
+    cmp qword ptr [r12+BR_PARAMS],3
     je .Lix_match_elim
     lea rbx,[rip+.Lbr_prop_elim]
     jmp .Lix_match_elim

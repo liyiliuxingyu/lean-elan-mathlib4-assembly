@@ -63,6 +63,8 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 
 第 45 阶段加入[见证与依赖字段](../core-check/cache.md#见证与依赖字段)。全库 `single` 中 Lean SDK 通过 43 条，Mathlib 通过 5 条，585,756 条暂不支持，0 条拒绝。六个 Init 模块单独检查通过 38 条，补齐依赖后通过 138 条，524 条暂不支持，0 条拒绝。两种模式新增的三条均为 `Nonempty.elim`、`Classical.ofNonempty._proof_1` 和 `Exists.elim`。这三条不能重复计入总数。
 
+第 46 阶段新增[可判定命题](../core-check/cache.md#可判定命题)。在 Windows 上检查 12,120 个模块的 585,804 条定理，`single` 通过 56 条（Lean SDK 51 条、Mathlib 5 条），另 585,748 条暂不支持，0 条拒绝。六个 Init 模块单独检查通过 46 条，补齐依赖后通过 160 条，502 条暂不支持，0 条拒绝。逐条对照前一版，单模块模式新增 8 条，包括 `Decidable.reflects_decide` 和 `decide_eq_true`。依赖模式新增 22 条，包括 `ite_eq_right` 和 `dite_eq_left`。原有通过项均保留。
+
 ## 读取与验证的范围
 
 - 版本与分片规则见 [v5 模块](README.md)。[适配层](../../lean4/cache-v5.inc)为每个模块保存一至三个独立的只读映射。读取时按当前模块的区域表检查地址、对齐、文件头和本次访问长度，随后才将文件里的地址换算成本进程的指针。不会将三个文件按字节简单拼接。旧式单文件也必须符合固定的 v5 版本和布局。`.ltar` 和 v2 缓存不进入该入口。

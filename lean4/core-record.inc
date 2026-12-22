@@ -61,6 +61,8 @@
     test rax,rax
     jz .Lproj_infer_done
     mov [rsp+8],rax
+    cmp qword ptr [rax+REC_REFLECT],0
+    jne .Lproj_reflect
     movzx ecx,byte ptr [rax+REC_MAP+rdx]
     mov [rsp+16],rcx
     movzx ecx,byte ptr [rax+REC_ARROW+rdx]
@@ -115,6 +117,62 @@
 .Lproj_infer_done:
     add rsp,40
     ret
+
+# A decision record D P carries x : B and h : F x P. Check even the
+# first field against the complete D P spine. For the second field use
+# the first projection of this same subject, including on neutral terms.
+.Lproj_reflect:
+    mov [rsp+24],rdx
+    mov [rsp+32],rdi
+    mov rdi,[rdi+24]
+    call .Ltype_head
+    test rax,rax
+    jz .Lproj_infer_done
+    mov [rsp],rax
+    mov rdi,rax
+    mov rsi,[rsp+8]
+    mov rsi,[rsi+REC_TYPE]
+    mov ecx,1
+    xor edx,edx
+    call .Lrecord_arg
+    mov [rsp+16],rax
+    test rax,rax
+    jz .Lproj_release
+    mov rdi,[rsp+8]
+    mov rdi,[rdi+REC_REFLECT]
+    mov [rsp+8],rdi
+    cmp qword ptr [rsp+24],0
+    jne .Lproj_evidence
+    mov rax,[rdi+BR_DATA]
+    mov [rsp+16],rax
+    jmp .Lproj_plain
+.Lproj_evidence:
+    mov rdi,[rsp+32]
+    mov rdi,[rdi+8]
+    call lean_inc
+    mov rdi,[rsp+32]
+    mov rdi,[rdi+24]
+    call lean_inc
+    mov rdi,[rsp+32]
+    mov rdx,[rdi+24]
+    mov rdi,[rdi+8]
+    mov esi,1                          # tagged Nat 0
+    call lean_expr_mk_proj
+    mov [rsp+32],rax
+    mov rdi,[rsp+8]
+    mov rdi,[rdi+BR_PRED]
+    call lean_inc
+    mov rdi,[rsp+8]
+    mov rdi,[rdi+BR_PRED]
+    mov rsi,[rsp+32]
+    call lean_expr_mk_app
+    mov [rsp+32],rax
+    mov rdi,[rsp+16]
+    call lean_inc
+    mov rdi,[rsp+32]
+    mov rsi,[rsp+16]
+    call lean_expr_mk_app
+    jmp .Lproj_missing
 
 # Iota reduction on the registered constructor only. A projection on a
 # variable or another neutral proof stays neutral. Never drop the record type

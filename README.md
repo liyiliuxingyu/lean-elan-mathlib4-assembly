@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第四十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第四十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 46 阶段 · 手写汇编检查可判定命题
+
+- 新的[声明读取器](lean4/cache-decision.inc)支持两种 `Decidable` 结构。Lean 4.19 的两支构造器可以携带否定或肯定证明。4.39 的单构造器可携带一个值及其满足条件的证明。[两平台样例](tests/core-check/cache.md#可判定命题)还检查依赖字段、跨模块调用和非法引用。
+- Lean 4.19 的固定样本新增 43 条通过，保留上阶段全部 282 条。Mathlib 通过 91/817，Init 通过 234/795。两种格式另有 301 次检查，包括 220 次单独变异。Windows 便携包自测增至 86 项。
+- Lean 4.39 的[六个 Init 模块](tests/v5/proofs.md)补齐依赖后通过 160/662。全库单模块模式通过 56/585,804。两种模式有重叠，不能相加。上游内核复核另计。
 
 ## 第 45 阶段 · 手写汇编检查见证与依赖字段
 

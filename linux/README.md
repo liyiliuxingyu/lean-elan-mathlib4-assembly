@@ -37,6 +37,8 @@ sh LeanAsm-Linux-x64/check.sh
 
 `WITNESS_FIXTURES` 使用同样的目录结构。用 [branches.py --witness](../tests/core-check/cache.md#见证与依赖字段) 生成两种版本，再传入 `WITNESS_FIXTURES="$PWD/build/witness"`。两组参数可以一起使用，也可以单独使用。解压后用 `sh check.sh` 检查两个版本的构造、依赖消去、跨模块调用及拒绝额外字段。
 
+[可判定命题](../tests/core-check/cache.md#可判定命题)的样例用 `branches.py --decision` 生成。将 `v2` 和 `v5` 放在同一父目录中，再传入 `DECISION_FIXTURES="$PWD/build/decision"`。包内 `sh check.sh` 会检查正反两个分支、依赖字段、跨模块引用和拒绝公理的情况。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

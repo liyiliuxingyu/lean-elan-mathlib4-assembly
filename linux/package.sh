@@ -76,6 +76,9 @@ fi
 if [ -n "${WITNESS_FIXTURES:-}" ]; then
     copy_schemas "$WITNESS_FIXTURES" Witness
 fi
+if [ -n "${DECISION_FIXTURES:-}" ]; then
+    copy_schemas "$DECISION_FIXTURES" Decision
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"

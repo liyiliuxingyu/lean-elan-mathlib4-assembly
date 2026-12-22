@@ -11,6 +11,7 @@
 .equ REC_NAME,56
 .equ REC_CTOR_NAME,64
 .equ REC_ARROW,72                     # domain reverse ordinal + 1, zero for a parameter
+.equ REC_REFLECT,88                   # optional checked BR_* pair with dependent field
 .equ REC_BYTES,96
 .equ REC_LIMIT,128
 .equ REC_ARITY,16
@@ -36,6 +37,7 @@
 .equ J_KIND,40                        # zero for reflexive and nullary families
 .equ J_SUM,1
 .equ J_WITNESS,2
+.equ J_REFLECT,3
 .equ J_BYTES,48
 .equ J_LIMIT,128
 
@@ -48,6 +50,10 @@
 .equ BR_TYPE,32
 .equ BR_LEFT,40
 .equ BR_RIGHT,48
-.equ BR_PARAMS,56                     # tagged count, 0 or 2 Prop parameters
-.equ BR_BYTES,64
+.equ BR_PARAMS,56                     # tagged count, 0 through 2 Prop parameters
+.equ BR_DATA_NAME,64                  # external constants, bound only after checking
+.equ BR_PRED_NAME,72
+.equ BR_DATA,80
+.equ BR_PRED,88
+.equ BR_BYTES,96
 .equ BR_LIMIT,128

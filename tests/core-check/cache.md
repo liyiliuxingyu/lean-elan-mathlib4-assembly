@@ -116,6 +116,22 @@ python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --witness -
 python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --witness --v5 --lean /copy/lean439/bin/lean --save build/witness/v5
 ```
 
+## 可判定命题
+
+[声明读取器](../../lean4/cache-decision.inc)按类型和计算规则匹配两种 `D : Prop → Type`。`Decidable` 的名称没有特殊权限。两种形状都能在 v2、v5 的自定义样例中检查。
+
+- Lean 4.19 的形式有两个构造器。给定 `p : Prop`，一个接收 `N p`，另一个接收 `p`。`N : Prop → Prop` 必须是能验证的闭常量，实际库中为 `Not`。消去器给每支传入相应的证明。
+- 4.39 快照的形式有一个构造器。给定 `p`，先接收 `x : B`，再接收 `h : F x p`。要求 `B : Type`、`F : B → Prop → Prop`，实际库中为 `Bool` 和 `Bool.Reflects`。第二个投影的类型含第一个投影。
+
+先查明外部常量来自当前模块或可达依赖，检查安全性和类型。构造器全部通过后才登记整个族。检查字段期间禁止再开启未经验证的新判定族。应用消去器时核对消去器类型、规则和目标构造器，只在同族的完整应用上计算。此规则不自动证明任意 `p` 可判定。
+
+[本模块](DecisionTests.lean)和[跨模块](DecisionForward.lean)样例覆盖计算、投影、嵌套和依赖动机。`axiomField` 引用了公理，`extra` 含第三个字段，均应失败。v2 检查 160 次，通过 44 次，含 106 个独立改动。v5 检查 141 次，通过 22 次，含 114 个独立改动，另检查批量输出。
+
+```sh
+python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --decision --lean /copy/lean419/bin/lean --leantar /copy/bin/leantar --save build/decision/v2
+python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --decision --v5 --lean /copy/lean439/bin/lean --save build/decision/v5
+```
+
 检查器从支持的语法节点重建对象，不依赖缓存中的 `Expr.Data`，也不核对不影响 α 转换的绑定名称。它不保证模块中其他声明正确，不验证与该条证明无关的数据或缓存元数据，也不验证归档来源。若同时把类型和证明替换成另一对相符的闭项，类型检查仍会通过。
 
 ## 测试结果
@@ -130,14 +146,16 @@ LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/Relatio
 
 [imported.py](imported.py) 从固定的六个 Mathlib 归档恢复模块，另指定 Lean 4.19.0 的 Init、Init.Prelude、Init.Core 和 Init.PropLemmas。对每个根只传入其余九个模块的映射。Init 提供导入边，计数覆盖另外九个模块。通过集合[逐条锁定](imported-passed.tsv)，仅用于回归测试。该清单不进入产品。
 
-| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 | 第 45 阶段 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 | 79 / 817 |
-| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 | 203 / 795 |
+| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 | 第 45 阶段 | 第 46 阶段 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 | 79 / 817 | 91 / 817 |
+| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 | 203 / 795 | 234 / 795 |
 
 第 44 阶段中，Mathlib.Logic.Basic 通过 35 条，Equiv.Defs 通过 7 条，Function.Basic 通过 5 条，Lemmas 通过 2 条。Nonempty 和 Unique 尚无通过项。817 条记录在原始和压缩输入上的判定全部一致。该测试只给出十个固定模块。自动搜索完整导入图和不提供外部依赖的结果另计。
 
 第 45 阶段中，Mathlib.Logic.Basic 通过 57 条，Nonempty 通过 8 条，Equiv.Defs、Function.Basic、Lemmas 和 Unique 分别为 7、5、2 和 0 条。Init.Prelude 通过 25 条，Core 通过 113 条，PropLemmas 通过 65 条。旧版通过的 216 条全部保留。
+
+第 46 阶段保留全部 282 条通过项。Mathlib.Logic.Basic 增至 64 条，Function.Basic 增至 10 条，其余四个模块不变。Init.Prelude、Core、PropLemmas 分别为 29、125、80 条。
 
 [native.py](native.py) 用官方 Lean 4.19 编译[结构样例](RecordTests.lean)、[跨模块样例](RecordForward.lean)等，再清空可执行文件搜索路径，独立验证 81 次。36 次通过，39 次拒绝或不支持，6 次输入错误。包括 72 个模块的跨位图字边界测试、传递导入、包优先级、循环和重名，以及对索引、类型、构造器、结构元数据、定义体的 28 项单独修改。两平台可共用同一份样例。
 

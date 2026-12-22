@@ -61,6 +61,13 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
 
 第一行的 twoBeta 换成 extra 时应返回 1。当前规则只接受经过核对的一或两个字段。
 
+若有 DecisionTests.olean，可以复核可判定命题的分支和跨模块证明。
+
+    bin/lean-cache-check examples/DecisionTests.olean DecisionTests.noBeta
+    bin/lean-v5-check examples/v5/DecisionForward.olean acrossRecord DecisionTests=examples/v5/DecisionTests.olean
+
+第一行的 noBeta 换成 axiomField 时应返回 1。该例的字段依赖未经证明的公理。
+
 一次检查整个样例模块中的定理
 
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path

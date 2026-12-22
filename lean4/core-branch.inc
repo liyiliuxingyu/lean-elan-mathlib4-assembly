@@ -17,17 +17,23 @@
     mov qword ptr [rsp+24],0
     cmp qword ptr [rcx+J_ARITY],4
     je .Lbr_choose
-    # S.first P Q x or S.second P Q y. Require exactly three arguments.
+    # A constructor carries one field after one or two parameters.
+    cmp qword ptr [rcx+J_ARITY],5
+    je .Lbr_field
     cmp qword ptr [rcx+J_ARITY],6
     jne .Lbr_neutral
+.Lbr_field:
     cmp byte ptr [rax+7],5
     jne .Lbr_neutral
     mov rcx,[rax+16]
     mov [rsp+24],rcx
     mov rax,[rax+8]
+    cmp qword ptr [r8+BR_PARAMS],3
+    je .Lbr_last_param
     cmp byte ptr [rax+7],5
     jne .Lbr_neutral
     mov rax,[rax+8]
+.Lbr_last_param:
     cmp byte ptr [rax+7],5
     jne .Lbr_neutral
     mov rax,[rax+8]

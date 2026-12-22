@@ -58,9 +58,11 @@ as --64 /tmp/word.s -o /tmp/word.o
 
 [带索引的关系](cache-indexed.inc)使用独立的有限规则。内部入口 `asm_core_check_env_rules` 使用 R8 指向结构表、R9 指向消去规则表，原入口不提供的表为空。支持同一类型的两个端点和类型随索引变化的两个端点。两种关系都要求唯一构造器只给出自反证明。无参数的空命题和单元素命题可使用各自的依赖消去规则。[归约器](core-indexed.inc)先验证参数个数，再使用已登记的消去规则，区分构造器应用和同端点的受限 K 归约。层级上的 `imax 0 u` 和 `imax u u` 可化简为 `u`。详见[缓存检查](../tests/core-check/cache.md)。一般归纳族、通用递归器、商类型和依赖字段仍待实现。
 
-带有两个构造器时，[声明表](cache-branch.inc)分别记录类型、两侧构造器以及模块视图。`J_KIND` 区分分支、见证和已有的单支规则，`J_ARITY` 决定是否计算。只有数据类型的四参应用和旧版命题的六参应用可以触发[分支归约](core-branch.inc)。未完全应用、变量和未保存计算规则的情况保持中性。详见[样例和约束](../tests/core-check/cache.md#两个构造器的分支)。
+带有两个构造器时，[声明表](cache-branch.inc)分别记录类型、两侧构造器以及模块视图。`J_KIND` 区分分支、见证和已有的单支规则，`J_ARITY` 决定是否计算。无字段数据类型的四参应用和旧版命题的六参应用可触发[分支归约](core-branch.inc)。未完全应用、变量和未保存计算规则的情况保持中性。详见[样例和约束](../tests/core-check/cache.md#两个构造器的分支)。
 
 [见证声明](cache-witness.inc)使用单独的 `J_WITNESS` 标记。4.19 的 `J_ARITY` 为 4 或 5，[执行分支](core-witness.inc)取得一个字段或两个依赖字段。4.39 的相应消去器没有保存规则，`J_ARITY` 为 0。详见[见证与依赖字段](../tests/core-check/cache.md#见证与依赖字段)。
+
+[可判定命题](cache-decision.inc)使用 `BR_DATA` 和 `BR_PRED` 保存验证过的外部常量。双构造器时消去器接收五个参数，选中分支后再交给它一个证明。单构造器时 `J_REFLECT` 对应四参消去器，分支接收值和依赖这个值的证明。`REC_REFLECT` 将投影关联至同一声明。详见[测试形状与边界](../tests/core-check/cache.md#可判定命题)。
 
 ## 对照
 

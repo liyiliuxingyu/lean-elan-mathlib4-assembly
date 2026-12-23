@@ -29,14 +29,17 @@ def verify(archive, scratch):
         env = dict(os.environ, ELAN_HOME=str(base/"outside"), LEAN_PATH=str(base/"absent"),
                    ELAN_TOOLCHAIN="test/unavailable:v0.0.0", PATH=system+r"\System32;"+system,
                    TEMP=str(base), TMP=str(base), HOME=str(base))
-        result = run(root/"WinCheck.exe", "--batch", env=env, cwd=base)
+        # One WinCheck batch runs more than a hundred processes. The default
+        # limit in check.run is for one process on its own.
+        suite_timeout = 900
+        result = run(root/"WinCheck.exe", "--batch", env=env, cwd=base, timeout=suite_timeout)
         check(b"PASS   All tests passed" in result.stdout, result)
         print(result.stdout.decode("ascii").strip().replace("\r\n", "\n"))
         run(root / "LeanAsm.exe", "--smoke", cwd=base, env=env)
         # Execute the exact Win7 batch wrapper. No argument is passed to a shell
         # from an archive field. The file is addressed relative to the test dir.
         result = run(Path(system)/"System32/cmd.exe", "/d", "/c", "Win7-Test.cmd", "--batch",
-                     cwd=root, env=env)
+                     cwd=root, env=env, timeout=suite_timeout)
         check(b"WinCheck exit code 0" in result.stdout, result.stdout[-400:])
         check(len(list(root.glob("WinCheck-OS-*.txt"))) == 1)
         check(not (base/"outside").exists())
@@ -52,7 +55,7 @@ def verify(archive, scratch):
         # would be worse than a hard failure on an older system.
         sample = root / "examples/Proof.lean"
         sample.write_bytes((root/"examples/Reject.lean").read_bytes())
-        err = run(root / "WinCheck.exe", "--batch", cwd=base, env=env, status=1)
+        err = run(root / "WinCheck.exe", "--batch", cwd=base, env=env, status=1, timeout=suite_timeout)
         check(b"FAIL   Proof / accept" in err.stdout and b"All tests passed" not in err.stdout)
         image = bytearray(package.read_bytes())
         start = int.from_bytes(image[0x3c:0x40], "little") + 24

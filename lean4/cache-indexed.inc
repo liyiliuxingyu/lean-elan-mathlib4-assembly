@@ -27,6 +27,7 @@
 .equ IX_PRED,23
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
+.equ IX_EQFIELD,26                    # single-level relation in a proof field
 .section .rodata
 .Lix_type:
     .byte IX_PI,IX_U, IX_PI,0, IX_PI,1, IX_P
@@ -223,6 +224,8 @@
     jmp .Lix_expr_done
 .Lix_const:
     ix_node 4,2,32
+    cmp dword ptr [rsp+8],IX_EQFIELD
+    je .Lss_relation
     cmp dword ptr [rsp+8],IX_Z
     jb .Lix_poly_const
     cmp qword ptr [rax+16],1
@@ -433,6 +436,9 @@
     cmp qword ptr [rip+.Lfamilies],IX_LIMIT
     jae .Lix_bad
     mov [r12+IX_VIEW],r14
+    mov qword ptr [r12+IX_DOMAIN],0
+    mov qword ptr [r12+IX_REL],0
+    mov qword ptr [r12+IX_RELNAME],0
     mov rcx,[r13+XI_PARENT]
     mov [r12+IX_NAME],rcx
     mov rcx,[r13+XI_U]
@@ -468,6 +474,8 @@
 .ifdef CACHE_V5
     cmp rcx,1
     jne .Lix_reflexive_flags
+    cmp byte ptr [rbx+58],0
+    je .Lss_flags
     cmp byte ptr [rbx+58],1           # impredicative, Prop elimination only
     jne .Lix_bad
     cmp dword ptr [rbx+59],0
@@ -545,14 +553,28 @@
     mov [r13+XI_ULABEL],rax
     mov rsi,[rbx+24]
     ix_family ctor
+    cmp qword ptr [r12+IX_INDICES],1
+    jne .Lix_ctor_ready
+    cmp qword ptr [r12+IX_PARAMS],3
+    je .Lss_choose
+.Lix_ctor_ready:
     call .Lix_expr
     test rax,rax
     jz .Lix_bad
+    cmp qword ptr [r13+XI_KIND],J_CLASS
+    jne .Lix_insert_ctor
+    mov rcx,[rax+24]                  # second Pi, then its domain
+    mov rcx,[rcx+16]
+    mov [r12+IX_DOMAIN],rcx
+.Lix_insert_ctor:
     mov rdi,rax
     call .Linsert_global
     test rax,rax
     jz .Lix_bad
     mov [r12+IX_CTOR],rax
+    cmp qword ptr [r13+XI_KIND],J_CLASS
+    je .Lss_publish
+.Lix_commit:
     inc qword ptr [rip+.Lfamilies]
 .Lix_select:
     cmp qword ptr [rbp+RESULT_KIND],7
@@ -568,6 +590,8 @@
 
 # The elimination rule is registered separately for each motive universe.
 .Lix_rec:
+    cmp qword ptr [r12+IX_DOMAIN],0
+    jne .Lss_rec
     cmp qword ptr [r12+IX_PARAMS],1
     je .Lz_rec
     mov rax,[r12+IX_INDICES]
@@ -608,6 +632,8 @@
     je .Lz_elim
     cmp qword ptr [r13+XI_KIND],J_SUM
     je .Lbr_elim
+    cmp qword ptr [r13+XI_KIND],J_CLASS
+    je .Lw_elim
     cmp qword ptr [r13+XI_KIND],J_WITNESS
     je .Lw_elim
     cmp qword ptr [r13+XI_KIND],J_REFLECT
@@ -676,6 +702,8 @@
     jne .Lix_bad
     cmp qword ptr [r13+XI_KIND],J_REFLECT
     je .Ldc_reflect_rule
+    cmp qword ptr [r13+XI_KIND],J_CLASS
+    je .Lss_rule
 .ifndef CACHE_V5
     cmp qword ptr [r13+XI_KIND],J_WITNESS
     je .Lw_rule
@@ -701,6 +729,8 @@
     mov rsi,[rax+24]
     cmp qword ptr [r13+XI_KIND],J_NULLARY
     je .Lz_elim_type
+    cmp qword ptr [r13+XI_KIND],J_CLASS
+    je .Lss_type
     cmp qword ptr [r13+XI_KIND],J_WITNESS
     je .Lw_type
     cmp qword ptr [r13+XI_KIND],J_REFLECT

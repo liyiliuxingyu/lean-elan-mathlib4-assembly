@@ -61,7 +61,8 @@ def baseline(toolchain, examples, checker):
     for stem in ("CacheImportLeaf", "CacheImportMiddle", "CacheImportRoot",
                  "RecordTests", "RecordForward", "RelationTests", "RelationForward",
                  "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
-                 "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward"):
+                 "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
+                 "SingletonTests", "SingletonForward"):
         original = "c"+stem[1:] if stem.startswith("Cache") else stem
         shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
         run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
@@ -74,7 +75,8 @@ def baseline(toolchain, examples, checker):
     run(checker, "WitnessForward.olean", "acrossMap", "--lean-path", cwd=examples, env=env)
     run(checker, "DecisionForward.olean", "acrossFlag", "--lean-path", cwd=examples, env=env)
     run(checker, "NullaryForward.olean", "acrossBeta", "--lean-path", cwd=examples, env=env)
-    print("Lean 4.19.0: built and checked fifteen local proof fixtures", flush=True)
+    run(checker, "SingletonForward.olean", "acrossField", "--lean-path", cwd=examples, env=env)
+    print("Lean 4.19.0: built and checked seventeen local proof fixtures", flush=True)
 
 
 def stage(out, root, work, lean419, nightly):
@@ -155,6 +157,7 @@ def stage(out, root, work, lean419, nightly):
         witness = "bin/lean-cache-check.exe examples/WitnessTests.olean WitnessTests."
         decision = "bin/lean-cache-check.exe examples/DecisionTests.olean DecisionTests."
         zero = "bin/lean-cache-check.exe examples/NullaryTests.olean NullaryTests."
+        unique = "bin/lean-cache-check.exe examples/SingletonTests.olean SingletonTests."
         cases += [
             ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
             ("4.19 / reject missing dependency", root_check + middle, 1,
@@ -201,6 +204,16 @@ def stage(out, root, work, lean419, nightly):
             ("4.19 / nested elimination", zero+"nested", 0, b""),
             ("4.19 / import singleton",
              "bin/lean-cache-check.exe examples/NullaryForward.olean acrossUnique --lean-path", 0, b""),
+            ("4.19 / proof projection", unique+"Unique.all", 0, b""),
+            ("4.19 / distinct levels", unique+"levels", 0, b""),
+            ("4.19 / custom relation", unique+"second", 0, b""),
+            ("4.19 / proof record reduction", unique+"beta", 0, b""),
+            ("4.19 / imported field",
+             "bin/lean-cache-check.exe examples/SingletonForward.olean acrossField --lean-path", 0, b""),
+            ("4.19 / reject reversed relation", unique+"wrongOrder", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / reject axiom relation", unique+"axiomField", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / reject recursive constructor", zero+"unsupportedRec", 1,
              b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / reject untrusted field", decision+"axiomField", 1,
@@ -227,7 +240,8 @@ def stage(out, root, work, lean419, nightly):
         from proof_fixtures import PACKAGE, PARTS, prepare
         proofs = work/"proofs-v5"
         stems = (*PACKAGE, "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
-                 "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward")
+                 "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
+                 "SingletonTests", "SingletonForward")
         prepare(tc, proofs, stems)
         (examples/"v5").mkdir()
         for stem in stems:
@@ -239,6 +253,7 @@ def stage(out, root, work, lean419, nightly):
         witness = command+"WitnessTests.olean WitnessTests."
         decision = command+"DecisionTests.olean DecisionTests."
         zero = command+"NullaryTests.olean NullaryTests."
+        unique = command+"SingletonTests.olean SingletonTests."
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -297,6 +312,16 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / neutral major", zero+"stuck", 0, b""),
             ("4.39 / import singleton", command+"NullaryForward.olean acrossBeta "
              "NullaryTests=examples/v5/NullaryTests.olean", 0, b""),
+            ("4.39 / proof projection", unique+"Unique.all", 0, b""),
+            ("4.39 / distinct levels", unique+"levels", 0, b""),
+            ("4.39 / custom relation", unique+"second", 0, b""),
+            ("4.39 / proof record reduction", unique+"beta", 0, b""),
+            ("4.39 / imported field",
+             command+"SingletonForward.olean acrossRec SingletonTests=examples/v5/SingletonTests.olean", 0, b""),
+            ("4.39 / reject reversed relation", unique+"wrongOrder", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / reject axiom relation", unique+"axiomField", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / reject recursive constructor", zero+"unsupportedRec", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / reject untrusted field", decision+"axiomField", 1,

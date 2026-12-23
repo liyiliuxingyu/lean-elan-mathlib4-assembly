@@ -82,6 +82,9 @@ fi
 if [ -n "${NULLARY_FIXTURES:-}" ]; then
     copy_schemas "$NULLARY_FIXTURES" Nullary
 fi
+if [ -n "${SINGLETON_FIXTURES:-}" ]; then
+    copy_schemas "$SINGLETON_FIXTURES" Singleton
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"

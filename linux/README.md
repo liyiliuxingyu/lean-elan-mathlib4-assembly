@@ -43,6 +43,8 @@ sh LeanAsm-Linux-x64/check.sh
 
 用 `branches.py --nullary` 准备两种格式的[空类型与单元素类型样例](../tests/core-check/cache.md#空类型与单元素类型)。传入 `NULLARY_FIXTURES="$PWD/build/nullary"` 打包后，可运行 `sh check.sh` 检查不同宇宙的实例、依赖消去和跨模块证明。
 
+用 `branches.py --singleton` 生成[单个全称证明字段的测试](../tests/core-check/cache.md#单个全称证明字段)。传入 `SINGLETON_FIXTURES="$PWD/build/singleton"` 可在包内测试构造、跨模块投影、依赖消去及无效的外部关系。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

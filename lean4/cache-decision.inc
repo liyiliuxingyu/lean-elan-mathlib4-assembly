@@ -199,6 +199,7 @@
     add rdx,rax
     mov [rdx+REC_VIEW],r14
     mov [rdx+REC_REFLECT],r12
+    mov qword ptr [rdx+REC_POLY],0
     mov rcx,[r12+BR_NAME]
     mov [rdx+REC_NAME],rcx
     mov rcx,[r12+BR_LEFT_NAME]

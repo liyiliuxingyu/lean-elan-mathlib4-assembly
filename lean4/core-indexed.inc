@@ -70,6 +70,8 @@ asm_core_same_level:
     je .Lz_reduce
     cmp qword ptr [rcx+J_KIND],J_SUM
     je .Lbranch_reduce
+    cmp qword ptr [rcx+J_KIND],J_CLASS
+    je .Lw_reduce
     cmp qword ptr [rcx+J_KIND],J_WITNESS
     je .Lw_reduce
     cmp qword ptr [rcx+J_KIND],J_REFLECT

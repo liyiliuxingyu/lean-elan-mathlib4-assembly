@@ -18,6 +18,7 @@ BRANCH = ("BranchTests", "BranchForward")
 WITNESS = ("WitnessTests", "WitnessForward")
 DECISION = ("DecisionTests", "DecisionForward")
 NULLARY = ("NullaryTests", "NullaryForward")
+SINGLETON = ("SingletonTests", "SingletonForward")
 
 
 class V2(Module):
@@ -34,7 +35,12 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == NULLARY:
+    if stems == SINGLETON:
+        good = ("make other alt elim twin second recursor parallel apply zero one levels beta "
+                "Unique.all Twin.all Different.all").split()
+        unsupported = ("wrongOrder", "Reverse.all", "extra", "axiomField")
+        forwarded = ("acrossField", "acrossUse", "acrossRec", "acrossDifferent")
+    elif stems == NULLARY:
         good = ("eliminate impossible derives dependent parallel atProp data nested beta twoLevels "
                 "monoVoid mono alt concrete stuck").split()
         unsupported = ("unsupportedRec",)
@@ -121,7 +127,9 @@ def verify(exe, saved, work, split, stems):
         finally:
             p.write_bytes(data)
 
-    if stems == NULLARY:
+    if stems == SINGLETON:
+        singleton_changes(word, val, cv, bad, split)
+    elif stems == NULLARY:
         nullary_changes(word, val, cv, bad, split)
     elif stems == DECISION:
         decision_changes(word, val, cv, bad, split)
@@ -132,6 +140,71 @@ def verify(exe, saved, work, split, stems):
     print(f"{module} ({'v5' if split else 'v2'}): {sum(counts)} checks, "
           f"{counts[0]} accepted, {counts[1]} rejected or unsupported, "
           f"including {mutations} mutations")
+
+
+def singleton_changes(word, val, cv, bad, split):
+    for key, other in (("make", "other"), ("other", "make"), ("make", "alt"),
+                       ("recursor", "parallel"), ("parallel", "recursor"),
+                       ("elim", "twin"), ("second", "elim")):
+        bad(key, val(key)+16, word(val(other)+16), core=True)
+
+    for name, key, other in (("Unique", "recursor", "Twin"), ("Twin", "parallel", "Unique")):
+        ty, rec, ctor = val(name), val(name+".rec"), val(name+".mk")
+        for off, value in ((16, 5), (24, 3), (32, word(val(other)+32)),
+                           (40, word(val(other)+40)), (48, 3)):
+            bad(key, ty+off, value)
+        for off in range(56, 63 if split else 59):
+            bad(key, ty+off, 1 ^ (word(ty+56) >> (8*(off-56)) & 255), 1)
+        bad(key, cv(name)+16, 1)
+        bad(key, cv(name)+24, word(cv("Same")+24))
+        bad(key, ctor+16, word(cv(other)+8))
+        for off, new in ((24, 3), (32, 1), (40, 1), (40, 5)):
+            bad(key, ctor+off, new)
+        bad(key, ctor+48, 1, 1)
+        bad(key, cv(name+".mk")+16, 1)
+        bad(key, cv(name+".mk")+24, word(cv(other+".mk")+24))
+        bad(key, rec+16, word(val(other+".rec")+16))
+        for off, value in ((24, 1), (32, 3), (40, 1), (48, 1), (56, 1)):
+            bad(key, rec+off, value)
+        for off in (64, 65):
+            bad(key, rec+off, 1, 1)
+        bad(key, cv(name+".rec")+16, 1)
+        bad(key, cv(name+".rec")+24, word(cv(other+".rec")+24))
+        labels = word(cv(name+".rec")+16)
+        bad(key, labels+8, word(word(labels+16)+8))
+        bad(key, labels+16, 1)
+        rules = word(rec+56)
+        rule = word(rules+8)
+        bad(key, rules+16, rules)
+        bad(key, rule+8, word(cv(other+".mk")+8))
+        bad(key, rule+16, 1)
+        other_rule = word(word(val(other+".rec")+56)+8)
+        bad(key, rule+24, word(other_rule+24))
+        body = word(rule+24)
+        for _ in range(4):
+            body = word(body+24)
+        bad(key, body+8, word(body+16))  # apply the field to itself
+
+        # The projection must resolve in the subject's module and at its
+        # actual universe. A missing field is never a valid projection.
+        label = name+".all"
+        proj = word(word(word(val(label)+16)+24)+24)
+        for replacement in (other, "Same", "Different", "Pretend"):
+            bad(label, proj+8, word(cv(replacement)+8))
+        for value in (3, 2, 33):
+            bad(label, proj+16, value)
+        # A forged recursive field or a relation implemented by an axiom
+        # cannot establish a valid inductive schema, even in a hypothesis.
+        field = word(word(word(cv(name+".mk")+24)+24)+16)
+        goal = word(word(field+24)+24)
+        relation = word(word(word(goal+8)+8)+8)
+        for replacement in (name, other, "Pretend", "Forged", "Same.refl", "Same.rec"):
+            bad(key, relation+8, word(cv(replacement)+8))
+        bad(key, relation+16, 1)
+        levels = word(relation+16)
+        bad(key, levels+16, levels)
+        bad(key, levels+8, 1)
+        bad(key, goal+16, word(word(goal+8)+16))
 
 
 def nullary_changes(word, val, cv, bad, split):
@@ -387,6 +460,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--singleton", action="store_true", help="test polymorphic proof records")
     modes.add_argument("--nullary", action="store_true", help="test empty and singleton data")
     modes.add_argument("--witness", action="store_true", help="test one or two witness fields")
     modes.add_argument("--decision", action="store_true", help="test both decision encodings")
@@ -397,7 +471,8 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = NULLARY if opts.nullary else DECISION if opts.decision else WITNESS if opts.witness else BRANCH
+    stems = (SINGLETON if opts.singleton else NULLARY if opts.nullary else
+             DECISION if opts.decision else WITNESS if opts.witness else BRANCH)
     if (not opts.lean and (opts.save or opts.leantar)) or (opts.v5 and opts.leantar):
         parser.error("--save needs --lean and --leantar requires a v2 compiler")
     with TemporaryDirectory(dir=opts.scratch) as temp:

@@ -464,6 +464,8 @@ _start:
 # so check the active declaration path instead of comparing ordinals.
 # RDI = checked const node, ESI = remaining depth for the argument levels.
 .Lreference:
+    xor r8d,r8d
+.Lreference_level:                     # R8 = prevalidated level for a field template
     push rbx
     push r12
     push r13
@@ -478,6 +480,18 @@ _start:
     mov qword ptr [rsp+SPECIALIZE],0
     mov [rsp+REQUIRE_RECORD],rdx
     mov r13,[rdi+16]
+    test r8,r8
+    jz .Lref_normal
+    mov [rsp+ARGS],r8
+    mov qword ptr [rsp+NARGS],1
+    mov rbx,rdi
+    mov rdi,r8
+    call lean_inc
+    mov rdi,rbx
+    mov r13d,1
+    xor esi,esi
+    jmp .Lconst_levels
+.Lref_normal:
     test edx,edx
     jz .Lconst_levels
     mov r13d,1                          # a projection stores no universes
@@ -667,6 +681,8 @@ _start:
     jmp .Lref_borrowed
 
 .Lref_record:
+    cmp qword ptr [rsp+NARGS],0
+    jne .Largs_done
     cmp r13,1
     jne .Larg
     mov r14,[rsp+CALLEE_VIEW]
@@ -693,6 +709,11 @@ _start:
     mov rdi,[rbp+RESULT_RECORD]
     add rdi,[r14+VIEW_MAPPING]
     call .Lbranch_symbol
+    test rax,rax
+    jnz .Lref_borrowed
+    cmp qword ptr [rbp+REQUIRE_RECORD],1
+    jne .Lref_fail
+    call .Lss_projection_key
 .Lref_borrowed:
     test rax,rax
     jz .Lref_fail
@@ -888,14 +909,14 @@ _start:
     cmp rcx,2*REC_ARITY
     jae .Lfailure
     mov [rsp+48],rcx
-    mov rdi,rax
+    decode 24,24                       # subject may introduce a concrete record instance
+    mov rdi,[rsp+40]
     mov esi,[rsp+8]
     mov edx,1
     call .Lreference
     test rax,rax
     jz .Lfailure
     mov [rsp+16],rax
-    decode 24,24
     mov rdi,[rsp+16]
     mov rdi,[rdi+8]
     mov [rsp+32],rdi
@@ -989,6 +1010,7 @@ _start:
 .include "cache-indexed.inc"
 .include "cache-branch.inc"
 .include "cache-witness.inc"
+.include "cache-singleton.inc"
 .include "cache-nullary.inc"
 .include "cache-decision.inc"
 

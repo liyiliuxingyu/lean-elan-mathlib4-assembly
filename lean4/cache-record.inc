@@ -147,6 +147,7 @@
     mov [r13+REC_NAME],r8
     mov [r13+REC_VIEW],r14
     mov qword ptr [r13+REC_REFLECT],0
+    mov qword ptr [r13+REC_POLY],0
     mov qword ptr [r13+REC_CTOR_NAME],0
     mov qword ptr [r13+REC_CTOR],0
     mov qword ptr [r13+REC_FIELDS],0

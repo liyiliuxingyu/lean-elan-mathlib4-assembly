@@ -8,13 +8,13 @@ $(runtime)/v5-catalog_input.o $(runtime)/v5-catalog_memory.o: mathlib4/catalog_l
 $(runtime)/v5-%.o: mathlib4/%.s mathlib4/olean_layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 -I mathlib4 -o "$@" "$<"
 
-$(runtime)/cache-v5.o: lean4/cache-check.s lean4/cache-v5.inc lean4/cache-batch.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc mathlib4/v5_stream.inc | $(runtime)
+$(runtime)/cache-v5.o: lean4/cache-check.s lean4/cache-v5.inc lean4/cache-batch.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc mathlib4/v5_stream.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 -I mathlib4 -I lean4 -o "$@" "$<"
 
 $(runtime)/lean-v5-check: $(runtime)/cache-v5.o $(v5_reader) $(standalone)
 	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
 
-$(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc mathlib4/olean_layout.inc | $(runtime)
+$(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc mathlib4/olean_layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -I mathlib4 -I lean4 -o "$@" "$<"
 
 # Avoid simultaneous recursive builds of the archive decoder.

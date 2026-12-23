@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Field projection for checked, monomorphic, nonrecursive Prop records.
+# Field projection for checked, nonrecursive records.
 # No structure names or constructor signatures are built into the kernel.
 # The trusted table is populated only after checking the two telescopes.
 
@@ -61,6 +61,8 @@
     test rax,rax
     jz .Lproj_infer_done
     mov [rsp+8],rax
+    cmp qword ptr [rax+REC_POLY],0
+    jne .Lproj_poly
     cmp qword ptr [rax+REC_REFLECT],0
     jne .Lproj_reflect
     movzx ecx,byte ptr [rax+REC_MAP+rdx]
@@ -117,6 +119,53 @@
 .Lproj_infer_done:
     add rsp,40
     ret
+
+# RDI is the concrete head, RSI a stable projection descriptor, RCX
+# REC_TYPE or REC_CTOR. Different universes have different constant keys.
+# The descriptor's original module and name must also match exactly.
+.Lproj_instance:
+    mov r8,[rbp+16]
+    mov r9,[r8]
+    add r8,8
+.Lproj_instance_next:
+    test r9,r9
+    jz .Lno
+    guard .Lno
+    cmp [r8+rcx],rdi
+    jne .Lproj_instance_skip
+    mov rax,[r8+REC_VIEW]
+    cmp rax,[rsi+REC_VIEW]
+    jne .Lno
+    mov rax,[r8+REC_NAME]
+    cmp rax,[rsi+REC_NAME]
+    jne .Lno
+    mov rax,[r8+REC_POLY]
+    ret
+.Lproj_instance_skip:
+    add r8,REC_BYTES
+    dec r9
+    jmp .Lproj_instance_next
+
+.Lproj_poly:
+    mov rdi,[rdi+24]
+    call .Ltype_head
+    test rax,rax
+    jz .Lproj_infer_done
+    mov [rsp],rax
+    mov qword ptr [rsp+16],0
+    cmp byte ptr [rax+7],5
+    jne .Lproj_release
+    mov rdi,[rax+8]
+    mov rsi,[rsp+8]
+    mov ecx,REC_TYPE
+    call .Lproj_instance
+    test rax,rax
+    jz .Lproj_release
+    mov rdi,[rax+IX_DOMAIN]
+    mov rsi,[rsp]
+    mov rsi,[rsi+16]                   # instantiate A, lifting it under both binders
+    call lean_expr_instantiate1
+    jmp .Lproj_missing
 
 # A decision record D P carries x : B and h : F x P. Check even the
 # first field against the complete D P spine. For the second field use
@@ -192,6 +241,8 @@
     mov [rsp+24],rax
     mov rdi,rax
     mov rsi,[rsp+8]
+    cmp qword ptr [rsi+REC_POLY],0
+    jne .Lproj_poly_reduce
     mov rcx,[rsi+REC_FIELDS]
     lea rdx,[rcx-1]
     sub rdx,[rsp+16]
@@ -200,6 +251,21 @@
     call .Lrecord_arg
     test rax,rax
     jz .Lproj_neutral
+    jmp .Lproj_field
+.Lproj_poly_reduce:
+    cmp byte ptr [rax+7],5
+    jne .Lproj_neutral
+    mov rax,[rax+8]
+    cmp byte ptr [rax+7],5
+    jne .Lproj_neutral
+    mov rdi,[rax+8]
+    mov ecx,REC_CTOR
+    call .Lproj_instance
+    test rax,rax
+    jz .Lproj_neutral
+    mov rax,[rsp+24]
+    mov rax,[rax+16]                    # (C.{u} A h).field
+.Lproj_field:
     mov rdi,rax
     call .Lwhnf
     jmp .Lproj_drop

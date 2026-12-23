@@ -65,6 +65,8 @@
     jne .Lix_bad
     cmp word ptr [rbx+64],0            # no K, safe
     jne .Lix_bad
+    cmp qword ptr [r13+XI_KIND],J_CLASS
+    je .Lix_two_labels
     mov rax,[r13+XI_CV]
     mov rsi,[rax+16]
     call .Lix_one_param

@@ -142,6 +142,26 @@ if [ -f examples/NullaryForward.olean ]; then
     nullary_checks bin/lean-cache-check examples
     nullary_checks bin/lean-v5-check examples/v5
 fi
+singleton_checks() {
+    checker=$1
+    folder=$2
+    for name in make Unique.all levels recursor second beta; do
+        "$checker" "$folder/SingletonTests.olean" "SingletonTests.$name"
+    done
+    for name in acrossField acrossUse acrossRec acrossDifferent; do
+        LEAN_PATH="$folder" "$checker" "$folder/SingletonForward.olean" "$name" --lean-path
+    done
+    for name in extra axiomField wrongOrder; do
+        rc=0
+        "$checker" "$folder/SingletonTests.olean" "SingletonTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker polymorphic proof fields, imports, reduction and invalid relation checks"
+}
+if [ -f examples/SingletonForward.olean ]; then
+    singleton_checks bin/lean-cache-check examples
+    singleton_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

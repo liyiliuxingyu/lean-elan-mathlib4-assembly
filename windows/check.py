@@ -21,8 +21,8 @@ FRONT = TESTS / "frontend"
 U64 = TESTS / "uint64"
 
 
-def run(*args, status=0, data=b"", **options):
-    r = subprocess.run([str(x) for x in args], input=data, capture_output=True, timeout=90, **options)
+def run(*args, status=0, data=b"", timeout=90, **options):
+    r = subprocess.run([str(x) for x in args], input=data, capture_output=True, timeout=timeout, **options)
     if r.returncode != status:
         raise AssertionError((args, status, r.returncode, r.stdout[:256], r.stderr[:512]))
     return r

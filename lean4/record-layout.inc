@@ -12,7 +12,8 @@
 .equ REC_CTOR_NAME,64
 .equ REC_ARROW,72                     # domain reverse ordinal + 1, zero for a parameter
 .equ REC_REFLECT,88                   # optional checked BR_* pair with dependent field
-.equ REC_BYTES,96
+.equ REC_POLY,96                      # optional verified one-field IX_* family
+.equ REC_BYTES,104
 .equ REC_LIMIT,128
 .equ REC_ARITY,16
 
@@ -28,7 +29,10 @@
 .equ IX_CTOR,40
 .equ IX_INDICES,48                    # tagged Nat, zero for a witness family
 .equ IX_PARAMS,56                     # tagged Nat, one or two parameters
-.equ IX_BYTES,64
+.equ IX_RELNAME,64                    # validated relation in a class field
+.equ IX_REL,72                        # canonical constant at IX_LEVEL
+.equ IX_DOMAIN,80                     # field type, open over parameter #0
+.equ IX_BYTES,88
 .equ IX_LIMIT,128
 .equ J_FN,0
 .equ J_FAMILY,8                       # IX_*, BR_* or nullary REC_* descriptor
@@ -40,6 +44,7 @@
 .equ J_WITNESS,2
 .equ J_REFLECT,3
 .equ J_NULLARY,4                      # data, distinct from singleton propositions
+.equ J_CLASS,5                        # single proof field, independent motive level
 .equ J_BYTES,48
 .equ J_LIMIT,128
 

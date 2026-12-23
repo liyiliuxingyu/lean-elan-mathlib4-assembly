@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第四十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第五十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 50 阶段 · Linux 上的完整 Lean 和 Mathlib 离线包
+
+- [从汇编构建并运行](linux/FULL.md)包含七个 ELF64 程序。由 77 个 Lean C++ 单元、92 个 CaDiCaL 单元和单独的 Linux 平台模块还原运行时，结合全库模块归档重新链接，七个程序逐字节一致。
+- 在隔离的 Alpine 3.22 x86-64 虚拟机里核查 72,780 个文件，实测导入 Mathlib、SAT 求解、拒绝错误证明和 264 组输入。见[测试结果](tests/export/LINUX-RESULTS.json)。该包依赖 musl 和说明列出的系统库。
 
 ## 第 49 阶段 · Windows 上从汇编重新链接 Elan
 

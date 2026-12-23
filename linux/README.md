@@ -2,6 +2,8 @@
 
 本目录维护 Linux 的[构建规则](build.mk)、[ELF64 目标文件写入器](uint64-format.inc)、[打包脚本](package.sh)和[离线自测](check.sh)。Linux 与 [Windows](../windows/README.md) 共享 [Lean 前端](../lean/frontend/)、[Lean 内核和运行时](../lean4/)、[Elan](../elan/) 及 [Mathlib 缓存读取器](../mathlib4/)。通用汇编只维护一份。Windows 的 COFF 和 Linux 的 ELF64 由各自平台写出。
 
+需要在 Linux 上导入完整 Mathlib 或使用上游编译器时，请看[上游 Lean 4.39 离线包](FULL.md)。该包在 Alpine 3.22 x86-64 下运行。下文是手写汇编工具的构建和自测。
+
 ## 从仓库根目录构建
 
 需要 GNU Make 和 GNU Binutils。离线测试另用系统 shell、Python 3、awk、tar 等常规命令。GNU tar 与 gzip 用于打包。原有根目录下的 `make`、`make test` 仍有效。

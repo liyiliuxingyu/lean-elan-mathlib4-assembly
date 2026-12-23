@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第四十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第五十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -25,6 +25,10 @@
 第 46 阶段新增[可判定命题](tests/core-check/cache.md#可判定命题)。用 `branches.py --decision` 复测两种缓存和 `--all`。4.19 的固定依赖样本通过 325/1,612，4.39 的 `single` 通过 56/585,804，六模块 `imports` 通过 160/662。后续扩展消去器时应保留外部常量的闭合性与类型验证、同族检查及表满时的失败路径。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
+
+## Linux 离线包接续
+
+第 50 阶段的[上游 Linux 离线包](linux/FULL.md)使用固定的 Alpine 3.22 sysroot，运行时包含平台常量的独立目标。修改输入或打包流程后，运行 `python -B tests/export/linux_runtime.py`，在干净目录重汇编、链接七个程序，再在 Linux x86-64 中执行 `sh Test-All.sh --verify`。保留各程序的依赖和链接记录。手写汇编便携包有独立的测试入口。
 
 ## Windows 接续
 

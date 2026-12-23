@@ -1,0 +1,34 @@
+LeanAsm · Linux x86-64 · Lean 4.39.0-nightly-2026-12-19
+
+在 Alpine Linux 3.22 x86-64 上使用。需要 musl、libgcc、libstdc++、libuv 和 libcrypto3。
+随包不提供这些系统动态库。请保持 bin、lib、include 和 examples 的相对位置。
+本包使用 /lib/ld-musl-x86_64.so.1。仅有 glibc 的环境请先准备相应的 Alpine 环境。
+
+解压后进入 LeanAsm-Linux-4.39 目录。先在普通用户账户中核对来源和校验值。
+只运行可信的 Lean 文件、导入模块和工具。建议保留足够的空闲内存以导入 Mathlib。
+
+  sh Test-All.sh
+  sh Test-All.sh --verify
+  bin/lean --version
+  bin/lean --run examples/Solver.lean
+  bin/lean --run examples/Probe.lean 65 98 255
+  bin/everything 65 98 255
+
+求解器应输出 UNSAT SAT SAT UNSAT。下面的汇编、ELF 目标文件与反汇编步骤需要 GCC、musl 开发头和 binutils。
+两条编译命令使用相同的 Intel 语法选项，否则局部符号编号和重定位表可能不同。
+请先选一个空的可写目录并把下例中的路径换成解压目录的绝对路径。
+
+  sdk=/path/to/LeanAsm-Linux-4.39
+  cp "$sdk/examples/Probe.lean" .
+  "$sdk/bin/lean" -j1 -c Probe.c Probe.lean
+  LEAN_CC=gcc "$sdk/bin/leanc" -O2 -S -masm=intel Probe.c -o Probe.s
+  gcc -c Probe.s -o Probe.o
+  LEAN_CC=gcc "$sdk/bin/leanc" -O2 -masm=intel -c Probe.c -o direct.o
+  cmp Probe.o direct.o
+  objdump -dr -Mintel Probe.o > Probe.disasm.txt
+
+使用 leanexport 和 leanchecker 时请先执行 export PATH="$sdk/bin:$PATH"。
+leanc 需要显式指定 LEAN_CC。这里只提供生成目标文件的用法。
+编译器、Lake、导出与检查程序均从汇编链接。模块文件来自同版本的受信任离线包。
+没有捆绑 Lake 项目的外部依赖下载环境、系统编译器或所有本地链接依赖。
+自测只在临时目录里工作。完整验证还会逐一校验 SHA256SUMS.txt 中列出的文件。

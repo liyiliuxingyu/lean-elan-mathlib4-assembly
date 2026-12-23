@@ -78,6 +78,8 @@ echo %ERRORLEVEL%
 4. [UInt64 前端](../lean4/uint64-compiler.s) 可以输出 GNU 汇编，或在 Windows 上将同一组已验证的操作交给 [共用 x64 编码器](../lean4/uint64-x64.inc)及 [COFF 写入器](uint64-format.inc)。后者处理立即数、局部变量、前序函数调用及分支修正，写出 `.text`、`.xdata`、`.pdata`、符号和重定位表。导出包装函数保存 RDI、RSI，处理 RCX、RDX、R8、R9 以及第 5、6 个栈参数。展开信息覆盖公开包装函数，私有求值函数沿用原有栈求值设计。
 5. [desktop.s](desktop.s) 通过 [runner.inc](runner.inc) 调用本包指定的命令。输入通过临时句柄传递，用完自动关闭并删除。文件保存使用系统对话框。`WinCheck.exe` 逐项核对输出字节及退出码，还链接并执行两段由本项目写出的目标码。
 
+`WinCheck.exe` 为每个子进程预留 180 秒，桌面窗口仍为 30 秒。系统繁忙时，父进程可能在子进程退出很久后才重新得到调度。到达时限时先查看进程状态，若已退出则继续读取管道直至完成核对。只有仍在运行时才会报告 `TIMEOUT`。[回归测试](../tests/export/windows_runner.py)还覆盖 32 位计时器回绕、输出中包含零字节和错误输出。
+
 ## 版本隔离
 
 - `bin\lean-v5-check.exe examples\v5\ChoiceProof.olean ChoiceProof.usesPrivate` 重新检查受支持的 4.39 定理。支持显式依赖和 `--lean-path`。仅支持[固定构建的原始模块](../tests/v5/proofs.md)，不接受 v2、`.ltar` 或不完整的分片。

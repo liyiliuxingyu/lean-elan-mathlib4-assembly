@@ -24,7 +24,7 @@ def run(*args, **opts):
 
 def table(work, tests):
     lines = [".balign 8", "case_table:"]
-    if sum(len(label) + 48 for label, *_ in tests) > 14500:
+    if sum(len(label.encode("ascii")) + 60 for label, *_ in tests) > 14500:
         raise ValueError("WinCheck report too large")
     for i, (_, _, code, answer) in enumerate(tests):
         lines += [f".quad .Lcmd{i}, .Llabel{i}, .Lanswer{i}", f".long {len(answer)}, {code}"]
@@ -350,7 +350,7 @@ def package(out, dest, archive, lean419, nightly):
         report = audit(dest)
         (dest / "Win7-PE.txt").write_bytes(report.replace("\n", "\r\n").encode())
         result = subprocess.run([dest/"WinCheck.exe", "--batch"], cwd=work,
-                                capture_output=True, timeout=160)
+                                capture_output=True, timeout=3600)
         print(result.stdout.decode("ascii").strip().replace("\r\n", "\n"), flush=True)
         result.check_returncode()
         if not b"PASS   All tests passed" in result.stdout:
@@ -368,7 +368,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=ROOT / "build/windows")
     parser.add_argument("--dest", type=Path, required=True, help="empty directory")
     parser.add_argument("--zip", type=Path, help="new ZIP file")
-    parser.add_argument("--lean419", type=Path, help="also generate the thirteen cache proof fixtures")
+    parser.add_argument("--lean419", type=Path, help="also generate the v2 cache proof fixtures")
     parser.add_argument("--nightly", type=Path, help="copied 2026-12-19 nightly root for an optional v5 fixture")
     options = parser.parse_args()
     package(options.out.resolve(), options.dest.resolve(), options.zip, options.lean419, options.nightly)

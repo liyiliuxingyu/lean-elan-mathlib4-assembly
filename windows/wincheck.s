@@ -2,6 +2,7 @@
 # A standalone Win7-compatible test client, compiled from assembly only.
 # The package builder supplies the expected byte strings and two functions
 # emitted by the project's UInt64 compiler, including the 5th/6th arguments.
+.equ WA_TIMEOUT_MS, 180000
 .include "runner.inc"
 
 .bss
@@ -22,6 +23,7 @@ word_pass: .asciz "PASS   "
 word_fail: .asciz "FAIL   "
 explain: .asciz "   exit=0x"
 win_error: .asciz "  Win32=0x"
+timed_out: .asciz "  TIMEOUT"
 ending: .asciz "\r\n"
 setup_bad: .asciz "FAIL   Cannot use the program folder. Try a short local path.\r\n"
 test_mix: .asciz "mix(7, 2) = 22  [compiled native code]"
@@ -81,6 +83,10 @@ batch_option: .short 45,45,98,97,116,99,104,0
     call .Ltext
     mov r8d, [rip+wa_error]
     call .Lhex
+    cmp dword ptr [rip+wa_error], 1460
+    jne .Leol
+    lea rsi, [rip+timed_out]
+    call .Ltext
 .Leol:
     lea rsi, [rip+ending]
     jmp .Ltext

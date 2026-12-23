@@ -31,7 +31,7 @@ def verify(archive, scratch):
                    TEMP=str(base), TMP=str(base), HOME=str(base))
         # One WinCheck batch runs more than a hundred processes. The default
         # limit in check.run is for one process on its own.
-        suite_timeout = 900
+        suite_timeout = 3600
         result = run(root/"WinCheck.exe", "--batch", env=env, cwd=base, timeout=suite_timeout)
         check(b"PASS   All tests passed" in result.stdout, result)
         print(result.stdout.decode("ascii").strip().replace("\r\n", "\n"))

@@ -3,6 +3,9 @@
 # One request at a time. Only launch commands named by the program itself.
 .intel_syntax noprefix
 .equ WA_CAP, 4194304
+.ifndef WA_TIMEOUT_MS
+.equ WA_TIMEOUT_MS, 30000
+.endif
 .bss
 .balign 16
 wa_buffer: .skip WA_CAP+8
@@ -205,10 +208,23 @@ wa_run:
     mov [rip+wa_start], eax
     xor ebx, ebx
 .Lwa_peek:
+    test ebx, ebx
+    jnz .Lwa_drain
     call GetTickCount
     sub eax, [rip+wa_start]
-    cmp eax, 30000
-    jae .Lwa_timeout
+    cmp eax, WA_TIMEOUT_MS
+    jb .Lwa_drain
+    # The parent may have been descheduled while a child already exited.
+    # Give a completed process the same final drain as the ordinary wait.
+    mov rcx, [rip+wa_process]
+    xor edx, edx
+    call WaitForSingleObject
+    cmp eax, 258
+    je .Lwa_timeout
+    test eax, eax
+    jnz .Lwa_fail_io
+    inc ebx
+.Lwa_drain:
     mov rcx, [rip+wa_reader]
     xor edx, edx
     xor r8d, r8d

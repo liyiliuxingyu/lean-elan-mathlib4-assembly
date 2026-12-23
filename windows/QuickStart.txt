@@ -15,6 +15,7 @@ Windows 7 复测
 目标为 64 位 Windows 7，建议使用 SP1。此版本已做静态兼容检查，尚未在真正的 Windows 7 上运行。
 在目标电脑上请双击 Win7-Test.cmd。它会记录 Windows 版本、系统架构、自测各项和退出码。看到 “PASS   All tests passed on this computer.” 和退出码 0 才表示这台电脑通过了自测。
 若系统无法启动 EXE，请保留 WinCheck-OS-开头的报告和系统错误提示。Win7-PE.txt 列出本包程序的哈希、导入函数和微软文档。
+自测报告中 TIMEOUT 表示单次命令在 180 秒后仍未退出。等机器空闲后再运行自测，保留两次报告供比较。
 此包不需要 Python、WSL、Visual C++ 运行库、网络或管理员安装。32 位 Windows 无法使用本包。运行时不修改系统 PATH。
 
 运行时自测包括闭包、惰性值和 UTF-8 字符串。指定 strings 参数可单测字符串，覆盖中文、表情、内嵌零字节和共享修改。成功时无输出。

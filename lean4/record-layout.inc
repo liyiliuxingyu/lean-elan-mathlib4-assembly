@@ -16,7 +16,8 @@
 .equ REC_LIMIT,128
 .equ REC_ARITY,16
 
-# One polymorphic proposition family at a concrete (possibly rigid) level.
+# A family at a concrete (possibly rigid) level, or a nullary data type.
+# IX_LEVEL is null only for monomorphic data. Lean level zero is tagged 1.
 # The published types own the level and the regular environment owns the
 # constant keys. The rule table borrows these objects until final cleanup.
 .equ IX_VIEW,0
@@ -38,6 +39,7 @@
 .equ J_SUM,1
 .equ J_WITNESS,2
 .equ J_REFLECT,3
+.equ J_NULLARY,4                      # data, distinct from singleton propositions
 .equ J_BYTES,48
 .equ J_LIMIT,128
 

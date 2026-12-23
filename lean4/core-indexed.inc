@@ -66,6 +66,8 @@ asm_core_same_level:
 .Lj_found:
     cmp [rcx+J_ARITY],r8
     jne .Lno
+    cmp qword ptr [rcx+J_KIND],J_NULLARY
+    je .Lz_reduce
     cmp qword ptr [rcx+J_KIND],J_SUM
     je .Lbranch_reduce
     cmp qword ptr [rcx+J_KIND],J_WITNESS
@@ -127,6 +129,26 @@ asm_core_same_level:
 .Lj_done:
     add rsp,24
     ret
+
+# A nullary data constructor can compute the minor premise only on the
+# matching constructor. A neutral variable must not take the K shortcut.
+.Lz_reduce:
+    sub rsp,24
+    mov rax,[rcx+J_FAMILY]
+    mov rax,[rax+IX_CTOR]
+    mov [rsp+8],rax
+    mov rax,[rdx+16]
+    mov [rsp],rax
+    mov rdi,rsi
+    call .Lwhnf
+    test rax,rax
+    jz .Lj_done
+    mov [rsp+16],rax
+    cmp rax,[rsp+8]
+    jne .Lj_stuck
+    mov rdi,[rsp]
+    call lean_inc
+    jmp .Lj_release
 
 .include "lean4/core-branch.inc"
 .include "lean4/core-witness.inc"

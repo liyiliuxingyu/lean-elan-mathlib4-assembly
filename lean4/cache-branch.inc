@@ -195,6 +195,9 @@
     jne .Lix_bad
     mov [r13+XI_IND],rax
     mov [r13+XI_IND_CV],rdx
+    cmp qword ptr [rax+16],1
+    je .Lz_mono
+.Lbr_two_or_more:
     mov rcx,[rdx+8]
     mov r8,[rip+.Lbranches]
     lea r12,[rip+.Lbranches+8]

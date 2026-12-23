@@ -66,6 +66,11 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
     bin/lean-cache-check examples/DecisionTests.olean DecisionTests.noBeta
     bin/lean-v5-check examples/v5/DecisionForward.olean acrossRecord DecisionTests=examples/v5/DecisionTests.olean
 
+若有 NullaryTests.olean，可以复核空类型、单元素类型和跨模块的消去规则。
+
+    bin/lean-cache-check examples/NullaryTests.olean NullaryTests.eliminate
+    bin/lean-v5-check examples/v5/NullaryForward.olean acrossBeta NullaryTests=examples/v5/NullaryTests.olean
+
 第一行的 noBeta 换成 axiomField 时应返回 1。该例的字段依赖未经证明的公理。
 
 一次检查整个样例模块中的定理

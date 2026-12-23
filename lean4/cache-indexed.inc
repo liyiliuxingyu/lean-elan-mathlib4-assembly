@@ -25,6 +25,8 @@
 .equ IX_SECOND,21
 .equ IX_DATA,22
 .equ IX_PRED,23
+.equ IX_MONO,24                      # monomorphic nullary data
+.equ IX_POINT,25
 .section .rodata
 .Lix_type:
     .byte IX_PI,IX_U, IX_PI,0, IX_PI,1, IX_P
@@ -226,6 +228,8 @@
     cmp qword ptr [rax+16],1
     jne .Lix_expr_fail
     mov ecx,[rsp+8]
+    cmp ecx,IX_MONO
+    jae .Lz_constant
     cmp ecx,IX_DATA
     jae .Ldc_external
     sub ecx,IX_BRANCH
@@ -412,6 +416,12 @@
     jne .Lix_next
     mov rdi,[r12+IX_LEVEL]
     mov rsi,[r13+XI_U]
+    cmp rdi,rsi
+    je .Lix_select
+    test rdi,rdi
+    jz .Lix_bad
+    test rsi,rsi
+    jz .Lix_bad
     call asm_core_same_level
     test eax,eax
     jnz .Lix_select
@@ -431,6 +441,10 @@
     mov rax,[rbx+16]
     mov [r12+IX_PARAMS],rax
     mov rcx,[rbx+24]
+    cmp rax,1
+    je .Lz_family
+    cmp qword ptr [r12+IX_LEVEL],0
+    je .Lix_bad
     cmp rcx,1                         # unindexed witness
     jne .Lix_with_indices
     cmp rax,3
@@ -554,6 +568,8 @@
 
 # The elimination rule is registered separately for each motive universe.
 .Lix_rec:
+    cmp qword ptr [r12+IX_PARAMS],1
+    je .Lz_rec
     mov rax,[r12+IX_INDICES]
     cmp rax,1
     je .Lw_rec
@@ -588,6 +604,8 @@
     cmp qword ptr [rip+.Lrules],J_LIMIT
     jae .Lix_bad
     mov rbx,[r13+XI_VAL]
+    cmp qword ptr [r13+XI_KIND],J_NULLARY
+    je .Lz_elim
     cmp qword ptr [r13+XI_KIND],J_SUM
     je .Lbr_elim
     cmp qword ptr [r13+XI_KIND],J_WITNESS
@@ -607,6 +625,7 @@
     jne .Lix_bad
     cmp word ptr [rbx+64],1           # K-like recursor, safe
     jne .Lix_bad
+.Lix_two_labels:
 
     mov rax,[r13+XI_CV]
     mov rsi,[rax+16]
@@ -632,6 +651,8 @@
     cmp rax,[r13+XI_VLABEL]
     je .Lix_bad
     mov [r13+XI_ULABEL],rax
+    cmp qword ptr [r13+XI_KIND],J_NULLARY
+    je .Lz_minor
     mov rcx,[r12+IX_CONAME]
     mov [r13+XI_PARENT],rcx           # expected rule constructor
 .Lix_one_rule:
@@ -662,6 +683,8 @@
     cmp qword ptr [rax+16],1          # no constructor fields
     jne .Lix_bad
     mov rsi,[rax+24]
+    cmp qword ptr [r13+XI_KIND],J_NULLARY
+    je .Lz_rule
     cmp qword ptr [rbp+NARGS],1
     je .Lix_unit_rule
     ix_template rhs
@@ -676,6 +699,8 @@
     call lean_dec
     mov rax,[r13+XI_CV]
     mov rsi,[rax+24]
+    cmp qword ptr [r13+XI_KIND],J_NULLARY
+    je .Lz_elim_type
     cmp qword ptr [r13+XI_KIND],J_WITNESS
     je .Lw_type
     cmp qword ptr [r13+XI_KIND],J_REFLECT

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check direct and imported branch, witness and decision proofs in v2, ltar, and split v5."""
+"""Check direct and imported branch, nullary, witness and decision proofs in v2, ltar, and split v5."""
 from argparse import ArgumentParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,6 +17,7 @@ from proofs import Module, prepare
 BRANCH = ("BranchTests", "BranchForward")
 WITNESS = ("WitnessTests", "WitnessForward")
 DECISION = ("DecisionTests", "DecisionForward")
+NULLARY = ("NullaryTests", "NullaryForward")
 
 
 class V2(Module):
@@ -33,7 +34,12 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == DECISION:
+    if stems == NULLARY:
+        good = ("eliminate impossible derives dependent parallel atProp data nested beta twoLevels "
+                "monoVoid mono alt concrete stuck").split()
+        unsupported = ("unsupportedRec",)
+        forwarded = ("acrossEmpty", "acrossUnique", "acrossMono", "acrossBeta")
+    elif stems == DECISION:
         good = ("fromNo fromYes cases twin noBeta yesBeta depends second other projected "
                 "computed positive negative nested Answer.valid Other.valid").split()
         unsupported = ("extra", "axiomField")
@@ -115,7 +121,9 @@ def verify(exe, saved, work, split, stems):
         finally:
             p.write_bytes(data)
 
-    if stems == DECISION:
+    if stems == NULLARY:
+        nullary_changes(word, val, cv, bad, split)
+    elif stems == DECISION:
         decision_changes(word, val, cv, bad, split)
     elif stems == WITNESS:
         witness_changes(word, val, cv, bad, split)
@@ -124,6 +132,69 @@ def verify(exe, saved, work, split, stems):
     print(f"{module} ({'v5' if split else 'v2'}): {sum(counts)} checks, "
           f"{counts[0]} accepted, {counts[1]} rejected or unsupported, "
           f"including {mutations} mutations")
+
+
+def nullary_changes(word, val, cv, bad, split):
+    for key, other in (("dependent", "parallel"), ("parallel", "dependent"),
+                       ("mono", "alt"), ("alt", "mono")):
+        bad(key, val(key)+16, word(val(other)+16), core=True)
+    for name, key, other, child in (
+            ("Zero", "eliminate", "One", None), ("One", "dependent", "Twin", "star"),
+            ("Void", "monoVoid", "Single", None), ("Single", "mono", "Other", "tip")):
+        ind, rec = val(name), val(name+".rec")
+        other_rec = val(other+".rec")
+        poly = name in ("Zero", "One")
+        for off in (16, 24, 48):
+            bad(key, ind+off, 3)
+        for off in (32, 40):
+            bad(key, ind+off, word(val(other)+off))
+        for off in range(56, 63 if split else 59):
+            bad(key, ind+off, 1 ^ (word(ind+56) >> (8*(off-56)) & 255), 1)
+        bad(key, cv(name)+16, 1 if poly else word(cv("One")+16))
+        bad(key, cv(name)+24, word(cv("Single" if poly else "One")+24))
+        bad(key, rec+16, word(other_rec+16))
+        for off, value in ((24, 3), (32, 3), (40, 1), (48, 1 if child else 3)):
+            bad(key, rec+off, value)
+        for off in (64, 65):
+            bad(key, rec+off, 1, 1)
+        label = cv(name+".rec")
+        bad(key, label+16, 1)
+        bad(key, label+24, word(cv(other+".rec")+24))
+        if poly:
+            levels = word(label+16)
+            bad(key, levels+8, word(word(levels+16)+8))    # aliased motive and type labels
+            bad(key, levels+16, 1)
+        if child is None:
+            bad(key, rec+56, word(other_rec+56))
+            continue
+        full = name+"."+child
+        ctor = val(full)
+        bad(key, ctor+16, word(cv(other)+8))
+        for off in (24, 32, 40):
+            bad(key, ctor+off, 3)
+        bad(key, ctor+48, 1, 1)
+        bad(key, cv(full)+16, 1 if poly else word(cv("One")+16))
+        bad(key, cv(full)+24, word(cv(other+(".point" if poly else ".top"))+24))
+        rules = word(rec+56)
+        rule = word(rules+8)
+        bad(key, rec+56, 1)
+        bad(key, rules+16, rules)
+        bad(key, rule+8, word(cv(other)+8))
+        bad(key, rule+16, 3)
+        bad(key, rule+24, word(word(word(other_rec+56)+8)+24))
+        # The second lambda must return the minor, not the motive.
+        body = word(word(word(rule+24)+24)+24)
+        bad(key, body+8, 3)
+
+    # A neutral data argument cannot use the K rule for propositions.
+    # Turn the type of h into p a and leave the target p (rec a x).
+    h_type = word(cv("stuck")+24)
+    for _ in range(4):
+        h_type = word(h_type+24)
+    antecedent = word(h_type+16)
+    major_app = word(antecedent+16)
+    minor = word(word(major_app+8)+16)
+    bad("stuck", antecedent+16, minor, core=True)
 
 
 def branch_changes(word, val, cv, bad, split):
@@ -316,6 +387,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--nullary", action="store_true", help="test empty and singleton data")
     modes.add_argument("--witness", action="store_true", help="test one or two witness fields")
     modes.add_argument("--decision", action="store_true", help="test both decision encodings")
     src = parser.add_mutually_exclusive_group(required=True)
@@ -325,7 +397,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = DECISION if opts.decision else WITNESS if opts.witness else BRANCH
+    stems = NULLARY if opts.nullary else DECISION if opts.decision else WITNESS if opts.witness else BRANCH
     if (not opts.lean and (opts.save or opts.leantar)) or (opts.v5 and opts.leantar):
         parser.error("--save needs --lean and --leantar requires a v2 compiler")
     with TemporaryDirectory(dir=opts.scratch) as temp:

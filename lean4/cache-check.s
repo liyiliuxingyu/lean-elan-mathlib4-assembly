@@ -43,6 +43,7 @@
 .Lroot: .skip FRAME_SIZE
 .Lnenv: .skip 8
 .Lenv: .skip MAX_ENV*16
+.include "cache-resolve.inc"
 .Lscans: .skip 8
 .Lname_space: .skip 4096
 .text
@@ -487,6 +488,14 @@ _start:
     mov rbx,[rdi+8]
     cmp rbx,1
     je .Lref_fail
+    resolution_probe rbx,.Lref_search
+    resolution_copy rsp,r9
+    mov rax,[r9+RES_MODULE]
+    mov [rsp+MODULE],rax
+    mov rax,[r9+RES_VIEW]
+    mov [rsp+CALLEE_VIEW],rax
+    jmp .Lrecord_ready
+.Lref_search:
     mov rdi,r14
     mov rsi,rbx
     lea rdx,[rip+.Lname_space]
@@ -497,8 +506,7 @@ _start:
     mov rdx,rbx
     mov r8,[r14+VIEW_NAMES]
     mov rcx,[r14+VIEW_COUNT]
-    sub [rip+.Lscans],rcx
-    jc .Lref_fail
+    charge_scan .Lref_fail
     mov rsi,-1
 .Lscan:
     test rcx,rcx
@@ -536,8 +544,7 @@ _start:
     lea rdi,[rip+.Lmodules+MODULE_VIEW]
     add rdi,rax
     mov rcx,[rdi+VIEW_COUNT]
-    sub [rip+.Lscans],rcx
-    jc .Lref_fail
+    charge_scan .Lref_fail
     lea rsi,[rip+.Lname_space]
     lea rdx,[rsp+TEMP_RESULT]
     call mathlib_olean_lookup
@@ -567,7 +574,7 @@ _start:
 .Lcross_done:
     cmp qword ptr [rsp+CALLEE_VIEW],0
     je .Lref_fail
-    jmp .Lrecord_ready
+    jmp .Lref_remember
 
 .Llocal_record:
     mov rdi,r14
@@ -575,6 +582,10 @@ _start:
     call mathlib_olean_record
     cmp eax,1
     jne .Lref_fail
+.Lref_remember:
+    mov rdx,[rsp+MODULE]
+    mov rcx,[rsp+CALLEE_VIEW]
+    resolution_store rbx,rdx,rcx
 .Lrecord_ready:
     mov rax,[rsp+RESULT_KIND]
     cmp rax,5
@@ -978,6 +989,7 @@ _start:
 .include "cache-indexed.inc"
 .include "cache-branch.inc"
 .include "cache-witness.inc"
+.include "cache-nullary.inc"
 .include "cache-decision.inc"
 
 .macro message label,status,content

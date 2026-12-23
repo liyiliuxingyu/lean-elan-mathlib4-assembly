@@ -124,6 +124,24 @@ if [ -f examples/DecisionForward.olean ]; then
     decision_checks bin/lean-cache-check examples
     decision_checks bin/lean-v5-check examples/v5
 fi
+nullary_checks() {
+    checker=$1
+    folder=$2
+    for name in eliminate impossible derives dependent atProp nested twoLevels monoVoid concrete stuck; do
+        "$checker" "$folder/NullaryTests.olean" "NullaryTests.$name"
+    done
+    for name in acrossEmpty acrossUnique acrossMono acrossBeta; do
+        LEAN_PATH="$folder" "$checker" "$folder/NullaryForward.olean" "$name" --lean-path
+    done
+    rc=0
+    "$checker" "$folder/NullaryTests.olean" NullaryTests.unsupportedRec 2> "$tmp/error" || rc=$?
+    test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    echo "PASS: $checker empty and singleton families, imports and recursive field rejection"
+}
+if [ -f examples/NullaryForward.olean ]; then
+    nullary_checks bin/lean-cache-check examples
+    nullary_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第五十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第五十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 51 阶段 · 手写汇编检查空类型与单元素类型
+
+- [构造器和消去规则](tests/core-check/cache.md#空类型与单元素类型)支持 `PEmpty`、`PUnit` 及结构相同的声明。只在单条证明内复用同一模块视图的名称查找，仍逐次复核类型和证明。
+- Lean 4.19 的固定依赖样本从 325 增至 333 / 1,612。Lean 4.39 的[逐模块结果](tests/v5/proofs.md)从 56 增至 60 / 585,804，六个 Init 模块加载依赖后从 160 增至 175 / 662。这两项统计范围有重叠。
 
 ## 第 50 阶段 · Linux 上的完整 Lean 和 Mathlib 离线包
 

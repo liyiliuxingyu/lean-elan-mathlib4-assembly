@@ -79,6 +79,9 @@ fi
 if [ -n "${DECISION_FIXTURES:-}" ]; then
     copy_schemas "$DECISION_FIXTURES" Decision
 fi
+if [ -n "${NULLARY_FIXTURES:-}" ]; then
+    copy_schemas "$NULLARY_FIXTURES" Nullary
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"

@@ -82,6 +82,12 @@
     mov [rsp+32],rsi
     cmp rsi,1
     je .Lmember_fail
+    resolution_probe rsi,.Lmember_search
+    cmp [r9+RES_VIEW],r14               # no imported backlinks
+    jne .Lmember_fail
+    mov rax,[r9+RESULT_RECORD]
+    jmp .Lmember_mapped
+.Lmember_search:
     mov rdi,r14
     lea rdx,[rip+.Lname_space]
     mov ecx,4096
@@ -89,8 +95,7 @@
     test eax,eax
     jle .Lmember_fail
     mov rcx,[r14+VIEW_COUNT]
-    sub [rip+.Lscans],rcx
-    jc .Lmember_fail
+    charge_scan .Lmember_fail
     mov rdx,[rsp+32]
     mov r8,[r14+VIEW_NAMES]
     mov rsi,-1
@@ -112,7 +117,14 @@
     call mathlib_olean_record
     cmp eax,1
     jne .Lmember_fail
+    lea rcx,[rip+.Lmodules+MODULE_VIEW]
+    mov rdx,r14
+    sub rdx,rcx
+    shr rdx,9
+    mov rsi,[rsp+32]
+    resolution_store rsi,rdx,r14
     mov rax,[rsp+RESULT_RECORD]
+.Lmember_mapped:
     add rax,[r14+VIEW_MAPPING]
     jmp .Lmember_done
 .Lmember_fail:

@@ -97,6 +97,11 @@ Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 C
   bin\lean-cache-check.exe examples\DecisionTests.olean DecisionTests.noBeta
   bin\lean-v5-check.exe examples\v5\DecisionForward.olean acrossRecord DecisionTests=examples\v5\DecisionTests.olean
 
+若有 NullaryTests.olean，可以复核空类型、单元素类型和跨模块的消去规则。
+
+  bin\lean-cache-check.exe examples\NullaryTests.olean NullaryTests.eliminate
+  bin\lean-v5-check.exe examples\v5\NullaryForward.olean acrossBeta NullaryTests=examples\v5\NullaryTests.olean
+
 第一行的 noBeta 换成 axiomField 时应返回 1。该例的字段依赖未经证明的公理。
 
 一次检查整个样例模块中的定理

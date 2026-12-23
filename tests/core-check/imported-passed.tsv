@@ -34,6 +34,8 @@ Init.Core	Not.imp
 Init.Core	Not.intro
 Init.Core	Or.comm
 Init.Core	Or.symm
+Init.Core	PUnit.eq_punit
+Init.Core	PUnit.subsingleton
 Init.Core	cast_eq
 Init.Core	decidable_of_decidable_of_eq.proof_1
 Init.Core	decidable_of_decidable_of_iff.proof_1
@@ -111,6 +113,7 @@ Init.Core	not_not_of_not_imp
 Init.Core	not_of_iff_false
 Init.Core	not_of_not_imp
 Init.Core	not_true
+Init.Core	ofBoolUsing_eq_false
 Init.Core	ofBoolUsing_eq_true
 Init.Core	of_iff_true
 Init.Core	optParam_eq
@@ -150,6 +153,8 @@ Init.Prelude	instDecidableAnd.proof_1
 Init.Prelude	instDecidableAnd.proof_2
 Init.Prelude	instDecidableOr.proof_1
 Init.Prelude	ne_false_of_eq_true
+Init.Prelude	ne_true_of_eq_false
+Init.Prelude	of_decide_eq_false
 Init.Prelude	of_decide_eq_self_eq_true
 Init.Prelude	of_decide_eq_true
 Init.PropLemmas	And.imp
@@ -296,12 +301,15 @@ Mathlib.Logic.Basic	ne_of_ne_of_eq
 Mathlib.Logic.Basic	not_forall₂_of_exists₂_not
 Mathlib.Logic.Basic	rec_heq_iff_heq
 Mathlib.Logic.Basic	rec_heq_of_heq
+Mathlib.Logic.Equiv.Defs	Equiv.arrowPUnitEquivPUnit._proof_29
+Mathlib.Logic.Equiv.Defs	Equiv.arrowPUnitEquivPUnit._proof_30
 Mathlib.Logic.Equiv.Defs	Equiv.cast._proof_7
 Mathlib.Logic.Equiv.Defs	Equiv.cast._proof_8
 Mathlib.Logic.Equiv.Defs	Equiv.ofIff._proof_20
 Mathlib.Logic.Equiv.Defs	Equiv.ofIff._proof_21
 Mathlib.Logic.Equiv.Defs	Equiv.ofIff._proof_22
 Mathlib.Logic.Equiv.Defs	Equiv.ofIff._proof_23
+Mathlib.Logic.Equiv.Defs	Equiv.punitEquivPUnit._proof_26
 Mathlib.Logic.Equiv.Defs	Equiv.refl._proof_3
 Mathlib.Logic.Function.Basic	Function.FactorsThrough.comp_right
 Mathlib.Logic.Function.Basic	Function.FactorsThrough.rfl

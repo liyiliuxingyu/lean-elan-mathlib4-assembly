@@ -25,6 +25,9 @@ def source(stem):
     # The empty prelude has no runtime type lcAny. Only the body is used.
     if stem == "RecordTests":
         s = s.replace("def ident.", "noncomputable def ident.")
+    if stem == "NullaryTests":
+        # Only 4.19 needs the bootstrap option used in its Init.Prelude.
+        s = s.replace("set_option bootstrap.inductiveCheckResultingUniverse false in\n", "")
     if stem == "DecisionTests":
         # The empty v5 prelude needs the compiler's erased-field placeholder.
         # No proof is allowed to use that axiom as a dependency.

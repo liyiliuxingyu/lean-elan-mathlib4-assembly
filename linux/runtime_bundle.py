@@ -6,6 +6,7 @@ from collections import Counter
 import io
 import json
 from pathlib import Path
+import re
 import tempfile
 import zipfile
 
@@ -167,9 +168,81 @@ def create(args):
         temp.rename(out)
 
 
+def source_files_for(spec):
+    """Only fixed paths, validated source names, metadata and notices are allowed."""
+    cfg, rows = spec["config"], spec["units"]
+    require(cfg["schema"] == 1 and cfg["target"] == TARGET and cfg["revision"] == cpp.REVISION
+            and cfg["input_manifest"] == INPUT_LOCK and cfg["assembler"] == cpp.AS_FLAGS
+            and cfg["common"] == COMMON and cfg["lean"] == LEAN and cfg["solver"] == SOLVER
+            and set(cfg["headers"]) == set(HEADERS) and set(spec["files"]) == RUNTIME_INPUTS,
+            "wrong assembly build")
+    cad = ["src/"+k[8:] for k in rows if re.fullmatch(r"cadical/[\w-]+\.(?:cpp|c)", k)]
+    expected = source_map(cad)
+    require(set(rows) == set(expected), "wrong assembly units")
+    result = {"RUNTIME.json", "example/LINK.json", "example/Everything.s", "dso-handle.s",
+              "LICENSE", *("sources/"+n for n in NOTICES)}
+    for i, (key, (kind, _)) in enumerate(expected.items()):
+        row = rows[key]
+        require(row["id"] == f"u{i:03}" and row["input"]["name"] == key and
+                row["input"]["kind"] == kind and row["direct"] == row["files"]["code.o"]
+                and re.fullmatch("[0-9a-f]{64}", row["direct"]), "invalid unit " + key)
+        if key in DRIVERS:
+            require(row["direct"] == spec["files"][DRIVERS[key]], "different driver")
+        result.add("units/" + key + "/code.s")
+    return result
+
+
+def check_sources(file):
+    with zipfile.ZipFile(file) as z:
+        raw = z.read("RUNTIME.json")
+        spec, manifest = json.loads(raw), json.loads(z.read("ASSEMBLY.json"))
+        names = source_files_for(spec)
+        require(manifest["schema"] == 1 and set(manifest["files"]) == names and
+                set(z.namelist()) == names | {"ASSEMBLY.json"} and len(z.namelist()) == len(names)+1,
+                "extra, missing or duplicate archive entry")
+        for k, h in manifest["files"].items():
+            require(digest(z.read(k)) == h, "changed archive entry: " + k)
+        for key, row in spec["units"].items():
+            require(manifest["files"]["units/"+key+"/code.s"] == row["files"]["code.s"],
+                    "assembly mismatch: " + key)
+        ref = json.loads(z.read("example/LINK.json"))
+        require(ref["target"] == TARGET and ref["runtime"] == spec["files"] and
+                ref["runtime_sha256"] == digest(raw) and ref["required"] == 11542 and
+                ref["direct_sha256"] == ref["files"]["Everything.o"] and
+                ref["files"]["Everything.s"] == manifest["files"]["example/Everything.s"] and
+                ref["files"]["Everything.c"] == EVERYTHING_C, "wrong example")
+        require(z.read("dso-handle.s") == (HERE/"dso-handle.s").read_bytes().replace(b"\r\n", b"\n")
+                and z.read("LICENSE") == (HERE.parent/"LICENSE").read_bytes(), "wrong ABI or license")
+    print("Verified", len(spec["units"])+2, "assembly inputs,", hash_path(file), flush=True)
+    return spec, ref
+
+
+def pack_sources(file, out):
+    spec, _ = check_zip(file)
+    require(not out.exists(), "choose a new separate assembly archive")
+    out.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as td:
+        path = Path(td)/"runtime.zip"
+        files = {}
+        with zipfile.ZipFile(file) as z, zipfile.ZipFile(path, "x") as dst:
+            for name in sorted(source_files_for(spec)):
+                data = z.read(name)
+                files[name] = digest(data)
+                entry(dst, name, data)
+            entry(dst, "ASSEMBLY.json", canonical(dict(schema=1, files=files)))
+        check_sources(path)
+        path.rename(out)
+
+
+def inspect_bundle(file):
+    with zipfile.ZipFile(file) as z:
+        sources = "ASSEMBLY.json" in z.namelist()
+    return (*(check_sources(file) if sources else check_zip(file)), sources)
+
+
 def restore(file, tools, out, reserve):
     """Use the archived .s files as the sole source of the rebuilt machine code."""
-    spec, example = check_zip(file)
+    spec, example, sources = inspect_bundle(file)
     require(not out.exists() and not out.is_relative_to(tools.parent) and
             not file.is_relative_to(out), "choose a fresh output path")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -204,7 +277,8 @@ def restore(file, tools, out, reserve):
             (tmp / name).rename(dst / name)
         # The packaging step also uses these data files. Only fixed paths are
         # copied. Every executable input above is reconstructed from assembly.
-        for key in (*NOTICES, *("sdk/lean/" + name for name in HEADERS)):
+        headers = () if sources else tuple("sdk/lean/" + name for name in HEADERS)
+        for key in (*NOTICES, *headers):
             path = dst / "sources" / key
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(z.read("sources/" + key))
@@ -216,14 +290,22 @@ def restore(file, tools, out, reserve):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     mode = p.add_mutually_exclusive_group(required=True)
-    for arg in ("runtime", "verify", "restore"):
+    for arg in ("runtime", "verify", "restore", "pack-sources"):
         mode.add_argument("--" + arg, type=Path)
     for arg in ("out", "inputs", "sdk", "source", "example", "clang-dir"):
         p.add_argument("--" + arg, type=Path)
     p.add_argument("--reserve-mib", type=int, default=4096)
+    p.add_argument("--sha256", help="expected SHA-256 for the input ZIP")
     a = p.parse_args()
+    if a.sha256:
+        src = a.verify or a.restore or a.pack_sources
+        require(src and hash_path(src) == a.sha256, "wrong input archive digest")
     if a.verify:
-        check_zip(a.verify.resolve(strict=True))
+        inspect_bundle(a.verify.resolve(strict=True))
+    elif a.pack_sources:
+        if not a.out:
+            p.error("use --pack-sources Runtime.zip --out Runtime-Assembly.zip")
+        pack_sources(a.pack_sources.resolve(strict=True), a.out.resolve())
     elif a.restore:
         if not a.clang_dir or not a.out or not 0 <= a.reserve_mib <= 1048576:
             p.error("use --clang-dir, --out and a valid --reserve-mib")

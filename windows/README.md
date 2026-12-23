@@ -64,6 +64,8 @@ echo %ERRORLEVEL%
 
 ### 从工具链副本批量生成汇编
 
+如需查看单个模块的指令，或只用现成的汇编输入链接九个程序，见[从汇编重建](../tools/ASSEMBLY.md)。
+
 可选的[批量导出工具](../tools/README.md)能将同一份输入编译成两种目标格式。`--platform windows` 生成 Win64 汇编和 AMD64 COFF。`--platform both` 一并生成 Linux 的 System V 汇编和 ELF64。两种输出按模块归档。先用 `--sample` 检查环境。基础便携包已包含一组来自真实模块的[汇编](lean-math.s)，直接运行 `bin\lean-math-check.exe` 可复验，无需安装 Clang。
 
 [现代 Windows 版本](ASSEMBLY.md)还能从 12,115 个目标组成的静态库链接实际的 Lean 和 Mathlib 程序，包含正确与错误证明测试。该工具依赖现代系统接口，单独构建，不放进 Windows 7 便携包。

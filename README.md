@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第五十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第五十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,10 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 53 阶段 · 从汇编源码重建 16 个程序
+
+[只用汇编输入重建](tools/ASSEMBLY.md)覆盖每个平台的全部 12,120 个 Lean 模块、运行时、求解器及程序入口。Windows 的 9 个 EXE 和 Linux 的 7 个 ELF 均与参考程序逐字节相同。[验收记录](tests/export/ASSEMBLY-RESULTS.json)列出归档和程序摘要。链接仍需平台库，证明复核仍需 Lean 缓存文件。
 
 ## 第 52 阶段 · 手写汇编核对 Subsingleton 形状的证明
 

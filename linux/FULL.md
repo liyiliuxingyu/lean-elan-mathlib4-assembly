@@ -2,6 +2,8 @@
 
 [便携版](README.md)是手写汇编工具集。本包运行上游 Lean 4.39.0-nightly-2026-12-19、Lake、leanchecker、leanexport、leanir、leanc 和完整导入 Mathlib 的原生示例。七个程序都用 Linux ELF64 目标文件链接。构建输入、程序摘要和导入范围见[本轮结果](../tests/export/LINUX-RESULTS.json)。
 
+如果只链接程序，可以使用[两份仅含汇编和元数据的包](../tools/ASSEMBLY.md#linux-x86-64)。下方步骤保留开发头文件，适用于生成完整运行目录。
+
 ## 使用和自测
 
 在 Alpine 3.22 x86-64 环境准备 musl、libgcc、libstdc++、libuv 和 libcrypto3。包内没有这些动态库，加载器是 `/lib/ld-musl-x86_64.so.1`。仅安装 glibc 的系统可在 Alpine 虚拟机中使用。先核对可信来源的 SHA-256，再以普通用户运行。

@@ -99,13 +99,13 @@ def example_mode(program, c, tc, bundle):
 
 def reassemble_example(args, out, meta, spec):
     """Regenerate the example from Runtime.zip without a C compiler frontend."""
-    from runtime_bundle import check_zip
+    from runtime_bundle import inspect_bundle
     path = args.example_zip.resolve(strict=True)
-    runtime, reference = check_zip(path)
+    runtime, reference, sources_only = inspect_bundle(path)
     require(runtime == spec and reference["archive_sha256"] == meta["archive_sha256"],
             "example needs matching runtime and native libraries")
     with zipfile.ZipFile(path) as z:
-        for suffix in ("lean", "c", "s"):
+        for suffix in (("s",) if sources_only else ("lean", "c", "s")):
             name = "Everything." + suffix
             data = z.read("example/" + name)
             require(digest(data) == reference["files"][name], "changed example " + name)

@@ -1,0 +1,191 @@
+{
+  "clang": "23.1.7",
+  "compared": "Windows AMD64 COFF ignores only TimeDateStamp, Linux ELF64 is exact, final binaries are exact",
+  "results": {
+    "Linux": {
+      "drivers": {
+        "programs/LakeMain.o": "42e51fcc9f12577f3b8ce1dc2efa220cc215825378020fa8ebe4b76edabd77bd",
+        "programs/LeanChecker.o": "3f7dc054e28acd15337019ec1c7ddfba4ab5db1eb290df2e13d2509ef9ce7e90",
+        "programs/LeanExport.o": "0143169435f0275d643deba9316527f124aab688b0f0320781e6d4d8c7d7c87e",
+        "programs/LeanIR.o": "5639ee795f2c97edc05918fbac8f0248b59684268471a90fac60747581f253f9",
+        "programs/Leanc.o": "b44b8bdc8c05e8cf714909013405d97fbb88780336a79d5b1d828df58991991b"
+      },
+      "identical_executables": {
+        "everything": {
+          "bytes": 262999472,
+          "linked": 11937,
+          "required": 11542,
+          "sha256": "ba246d6d5df92ea87b67cc4d34e9e3d464b4df1537a92be7f7f032bde814006b"
+        },
+        "lake": {
+          "bytes": 370758520,
+          "linked": 2865,
+          "required": 2865,
+          "sha256": "f845cb2bffac886042ef990897f44aa8a4b30f188c01bfbfd8aec711beaea995"
+        },
+        "lean": {
+          "bytes": 348171504,
+          "linked": 2701,
+          "required": 2701,
+          "sha256": "3b14c50dec18f23dcf0cc082376421468cee52bad0c7145ad7764ef559f419d3"
+        },
+        "leanc": {
+          "bytes": 348205240,
+          "linked": 2702,
+          "required": 689,
+          "sha256": "0139fdb7afb1a7d1fd456e552e8c400758f1af0b7205c26d61700c140512d32b"
+        },
+        "leanchecker": {
+          "bytes": 348813496,
+          "linked": 2705,
+          "required": 942,
+          "sha256": "3dca5d9f6793dd8be54b5b061fcf601939570f5594e72878a6b4bd58264840d8"
+        },
+        "leanexport": {
+          "bytes": 349413192,
+          "linked": 2707,
+          "required": 2707,
+          "sha256": "75453994f16139acf4b518a60e2c6e67a91fa1019858ad495fd2ebaf9caa98a3"
+        },
+        "leanir": {
+          "bytes": 348483184,
+          "linked": 2702,
+          "required": 1253,
+          "sha256": "5b6c451cf2a4296e86469099a753ac982e5db46337a4bb5272cbd885a048cf3d"
+        }
+      },
+      "libLeanAsm": {
+        "members": 12115,
+        "sha256": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c"
+      },
+      "link_target": "x86_64-unknown-linux-musl",
+      "module_objects": 12120,
+      "runtime_archive": {
+        "assembly_bytes": 24362153,
+        "bytes": 3568216,
+        "file": "Runtime-Assembly.zip",
+        "sha256": "0dc0a432fb0b89c9736163d03b2165e4dc5cd6432e15c73506ac1ef312f51a0c",
+        "sources": 172
+      },
+      "sample": {
+        "UInt.c": "5b24dfde461795954e832960418dc43d2e53ed0a4aed7d7e07cbbe2b4eef6ea6",
+        "UInt.disasm.txt": "9907609ba5162b96a0486dbd9ca93ab71418eab8d5f9d9e242171d01c3dc6ea0",
+        "UInt.lean": "effe044995eb7c08e4350e8e2201e0f20f046aedd49cbbda75dae5b773d108e6",
+        "UInt.o": "4a43269d6d7e22a71222b07b39f950fffb3e98d12cbbca72c7edb0b0ea1ed93c",
+        "UInt.s": "a7c7815ab2fae87b631e2c7fbf7813a2dfcb089380e1e9223c2a9fc139d37108"
+      },
+      "source_archive": {
+        "assembly_bytes": 3577630394,
+        "bytes": 373444954,
+        "file": "LeanAsm-Linux-x64-Assembly.zip",
+        "sha256": "1f820d0ecceb29328c4e05aa8a207c7c131ee37ed22222a748cbac54b5a780c8",
+        "sources": 12120
+      },
+      "target": "x86_64-unknown-linux-gnu",
+      "tested_programs": "Same bytes as the seven programs in LINUX-RESULTS.json"
+    },
+    "Windows": {
+      "drivers": {
+        "programs/LakeMain.o": "8c76e8c7ba04ee72f3344952b63eca829f53a8ff73cf9be5992082405d46516b",
+        "programs/LeanChecker.o": "98e71a847d4d7d6b6fa431921a6405b952659f97bb1d3b8be9a0424ea7da76d0",
+        "programs/LeanExport.o": "026240e0b09a0e0a8ececa037cb8315673eb881472ddea3f2be347547ece51e2",
+        "programs/LeanIR.o": "ee08eff8e737db57db9453cbb0216c631399b1335f4737c888b42170f67587e8",
+        "programs/Leanc.o": "904bfd658059f2573509cbaeab3f88c7fad6ca092889bf95d4d811fa602fb6dd"
+      },
+      "exercised": {
+        "additional": {
+          "Leanc": "Intel syntax -S via LEAN_CC",
+          "ReplayModules": "accepted valid proof, rejected bad fresh and duplicate proofs",
+          "Solver": "UNSAT SAT SAT UNSAT"
+        },
+        "commands": 19,
+        "inputs": 264,
+        "reference": "409fe0cf3b4c603134e15929ce7afb44afa27c46d31040d2517cf23a406e08b8"
+      },
+      "identical_executables": {
+        "Everything.exe": {
+          "bytes": 293494272,
+          "linked": 11937,
+          "required": 11542,
+          "sha256": "c992d155caa4c0f1c6c8050b075641e76f0b958c44e66c575c62a37627df7478"
+        },
+        "LakeMain.exe": {
+          "bytes": 254663680,
+          "linked": 2865,
+          "required": 2865,
+          "sha256": "a83bce917329d2e1e248363262bcc5f9d6aa4a11d27101bdb1b87b5b0f20fba5"
+        },
+        "LeanChecker.exe": {
+          "bytes": 240322048,
+          "linked": 2705,
+          "required": 942,
+          "sha256": "d97bc1de1a43ab1f0a2e1d61ffadf9937f79adc458ada5e5a4b3fe65782b8f86"
+        },
+        "LeanExport.exe": {
+          "bytes": 240569344,
+          "linked": 2707,
+          "required": 2707,
+          "sha256": "25a08ef6da03a7d4ddd41b953381d6408935694d32a5100df49fcb6bfc5075e2"
+        },
+        "LeanIR.exe": {
+          "bytes": 241707520,
+          "linked": 2702,
+          "required": 1253,
+          "sha256": "fbe23a64f575b904af801ca8774fd8ec4cf3e503e6c095999c93e6d0a07a71dc"
+        },
+        "Leanc.exe": {
+          "bytes": 239823360,
+          "linked": 2702,
+          "required": 689,
+          "sha256": "52811eca44352b3efca063b4dd3efa631c59baaae94d38a4309308563ca457cf"
+        },
+        "ReplayModules.exe": {
+          "bytes": 240054784,
+          "linked": 2701,
+          "required": 838,
+          "sha256": "3e0624d3f0ccb9f46ab0159f734db29f3d6c980c7f27f2dc892a5e0a9c0dc981"
+        },
+        "Solver.exe": {
+          "bytes": 239787520,
+          "linked": 2701,
+          "required": 692,
+          "sha256": "04c24b95dd04fc0ce157bac9efd77b2b56fbdbf764b1b8fcfc73fb8c6b72e111"
+        },
+        "lean.exe": {
+          "bytes": 294389760,
+          "linked": 2701,
+          "required": 2701,
+          "sha256": "501edfc2088ea7bcb02dcfe0a6f53d43367522cbda534612e3b1cb8414a7d849"
+        }
+      },
+      "libLeanAsm": {
+        "members": 12115,
+        "sha256": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da"
+      },
+      "module_objects": 12120,
+      "runtime_archive": {
+        "assembly_bytes": 26405640,
+        "bytes": 3810076,
+        "file": "Runtime-Assembly.zip",
+        "sha256": "b69626464d64647cfc74b601f5a903c86c5899bd2e9781bb074d3311759a8f4d",
+        "sources": 174
+      },
+      "sample": {
+        "UInt.c": "5b24dfde461795954e832960418dc43d2e53ed0a4aed7d7e07cbbe2b4eef6ea6",
+        "UInt.disasm.txt": "006e1cd99b294750311b06686d5856c42ed2f389af3cdcb28cbb02fcb38ee69c",
+        "UInt.lean": "effe044995eb7c08e4350e8e2201e0f20f046aedd49cbbda75dae5b773d108e6",
+        "UInt.o": "a39a0bb99f644fc76a47bf5dfc206dd6cad76572394da92f72652dab439ab82e",
+        "UInt.s": "f7b4a3ee359bd295a135166acd674701691ff323658de780874c77d49ea0b452"
+      },
+      "source_archive": {
+        "assembly_bytes": 3478015376,
+        "bytes": 374142293,
+        "file": "LeanAsm-Windows-x64-Assembly.zip",
+        "sha256": "bc3b2febf66f7f694b927f27ae289f24817bc542b64663eb181acd49030764b5",
+        "sources": 12120
+      },
+      "target": "x86_64-w64-windows-gnu"
+    }
+  },
+  "schema": 1
+}

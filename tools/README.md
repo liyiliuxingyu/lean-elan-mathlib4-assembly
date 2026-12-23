@@ -2,6 +2,8 @@
 
 这里有两条可复验的路径。项目自己的 [UInt64 编译器](../lean4/UINT64-COMPILER.md)用手写汇编直接写出 `.s` 或 `.o`，还能读回自己的目标格式。本目录使用工作区内的官方 Lean 工具链、Clang 和 LLVM，适合查看完整 Lean 模块经过编译后的指令。
 
+已有两份纯汇编包时，按[从汇编重建](ASSEMBLY.md)恢复单个模块或全部静态库、驱动和运行时。可对照 Windows 及 Linux 的[程序摘要](../tests/export/ASSEMBLY-RESULTS.json)。
+
 | 文件 | 如何得到 | 适合做什么 |
 | --- | --- | --- |
 | `Foo.lean` | 输入树中的源码 | 阅读定义和证明 |

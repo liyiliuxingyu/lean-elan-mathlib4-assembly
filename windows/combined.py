@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Build and verify a relocatable, four-part LeanAsm Windows ZIP64 archive."""
+"""Build and verify a relocatable Windows ZIP64 archive, optionally including Elan."""
 import argparse
 import contextlib
 import hashlib
@@ -21,11 +21,22 @@ OFFLINE = "Lean-4.39/"
 BUILDER = "Lean-Builder/"
 PORTABLE = "LeanAsm-Windows-x64/"
 KERNEL = "Kernel-Replay/"
+ELAN = "Elan-4.2.4/"
+ELAN_FILES = {ELAN + name for name in ("ELAN.json", "Elan-Test.cmd", "bin/elan.exe",
+                                         "bin/lean.exe", "bin/lake.exe", "examples/Platform.lean",
+                                         "examples/Rejected.lean", "reports/TESTS.json")}
 ESSENTIAL = {"README.txt", "Test-All.cmd", OFFLINE + "OFFLINE.json",
              OFFLINE + "bin/lean.exe", OFFLINE + "Offline-Test.cmd", BUILDER + "LeanAsmBuild.exe",
              BUILDER + "Build-File.cmd", BUILDER + "Builder-Test.cmd", PORTABLE + "Win7-Test.cmd",
              PORTABLE + "WinCheck.exe", PORTABLE + "LeanAsm.exe", KERNEL + "ReplayModules.exe",
              KERNEL + "Replay-Test.cmd", KERNEL + "MODULES.tsv", KERNEL + "replay.py"}
+
+
+def components(names):
+    """A partially present Elan component must never downgrade to the base suite."""
+    if any(n.casefold().startswith(ELAN.casefold()) for n in names):
+        return ESSENTIAL | ELAN_FILES
+    return ESSENTIAL
 
 
 def validate_name(name):
@@ -129,7 +140,8 @@ class Archive:
         return files
 
     def finish(self):
-        require(ESSENTIAL <= self.sums.keys(), "missing entries " + str(ESSENTIAL - self.sums.keys()))
+        required = components(self.sums)
+        require(required <= self.sums.keys(), "missing entries " + str(required - self.sums.keys()))
         body = "".join(f"{h}  {n}\n" for n, h in sorted(self.sums.items()))
         self.add(LIST, io.BytesIO(body.encode()))
 
@@ -149,10 +161,21 @@ def package(args, target, replay):
         kit = build.loaded(args.kit, "", OFFLINE, "OFFLINE.json")
         tools = build.loaded(args.builder, BUILDER, BUILDER, "BUILDER.json")
         build.loaded(args.portable, PORTABLE, PORTABLE)
+        if args.elan:
+            proxies = build.loaded(args.elan, ELAN, ELAN, "ELAN.json")
+            report = metadata(args.elan, ELAN, "ELAN.json")
+            require(report["version"] == "4.2.4" and report["compiler"] == kit["bin/lean.exe"]
+                    and report["lake"] == kit["bin/lake.exe"] and all(
+                    proxies.get("bin/" + n + ".exe") == report["executable"]
+                    for n in ("elan", "lean", "lake")), "Elan was tested with a different toolchain")
         link = json.loads((replay / "LINK.json").read_bytes())
         native = metadata(args.kit, "", "reports/NATIVE.json")
         config = metadata(args.builder, BUILDER, "BUILDER.json")
         shell = metadata(args.kit, "", "reports/shell.json")
+        require(kit.get("reports/SOLVER.json") == tools.get("lib/SOLVER.json") ==
+                link.get("solver_build_sha256") == shell.get("solver_build_sha256") and
+                tools["lib/libcadical.a"] == shell["runtime"]["libcadical.a"] ==
+                link["runtime"]["libcadical.a"], "mixed solver builds")
         resource = shell["files"].get("utf8.o")
         require(resource and resource == link["files"].get("utf8.o") == tools.get("lib/utf8.o"),
                 "rebuild the modern components with the same --utf8 resource")
@@ -183,7 +206,7 @@ def manifest(z):
                 "bad checksum row")
         files[name] = h
     files[LIST] = hashlib.sha256(body).hexdigest()
-    require({FOLDER + name for name in files} == set(z.namelist()) and ESSENTIAL <= files.keys(),
+    require({FOLDER + name for name in files} == set(z.namelist()) and components(files) <= files.keys(),
             "incomplete package")
     return files
 
@@ -220,7 +243,7 @@ def build(args):
         require(not args.addon.exists(), "choose a new directory for --addon")
     if args.extract:
         require(not args.extract.exists(), "choose a new directory for --extract")
-    for path in (args.kit, args.builder, args.replay):
+    for path in (args.kit, args.builder, args.replay, *([args.elan] if args.elan else [])):
         if path.is_dir():
             require(not archive.is_relative_to(path.resolve()), "keep ZIP separate from inputs")
     archive.parent.mkdir(parents=True, exist_ok=True)
@@ -242,6 +265,7 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true", help="check an existing archive only")
     parser.add_argument("--extract", type=Path, help="also unpack to a fresh directory")
     parser.add_argument("--addon", type=Path, help="keep the replay subdirectory beside the base kit")
+    parser.add_argument("--elan", type=Path, help="optional verified Elan-4.2.4 directory or kit ZIP")
     inputs = ("kit", "builder", "portable", "replay", "modules")
     for key in inputs:
         parser.add_argument("--" + key, type=Path)

@@ -101,6 +101,8 @@ def assemble(args, dst):
         file = name + ".lean"
         put("examples/" + file, (HERE.parent / "tests/export" / file).read_bytes())
     put("examples/Solver.lean", (HERE.parent / "tests/export/Solver.lean").read_bytes())
+    # Both execution modes write LF. FINDSTR /X on Windows requires CRLF.
+    put("examples/Solver.expected", b"UNSAT SAT SAT UNSAT\n")
     put("Offline-Test.cmd", (HERE / "Offline-Test.cmd").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     put("README.txt", (HERE / "Offline-Guide.txt").read_bytes())
     put("LICENSES/LeanAsm/LICENSE", (HERE.parent / "LICENSE").read_bytes())

@@ -4,10 +4,11 @@
 
 | 想做什么 | 入口 |
 | --- | --- |
-| 在现代 Windows 上检查安装 | 双击 `Test-All.cmd`。脚本按顺序运行四组自测，任一失败都会返回非零状态。命令行用 `Test-All.cmd --batch` |
+| 在现代 Windows 上检查安装 | 双击 `Test-All.cmd`。脚本按顺序运行四组基础自测和可选的 Elan 自测，任一失败都会返回非零状态。命令行用 `Test-All.cmd --batch` |
 | 从自己的源码得到汇编 | 把单个 `.lean` 文件拖到 `Lean-Builder\Build-File.cmd`。按 1 生成 C、汇编、COFF 和反汇编，有 `main` 时按 2 可再链接 EXE。见[编译指南](BUILDER.md) |
 | 在命令行处理 Lean 和 Mathlib | 从压缩包根目录运行 `Lean-4.39\bin\lean.exe --version`。更多命令见[离线版](RUNTIME.md) |
 | 检查证明体 | 双击 `Kernel-Replay\Replay-Test.cmd` 快速测试。完整复核见下文 |
+| 通过上游 Elan 运行同包工具链 | 在含 [Elan](ELAN.md) 的包中双击 `Elan-4.2.4\Elan-Test.cmd`，测试管理器与两个代理 |
 | 测 Windows 7 x64 | **只带走 `LeanAsm-Windows-x64` 整个目录**，运行 `Win7-Test.cmd`，并检查中文窗口 `LeanAsm.exe`。兼容范围见[便携版](README.md) |
 
 所有入口可离线运行。使用预构建包无需安装 Python、Elan、编译器或修改系统 PATH。现代工具链使用 [UTF-8 进程代码页](https://learn.microsoft.com/en-us/windows/apps/design/globalizing/use-utf8-code-page)。这个选项自 Windows 10 1903 起可用。在本机 Windows 11 x64 上实测了中文和空格目录，未据此推断旧系统兼容性。Windows 7 便携版保留独立的静态兼容检查和自测，尚未在 Windows 7 实机运行。
@@ -33,14 +34,16 @@ python -B Kernel-Replay/replay.py --kit Lean-4.39 --exe Kernel-Replay/ReplayModu
 
 ## 从工作副本构建
 
-在仓库根目录运行 PowerShell。先按[运行时说明](RUNTIME.md)准备 `$tc`、`$ml`、`$cc`、`$native`、`$runtime` 和 `$common`，只用工作副本。便携包使用[第 41 阶段](README.md)的构建结果。下例的 `$modules` 是第 33 阶段完整的 `MODULES.tsv`，包含公开和完整视图。它和静态库的 `MODULES.tsv` 用途不同。按实际位置设置下面三个输入路径。
+在仓库根目录运行 PowerShell。先按[运行时说明](RUNTIME.md)准备 `$tc`、`$ml`、`$cc`、`$native`、`$runtime` 和 `$common`，只用工作副本。使用已复验的[便携包](README.md)和[求解器](SOLVER.md)。下例把 `--solver` 加入公共参数，已有该选项时只保留一份。下例的 `$modules` 是第 33 阶段完整的 `MODULES.tsv`，包含公开和完整视图。它和静态库的 `MODULES.tsv` 用途不同。按实际位置设置下面输入路径。
 
 ```powershell
-$portable = '..\Stage41\LeanAsm-Windows-x64.zip'
+$portable = '..\Stage46\LeanAsm-Windows-x64.zip'
+$solver = '..\solver48'
+$common += @('--solver', $solver)
 $modules = '..\Stage33\Declarations\MODULES.tsv'
 $checker = 'build\windows\bin\lean-v5-check.exe'
-$b = '..\programs43'
-$d = '..\drop43'
+$b = '..\programs49'
+$d = '..\drop49'
 $a = '..\LeanAsm-Windows-Complete-x64.zip'
 python -B windows/link_assembly.py @common --utf8 --shell --out "$b\shell"
 python -B windows/link_assembly.py @common --utf8 --program LakeMain --out "$b\lake"
@@ -50,9 +53,13 @@ python -B windows/link_assembly.py @common --utf8 --program LeanIR --out "$b\ir"
 python -B windows/link_assembly.py @common --utf8 --compiler "$b\shell\lean.exe" --source tests/export/Everything.lean --out "$b\everything"
 python -B windows/link_assembly.py @common --utf8 --compiler "$b\shell\lean.exe" --source tests/export/ReplayModules.lean --support-asm windows/replay_budget.s --out "$b\replay"
 python -B windows/offline.py @common --build $b --out "$d\Lean-4.39"
-python -B windows/builder.py --out "$d\Lean-Builder" --kit "$d\Lean-4.39" --native $native --runtime $runtime --toolchain $tc --llvm (Split-Path $cc) --checker $checker
-python -B windows/combined.py --kit "$d\Lean-4.39" --builder "$d\Lean-Builder" --portable $portable --modules $modules --replay "$b\replay" --archive $a --extract '..\中文 测试'
+python -B windows/builder.py --out "$d\Lean-Builder" --kit "$d\Lean-4.39" --native $native --runtime $runtime --toolchain $tc --llvm (Split-Path $cc) --checker $checker --solver $solver
+# 要加入第五组自测，先用上一步生成的同一份 Lean-4.39 完成 Elan 的测试和打包。
+$optional = @('--elan', '..\elan-build\package\Elan-4.2.4')
+python -B windows/combined.py @optional --kit "$d\Lean-4.39" --builder "$d\Lean-Builder" --portable $portable --modules $modules --replay "$b\replay" --archive $a --extract '..\中文 测试'
 ```
+
+仅打包四个基础目录时把 `$optional` 设为 `@()`。完整构建的 [Elan 步骤](ELAN.md)要求 `--kit` 指向当前 `$d\Lean-4.39`。为避免 PowerShell 变量相互覆盖，在独立窗口运行其中的命令。
 
 [打包脚本](combined.py)对本地目录只复制清单内的文件，核对编译器、库和 [UTF-8 清单资源](utf8.s)是否一致。打包后先读回所有条目验证，再发布 ZIP。压缩包内第一层目录是 `LeanAsm`。选用 `--check --archive 路径` 可只复验已存在的整合包。
 
@@ -65,6 +72,6 @@ python -B tests/export/builder_check.py "$root\Lean-Builder" --out ..\probe
 python -B tests/export/builder_check.py "$root\Lean-Builder" --everything --out ..\everything
 ```
 
-验收时清空 PATH，设置无效的外部 Lean 路径，检查程序是否仍能定位同包工具。四组自测结束后，对照清单重新计算全部原始文件的哈希。编译器专项测试同时覆盖拒绝错误证明、保护现有输出目录、中文路径和三种输入下生成的程序。
+验收时清空 PATH，设置无效的外部 Lean 路径，检查程序是否仍能定位同包工具。所有自测结束后，对照清单重新计算全部原始文件的哈希。编译器专项测试同时覆盖拒绝错误证明、保护现有输出目录、中文路径和三种输入下生成的程序。
 
-[Windows 11 x64 实测数据](../tests/export/COMPLETE.json)记录 ZIP、入口程序、示例程序和 Init 复核的摘要。复现 Init 记录可将 `--case all` 改为 `--case Init`。Init 共 687 个模块和 49,313 条定理记录。两次构建的复核程序分别带有和不带 UTF-8 资源，生成的 Init 明细逐字节相同。
+[第 43 阶段四组自测记录](../tests/export/COMPLETE.json)记录 ZIP、入口程序、示例程序和 Init 复核的摘要。复现 Init 记录可将 `--case all` 改为 `--case Init`。Init 共 687 个模块和 49,313 条定理记录。两次构建的复核程序分别带有和不带 UTF-8 资源，生成的 Init 明细逐字节相同。

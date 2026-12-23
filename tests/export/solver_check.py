@@ -73,6 +73,31 @@ def inspect(root, links):
 
 
 class TestSolver(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "test native Windows batch comparison")
+    def test_batch_solver_output(self):
+        # A correct output ends in a single LF. Exercise the actual command
+        # from both wrappers with a correct, altered, oversized and short file.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "examples").mkdir()
+            (root / "examples/Solver.expected").write_bytes(EXPECTED)
+            report = root / "Test-1"
+            report.mkdir()
+            system = Path(os.environ["SystemRoot"]) / "System32"
+            for name in ("Offline-Test.cmd", "Builder-Test.cmd"):
+                script = (HERE.parents[1] / "windows" / name).read_text(encoding="utf-8")
+                command, = [line for line in script.splitlines() if "Solver.expected" in line]
+                lines = ["@echo off", "set RUN=Test-1", "set report=Test-1", command,
+                         "exit /b 0", ":failed", "exit /b 1"]
+                (root / "check.cmd").write_bytes(("\r\n".join(lines) + "\r\n").encode())
+                for content in (EXPECTED, EXPECTED.replace(b"UNSAT", b"FALSE"), EXPECTED + b"\n",
+                                EXPECTED[:-1], b""):
+                    (report / "Solver.txt").write_bytes(content)
+                    p = subprocess.run([system / "cmd.exe", "/d", "/c", "check.cmd"], cwd=root,
+                                       env={**os.environ, "PATH": str(system)}, capture_output=True,
+                                       stdin=subprocess.DEVNULL, timeout=90)
+                    self.assertEqual(p.returncode, int(content != EXPECTED), (name, content, p.stderr))
+
     def test_pinned_source(self):
         with self.assertRaises(ValueError):
             src.source_files(b"unverified")

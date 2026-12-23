@@ -9,7 +9,9 @@ LeanAsm · Windows x64 离线版
 -----------------
 
 1. 双击 Test-All.cmd。它依次运行手写汇编版自测、Lean 与 Mathlib 测试、
-   编译及链接测试、证明复核测试。看到 PASS - all four Windows suites 即通过。
+   编译及链接测试、证明复核测试。含 Elan-4.2.4 的包还会测试 Elan 和两个代理。
+   基础包通过时显示 PASS - all four Windows suites，含 Elan 的包显示
+   PASS - all five Windows suites。
    测试会在相应目录留下结果。批处理可加 --batch 取得退出码。
 
 2. 将一个可信的 .lean 文件拖到 Lean-Builder\Build-File.cmd。
@@ -29,6 +31,10 @@ LeanAsm · Windows x64 离线版
    全库复核可在命令行运行 Kernel-Replay\Replay-Test.cmd --all。
    它可能需要数小时和大量内存。各组的依赖有重合，不可将模块数直接相加。
    详细说明在 Kernel-Replay\README.txt。
+
+5. 如果包内有 Elan-4.2.4，双击其中的 Elan-Test.cmd 可单独验证本地工具链。
+   自测只使用本目录下的设置。请保留 Lean-4.39 与 Elan-4.2.4 的相对位置。
+   单独运行代理前，请按 Elan-4.2.4\README.txt 设置当前窗口的环境变量。
 
 Windows 7 x64 兼容检查
 ----------------------

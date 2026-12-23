@@ -4,15 +4,24 @@ pushd "%~dp0" || exit /b 2
 set "PATH=%SystemRoot%\System32"
 set "TEMP=%CD%"
 set "TMP=%TEMP%"
-echo [1/4] Portable assembly tools
+set "count=4"
+if exist "Elan-4.2.4\" set "count=5"
+echo [1/%count%] Portable assembly tools
 call :suite "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
-echo [2/4] Lean, Mathlib and Lake
+echo [2/%count%] Lean, Mathlib and Lake
 call :suite "Lean-4.39" "Offline-Test.cmd" || goto failed
-echo [3/4] Lean to C, assembly and executable
+echo [3/%count%] Lean to C, assembly and executable
 call :suite "Lean-Builder" "Builder-Test.cmd" || goto failed
-echo [4/4] Kernel replay
+echo [4/%count%] Kernel replay
 call :suite "Kernel-Replay" "Replay-Test.cmd" || goto failed
+if "%count%"=="4" goto base
+echo [5/5] Elan and local toolchain proxies
+call :suite "Elan-4.2.4" "Elan-Test.cmd" || goto failed
+echo PASS - all five Windows suites. For a Windows 7 test use the portable folder on Windows 7.
+goto passed
+:base
 echo PASS - all four Windows suites. For a Windows 7 test use the portable folder on Windows 7.
+:passed
 set "code=0"
 goto finish
 :failed

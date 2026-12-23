@@ -167,6 +167,8 @@ def assemble(args, dst):
             tree(llvm / "share/licenses" / key, "LICENSES/clang64/" + key)
     copy(HERE.parent / "tests/export/Solver.lean", "examples/Solver.lean",
          offline["files"].get("examples/Solver.lean"))
+    # Build a reference even when pairing with a kit predating this fixture.
+    (dst / "examples/Solver.expected").write_bytes(b"UNSAT SAT SAT UNSAT\n")
     for sample in ("Probe", "Rejected", "Identity", "Everything"):
         name = "examples/" + sample + ".lean"
         copy(kit / name, name, offline["files"][name])

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第四十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第四十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,11 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 49 阶段 · Windows 上从汇编重新链接 Elan
+
+- [上游 Elan 4.2.4](windows/ELAN.md) 经过 150 个 Rust 单元和 163 个原生库成员的重新汇编，得到 311 份去重后的汇编代码。重新链接的程序与同一次 Cargo 构建的 EXE 逐字节相同。保留 Rust 标准库、导入桩和系统工具链库。
+- 离线检查覆盖 28 个场景，包括选择本地工具链、代理 Lean 与 Lake、执行程序及拒绝错误证明。[整合包](windows/COMPLETE.md)可额外包含独立的 Elan 目录与第五组自测。详见[构建记录](tests/export/ELAN-RESULTS.json)。
 
 ## 第 48 阶段 · Windows 求解器的汇编链接
 

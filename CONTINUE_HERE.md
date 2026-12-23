@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第四十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第四十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -35,6 +35,8 @@
 第 47 阶段的 [Windows 源码重建](windows/BOOTSTRAP.md)验收了 SDK、自举后的链接与全库基线重放。`tests/export/rebuild_check.py` 检查重建状态、缓存文件、归档与依赖失败传播。重建 Mathlib 要使用冻结的源码、9 个 ProofWidgets 资源、2 份 JSON 配置和完全重建的 SDK。等所有模块完成，再比较生成的 C、汇编、目标文件、原始缓存及各组证明重放记录。
 
 [第 48 阶段的求解器构建](windows/SOLVER.md)需要把同一份 `--solver` 传给链接器、离线包和编译包。执行 `python -B tests/export/solver_check.py` 和 `python -B tests/export/archive.py` 检查异常输入。更换求解器后要重新链接并复验所有程序。
+
+[第 49 阶段的 Elan](windows/ELAN.md)使用本机工具链的独立副本。运行 `python -B tests/export/elan_formats.py` 检查转换、归档和整合包。运行 `elan_check.py` 时确认 `--kit` 与打包时的工具链相同。离线测试只使用独立目录，尚未验证在线更新和安装。
 
 下一步是在 Windows 7 x64 上解压相同 ZIP，运行随包自测和图形窗口，保留系统版本、包哈希和输出。当前只做了 PE 检查和 API 文档对照。另一条独立工作线是扩充缓存证明验证。v5 公开元数据无法证明对应定理，切勿把公开缓存中的占位条目交给 v2 证明路径。
 

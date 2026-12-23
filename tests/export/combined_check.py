@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check a relocated complete Windows kit and run its four suites offline."""
+"""Check a relocated Windows kit and every installed offline suite."""
 import argparse
 import hashlib
 import os
@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "windows"))
-from combined import validate_name, ESSENTIAL, LIST
+from combined import validate_name, components, ELAN, LIST
 from replay import sha as hash_path, require, record
 
 
@@ -26,19 +26,29 @@ def check(folder, out):
     env.update(PATH="", LEAN_SYSROOT=str(tmp / "wrong"), LEAN_PATH=str(tmp / "wrong"),
                LEAN_SRC_PATH=str(tmp / "wrong"), ELAN_HOME=str(tmp / "unused"),
                TEMP=str(tmp), TMP=str(tmp), HOME=str(tmp), USERPROFILE=str(tmp))
-    print("Running all four suites in the extracted directory", flush=True)
+    with_elan = (folder / ELAN).is_dir()
+    suites = 5 if with_elan else 4
+    print("Running", suites, "suites in the extracted directory", flush=True)
     with (out / "Test-All.txt").open("xb") as log:
+        # Use the user's normal scheduling class. Lowering the entire process
+        # tree here can starve short-lived children of the timed WinCheck test.
         result = subprocess.run([env["COMSPEC"], "/d", "/c", "Test-All.cmd", "--batch"],
                                 cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=log,
                                 stderr=subprocess.STDOUT, timeout=5400,
-                                creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW)
+                                creationflags=subprocess.CREATE_NO_WINDOW)
     data = (out / "Test-All.txt").read_bytes()
     for expected in (b"WinCheck exit code 0", b"PASS - Lean, Mathlib, Lake and proof replay",
                      b"PASS - handwritten proof check", b"PASS - valid and invalid proofs tested",
-                     b"PASS - all four Windows suites"):
+                     b"PASS - all five Windows suites" if with_elan else b"PASS - all four Windows suites"):
         require(expected in data, f"missing test result {expected!r}, see Test-All.txt")
+    if (folder / "Lean-4.39/reports/SOLVER.json").is_file():
+        require(b"PASS - incremental SAT solver" in data and b"PASS - native incremental SAT solver" in data,
+                "missing solver tests")
+    if with_elan:
+        require(b"PASS - Elan local toolchain, Lean and Lake proxies" in data, "missing Elan result")
+        require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")
     require(result.returncode == 0, "combined test failure")
-    print("Passed all four suites. Rechecking installed files.", flush=True)
+    print("Passed all suites. Rechecking installed files.", flush=True)
     require(hash_path(manifest) == before, "manifest changed")
     found = set()
     for line in manifest.read_text(encoding="utf-8").splitlines():
@@ -50,8 +60,8 @@ def check(folder, out):
         found.add(name)
         if len(found) % 10000 == 0:
             print("Verified", len(found), "installed files", flush=True)
-    require(ESSENTIAL <= found, "missing component")
-    record(out / "TESTS.json", dict(suites=4, exit=result.returncode,
+    require(components(found) <= found and with_elan == (ELAN + "ELAN.json" in found), "missing component")
+    record(out / "TESTS.json", dict(suites=suites, exit=result.returncode,
            verified_including_manifest=len(found)+1, list_sha256=before,
            log_sha256=hashlib.sha256(data).hexdigest(),
            space_in_path=" " in str(folder), unicode_path=not str(folder).isascii()))

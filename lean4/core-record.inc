@@ -120,10 +120,31 @@
     add rsp,40
     ret
 
-# RDI is the concrete head, RSI a stable projection descriptor, RCX
-# REC_TYPE or REC_CTOR. Different universes have different constant keys.
-# The descriptor's original module and name must also match exactly.
+# RDI is the saturated type or constructor. RSI is a stable projection
+# descriptor, RCX is REC_TYPE or REC_CTOR and RDX is the checked field
+# number. A field corresponds to the parameter of the same ordinal.
+# Return the exact universe instance in RAX and its borrowed argument in
+# R10. Check the full spine before exposing either one to the caller.
 .Lproj_instance:
+    mov r8,[rsi+REC_PARAMS]
+    cmp rdx,r8
+    jae .Lno
+    mov r9,r8
+    dec r9
+    sub r9,rdx
+    cmp ecx,REC_CTOR
+    jne .Lproj_poly_spine
+    add r8,[rsi+REC_FIELDS]
+.Lproj_poly_spine:
+    guard .Lno
+    cmp byte ptr [rdi+7],5
+    jne .Lno
+    test r9,r9
+    cmovz r10,[rdi+16]
+    dec r9
+    mov rdi,[rdi+8]
+    dec r8
+    jnz .Lproj_poly_spine
     mov r8,[rbp+16]
     mov r9,[r8]
     add r8,8
@@ -147,23 +168,28 @@
     jmp .Lproj_instance_next
 
 .Lproj_poly:
+    mov [rsp+24],rdx
     mov rdi,[rdi+24]
     call .Ltype_head
     test rax,rax
     jz .Lproj_infer_done
     mov [rsp],rax
     mov qword ptr [rsp+16],0
-    cmp byte ptr [rax+7],5
-    jne .Lproj_release
-    mov rdi,[rax+8]
+    mov rdi,rax
     mov rsi,[rsp+8]
+    mov rdx,[rsp+24]
     mov ecx,REC_TYPE
     call .Lproj_instance
     test rax,rax
     jz .Lproj_release
     mov rdi,[rax+IX_DOMAIN]
-    mov rsi,[rsp]
-    mov rsi,[rsi+16]                   # instantiate A, lifting it under both binders
+    test rdi,rdi
+    jnz .Lproj_class
+    mov [rsp+16],r10
+    mov rax,r10
+    jmp .Lproj_plain
+.Lproj_class:
+    mov rsi,r10                       # instantiate A under both proof binders
     call lean_expr_instantiate1
     jmp .Lproj_missing
 
@@ -253,18 +279,12 @@
     jz .Lproj_neutral
     jmp .Lproj_field
 .Lproj_poly_reduce:
-    cmp byte ptr [rax+7],5
-    jne .Lproj_neutral
-    mov rax,[rax+8]
-    cmp byte ptr [rax+7],5
-    jne .Lproj_neutral
-    mov rdi,[rax+8]
+    mov rdx,[rsp+16]
     mov ecx,REC_CTOR
     call .Lproj_instance
     test rax,rax
     jz .Lproj_neutral
-    mov rax,[rsp+24]
-    mov rax,[rax+16]                    # (C.{u} A h).field
+    mov rax,r10
 .Lproj_field:
     mov rdi,rax
     call .Lwhnf

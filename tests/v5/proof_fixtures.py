@@ -25,6 +25,11 @@ def source(stem):
     # The empty prelude has no runtime type lcAny. Only the body is used.
     if stem == "RecordTests":
         s = s.replace("def ident.", "noncomputable def ident.")
+    if stem == "ProductTests":
+        # The newer PProd can inhabit Prop when both fields are proofs.
+        s = s.replace("Sort (max r s 1)", "Sort (max r s)")
+        s = s.replace("namespace ProductTests", "unsafe axiom lcAny : Type\n"
+                      "unsafe axiom lcErased : Type\nnamespace ProductTests")
     if stem == "NullaryTests":
         # Only 4.19 needs the bootstrap option used in its Init.Prelude.
         s = s.replace("set_option bootstrap.inductiveCheckResultingUniverse false in\n", "")

@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第五十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第六十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -41,6 +41,8 @@
 第 51 阶段支持[空类型和单元素类型](tests/core-check/cache.md#空类型与单元素类型)。用 `branches.py --nullary` 和 `--v5` 分别验证两种格式。编译时设置 `RESOLUTION_BITS=0` 可强制名称查找冲突，仍须按模块视图和名字二次匹配。
 
 第 52 阶段支持[单个全称证明字段](tests/core-check/cache.md#单个全称证明字段)。用 `branches.py --singleton` 复测 v2 和 v5。变更消去器、投影或多态实例时，请同时覆盖声明被换成同形其他族、参数顺序颠倒、实例层级不一致和额外字段等负例。
+
+第 60 阶段加入[乘积与提升类型](tests/core-check/cache.md#乘积与提升类型)。两份 `branches.py --product` 测试需要独立编译的样本。改变结构体等式和消去时要重跑跨宇宙实例、两个字段类型相同但值不同、跨模块投影、空缓存及带导入覆盖测试。比较 `PROOFS.tsv` 的逐条结果，确保没有丢掉已有的通过项。两平台的内核共用这份代码。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 

@@ -110,6 +110,13 @@ Tiny 是由项目汇编数据构造的读写测试样本。若 examples 中含 C
 
 将 SingletonTests.levels 换成 SingletonTests.axiomField 时应返回 1。该例把未经证明的公理用作关系。
 
+若有 ProductTests.olean，可检查不同宇宙的二元组、提升类型和跨模块的结构体等式。
+
+  bin\lean-cache-check.exe examples\ProductTests.olean ProductTests.levels
+  bin\lean-v5-check.exe examples\v5\ProductForward.olean acrossEta ProductTests=examples/v5/ProductTests.olean
+
+把 ProductTests.levels 改为 ProductTests.wrong 应返回 1。该例把两个字段的顺序调换。
+
 一次检查整个样例模块中的定理
 
   bin\lean-v5-check.exe examples\v5\RelationForward.olean --all RelationTests=examples\v5\RelationTests.olean

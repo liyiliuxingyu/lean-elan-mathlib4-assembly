@@ -47,6 +47,8 @@ sh LeanAsm-Linux-x64/check.sh
 
 用 `branches.py --singleton` 生成[单个全称证明字段的测试](../tests/core-check/cache.md#单个全称证明字段)。传入 `SINGLETON_FIXTURES="$PWD/build/singleton"` 可在包内测试构造、跨模块投影、依赖消去及无效的外部关系。
 
+用 `branches.py --product` 生成[乘积与提升类型的测试](../tests/core-check/cache.md#乘积与提升类型)。传入 `PRODUCT_FIXTURES="$PWD/build/product"` 可在包内检查多态投影、结构体等式和参数顺序错置。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

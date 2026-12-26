@@ -64,6 +64,8 @@ as --64 /tmp/word.s -o /tmp/word.o
 
 [可判定命题](cache-decision.inc)使用 `BR_DATA` 和 `BR_PRED` 保存验证过的外部常量。双构造器时消去器接收五个参数，选中分支后再交给它一个证明。单构造器时 `J_REFLECT` 对应四参消去器，分支接收值和依赖这个值的证明。`REC_REFLECT` 将投影关联至同一声明。详见[测试形状与边界](../tests/core-check/cache.md#可判定命题)。
 
+[乘积与提升类型](cache-product.inc)的实例键包含一个或两个宇宙参数，消去器另有动机层级。字段类型是对应参数。[投影](core-record.inc)验证完整应用和声明所在模块。[结构体等式](core-product.inc)只在恰有一边是完全应用的构造器时尝试，先比较实例与两侧类型，再逐字段比较另一边的投影。消去器可对中性值使用同一组投影。详见[验证边界](../tests/core-check/cache.md#乘积与提升类型)。
+
 ## 对照
 
 ```sh

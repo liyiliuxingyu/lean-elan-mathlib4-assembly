@@ -140,6 +140,8 @@
     mov rdx,[rip+.Lrecords]
     cmp rdx,REC_LIMIT
     jae .Lix_bad
+    cmp qword ptr [r13+XI_KIND],J_PRODUCT
+    je .Lss_record                    # no nested family lookup, already in final slot
     imul rax,IX_BYTES
     mov rsi,r12
     lea r12,[rip+.Lfamilies+8]
@@ -147,14 +149,17 @@
     mov rdi,r12
     mov ecx,IX_BYTES/8
     rep movsq
+.Lss_record:
     imul rdx,REC_BYTES
     lea rdi,[rip+.Lrecords+8]
     add rdi,rdx
     mov [rdi+REC_VIEW],r14
     mov [rdi+REC_POLY],r12
     mov qword ptr [rdi+REC_REFLECT],0
-    mov qword ptr [rdi+REC_PARAMS],1
-    mov qword ptr [rdi+REC_FIELDS],1
+    mov rcx,[r12+IX_PARAMS]
+    shr rcx,1
+    mov [rdi+REC_PARAMS],rcx
+    mov [rdi+REC_FIELDS],rcx
     mov rcx,[r12+IX_TYPE]
     mov [rdi+REC_TYPE],rcx
     mov rcx,[r12+IX_CTOR]

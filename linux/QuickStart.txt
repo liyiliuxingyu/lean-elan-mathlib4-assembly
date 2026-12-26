@@ -78,6 +78,13 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
 
 将 SingletonTests.levels 换成 SingletonTests.axiomField 时应返回 1。该例把未经证明的公理用作关系。
 
+若有 ProductTests.olean，可检查不同宇宙的二元组、提升类型和跨模块的结构体等式。
+
+    bin/lean-cache-check examples/ProductTests.olean ProductTests.levels
+    bin/lean-v5-check examples/v5/ProductForward.olean acrossEta ProductTests=examples/v5/ProductTests.olean
+
+把 ProductTests.levels 改为 ProductTests.wrong 应返回 1。该例把两个字段的顺序调换。
+
 一次检查整个样例模块中的定理
 
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path

@@ -467,6 +467,12 @@ asm_core_check_env_rules:
 .Leq_both:
     test eax,eax
     jnz .Leq_release
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    mov rdx,[rsp+24]
+    call .Lproduct_eta
+    test eax,eax
+    jnz .Leq_release
     # Proof irrelevance requires a proof of *one and the same* proposition.
     # Do not equate arbitrary terms from Type, or propositions themselves.
     mov rdi,[rsp]
@@ -888,5 +894,6 @@ asm_core_check_env_rules:
     jmp lean_asm_name_eq_structural
 .include "lean4/core-level.inc"
 .include "lean4/core-record.inc"
+.include "lean4/core-product.inc"
 .include "lean4/core-indexed.inc"
 .section .note.GNU-stack,"",@progbits

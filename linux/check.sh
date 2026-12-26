@@ -162,6 +162,26 @@ if [ -f examples/SingletonForward.olean ]; then
     singleton_checks bin/lean-cache-check examples
     singleton_checks bin/lean-v5-check examples/v5
 fi
+product_checks() {
+    checker=$1
+    folder=$2
+    for name in levels nested withProof recRaise recUp secondMk eta equalLevels reverseUp neutralSecond; do
+        "$checker" "$folder/ProductTests.olean" "ProductTests.$name"
+    done
+    for name in acrossPair acrossUse acrossBox acrossEta acrossRec; do
+        LEAN_PATH="$folder" "$checker" "$folder/ProductForward.olean" "$name" --lean-path
+    done
+    for name in wrong extra high; do
+        rc=0
+        "$checker" "$folder/ProductTests.olean" "ProductTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker products, lifts, dependent elimination, eta and negative controls"
+}
+if [ -f examples/ProductForward.olean ]; then
+    product_checks bin/lean-cache-check examples
+    product_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

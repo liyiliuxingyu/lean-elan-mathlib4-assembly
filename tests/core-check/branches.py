@@ -19,6 +19,7 @@ WITNESS = ("WitnessTests", "WitnessForward")
 DECISION = ("DecisionTests", "DecisionForward")
 NULLARY = ("NullaryTests", "NullaryForward")
 SINGLETON = ("SingletonTests", "SingletonForward")
+PRODUCT = ("ProductTests", "ProductForward")
 
 
 class V2(Module):
@@ -35,7 +36,13 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == SINGLETON:
+    if stems == PRODUCT:
+        good = ("pair first second twin useBoth withProof down lower other atProp levels nested "
+                "recursor elim unbox recRaise recUp beta betaBox firstMk secondMk eta reverse "
+                "equalLevels etaBoth upDown reverseUp neutral neutralSecond viaApp").split()
+        unsupported = ("wrong", "extra", "high")
+        forwarded = ("acrossPair", "acrossUse", "acrossBox", "acrossEta", "acrossRec")
+    elif stems == SINGLETON:
         good = ("make other alt elim twin second recursor parallel apply zero one levels beta "
                 "Unique.all Twin.all Different.all").split()
         unsupported = ("wrongOrder", "Reverse.all", "extra", "axiomField")
@@ -127,7 +134,9 @@ def verify(exe, saved, work, split, stems):
         finally:
             p.write_bytes(data)
 
-    if stems == SINGLETON:
+    if stems == PRODUCT:
+        product_changes(word, val, cv, bad, split)
+    elif stems == SINGLETON:
         singleton_changes(word, val, cv, bad, split)
     elif stems == NULLARY:
         nullary_changes(word, val, cv, bad, split)
@@ -140,6 +149,94 @@ def verify(exe, saved, work, split, stems):
     print(f"{module} ({'v5' if split else 'v2'}): {sum(counts)} checks, "
           f"{counts[0]} accepted, {counts[1]} rejected or unsupported, "
           f"including {mutations} mutations")
+
+
+def product_changes(word, val, cv, bad, split):
+    def after(tree, n, slot=24):
+        for _ in range(n):
+            tree = word(tree+slot)
+        return tree
+
+    for name, key, other, count, dual in (
+            ("Pair", "recursor", "Twin", 2, True), ("Both", "elim", "Pair", 2, True),
+            ("Box", "unbox", "Raise", 1, False), ("Raise", "recRaise", "Up", 1, True),
+            ("Up", "recUp", "Raise", 1, True)):
+        ty, ctor, rec = val(name), val(name+".mk"), val(name+".rec")
+        for offset, value in ((16, 1), (24, 3), (32, word(val(other)+32)),
+                              (40, word(val(other)+40)), (48, 3)):
+            bad(key, ty+offset, value)
+        for off in range(56, 63 if split else 59):
+            bad(key, ty+off, 1 ^ (word(ty+56) >> (8*(off-56)) & 255), 1)
+        bad(key, cv(name)+24, word(cv("TooHigh")+24))
+        bad(key, ctor+16, word(cv(other)+8))
+        for offset, value in ((24, 3), (32, 1), (40, 1), (40, 7)):
+            bad(key, ctor+offset, value)
+        bad(key, ctor+48, 1, 1)
+        bad(key, cv(name+".mk")+24, word(cv(other+".mk")+24))
+        bad(key, rec+16, word(val(other+".rec")+16))
+        for offset, value in ((24, 1), (32, 3), (40, 1), (48, 1), (56, 1)):
+            bad(key, rec+offset, value)
+        for offset in (64, 65):
+            bad(key, rec+offset, 1, 1)
+        bad(key, cv(name+".rec")+24, word(cv(other+".rec")+24))
+        for part in (name, name+".mk", name+".rec"):
+            labels = word(cv(part)+16)
+            bad(key, cv(part)+16, 1)
+            if part.endswith(".rec"):
+                bad(key, labels+8, word(word(labels+16)+8))
+                if dual:
+                    bad(key, labels+8, word(word(word(labels+16)+16)+8))
+                labels = word(labels+16)
+            if dual:
+                bad(key, labels+16, 1)
+                bad(key, labels+8, word(word(labels+16)+8))
+                bad(key, word(labels+16)+16, labels)
+        # Purposely corrupt the formal vector in the constructor result.
+        # Pair A A at a common universe must still require distinct formals.
+        target = after(word(cv(name+".mk")+24), 2*count)
+        head = after(target, count, 8)
+        levels = word(head+16)
+        bad(key, head+16, 1)
+        if dual:
+            tail = word(levels+16)
+            bad(key, levels+16, 1)
+            bad(key, tail+16, levels)
+            bad(key, levels+8, word(tail+8))
+            bad(key, tail+8, word(levels+8))
+            if name == "Pair":
+                bad("equalLevels", tail+8, word(levels+8))
+        rules = word(rec+56)
+        rule = word(rules+8)
+        bad(key, rules+16, rules)
+        bad(key, rule+8, word(cv(other+".mk")+8))
+        bad(key, rule+16, 1)
+        other_rule = word(word(val(other+".rec")+56)+8)
+        bad(key, rule+24, word(other_rule+24))
+        body = after(word(rule+24), 2*count+2)
+        bad(key, body+8, word(body+16))
+        if count == 2:
+            bad(key, body+16, word(word(body+8)+16))
+
+    # A projection is not a free selector. The subject, module and
+    # checked ordinal have to agree for both inference and reduction.
+    for proj, key, count, other in (("Pair.fst", "first", 2, "Twin"),
+                                    ("Pair.snd", "second", 2, "Twin"),
+                                    ("Box.down", "down", 1, "Up"),
+                                    ("Up.down", "other", 1, "Raise")):
+        node = after(word(val(proj)+16), count+1)
+        bad(key, node+8, word(cv(other)+8))
+        for value in (2, 5, 39):
+            bad(key, node+16, value)
+        if count == 2:
+            bad(key, node+16, 4-word(node+16))
+
+    # Keep both fields well typed but substitute the wrong component.
+    # Only the kernel's equality test should reject this attempted eta.
+    goal = after(word(cv("equalLevels")+24), 4)
+    pair = word(goal+16)
+    left, right = word(pair+8), word(pair+16)
+    bad("equalLevels", pair+16, word(left+16), core=True)
+    bad("equalLevels", left+16, right, core=True)
 
 
 def singleton_changes(word, val, cv, bad, split):
@@ -460,6 +557,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--product", action="store_true", help="test pairs, lifts and structure eta")
     modes.add_argument("--singleton", action="store_true", help="test polymorphic proof records")
     modes.add_argument("--nullary", action="store_true", help="test empty and singleton data")
     modes.add_argument("--witness", action="store_true", help="test one or two witness fields")
@@ -471,7 +569,8 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = (SINGLETON if opts.singleton else NULLARY if opts.nullary else
+    stems = (PRODUCT if opts.product else SINGLETON if opts.singleton else
+             NULLARY if opts.nullary else
              DECISION if opts.decision else WITNESS if opts.witness else BRANCH)
     if (not opts.lean and (opts.save or opts.leantar)) or (opts.v5 and opts.leantar):
         parser.error("--save needs --lean and --leantar requires a v2 compiler")

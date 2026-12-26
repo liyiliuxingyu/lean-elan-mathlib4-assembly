@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第五十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第六十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 60 阶段 · 手写汇编内核检查乘积和提升类型
+
+[声明检查](lean4/cache-product.inc)和[结构体等式与消去](lean4/core-product.inc)覆盖 `Prod`、`PProd`、`PLift`、`ULift` 和 `PULift` 的指定结构。投影按实际参数取类型，构造器可与同一对象的全部投影组成的值比较。[两版缓存的正反测试](tests/core-check/cache.md#乘积与提升类型)还验证同形异名、宇宙参数错序和字段替换。
+
+4.19 的 1,612 条固定导入样本通过 363 条。4.39 的 662 条 Init 样本带导入时通过 204 条，单独检查全库 585,804 条记录时通过 66 条。其他记录列为暂不支持。[独立检查器的结果](tests/v5/PROOF_RESULTS.tsv)与上游内核重放分开统计。
 
 ## 第 59 阶段 · Linux 完整包与三轮上游内核复核
 

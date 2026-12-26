@@ -158,6 +158,19 @@ python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --singleton
 python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --singleton --v5 --lean /copy/lean439/bin/lean --save build/singleton/v5
 ```
 
+## 乘积与提升类型
+
+[缓存读取器](../../lean4/cache-product.inc)检查一个或两个类型参数、等量独立字段和唯一构造器。形状取自 `Prod`、`PProd`、`PLift`、`ULift`、`PULift`。v2 与 v5 的 `PProd` 结果宇宙分别为 `max u v 1` 和 `max u v`。每份类型、构造器、消去器及其计算规则都须逐节点匹配。声明内的两个层级名须不同，实际调用则允许两者取同一层级。
+
+[投影](../../lean4/core-record.inc)查找被投影对象的具体实例。它要求模块、家族和应用参数数量匹配，按字段序号选择参数或构造器实参。[消去与结构体等式](../../lean4/core-product.inc)把一个或两个投影交给消去分支，支持被消去项是变量的情况。比较 `Pair.mk z.fst z.snd` 和 `z` 时先验证两侧类型，再比较每个字段。两个字段即使类型相同也不能随意互换。
+
+[直接样例](ProductTests.lean)和[跨模块样例](ProductForward.lean)在 Windows 和 Linux 用同一份缓存复测。v2 含原始及压缩输入的 350 项检查，80 项通过，另 270 项预期拒绝或不支持，包含 254 次变异。v5 共 322 项，40 项通过，另 282 项预期拒绝或不支持，包含 274 次变异。批量检查 30 条应通过的定理与 3 条形状不支持的对照。空前导模块所需的 `lcAny` 和 `lcErased` 仅为 v5 编译器提供内部占位类型，证明检查器不把它们设为公理。
+
+```sh
+python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --product --lean /copy/lean419/bin/lean --leantar /copy/bin/leantar --save build/product/v2
+python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --product --v5 --lean /copy/lean439/bin/lean --save build/product/v5
+```
+
 ## 重复的声明查找
 
 [名称查找表](../../lean4/cache-resolve.inc)只在当前根定理的验证期间有效。512 个槽分别保存调用模块视图、该视图内的序列化名字地址、提供者和原始记录位置。首次查找仍检查名字链、可达性和唯一性。命中需要两个键完全相同，槽冲突时重新扫描。构造器与父声明之间的反向引用要求提供者在本模块。失败的查找不会进入表中。
@@ -176,10 +189,10 @@ LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/Relatio
 
 [imported.py](imported.py) 从固定的六个 Mathlib 归档恢复模块，另指定 Lean 4.19.0 的 Init、Init.Prelude、Init.Core 和 Init.PropLemmas。对每个根只传入其余九个模块的映射。Init 提供导入边，计数覆盖另外九个模块。通过集合[逐条锁定](imported-passed.tsv)，仅用于回归测试。该清单不进入产品。
 
-| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 | 第 45 阶段 | 第 46 阶段 | 第 51 阶段 | 第 52 阶段 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 | 79 / 817 | 91 / 817 | 94 / 817 | 95 / 817 |
-| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 | 203 / 795 | 234 / 795 | 239 / 795 | 250 / 795 |
+| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 | 第 45 阶段 | 第 46 阶段 | 第 51 阶段 | 第 52 阶段 | 第 60 阶段 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 | 79 / 817 | 91 / 817 | 94 / 817 | 95 / 817 | 97 / 817 |
+| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 | 203 / 795 | 234 / 795 | 239 / 795 | 250 / 795 | 266 / 795 |
 
 第 44 阶段中，Mathlib.Logic.Basic 通过 35 条，Equiv.Defs 通过 7 条，Function.Basic 通过 5 条，Lemmas 通过 2 条。Nonempty 和 Unique 尚无通过项。817 条记录在原始和压缩输入上的判定全部一致。该测试只给出十个固定模块。自动搜索完整导入图和不提供外部依赖的结果另计。
 
@@ -190,6 +203,8 @@ LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/Relatio
 第 51 阶段保留了第 46 阶段的 325 项。新增的 8 项中有 5 项涉及 `PUnit`，另外 3 项分别是 `ofBoolUsing_eq_false`、`ne_true_of_eq_false` 和 `of_decide_eq_false`。六个 Mathlib 模块中 Equiv.Defs 增至 10 条，另外五个模块不变。三个 Init 子模块分别通过 31、128、80 条。
 
 第 52 阶段新增 `Mathlib.Logic.Nonempty` 的 `subsingleton_of_not_nonempty` 和 `Init.Core` 的 11 条，包含 `Subsingleton.elim` 和 `Subsingleton.helim`。合计保留 333 条并增加 12 条。两种 Mathlib 输入的逐条结果仍一致。
+
+第 60 阶段保留此前全部 345 项并增加 18 项。`Mathlib.Logic.Nonempty` 中新增 `nonempty_plift` 和 `nonempty_ulift`。`Init.Prelude`、`Init.Core` 和 `Init.PropLemmas` 分别通过 35、151 和 80 条。Windows 与 Linux 均通过 363 项，两种 Mathlib 输入逐条一致。
 
 [native.py](native.py) 用官方 Lean 4.19 编译[结构样例](RecordTests.lean)、[跨模块样例](RecordForward.lean)等，再清空可执行文件搜索路径，独立验证 81 次。36 次通过，39 次拒绝或不支持，6 次输入错误。包括 72 个模块的跨位图字边界测试、传递导入、包优先级、循环和重名，以及对索引、类型、构造器、结构元数据、定义体的 28 项单独修改。两平台可共用同一份样例。
 

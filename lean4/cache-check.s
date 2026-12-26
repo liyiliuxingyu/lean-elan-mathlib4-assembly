@@ -1011,6 +1011,7 @@ _start:
 .include "cache-branch.inc"
 .include "cache-witness.inc"
 .include "cache-singleton.inc"
+.include "cache-product.inc"
 .include "cache-nullary.inc"
 .include "cache-decision.inc"
 

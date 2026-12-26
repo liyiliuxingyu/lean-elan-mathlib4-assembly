@@ -27,6 +27,7 @@
 .equ IX_PRED,23
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
+.equ IX_SORTTREE,27                   # followed by a fixed level expression
 .equ IX_EQFIELD,26                    # single-level relation in a proof field
 .section .rodata
 .Lix_type:
@@ -119,8 +120,13 @@
 .equ XI_RULE,80
 .equ XI_ARITY,88
 .equ XI_KIND,96
-.equ XI_LOCAL,112
-.equ XI_FRAME,XI_LOCAL+BR_BYTES
+.equ XI_W,104
+.equ XI_WLABEL,112
+.equ XI_LOCAL,128
+.equ XI_FRAME,XI_LOCAL+((IX_BYTES+15)&-16)
+.if BR_BYTES > (XI_FRAME-XI_LOCAL)
+    .error "indexed scratch too small for branch"
+.endif
 
 # Check one non-anonymous level name, returning its serialized pointer.
 .Lix_name:
@@ -188,6 +194,8 @@
     je .Lix_pi
     cmp eax,IX_LAM
     je .Lix_lam
+    cmp eax,IX_SORTTREE
+    je .Lbx_sort
     cmp eax,IX_TYPE0
     je .Lix_type0
     cmp eax,IX_R
@@ -260,6 +268,8 @@
     cmp [rax+8],rcx
     jne .Lix_expr_fail
     mov rsi,[rax+16]
+    cmp qword ptr [r13+XI_W],0
+    jne .Lbx_levels
     call .Lsingleton_ptr                     # singleton List Level
     test rax,rax
     jz .Lix_expr_fail
@@ -275,6 +285,7 @@
     jne .Lix_expr_fail
     cmp dword ptr [rsp+8],IX_R
     jb .Lix_mk_sort
+.Lix_family_key:
     mov rdi,[r12+IX_TYPE]
     cmp dword ptr [rsp+8],IX_C
     cmove rdi,[r12+IX_CTOR]
@@ -362,10 +373,16 @@
     mov [r13+XI_U],rcx
     mov qword ptr [r13+XI_V],1
     mov qword ptr [r13+XI_VLABEL],0
+    mov qword ptr [r13+XI_W],0
     cmp qword ptr [rbp+RESULT_KIND],7
     je .Lix_rec_request
     cmp qword ptr [rbp+NARGS],1
+    je .Lix_value_levels
+    cmp qword ptr [rbp+NARGS],2
     jne .Lix_bad
+    mov rcx,[rbp+ARGS+8]
+    mov [r13+XI_W],rcx
+.Lix_value_levels:
     cmp qword ptr [rbp+RESULT_KIND],5
     je .Lix_inductive
     mov rsi,[rax+16]
@@ -378,7 +395,12 @@
     jmp .Lix_load_parent
 .Lix_two_levels:
     cmp qword ptr [rbp+NARGS],2
+    je .Lix_motive
+    cmp qword ptr [rbp+NARGS],3
     jne .Lix_bad
+    mov rsi,[rbp+ARGS+16]
+    mov [r13+XI_W],rsi
+.Lix_motive:
     mov [r13+XI_V],rcx
     mov rcx,[rbp+ARGS+8]
     mov [r13+XI_U],rcx
@@ -420,6 +442,18 @@
     mov rdi,[r12+IX_LEVEL]
     mov rsi,[r13+XI_U]
     cmp rdi,rsi
+    je .Lix_second_level
+    test rdi,rdi
+    jz .Lix_bad
+    test rsi,rsi
+    jz .Lix_bad
+    call asm_core_same_level
+    test eax,eax
+    jz .Lix_next
+.Lix_second_level:
+    mov rdi,[r12+IX_LEVEL2]
+    mov rsi,[r13+XI_W]
+    cmp rdi,rsi
     je .Lix_select
     test rdi,rdi
     jz .Lix_bad
@@ -443,10 +477,15 @@
     mov [r12+IX_NAME],rcx
     mov rcx,[r13+XI_U]
     mov [r12+IX_LEVEL],rcx
+    mov rcx,[r13+XI_W]
+    mov [r12+IX_LEVEL2],rcx
+    mov qword ptr [r12+IX_FORM],0
     mov rbx,[r13+XI_IND]
     mov rax,[rbx+16]
     mov [r12+IX_PARAMS],rax
     mov rcx,[rbx+24]
+    cmp qword ptr [r13+XI_W],0
+    jne .Lbx_dimensions
     cmp rax,1
     je .Lz_family
     cmp qword ptr [r12+IX_LEVEL],0
@@ -471,6 +510,8 @@
     jne .Lix_bad
     cmp word ptr [rbx+56],0           # non-recursive, safe
     jne .Lix_bad
+    cmp qword ptr [r13+XI_W],0
+    jne .Lbx_flags
 .ifdef CACHE_V5
     cmp rcx,1
     jne .Lix_reflexive_flags
@@ -501,15 +542,18 @@
     mov [r12+IX_CONAME],rax
     mov rbx,[r13+XI_IND_CV]
     mov rsi,[rbx+16]
-    call .Lix_one_param
+    call .Lbx_params
     test rax,rax
     jz .Lix_bad
     mov [r13+XI_ULABEL],rax
     mov rsi,[rbx+24]
+    cmp qword ptr [r13+XI_W],0
+    jne .Lbx_type
     ix_family type
     call .Lix_expr
     test rax,rax
-    jz .Lix_bad
+    jz .Lbx_single
+.Lix_insert_type:
     mov rdi,rax
     call .Linsert_global
     test rax,rax
@@ -547,11 +591,13 @@
     jne .Lix_bad
     mov rbx,rdx
     mov rsi,[rdx+16]
-    call .Lix_one_param
+    call .Lbx_params
     test rax,rax
     jz .Lix_bad
     mov [r13+XI_ULABEL],rax
     mov rsi,[rbx+24]
+    cmp qword ptr [r12+IX_FORM],0
+    jne .Lbx_ctor
     ix_family ctor
     cmp qword ptr [r12+IX_INDICES],1
     jne .Lix_ctor_ready
@@ -572,6 +618,8 @@
     test rax,rax
     jz .Lix_bad
     mov [r12+IX_CTOR],rax
+    cmp qword ptr [r13+XI_KIND],J_PRODUCT
+    je .Lss_publish
     cmp qword ptr [r13+XI_KIND],J_CLASS
     je .Lss_publish
 .Lix_commit:
@@ -590,6 +638,8 @@
 
 # The elimination rule is registered separately for each motive universe.
 .Lix_rec:
+    cmp qword ptr [r12+IX_FORM],0
+    jne .Lbx_rec
     cmp qword ptr [r12+IX_DOMAIN],0
     jne .Lss_rec
     cmp qword ptr [r12+IX_PARAMS],1
@@ -632,6 +682,8 @@
     je .Lz_elim
     cmp qword ptr [r13+XI_KIND],J_SUM
     je .Lbr_elim
+    cmp qword ptr [r13+XI_KIND],J_PRODUCT
+    je .Lw_elim
     cmp qword ptr [r13+XI_KIND],J_CLASS
     je .Lw_elim
     cmp qword ptr [r13+XI_KIND],J_WITNESS
@@ -671,7 +723,7 @@
     jz .Lix_bad
     mov [r13+XI_VLABEL],rax
     mov rsi,rbx
-    call .Lix_one_param
+    call .Lbx_params
     test rax,rax
     jz .Lix_bad
     cmp rax,[r13+XI_VLABEL]
@@ -702,6 +754,8 @@
     jne .Lix_bad
     cmp qword ptr [r13+XI_KIND],J_REFLECT
     je .Ldc_reflect_rule
+    cmp qword ptr [r13+XI_KIND],J_PRODUCT
+    je .Lbx_rule
     cmp qword ptr [r13+XI_KIND],J_CLASS
     je .Lss_rule
 .ifndef CACHE_V5
@@ -729,6 +783,8 @@
     mov rsi,[rax+24]
     cmp qword ptr [r13+XI_KIND],J_NULLARY
     je .Lz_elim_type
+    cmp qword ptr [r13+XI_KIND],J_PRODUCT
+    je .Lbx_elim
     cmp qword ptr [r13+XI_KIND],J_CLASS
     je .Lss_type
     cmp qword ptr [r13+XI_KIND],J_WITNESS

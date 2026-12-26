@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第五十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第五十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -15,6 +15,8 @@
 第 55 阶段补齐[全量源码重建](windows/BOOTSTRAP.md#重建全部模块)。`--llvm` 启用批量处理。跨平台前先核对源文件、C、初始化函数和所属包，按目标分开缓存。改动后运行 `tests/export/batch_objects_check.py` 和 `tests/export/rebuild_check.py`。`private_check.py` 比较四个私有缓存的声明，和重放所有证明的任务分开验收。
 
 第 56 阶段为上游 Elan 增加[仅汇编源码包](windows/ELAN-ASSEMBLY.md)。`elan_archive_check.py` 有快速测试。更新 Rust 或 GCC 后，独立重做参考链接与运行库的代码生成，核对库选择、导入成员、数据别名和命令行测试。两个程序的摘要分别保存。
+
+第 57 阶段可从 `Native` 直接[恢复模块汇编](tools/RECOVERY.md)。先跑 `tests/export/recover_object_check.py --llvm`，再以空缓存从两套 ZIP 恢复和重新链接。用 `tests/export/recovery_report.py` 独立清点指令和对比最终程序。并行读取共享 ZIP 时，通过 `ModuleArchive` 完成一次完整的成员读取和关闭，防止无 GIL 环境下提前关掉底层文件。
 
 `lean-math-check` 链接从三个模块中选出的 12 个函数。实际生成的 [Windows](windows/lean-math.s) 和 [Linux](linux/lean-math.s) 汇编分开存放。更新上游版本时先按[批量导出流程](tools/README.md)生成小样，检查许可证、函数签名、外部引用、汇编及运行结果，再更新两份文件。保留其编译器生成标记。批量归档在工作目录外单独保存，勿把膨胀的中间产物加入 Git。
 

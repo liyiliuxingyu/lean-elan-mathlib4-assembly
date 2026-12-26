@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import zipfile
 
@@ -27,6 +28,17 @@ if os.name == "nt":
 else:
     def wait_memory(_limit):
         pass
+
+
+class ModuleArchive(zipfile.ZipFile):
+    """Serialize whole member lifetimes on free-threaded Python, including close."""
+    def __init__(self, path):
+        super().__init__(path, "r")
+        self.read_lock = threading.Lock()
+
+    def read(self, *args, **kwargs):
+        with self.read_lock:
+            return super().read(*args, **kwargs)
 
 
 def source(name):
@@ -282,7 +294,7 @@ def restore(args):
     if cache is not None:
         require(not (cache.is_relative_to(tools.parent) or out.is_relative_to(cache)
                      or cache.is_relative_to(out) or path.is_relative_to(cache)), "use a separate cache")
-    with zipfile.ZipFile(path) as z:
+    with ModuleArchive(path) as z:
         meta, rows, spec = catalog(z)
         if args.module:
             rows = [r for r in rows if r[0] == args.module]

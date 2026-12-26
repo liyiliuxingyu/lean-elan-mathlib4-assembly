@@ -6,9 +6,8 @@ import ctypes as c
 import os
 from pathlib import Path
 import threading
-import zipfile
 
-from assembly_only import (cache_object, cached_object, catalog, checked_source, hash_path,
+from assembly_only import (ModuleArchive, cache_object, cached_object, catalog, checked_source, hash_path,
                            ordered, wait_memory)
 from assembly_export import digest, normalize, require, TRIPLE
 
@@ -124,7 +123,7 @@ def build(args):
     require(not cache.is_relative_to(lib.parent.parent) and not path.is_relative_to(cache),
             "keep the cache separate from the assembly archive and LLVM")
     require(hash_path(path) == args.sha256, "unexpected assembly archive digest")
-    with zipfile.ZipFile(path) as z:
+    with ModuleArchive(path) as z:
         meta, rows, spec = catalog(z)
         cache.mkdir(parents=True, exist_ok=True)
         wait_memory(args.reserve_mib)

@@ -4,6 +4,8 @@
 
 需要在 Linux 上导入完整 Mathlib 或使用上游编译器时，请看[上游 Lean 4.39 离线包](FULL.md)。该包在 Alpine 3.22 x86-64 下运行。下文是手写汇编工具的构建和自测。
 
+可以从本项目生成的 ELF64 `.o` 或整个 `Native` 目录[恢复可重新组装的 Intel 汇编](../tools/RECOVERY.md)。[ELF 读取器](recover_elf.py)恢复节、局部跳转、GOT 与 PLT 引用。
+
 ## 从仓库根目录构建
 
 需要 GNU Make 和 GNU Binutils。离线测试另用系统 shell、Python 3、awk、tar 等常规命令。GNU tar 与 gzip 用于打包。原有根目录下的 `make`、`make test` 仍有效。

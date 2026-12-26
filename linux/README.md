@@ -49,6 +49,10 @@ bin/lean-assemble --check examples/Demo.s examples/Demo.o
 
 写入时请使用新文件名。`--check` 在内存中组装，比较整个目标文件，不会执行它。只支持 `lean-object` 的规范文本。`make -C linux test-linux-assembler` 检查 40 份异常输入、符号跳转、改动后的指令和中文路径。参见[复验方法](../tools/RECOVERY.md#linux-便携汇编器)和[全库数据](../tests/export/ASSEMBLED-LINUX.json)。
 
+## 从还原的汇编目录建库
+
+在便携包根目录试运行 `bin/lean-pack --check examples/Library`，再用 `bin/lean-pack examples/Library NewLibrary` 生成带索引的 `NewLibrary/libLeanAsm.a`。使用新目录名。这个静态程序不用外部汇编器和归档工具。`make -C linux test-linux-pack` 在源码树中测试。全库构建需另行解压该平台的 `PortableRecovery`，见[建库说明](../tools/PACK.md)与[全库结果](../tests/export/PACKED-LINUX.json)。
+
 ## 从 Lean 标准库和 Mathlib 取出的函数
 
 `make -C linux test-exported` 单独组装[十二个函数](lean-math.s)和[测试程序](../tests/export/leaf.s)，静态链接后核对 133,136 个结果。发布包可直接运行 `bin/lean-math-check`。`examples/LeanMath.s` 和 `examples/LeanMathTest.s` 分别为函数与调用者。需要完整模块的汇编时，按[批量工具说明](../tools/README.md)指定 `--platform linux`。

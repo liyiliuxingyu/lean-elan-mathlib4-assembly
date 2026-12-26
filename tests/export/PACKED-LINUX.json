@@ -1,0 +1,51 @@
+{
+  "archive_bytes": 1140909628,
+  "assembly_bytes": 3039784085,
+  "files": {
+    "LICENSES/mathlib/lean4/LICENSE": "e872b4a399a9cd078babf679143a42d6277bc1ee152b6e286ea95b4cee8e227f",
+    "LICENSES/mathlib/lean4/LICENSES": "a064cac877128fb0ff3ce1caa858eb3a9ef57755885c5a7689642bbacaef0017",
+    "LICENSES/mathlib/mathlib/LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+    "LICENSES/packages/LeanSearchClient/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LICENSES/packages/Qq/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LICENSES/packages/aesop/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LICENSES/packages/batteries/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LICENSES/packages/importGraph/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LICENSES/packages/lean4/LICENSE": "e872b4a399a9cd078babf679143a42d6277bc1ee152b6e286ea95b4cee8e227f",
+    "LICENSES/packages/lean4/LICENSES": "a064cac877128fb0ff3ce1caa858eb3a9ef57755885c5a7689642bbacaef0017",
+    "LICENSES/packages/plausible/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LICENSES/packages/proofwidgets/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "LICENSES/sdk/lean4/LICENSE": "e872b4a399a9cd078babf679143a42d6277bc1ee152b6e286ea95b4cee8e227f",
+    "LICENSES/sdk/lean4/LICENSES": "a064cac877128fb0ff3ce1caa858eb3a9ef57755885c5a7689642bbacaef0017",
+    "MODULES.tsv": "aa10873a265e544c03d3634c39aaf396fd2ac5854f9dea489d2b32cedc314d6b",
+    "NATIVE.json": "4e37f6028f31ad5336d18970775f5482e97ba98d6dad301a963560ce5b179386",
+    "libLeanAsm.a": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c",
+    "programs/LakeMain.o": "42e51fcc9f12577f3b8ce1dc2efa220cc215825378020fa8ebe4b76edabd77bd",
+    "programs/LeanChecker.o": "3f7dc054e28acd15337019ec1c7ddfba4ab5db1eb290df2e13d2509ef9ce7e90",
+    "programs/LeanExport.o": "0143169435f0275d643deba9316527f124aab688b0f0320781e6d4d8c7d7c87e",
+    "programs/LeanIR.o": "5639ee795f2c97edc05918fbac8f0248b59684268471a90fac60747581f253f9",
+    "programs/Leanc.o": "b44b8bdc8c05e8cf714909013405d97fbb88780336a79d5b1d828df58991991b"
+  },
+  "identical_programs": {
+    "everything": "ba246d6d5df92ea87b67cc4d34e9e3d464b4df1537a92be7f7f032bde814006b",
+    "lake": "f845cb2bffac886042ef990897f44aa8a4b30f188c01bfbfd8aec711beaea995",
+    "lean": "3b14c50dec18f23dcf0cc082376421468cee52bad0c7145ad7764ef559f419d3",
+    "leanc": "0139fdb7afb1a7d1fd456e552e8c400758f1af0b7205c26d61700c140512d32b",
+    "leanchecker": "3dca5d9f6793dd8be54b5b061fcf601939570f5594e72878a6b4bd58264840d8",
+    "leanexport": "75453994f16139acf4b518a60e2c6e67a91fa1019858ad495fd2ebaf9caa98a3",
+    "leanir": "5b6c451cf2a4296e86469099a753ac982e5db46337a4bb5272cbd885a048cf3d"
+  },
+  "index": {
+    "exports": 540792,
+    "index_bytes": 55589628,
+    "member_bytes": 1084593032,
+    "members": 12115
+  },
+  "modules": 12120,
+  "object_bytes": 1085340712,
+  "packer_bytes": 55976,
+  "packer_sha256": "2575df1cfab3121c244b5edb7b720686be1290a64297b0ef3493511a75105eca",
+  "platform": "linux",
+  "reference_sha256": "7d9a6b1a026bec12dfdf7f72ca3b2e5363647afa098b90b7f0356c410a61c83a",
+  "schema": 1,
+  "source_sha256": "0771dbf363f6982f9b758f2fe338297fea5468af640f81cd4aa7216eb42c94d9"
+}

@@ -22,6 +22,12 @@ if bin/lean-assemble examples/Mix.s "$tmp/bad.o" 2>/dev/null; then exit 1; fi
 test ! -e "$tmp/bad.o"
 cmp "$tmp/rebuilt.o" examples/Demo.o
 echo 'PASS: ELF64 assembly to object and exact comparison'
+bin/lean-pack --check examples/Library
+bin/lean-pack examples/Library "$tmp/pair"
+if bin/lean-pack examples/Library "$tmp/pair" 2>/dev/null; then exit 1; fi
+cmp "$tmp/pair/MODULES.tsv" examples/Library/MODULES.tsv
+test -s "$tmp/pair/libLeanAsm.a"
+echo 'PASS: indexed GNU library from recovered assembly'
 if bin/lean-object examples/Proof.lean "$tmp/bad.s" 2>/dev/null; then exit 1; fi
 test ! -e "$tmp/bad.s"
 echo 'PASS: standalone ELF recovery, GOT, PLT, local branches and no overwrite'

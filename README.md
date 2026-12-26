@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第六十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第六十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 65 阶段 · 用手写汇编直接生成带索引的静态库
+
+把 Windows 便携包的 `examples\Library` 文件夹拖到 [Build-Library.cmd](windows/Build-Library.cmd)，或在 Linux 包内执行 `bin/lean-pack examples/Library NewLibrary`。两边的 [lean-pack](lean4/pack-modules.inc) 都能读取本项目还原的汇编，生成 `libLeanAsm.a`。从已解压目录到建库完成，无需 Python、LLVM 或外部归档工具。
+
+完整测试覆盖每个平台的 12,120 个模块。其中 12,115 个放入库，5 个入口单独输出。独立检查了 [Windows 的 549,439 条](tests/export/PACKED-WINDOWS.json)和 [Linux 的 540,792 条](tests/export/PACKED-LINUX.json)符号索引。每个平台的 22 个输出文件均与参考版相同。再用配套链接工具重建 9 个 Windows 程序和 7 个 Linux 程序，16 份摘要全部一致。[建库说明](tools/PACK.md)列出了范围、命令和复验方法。
 
 ## 第 64 阶段 · Linux 纯汇编写回 ELF64
 

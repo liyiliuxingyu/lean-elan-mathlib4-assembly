@@ -9,8 +9,11 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from audit import audit, inspect
-from check import check, run
+from check import check, run, ROOT
+import sys
+sys.path.insert(0, str(ROOT / "tools"))
 from object_fixture import SOURCE, sample
+from pack_fixture import fixture as library_fixture
 
 
 def verify(archive, scratch):
@@ -82,6 +85,15 @@ def verify(archive, scratch):
             cwd=root, env=env, status=1)
         check(list(root.glob("Rebuilt-*.o")) == [generated])
         print("Portable COFF: exact text and object, Unicode, no overwrite and both batch wrappers passed.")
+        fixtures, library = library_fixture("windows")
+        example = root / "examples/Library"
+        check(all((example / k).read_bytes() == v for k, v in fixtures.items()))
+        run(shell, "/d", "/c", "Build-Library.cmd", example, "--batch", cwd=root, env=env)
+        built, = root.glob("Library-*-*")
+        check((built / "libLeanAsm.a").read_bytes() == library)
+        run(root / "bin/lean-pack.exe", example, built, cwd=base, env=env, status=1)
+        check((built / "libLeanAsm.a").read_bytes() == library)
+        print("Portable library: exact indexed output and batch wrapper in isolated PATH passed.")
         # These edits are confined to our new disposable copy. A false positive
         # would be worse than a hard failure on an older system.
         proof = root / "examples/Proof.lean"

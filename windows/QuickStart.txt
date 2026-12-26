@@ -25,6 +25,18 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 
 请只使用本项目 Lean-Builder 生成的可信 Windows x64 模块和由 lean-object 还原的规范文本。保留制表符、段名、标签和指令格式，可用 UTF-8、LF 或 CRLF。任意编译器生成的 .s 和桌面示例 Mix.s 不适用。桌面界面的 Mix.o 仍用“反汇编 .o”打开。
 
+从汇编源码目录生成静态库
+--------------------------
+
+把 examples\Library 文件夹拖到 Build-Library.cmd。程序会先检查两份示例汇编，再生成 Library-数字-数字\libLeanAsm.a。也可以用 cmd 单独验证或构建到新目录。
+
+  bin\lean-pack.exe --check examples\Library
+  bin\lean-pack.exe examples\Library NewLibrary
+
+完整构建时，把命令中的 examples\Library 换成已解压的 Windows PortableRecovery 根目录。该目录有 ASSEMBLY.json、NATIVE.json、MODULES.tsv、src 和 LICENSES。不要直接拖 ZIP 文件。请先从可信来源核对压缩包摘要，包内清单用于检查一致性。
+
+程序用手写汇编逐个组装模块，检查源码、目标文件和静态库的 SHA-256，并建立 GNU 符号索引。全量目录含 12,115 个库成员、5 个独立入口、清单和许可证。无需另装编译器或归档工具。为完整构建预留约 2 GiB 可用内存和 2 GiB 输出空间。现有目录不会被覆盖。静态库供链接程序使用，不能双击运行。
+
 Windows 7 复测
 
 目标为 64 位 Windows 7，建议使用 SP1。此版本已做静态兼容检查，尚未在真正的 Windows 7 上运行。

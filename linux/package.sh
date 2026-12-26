@@ -9,7 +9,7 @@ tmp=$(mktemp -d "$out/.package.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 root=$tmp/$name
 mkdir -p "$root/bin" "$root/elan" "$root/examples" "$root/lib"
-for name1 in lean lean-u64-compile lean-cache-check lean-v5-check lean-runtime-check lean-math-check lean-object lean-assemble; do
+for name1 in lean lean-u64-compile lean-cache-check lean-v5-check lean-runtime-check lean-math-check lean-object lean-assemble lean-pack; do
     cp "$out/lean4/$name1" "$root/bin/"
 done
 cp "$out/lean4/frontend/lean-check" "$root/bin/"
@@ -44,6 +44,7 @@ if [ -n "${RELATION_FIXTURES:-}" ]; then
     done
 fi
 python3 -B linux/elf_fixture.py "$root/examples"
+python3 -B tools/pack_fixture.py linux "$root/examples/Library"
 cp linux/check.sh linux/QuickStart.txt LICENSE "$root/"
 if [ -n "${V5_FIXTURES:-}" ]; then
     for ext in lean olean olean.server olean.private; do
@@ -100,7 +101,7 @@ done
     cd "$root"
     {
         sha256sum bin/* elan/* lib/* check.sh QuickStart.txt LICENSE
-        for item in examples/* examples/v5/*; do
+        for item in examples/* examples/v5/* examples/Library/* examples/Library/src/Demo/*; do
             if [ -f "$item" ]; then sha256sum "$item"; fi
         done
     } > SHA256SUMS

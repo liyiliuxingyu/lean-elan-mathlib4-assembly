@@ -19,13 +19,15 @@ runtime_tests := $(runtime)/hash-test $(runtime)/utf8-test $(runtime)/utf8-extra
 all: $(runtime)/liblean-asm-runtime.a $(standalone) elan mathlib4
 
 .PHONY: test-exported
-all: $(runtime)/lean-math-check $(runtime)/lean-object $(runtime)/lean-assemble
-test: test-exported test-linux-object test-linux-assembler
-.PHONY: test-linux-object test-linux-assembler
+all: $(runtime)/lean-math-check $(runtime)/lean-object $(runtime)/lean-assemble $(runtime)/lean-pack
+test: test-exported test-linux-object test-linux-assembler test-linux-pack
+.PHONY: test-linux-object test-linux-assembler test-linux-pack
 test-linux-object: $(runtime)/lean-object
 	python3 -B tests/export/linux_object_check.py "$<"
 test-linux-assembler: $(runtime)/lean-assemble $(runtime)/lean-object
 	python3 -B tests/export/linux_assembler_check.py "$<" "$(runtime)/lean-object"
+test-linux-pack: $(runtime)/lean-pack
+	python3 -B tests/export/pack_check.py "$<"
 test-exported: $(runtime)/lean-math-check
 	"$<"
 
@@ -40,6 +42,16 @@ $(runtime)/lean-assemble.o: linux/lean-assemble.s linux/elf-assemble.inc linux/e
     lean4/asm-names.inc lean4/asm-strings.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
 $(runtime)/lean-assemble: $(runtime)/lean-assemble.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) -o "$@" $^
+
+$(runtime)/lean-pack.o: linux/lean-pack.s linux/elf-assemble.inc linux/elf-directives.inc \
+    linux/elf-fixups.inc linux/elf-layout.inc lean4/amd64-forms.inc lean4/amd64-encode.inc \
+    lean4/asm-names.inc lean4/asm-strings.inc lean4/pack-modules.inc lean4/pack-index.inc \
+    lean4/pack-catalog.inc lean4/pack-manifest.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/pack-sha256.o: mathlib4/sha256.s | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-pack: $(runtime)/lean-pack.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) -o "$@" $^
 
 $(runtime)/lean-math.o: linux/lean-math.s | $(runtime)

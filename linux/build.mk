@@ -19,10 +19,19 @@ runtime_tests := $(runtime)/hash-test $(runtime)/utf8-test $(runtime)/utf8-extra
 all: $(runtime)/liblean-asm-runtime.a $(standalone) elan mathlib4
 
 .PHONY: test-exported
-all: $(runtime)/lean-math-check
-test: test-exported
+all: $(runtime)/lean-math-check $(runtime)/lean-object
+test: test-exported test-linux-object
+.PHONY: test-linux-object
+test-linux-object: $(runtime)/lean-object
+	python3 -B tests/export/linux_object_check.py "$<"
 test-exported: $(runtime)/lean-math-check
 	"$<"
+
+$(runtime)/lean-object.o: linux/lean-object.s linux/recover-elf.inc linux/recover-symbols.inc \
+    linux/recover-sections.inc lean4/recover-text.inc lean4/recover-x64.inc lean4/amd64-decode.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-object: $(runtime)/lean-object.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) -o "$@" $^
 
 $(runtime)/lean-math.o: linux/lean-math.s | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"

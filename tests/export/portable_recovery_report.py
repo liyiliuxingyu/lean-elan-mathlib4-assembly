@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check the portable tool's archive, rebuilt native library and relinked EXEs."""
+"""Check the portable tool's archive, rebuilt native library and relinked programs."""
 import argparse
 import json
 from pathlib import Path
@@ -12,22 +12,33 @@ from assembly_only import catalog
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for key in ("windows", "exe", "reference", "out"):
+    platform = p.add_mutually_exclusive_group(required=True)
+    platform.add_argument("--windows", type=Path)
+    platform.add_argument("--linux", type=Path)
+    for key in ("exe", "reference", "out"):
         p.add_argument("--" + key, type=Path, required=True)
     args = p.parse_args()
     driver = hash_path(args.exe)
     baseline = Path(__file__).with_name("ASSEMBLY-RESULTS.json")
-    original = json.loads(baseline.read_bytes())["results"]["Windows"]
-    previous = baseline.with_name("NATIVE-RECOVERY.json")
-    ref = json.loads(previous.read_bytes())["result"]
+    target = "Windows" if args.windows else "Linux"
+    original = json.loads(baseline.read_bytes())["results"][target]
+    if args.windows:
+        previous = baseline.with_name("NATIVE-RECOVERY.json")
+        ref = json.loads(previous.read_bytes())["result"]
+    else:
+        previous = baseline.with_name("OBJECT-RESULTS.json")
+        ref = json.loads(previous.read_bytes())["results"][target]
     require(hash_path(args.reference) == ref["archive_sha256"], "wrong reference ZIP")
-    folder = args.windows
-    current = audit(folder, "Windows", original, driver)
-    for key in ("totals", "sample", "libLeanAsm", "identical_programs"):
+    folder = args.windows or args.linux
+    current = audit(folder, target, original, driver)
+    for key in ("functions", "instructions", "assembly_bytes", "objects", "object_bytes"):
+        require(current["totals"][key] == ref["totals"][key], "portable census differs: " + key)
+    for key in ("sample", "libLeanAsm", "identical_programs"):
         require(current[key] == ref[key], "portable result differs: " + key)
     # audit() verified the actual bytes of every module against the manifest.
     # Match that manifest to the independently produced, pinned source archive.
-    with ZipFile(folder / "LeanAsm-Windows-x64-FromObjects.zip") as actual, ZipFile(args.reference) as old:
+    archive = folder / f"LeanAsm-{target}-x64-FromObjects.zip"
+    with ZipFile(archive) as actual, ZipFile(args.reference) as old:
         a_meta, a_rows, a_spec = catalog(actual)
         b_meta, b_rows, b_spec = catalog(old)
         require((a_meta, a_rows, a_spec["sources"]) == (b_meta, b_rows, b_spec["sources"]),

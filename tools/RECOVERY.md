@@ -106,6 +106,25 @@ python -B tests/export/portable_recovery_report.py --windows build/portable-chec
 
 [本次验收](../tests/export/PORTABLE-WINDOWS.json)中的 `same_sources` 为 12,120。每份汇编源码的 SHA-256 都与第 58 阶段单独用 LLVM 解码的版本相同。ZIP 中记录了不同程序的指纹，因此两个归档的整体摘要不同。静态库及 9 个程序都与原基线完全一致。两轮汇编均在现代 Windows 上运行。Windows 7 x64 只做便携版静态检查，附 `Win7-Test.cmd` 供实机复测。
 
+## Linux 便携版还原
+
+[Linux 命令](../linux/lean-object.s)与 Windows 共用[解码器](../lean4/amd64-decode.inc)及[指令遍历](../lean4/recover-x64.inc)。[符号处理](../linux/recover-symbols.inc)将同节标签按地址排序，并根据函数编号重新打开共享常量池。[节输出](../linux/recover-sections.inc)将数据、符号和 RELA 按偏移合并。代码里的 `@PLT`、`@GOTPCREL` 和显式加数在还原时保留。汇编语法针对 LLVM 23，不能保证由其他汇编器生成相同的 ELF 字节。
+
+下面的 `--reference` 指向第 57 阶段的 Linux 恢复归档。[批量脚本](../linux/recover_modules.py)先用 [OBJECT-RESULTS.json](../tests/export/OBJECT-RESULTS.json) 校验它的摘要，再取清单里的逐模块哈希。每个模块的正文都来自 `lean-object` 的标准输出。该过程可在没有 LLVM 的 Linux x86-64 环境运行。
+
+```sh
+make -C linux test-linux-object
+python3 -B linux/recover_modules.py --native build/native-linux --exe build/lean4/lean-object --reference build/l/LeanAsm-Linux-x64-FromObjects.zip --out build/portable-linux/LeanAsm-Linux-x64-FromObjects.zip --jobs 2
+```
+
+在开发机上独立复验时，先把上节的 `$recovered` 指到新的 Linux 归档，重新计算 `$hash`。将 `one`、`cache` 和 `Native` 的目录改到 `build/portable-linux`，依次执行上节的单模块恢复、预组装和全库恢复。按[Linux 运行时链接步骤](ASSEMBLY.md)将 7 个程序全部生成到 `build/portable-linux/Linked`，再运行下方命令。请使用打包时的同一份 Linux 可执行文件，记录中包含其 SHA-256。
+
+```sh
+python3 -B tests/export/portable_recovery_report.py --linux build/portable-linux --exe build/lean4/lean-object --reference build/l/LeanAsm-Linux-x64-FromObjects.zip --out build/result-portable-linux.json
+```
+
+[实测](../tests/export/PORTABLE-LINUX.json)中，12,120 个模块的汇编 SHA-256 逐个相同，合计 3,039,784,085 字节。每个 ELF 目标文件、静态库和 7 个程序全部与基线一致。
+
 ## 指令对照测试
 
 开发测试可以同时检查 Windows 和 Linux 的真实指令流。在已有 GNU as、MinGW GCC、LLVM 23 导入库和 DLL 的开发环境中运行以下命令。将 `$llvmLib` 设为本地 `libLLVM-23.dll.a` 的路径，并使系统能找到相应的 DLL。[提取器](../tests/export/decoder_sections.py)按已验证的模块表读取归档成员和单独的程序入口。[对照程序](../tests/export/decoder_check.c)只在测试时链接 LLVM。

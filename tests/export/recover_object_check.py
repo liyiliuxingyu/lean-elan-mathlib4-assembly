@@ -15,6 +15,7 @@ sys.path[:0] = [str(ROOT / part) for part in ("tools", "windows", "linux")]
 from assembly_export import digest
 from assembly_only import ModuleArchive, ordered
 from native_archive import write_member
+import elf_fixture
 from object_fixture import sample, SOURCE
 from decoder_sections import sections
 from preassemble import COFF_MARKER, SOURCE_NAME
@@ -49,6 +50,9 @@ class RoundTrip(unittest.TestCase):
         self.assertIn(b"[rip + item]", SOURCE)
         self.assertIn(b"jmp\tworker", SOURCE)
         self.assertNotIn(b".byte", SOURCE)
+        self.assertEqual(list(sections(elf_fixture.sample(), "linux")), [(64, 0), (64, 27)])
+        self.assertIn(b"worker@PLT", elf_fixture.SOURCE)
+        self.assertIn(b"item@GOTPCREL", elf_fixture.SOURCE)
 
     def test_instruction_census(self):
         head = b'\t.intel_syntax noprefix\n\t.section .text$f,"xr",one_only,f\nf:\n'
@@ -195,6 +199,8 @@ class RoundTrip(unittest.TestCase):
                 try:
                     if win:
                         self.assertEqual(sample(), decoder.assemble(SOURCE))
+                    else:
+                        self.assertEqual(elf_fixture.sample(), decoder.assemble(elf_fixture.SOURCE))
                     original = decoder.assemble(prefix + text.encode())
                     code, counts = reader(platform)(original, decoder)
                     self.assertEqual(original, decoder.assemble(code))

@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第六十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第六十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -9,6 +9,8 @@
 `--disassemble-u64-o` 从同平台的直接输出恢复 GNU 汇编。改动指令选择、栈布局或封装格式时，同步检查 [编码器](lean4/uint64-x64.inc)、[读取器](lean4/uint64-decode.inc) 和[往返测试](tests/uint64/recover.py)。两端都应先核对汇编文本，再实际链接并运行。
 
 第 61 阶段的 [lean-object](windows/lean-object.s) 用于可信的 Lean-Builder AMD64 COFF。更改 [x86-64 解码器](lean4/amd64-decode.inc)时，先对两个平台的完整指令流做[对照测试](tools/RECOVERY.md#指令对照测试)，再对原始归档执行[独立验证](tools/RECOVERY.md#便携版还原与独立验证)。保留小型 UInt64 编译器自己的读写测试。
+
+第 62 阶段增加了与 Windows 共享指令遍历的 [Linux ELF64 入口](linux/lean-object.s)。`make -C linux test-linux-object` 可复验实际 ELF 程序。改动 [跳转和重定位输出](lean4/recover-x64.inc)或[文本输出](lean4/recover-text.inc)后，同时运行两平台的 `lean-object` 和 Windows 完整驱动的恢复测试。另请保留[两种归档的逐项核对](tools/RECOVERY.md#linux-便携版还原)。
 
 第 53 阶段分开保存[汇编源码包和验证记录](tools/ASSEMBLY.md)。改动归档格式、指令生成或链接流程后，先对 `Mathlib.Data.UInt` 运行单模块恢复，再核对全量静态库与各程序的 SHA-256。继续保留 `.lean`、`.c`、`.s`、`.o` 和反汇编供逐层排查。
 

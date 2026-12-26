@@ -7,6 +7,15 @@ trap 'rm -rf -- "$tmp"' EXIT
 export ELAN_HOME="$tmp/elan"
 sha256sum -c SHA256SUMS >/dev/null
 bin/lean --version
+bin/lean-object examples/Demo.o "$tmp/Demo.s"
+cmp "$tmp/Demo.s" examples/Demo.s
+bin/lean-object examples/Demo.o - > "$tmp/stream.s"
+cmp "$tmp/stream.s" examples/Demo.s
+if bin/lean-object examples/Demo.o "$tmp/Demo.s" 2>/dev/null; then exit 1; fi
+cmp "$tmp/Demo.s" examples/Demo.s
+if bin/lean-object examples/Proof.lean "$tmp/bad.s" 2>/dev/null; then exit 1; fi
+test ! -e "$tmp/bad.s"
+echo 'PASS: standalone ELF recovery, GOT, PLT, local branches and no overwrite'
 bin/lean-math-check > "$tmp/selected.log"
 grep -Fx "PASS: 12 functions, 133136 results (Lean SDK + Mathlib)" "$tmp/selected.log"
 bin/lean-runtime-check

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第六十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第六十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 62 阶段 · 用手写汇编从 Linux ELF64 还原源码
+
+在 Linux 便携包内运行 `bin/lean-object examples/Demo.o restored.s`，再用 `cmp restored.s examples/Demo.s` 比对。这个[静态程序](linux/lean-object.s)通过系统调用读写文件，与 Windows 共享[指令解码](lean4/amd64-decode.inc)和[跳转恢复](lean4/recover-x64.inc)。[ELF 实现](linux/recover-elf.inc)单独处理节、符号、显式重定位加数和常量池。
+
+在隔离的 Linux x86-64 虚拟机中，从 12,120 个 ELF64 目标文件还原了 84,051,520 条指令。开发机另用 LLVM 23 重新组装，静态库与 7 个程序的 SHA-256 全部相同。[验收记录](tests/export/PORTABLE-LINUX.json)和[复验步骤](tools/RECOVERY.md#linux-便携版还原)分别列出归档、程序和测试范围。
 
 ## 第 61 阶段 · 用手写汇编把 Windows 目标文件还原为源码
 

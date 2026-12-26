@@ -57,7 +57,7 @@ def build_driver(dst, utf8=False):
     with tempfile.TemporaryDirectory(dir=dst) as work:
         tmp = Path(work)
         (tmp / "build-args.inc").write_bytes(("\n".join(args) + "\n").encode("ascii"))
-        subprocess.run(["as", "--64", "-I", HERE, HERE / "builder.s", "-o", "builder.o"], cwd=tmp, check=True)
+        subprocess.run(["as", "--64", "-I", HERE, "-I", HERE.parent, HERE / "builder.s", "-o", "builder.o"], cwd=tmp, check=True)
         subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.2", "--major-os-version",
                         "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
                         "--nxcompat", "--high-entropy-va", "-s", "-e", "win_start", "builder.o",

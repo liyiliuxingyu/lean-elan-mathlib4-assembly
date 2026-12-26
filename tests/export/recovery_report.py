@@ -51,7 +51,7 @@ def audit_zip(archive, target, builder_sha256=None):
             for key, value in total.items():
                 require(reco["totals"][key] == value, f"{target} {key} census differs: {value}")
         else:
-            require(target == "Windows" and reco["builder_sha256"] == builder_sha256,
+            require(target in ("Windows", "Linux") and reco["builder_sha256"] == builder_sha256,
                     "unexpected native recovery program")
             for key in ("objects", "assembly_bytes"):
                 require(reco[key] == total[key], f"{key} differs from recovery manifest")

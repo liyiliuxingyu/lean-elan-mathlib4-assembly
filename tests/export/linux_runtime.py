@@ -4,11 +4,14 @@
 import argparse
 import gzip
 import io
+import json
 from pathlib import Path
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "linux"))
 import runtime_inputs as inputs
@@ -17,6 +20,42 @@ import package_full as package
 
 
 class LinuxRuntime(unittest.TestCase):
+    def test_reference_resources(self):
+        code, header = b"expected C", b"expected header"
+        sha = package.digest
+        spec = {"schema": 1, "files": {}}
+        meta = {"archive_sha256": "native", "headers": {"lean.h": sha(header)}}
+        link = {"archive_sha256": "native", "files": {"Everything.c": sha(code)}}
+        data = {"RUNTIME.json": json.dumps(spec), "sources/sdk/lean/lean.h": header,
+                "example/LINK.json": json.dumps(link), "example/Everything.c": code,
+                "example/Everything.o": b"ignored binary", "../bad": b"not extracted"}
+        with TemporaryDirectory() as tmp, patch.object(package, "EVERYTHING_C", sha(code)):
+            path = Path(tmp) / "reference.zip"
+
+            def unpack(items):
+                with zipfile.ZipFile(path, "w") as z:
+                    for name, content in items.items():
+                        z.writestr(name, content)
+                return package.resources(path, spec, meta)
+
+            self.assertEqual(package.resources(None, spec, meta), {})
+            self.assertEqual(unpack(data), {"lean.h": header, "Everything.c": code})
+            for key in ("sources/sdk/lean/lean.h", "example/Everything.c", "RUNTIME.json",
+                        "example/LINK.json"):
+                with self.assertRaises(ValueError):
+                    unpack({k: v for k, v in data.items() if k != key})
+            for key, bad in [("sources/sdk/lean/lean.h", b"changed"),
+                             ("example/Everything.c", b"changed"), ("RUNTIME.json", b"{}"),
+                             ("example/LINK.json", json.dumps(dict(link, archive_sha256="other"))),
+                             ("example/LINK.json", json.dumps(dict(link, files={"Everything.c": "x"})))]:
+                with self.assertRaises(ValueError):
+                    unpack({**data, key: bad})
+            unpack(data)
+            with self.assertWarns(UserWarning), zipfile.ZipFile(path, "a") as z:
+                z.writestr("example/Everything.c", code)
+            with self.assertRaises(ValueError):
+                package.resources(path, spec, meta)
+
     def test_input_versions(self):
         self.assertEqual(len(inputs.packages()), 18)
         with TemporaryDirectory() as tmp:

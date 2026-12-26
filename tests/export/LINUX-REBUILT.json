@@ -1,0 +1,120 @@
+{
+  "archive": {
+    "bytes": 3616959704,
+    "files": 72780,
+    "manifest": "51c0dd3016eebbd9cee9e76f234f41576170401469f883a78d2e415800a52978",
+    "sha256": "71924999c8b97fcd924d5bd78d5f199592892d2341b1d689af8b21869fce4ec5"
+  },
+  "libLeanAsm": {
+    "members": 12115,
+    "sha256": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c"
+  },
+  "module_source": "b7cbe95c0592658d506643c0455fb69ae0eee53e6199d7bba044cabb84aa14a9",
+  "modules": 12120,
+  "programs": {
+    "everything": {
+      "linked": 11937,
+      "needed": [
+        "libc.musl-x86_64.so.1",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libstdc++.so.6",
+        "libuv.so.1"
+      ],
+      "required": 11542,
+      "sha256": "ba246d6d5df92ea87b67cc4d34e9e3d464b4df1537a92be7f7f032bde814006b"
+    },
+    "lake": {
+      "linked": 2865,
+      "needed": [
+        "libc.musl-x86_64.so.1",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libstdc++.so.6",
+        "libuv.so.1"
+      ],
+      "required": 2865,
+      "sha256": "f845cb2bffac886042ef990897f44aa8a4b30f188c01bfbfd8aec711beaea995"
+    },
+    "lean": {
+      "linked": 2701,
+      "needed": [
+        "libc.musl-x86_64.so.1",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libstdc++.so.6",
+        "libuv.so.1"
+      ],
+      "required": 2701,
+      "sha256": "3b14c50dec18f23dcf0cc082376421468cee52bad0c7145ad7764ef559f419d3"
+    },
+    "leanc": {
+      "linked": 2702,
+      "needed": [
+        "libc.musl-x86_64.so.1",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libstdc++.so.6",
+        "libuv.so.1"
+      ],
+      "required": 689,
+      "sha256": "0139fdb7afb1a7d1fd456e552e8c400758f1af0b7205c26d61700c140512d32b"
+    },
+    "leanchecker": {
+      "linked": 2705,
+      "needed": [
+        "libc.musl-x86_64.so.1",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libstdc++.so.6",
+        "libuv.so.1"
+      ],
+      "required": 942,
+      "sha256": "3dca5d9f6793dd8be54b5b061fcf601939570f5594e72878a6b4bd58264840d8"
+    },
+    "leanexport": {
+      "linked": 2707,
+      "needed": [
+        "libc.musl-x86_64.so.1",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libstdc++.so.6",
+        "libuv.so.1"
+      ],
+      "required": 2707,
+      "sha256": "75453994f16139acf4b518a60e2c6e67a91fa1019858ad495fd2ebaf9caa98a3"
+    },
+    "leanir": {
+      "linked": 2702,
+      "needed": [
+        "libc.musl-x86_64.so.1",
+        "libcrypto.so.3",
+        "libgcc_s.so.1",
+        "libstdc++.so.6",
+        "libuv.so.1"
+      ],
+      "required": 1253,
+      "sha256": "5b6c451cf2a4296e86469099a753ac982e5db46337a4bb5272cbd885a048cf3d"
+    }
+  },
+  "schema": 1,
+  "target": "x86_64-unknown-linux-musl",
+  "tests": {
+    "checks": [
+      "PASS: solver",
+      "PASS: full file inventory",
+      "PASS: Linux Lean version, paths, compiler, runtime and rejected proof",
+      "PASS: incremental SAT solver",
+      "PASS: Lake, flag queries, exports, proof replay and IR",
+      "PASS: import Lean, Std and Lake, emit C and run the program",
+      "PASS: Mathlib.Data.Bool.Basic export and kernel replay",
+      "PASS: native Mathlib program on 264 inputs plus an invalid argument",
+      "PASS: interpreter agrees with native code and the numeric reference",
+      "PASS: import Mathlib and reproduce C from source",
+      "PASS: leanc with GCC, ELF reassembly, direct object and relocation listing",
+      "PASS: LeanAsm Linux x86-64"
+    ],
+    "console_sha256": "665e44e4d841853cfa8b613cafac325a7fd6f4ea396d35960ef6dc02096d9c5e",
+    "exit": 0
+  }
+}

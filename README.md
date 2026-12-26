@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第五十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第五十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 59 阶段 · Linux 完整包与三轮上游内核复核
+
+[Linux 重编报告](tests/export/REBUILD-LINUX.json)核对了 SDK、依赖和 Mathlib 的 12,120 个模块。用从 ELF 还原的汇编重新链接 7 个程序，搭配重建的模块数据组成[完整离线包](linux/FULL.md#从还原的汇编生成完整包)。[Alpine 离线自测](tests/export/LINUX-REBUILT.json)包括完整导入 Mathlib、重编 C、解释执行与本机程序对照。
+
+Windows 上的[三轮上游内核复核](tests/export/REPLAY-COMPARISON.json)覆盖 585,804 条定理记录，15 份输出逐字节一致。复核使用 `.olean` 中的证明项，手写汇编检查器的覆盖率另计。
 
 ## 第 58 阶段 · Windows 手写汇编驱动从 COFF 还原汇编
 

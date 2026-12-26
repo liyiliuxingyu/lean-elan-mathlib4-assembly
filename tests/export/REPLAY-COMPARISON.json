@@ -1,0 +1,222 @@
+{
+  "identical_files": {
+    "COVERAGE.tsv": "362f7a08df352add58d8076676da63e299b376f3598b8f9500dd43158bbd1117",
+    "Controls.log": "202472b6377cf26dce5d49da6e4100083247a2fac02f0a2fd6f2d92524b60fc3",
+    "Controls.tsv": "97047829bce44f813b321200a96f42d5d2f50deb86ba036cf544ba23d1cac16c",
+    "Lake.log": "305b2384680c777d8aa222e47c0b974d4da9dab559dd4b84be42df176f9393dc",
+    "Lake.tsv": "59fcbfe81fb699bfe98af810accf8faf433e7b9c78558e263c402c411f9c6400",
+    "LeanChecker.log": "07db11bd5a4d3ef0db28e73bbbbbbe59c021cc8d7db39cfc290d46e5f3c416b9",
+    "LeanChecker.tsv": "e6ac8f5585bc9ba2f7c7dc408c1cf5a9fed8b375c052fb867bd00a7b3cfc236b",
+    "LeanExport.log": "c2ce851922b25deb48e2dd34a2e3c6b0e0835a52e1970848afcec3675ef98ee0",
+    "LeanExport.tsv": "a26687dc128fab0ea7cf93db579eb3f448c8dfd49f3726f8c166e3788dc6887d",
+    "LeanIR.log": "c1329f346e9b2deeda69bc64bbac379186866a75380c3554ca85dd12da8bb3c6",
+    "LeanIR.tsv": "12f7821e716386f188b0824cba798c1a4453dec3595cce96fa29f0232ed7d307",
+    "Leanc.log": "42b8632a8faaf1012685e8f62685d1dc7e11f5aab69b973cae2af8d83505720e",
+    "Leanc.tsv": "acb9d763a1dc4fa65ce5487f0d5bfaf84fb1a1fe40599990bf84b4d7a24fe8a5",
+    "Mathlib.log": "1e2522ff7a57517e007055b69bf70d85009ae9d8b3d271e37d9ec9220cd7f079",
+    "Mathlib.tsv": "5f30a129adf2343db11cc86c5ee17775d22e02740ecf86efbe92554ffb0384d4"
+  },
+  "inventory": "a254270b8c8ba75fe69bbed171acf0ecd065a9bf660c3f17380618326a3d943a",
+  "libraries": {
+    "LeanSDK": {
+      "axioms": 85,
+      "constants": 250339,
+      "direct_sorry": 0,
+      "modules": 2890,
+      "theorems": 99880,
+      "unsafe_or_partial": 5057
+    },
+    "LeanSearchClient": {
+      "axioms": 0,
+      "constants": 203,
+      "direct_sorry": 0,
+      "modules": 4,
+      "theorems": 19,
+      "unsafe_or_partial": 1
+    },
+    "Mathlib": {
+      "axioms": 0,
+      "constants": 612500,
+      "direct_sorry": 0,
+      "modules": 8803,
+      "theorems": 478189,
+      "unsafe_or_partial": 1353
+    },
+    "Qq": {
+      "axioms": 0,
+      "constants": 639,
+      "direct_sorry": 0,
+      "modules": 14,
+      "theorems": 36,
+      "unsafe_or_partial": 43
+    },
+    "aesop": {
+      "axioms": 0,
+      "constants": 6529,
+      "direct_sorry": 0,
+      "modules": 132,
+      "theorems": 780,
+      "unsafe_or_partial": 223
+    },
+    "batteries": {
+      "axioms": 0,
+      "constants": 10620,
+      "direct_sorry": 0,
+      "modules": 206,
+      "theorems": 6366,
+      "unsafe_or_partial": 301
+    },
+    "importGraph": {
+      "axioms": 0,
+      "constants": 2115,
+      "direct_sorry": 0,
+      "modules": 42,
+      "theorems": 282,
+      "unsafe_or_partial": 16
+    },
+    "plausible": {
+      "axioms": 0,
+      "constants": 621,
+      "direct_sorry": 0,
+      "modules": 13,
+      "theorems": 87,
+      "unsafe_or_partial": 14
+    },
+    "proofwidgets": {
+      "axioms": 0,
+      "constants": 1199,
+      "direct_sorry": 0,
+      "modules": 16,
+      "theorems": 165,
+      "unsafe_or_partial": 20
+    }
+  },
+  "reports": [
+    {
+      "inputs": {
+        "exe": "fcf9c908774ab4f23e5d2b600bf322875617617b5644d39e519cbb0ddf8a994c",
+        "inventory": "a254270b8c8ba75fe69bbed171acf0ecd065a9bf660c3f17380618326a3d943a",
+        "kit": "00d9a63ebcdb0edbcc9ced034b8dbb7b58747c5294cabd307218f5fccd041450"
+      },
+      "result": "928bada174c2d6d626582a876bda109b963ee0c097031123b9535c6be7fcfab6"
+    },
+    {
+      "inputs": {
+        "exe": "bef43ad58102802d0b8ef2ef3c24177b676c45b18be8294e46665e6be665ff69",
+        "inventory": "a254270b8c8ba75fe69bbed171acf0ecd065a9bf660c3f17380618326a3d943a",
+        "kit": "ca05079fdef838d6b0a6fdca1f48d45198c396b4004723eb26c488bb10dc58a8"
+      },
+      "result": "322dcfc2fd2e015e870dd65b96cf0753f70581693f39c93ddc24a2a76997732c"
+    },
+    {
+      "inputs": {
+        "exe": "3e0624d3f0ccb9f46ab0159f734db29f3d6c980c7f27f2dc892a5e0a9c0dc981",
+        "inventory": "a254270b8c8ba75fe69bbed171acf0ecd065a9bf660c3f17380618326a3d943a",
+        "kit": "b7cbe95c0592658d506643c0455fb69ae0eee53e6199d7bba044cabb84aa14a9"
+      },
+      "result": "2fff748adfe6d6ecb059cb2de25f69a7c0ea1c99905056d645a754cf5b37c297"
+    }
+  ],
+  "runs": {
+    "Lake": {
+      "axioms": 85,
+      "constants": 250305,
+      "direct_sorry": 0,
+      "duplicates_rechecked": 1849,
+      "log_sha256": "305b2384680c777d8aa222e47c0b974d4da9dab559dd4b84be42df176f9393dc",
+      "modules": 2886,
+      "roots": [
+        "Lake.All",
+        "LakeMain"
+      ],
+      "table_sha256": "59fcbfe81fb699bfe98af810accf8faf433e7b9c78558e263c402c411f9c6400",
+      "tag": "Lake",
+      "theorems": 99878,
+      "unsafe_or_partial": 5057
+    },
+    "LeanChecker": {
+      "axioms": 4,
+      "constants": 115580,
+      "direct_sorry": 0,
+      "duplicates_rechecked": 1548,
+      "log_sha256": "07db11bd5a4d3ef0db28e73bbbbbbe59c021cc8d7db39cfc290d46e5f3c416b9",
+      "modules": 942,
+      "roots": [
+        "LeanChecker"
+      ],
+      "table_sha256": "e6ac8f5585bc9ba2f7c7dc408c1cf5a9fed8b375c052fb867bd00a7b3cfc236b",
+      "tag": "LeanChecker",
+      "theorems": 75916,
+      "unsafe_or_partial": 1571
+    },
+    "LeanExport": {
+      "axioms": 4,
+      "constants": 238280,
+      "direct_sorry": 0,
+      "duplicates_rechecked": 1844,
+      "log_sha256": "c2ce851922b25deb48e2dd34a2e3c6b0e0835a52e1970848afcec3675ef98ee0",
+      "modules": 2707,
+      "roots": [
+        "LeanExport"
+      ],
+      "table_sha256": "a26687dc128fab0ea7cf93db579eb3f448c8dfd49f3726f8c166e3788dc6887d",
+      "tag": "LeanExport",
+      "theorems": 98108,
+      "unsafe_or_partial": 4893
+    },
+    "LeanIR": {
+      "axioms": 4,
+      "constants": 131183,
+      "direct_sorry": 0,
+      "duplicates_rechecked": 1290,
+      "log_sha256": "c1329f346e9b2deeda69bc64bbac379186866a75380c3554ca85dd12da8bb3c6",
+      "modules": 1253,
+      "roots": [
+        "LeanIR"
+      ],
+      "table_sha256": "12f7821e716386f188b0824cba798c1a4453dec3595cce96fa29f0232ed7d307",
+      "tag": "LeanIR",
+      "theorems": 60936,
+      "unsafe_or_partial": 2759
+    },
+    "Leanc": {
+      "axioms": 4,
+      "constants": 70457,
+      "direct_sorry": 0,
+      "duplicates_rechecked": 1048,
+      "log_sha256": "42b8632a8faaf1012685e8f62685d1dc7e11f5aab69b973cae2af8d83505720e",
+      "modules": 689,
+      "roots": [
+        "Leanc"
+      ],
+      "table_sha256": "acb9d763a1dc4fa65ce5487f0d5bfaf84fb1a1fe40599990bf84b4d7a24fe8a5",
+      "tag": "Leanc",
+      "theorems": 49313,
+      "unsafe_or_partial": 782
+    },
+    "Mathlib": {
+      "axioms": 4,
+      "constants": 850852,
+      "direct_sorry": 0,
+      "duplicates_rechecked": 10741,
+      "log_sha256": "1e2522ff7a57517e007055b69bf70d85009ae9d8b3d271e37d9ec9220cd7f079",
+      "modules": 11542,
+      "roots": [
+        "Mathlib"
+      ],
+      "table_sha256": "5f30a129adf2343db11cc86c5ee17775d22e02740ecf86efbe92554ffb0384d4",
+      "tag": "Mathlib",
+      "theorems": 581541,
+      "unsafe_or_partial": 6178
+    }
+  },
+  "schema": 1,
+  "totals": {
+    "axioms": 85,
+    "constants": 884765,
+    "direct_sorry": 0,
+    "modules": 12120,
+    "theorems": 585804,
+    "unsafe_or_partial": 7028
+  }
+}

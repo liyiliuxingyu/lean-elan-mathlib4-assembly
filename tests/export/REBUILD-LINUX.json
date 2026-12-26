@@ -1,0 +1,65 @@
+{
+  "archives": {
+    "mathlib": {
+      "archive": "febfcbe3ef1b006ab60fac73644c57d287bcd2340a28f0e4cb2a8ee18bfbdff8",
+      "identical_zip": true,
+      "index": "ced31111ef6a4bcbbcfce804dd93a516ab014044c0b52a64c6ea341a1cee5cfd",
+      "kind": "mathlib",
+      "modules": 8803,
+      "public_functions": 217338,
+      "total_bytes": {
+        "assembly": 1171529111,
+        "c": 446406011,
+        "disassembly": 2733216475,
+        "lean": 104228627,
+        "object": 362488656
+      }
+    },
+    "packages": {
+      "archive": "a2ee00ad35189db35e04b802c2f62d2b260bd975ec46fa4f6d0623db36393222",
+      "identical_zip": true,
+      "index": "e44c6cc7734e2e1023a79d5f4678239185e5539e6a8416874b34c77939c99914",
+      "kind": "packages",
+      "modules": 427,
+      "public_functions": 30630,
+      "total_bytes": {
+        "assembly": 244743223,
+        "c": 79836017,
+        "disassembly": 710277957,
+        "lean": 2385773,
+        "object": 74788360
+      }
+    },
+    "sdk": {
+      "archive": "37da1a6c473217185519acd5aa262fc3d8dbaeff7c6d1a3a4875ea8474306bf0",
+      "identical_zip": true,
+      "index": "89bac4fe7bb7e1631fdf3e179f8875a36bbe698dea29d2cf067f50c8b9c0f712",
+      "kind": "sdk",
+      "modules": 2890,
+      "public_functions": 269773,
+      "total_bytes": {
+        "assembly": 2161358060,
+        "c": 722181357,
+        "disassembly": 6068981119,
+        "lean": 33438099,
+        "object": 648063696
+      }
+    }
+  },
+  "modules": 12120,
+  "native": {
+    "archive_sha256": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c",
+    "members": 12115,
+    "modules_sha256": "aa10873a265e544c03d3634c39aaf396fd2ac5854f9dea489d2b32cedc314d6b",
+    "programs": {
+      "programs/LakeMain.o": "42e51fcc9f12577f3b8ce1dc2efa220cc215825378020fa8ebe4b76edabd77bd",
+      "programs/LeanChecker.o": "3f7dc054e28acd15337019ec1c7ddfba4ab5db1eb290df2e13d2509ef9ce7e90",
+      "programs/LeanExport.o": "0143169435f0275d643deba9316527f124aab688b0f0320781e6d4d8c7d7c87e",
+      "programs/LeanIR.o": "5639ee795f2c97edc05918fbac8f0248b59684268471a90fac60747581f253f9",
+      "programs/Leanc.o": "b44b8bdc8c05e8cf714909013405d97fbb88780336a79d5b1d828df58991991b"
+    },
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "platform": "linux",
+  "schema": 1
+}

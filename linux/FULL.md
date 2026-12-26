@@ -1,8 +1,8 @@
 # 在 Linux 运行从汇编链接的 Lean 和 Mathlib
 
-[便携版](README.md)是手写汇编工具集。本包运行上游 Lean 4.39.0-nightly-2026-12-19、Lake、leanchecker、leanexport、leanir、leanc 和完整导入 Mathlib 的原生示例。七个程序都用 Linux ELF64 目标文件链接。构建输入、程序摘要和导入范围见[本轮结果](../tests/export/LINUX-RESULTS.json)。
+[便携版](README.md)是手写汇编工具集。本包运行上游 Lean 4.39.0-nightly-2026-12-19、Lake、leanchecker、leanexport、leanir、leanc 和完整导入 Mathlib 的原生示例。七个程序都用 Linux ELF64 目标文件链接。构建输入、程序摘要和导入范围见[初版结果](../tests/export/LINUX-RESULTS.json)和[重建版结果](../tests/export/LINUX-REBUILT.json)。
 
-如果只链接程序，可以使用[两份仅含汇编和元数据的包](../tools/ASSEMBLY.md#linux-x86-64)。下方步骤保留开发头文件，适用于生成完整运行目录。
+如果只链接程序，可以使用[两份仅含汇编和元数据的包](../tools/ASSEMBLY.md#linux-x86-64)。生成完整离线包还要准备模块数据、SDK 头文件和自测用的 C 文本。
 
 ## 使用和自测
 
@@ -54,6 +54,28 @@ python -B linux/package_full.py --verify "$d/LeanAsm-Linux-4.39-x64.tar.gz"
 `Native` 由 12,115 个模块目标组成的静态库和五个入口目标构成。模块为 x86-64 Linux 生成，运行时和链接器选用 musl。`Init.System.Platform` 的目标以 Linux 平台宏单独重建，先于静态库解析。`Runtime.zip` 恢复时只用汇编生成机器码，逐一比较 170 个单元、三个库、三个入口或平台目标、示例和 [ABI 辅助符号](dso-handle.s)。`--program all` 同时链接七个程序。只需 Lean 可用 `--program lean` 并去掉 `--example-zip`。
 
 每个程序的 `LINK.json` 记录动态库、实际参与链接的模块数和入口。`LINKED.tsv` 标出哪些模块在导入图内。例如完整示例需要 11,542 个模块，链接器实际取出 11,937 个。运行时仍依赖系统启动文件和动态库。不能据此推断任意目标或其他 C 库的 ABI 都兼容。
+
+## 从还原的汇编生成完整包
+
+本次分两步交叉核验。先按[从源码重编](../windows/BOOTSTRAP.md#批量编译和-linux-目标)复现 SDK、依赖和 Mathlib 三个 ZIP，三份与参考输入逐字节一致。再从[现有 ELF 目标文件](../tools/RECOVERY.md)恢复出汇编，以此替代[纯汇编重建流程](../tools/ASSEMBLY.md#linux-x86-64)中的模块包，使用对应的 SHA-256。静态库、五个独立入口和七个可执行程序均与基准相同。
+
+使用该流程产生的 `$res/inputs`、`Native`、`Support` 和 `Linked`，以及 Windows 上重建的 `Lean-4.39` 工作副本。`--reference-zip` 读取完整 `Runtime.zip` 的运行时清单和示例链接记录，只从中取四个 SDK 头文件与自测用的 `Everything.c`。检查头文件和 C 文件的 SHA-256 后再写入，`version.h` 的目标平台更新为 Linux。它不会从参考包复制目标文件或链接程序。
+
+```powershell
+$kit = "$res/LeanAsm-Linux-4.39"
+$archive = "$res/LeanAsm-Linux-4.39-x64.tar.gz"
+python -B linux/package_full.py --inputs "$res/inputs" --native "$res/Native" `
+    --modules ../copy/rebuilt/Lean-4.39 --runtime "$res/Support" --programs "$res/Linked" `
+    --reference-zip "$archives/Runtime.zip" --out $kit --archive $archive
+python -B tests/export/linux_runtime.py
+```
+
+在断网的 Alpine 3.22 x86-64 虚拟机中运行 `sh Test-All.sh --verify`。本次用 QEMU 串口保存完整输出，包含虚拟机脚本在自测成功后打印的 `LINUX-LEAN-PASS` 和 `ASSEMBLY-TEST-RC=0`。[复核脚本](../tests/export/linux_rebuild_report.py)读取这一格式的日志，同时重新遍历压缩包、比对离线目录清单、链接记录与七个程序的摘要。
+
+```powershell
+python -B tests/export/linux_rebuild_report.py --archive $archive --folder $kit `
+    --log "$res/QEMU.log" --out "$res/result.json"
+```
 
 ## 从上游源码生成 Runtime.zip
 

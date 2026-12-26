@@ -80,6 +80,8 @@ python -B windows/compare_replay.py --modules $modules --out "$r\comparison.json
 
 最后一行需要事先用另一套离线包生成完整的 `..\Replay-Reports`。[比较器](compare_replay.py)重新检查每组表格、诊断、声明清单和合计，再逐字节比较 15 份输出。输入文件和二进制可以不同，报告必须如实保留它们的原始哈希。
 
+[三轮复核结果](../tests/export/REPLAY-COMPARISON.json)分别来自基线、仅重建 SDK 的版本及重建全部模块的版本。三份程序与三套模块输入各自的摘要在 `reports` 中保留。结果中的 15 个文件完全相同。复验时可在命令末尾依次列出这三个报告目录。统计按模块取并集，不累加六组的重复导入。
+
 ### 比较私有缓存和生成报告
 
 `$refKit` 指向从原副本准备的同版离线目录，包含 `OFFLINE.json`。`$r\Lean-4.39` 来自上面的 `--rebuilt`。报告目录用新路径。只用可信且版本匹配的模块文件。
@@ -110,6 +112,8 @@ python -B tools/native_archive.py --platform linux --clang-dir $cc --sdk "$r\lin
 python -B tests/export/rebuild_report.py --platform linux --reference $linux --sdk "$r\linux\sdk" `
     --packages "$r\linux\packages" --mathlib "$r\linux\mathlib" --native "$r\linux\Native" --out "$r\linux\REBUILD-RESULTS.json"
 ```
+
+[本轮 Linux 结果](../tests/export/REBUILD-LINUX.json)记录了三份 ZIP、模块表、静态库与独立入口的校验值。三份 ZIP 都与参考输入相同。接下来可按[完整包复核步骤](../linux/FULL.md#从还原的汇编生成完整包)检查从目标文件还原的汇编是否生成相同的程序。
 
 ### 单独复核 SDK
 

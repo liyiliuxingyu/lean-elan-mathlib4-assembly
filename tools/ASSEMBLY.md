@@ -76,7 +76,7 @@ python -B linux/runtime_link.py --program all --inputs "$res/inputs" --native "$
     --runtime "$res/Support" --example-zip $rt --clang-dir $llvm --out "$res/Linked"
 ```
 
-七个 ELF 程序均与通过 Alpine 虚拟机测试的版本相同。Linux 包另需 musl 等动态库。运行时的纯汇编包省去了 SDK 头文件，要分发带开发头的目录请按[完整步骤](../linux/FULL.md)使用含头文件的 `Runtime.zip`。
+七个 ELF 程序均与通过 Alpine 虚拟机测试的版本相同。Linux 包另需 musl 等动态库。运行时的纯汇编包省去了 SDK 头文件，要分发带开发头的目录可按[完整包步骤](../linux/FULL.md#从还原的汇编生成完整包)使用 `--reference-zip` 从 `Runtime.zip` 另取开发头和自测文本。
 
 ## 生成这些输入
 

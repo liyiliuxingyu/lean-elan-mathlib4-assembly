@@ -10,6 +10,7 @@ import re
 import sys
 import tarfile
 import tempfile
+import zipfile
 
 from runtime_link import (HERE, TARGET, check_runtime, digest, hash_path, require, verify,
                           verify_inputs, canonical, EVERYTHING_C)
@@ -74,11 +75,36 @@ def validate(files):
                     or re.search(r"\.so\.\d", k) for k in files), "unexpected host or distro binaries")
 
 
+def resources(path, spec, meta):
+    """Only the headers and expected C text for self-tests; never take binaries from this ZIP."""
+    if not path:
+        return {}
+    with zipfile.ZipFile(path) as z:
+        keys = ["sources/sdk/lean/" + name for name in meta["headers"]]
+        keys.extend(("example/Everything.c", "example/LINK.json", "RUNTIME.json"))
+        names = z.namelist()
+        require(len(names) == len(set(names)) and all(key in names for key in keys),
+                "missing or duplicate test resources")
+        require(json.loads(z.read("RUNTIME.json")) == spec, "different reference runtime")
+        link = json.loads(z.read("example/LINK.json"))
+        require(link["archive_sha256"] == meta["archive_sha256"] and
+                link["files"]["Everything.c"] == EVERYTHING_C, "wrong program reference")
+        code = z.read("example/Everything.c")
+        require(digest(code) == EVERYTHING_C, "changed C reference")
+        files = {"Everything.c": code}
+        for name, expected in meta["headers"].items():
+            data = z.read("sources/sdk/lean/" + name)
+            require(digest(data) == expected, "changed header " + name)
+            files[name] = data
+        return files
+
+
 def assemble(args, dst):
     source, runtime, inputs, native, programs = (p.resolve(strict=True) for p in
         (args.modules, args.runtime, args.inputs, args.native, args.programs))
     meta, rows = verify(native, "linux")
     spec = check_runtime(runtime, verify_inputs(inputs), meta)
+    extra = resources(getattr(args, "reference_zip", None), spec, meta)
     files = {}
 
     def put(key, data, checksum=None):
@@ -110,11 +136,19 @@ def assemble(args, dst):
         for n in ("ELF.txt", "LINKED.tsv"):
             put("reports/" + exe + "-" + n, (origin / n).read_bytes(), link["files"][n])
         if exe == "everything":
-            require(link["required"] == 11542 and link["files"]["Everything.c"] == EVERYTHING_C and
-                    link["direct_sha256"] == link["files"]["Everything.o"], "different native example")
-            put("examples/Everything.c", (origin / "Everything.c").read_bytes(), EVERYTHING_C)
+            require(link["required"] == 11542 and link["direct_sha256"] == link["files"]["Everything.o"]
+                    and hash_path(origin / "Everything.o") == link["direct_sha256"], "different native example")
+            if "Everything.c" in link["files"]:
+                require(link["files"]["Everything.c"] == EVERYTHING_C, "different C reference")
+                code = (origin / "Everything.c").read_bytes()
+            else:
+                require(extra, "provide --reference-zip Runtime.zip for assembly-only builds")
+                code = extra["Everything.c"]
+            put("examples/Everything.c", code, EVERYTHING_C)
     for key, h in meta["headers"].items():
-        data = (runtime / "sources/sdk/lean" / key).read_bytes()
+        path = runtime / "sources/sdk/lean" / key
+        require(path.is_file() or key in extra, "missing SDK header, provide --reference-zip")
+        data = path.read_bytes() if path.is_file() else extra[key]
         require(digest(data) == h, "header mismatch")
         if key == "version.h":
             old = b'#define LEAN_PLATFORM_TARGET "x86_64-w64-windows-gnu"'
@@ -175,7 +209,9 @@ def check_archive(path):
             files[key] = digest(data)
     require(meta is not None and sums is not None, "missing archive inventory")
     compare_manifest(files, meta, sums)
-    print("Checked", len(files) + 1, "entries", hash_path(path), flush=True)
+    checksum = hash_path(path)
+    print("Checked", len(files) + 1, "entries", checksum, flush=True)
+    return meta, checksum
 
 
 def pack(root, dest):
@@ -230,4 +266,5 @@ if __name__ == "__main__":
         group.add_argument("--" + name, type=Path)
     for name in ("modules", "runtime", "inputs", "native", "programs", "archive"):
         cli.add_argument("--" + name, type=Path)
+    cli.add_argument("--reference-zip", type=Path, help="matching Runtime.zip for test headers and C text")
     main(cli.parse_args())

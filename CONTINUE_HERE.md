@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第五十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第五十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -19,6 +19,8 @@
 第 57 阶段可从 `Native` 直接[恢复模块汇编](tools/RECOVERY.md)。先跑 `tests/export/recover_object_check.py --llvm`，再以空缓存从两套 ZIP 恢复和重新链接。用 `tests/export/recovery_report.py` 独立清点指令和对比最终程序。并行读取共享 ZIP 时，通过 `ModuleArchive` 完成一次完整的成员读取和关闭，防止无 GIL 环境下提前关掉底层文件。
 
 第 58 阶段用[手写汇编驱动](windows/BUILDER.md#从目标文件还原)处理 Windows 目标文件。单文件验证使用 `Builder-Test.cmd` 和两次 `builder_check.py`。改动三份 `recover*.inc` 后，同步复测坏输入、中文路径和[全量模块](tools/RECOVERY.md#用-windows-汇编驱动批量恢复)。必须重新组装和比较，不能仅检查反汇编清单。
+
+第 59 阶段完成[重编 Linux 模块](tests/export/REBUILD-LINUX.json)和[从还原的汇编生成完整包](linux/FULL.md#从还原的汇编生成完整包)。静态库和七个 ELF 文件必须与前一轮相同，包内 `OFFLINE.json` 随模块输入变化。区分完整 `Runtime.zip` 和 `Runtime-Assembly.zip`。前者在这条路线中只提供经核对的自测文本和头文件。Windows 内核重放改动后比较基线、重建 SDK、重建全部模块三组输出，仍按模块并集统计。
 
 `lean-math-check` 链接从三个模块中选出的 12 个函数。实际生成的 [Windows](windows/lean-math.s) 和 [Linux](linux/lean-math.s) 汇编分开存放。更新上游版本时先按[批量导出流程](tools/README.md)生成小样，检查许可证、函数签名、外部引用、汇编及运行结果，再更新两份文件。保留其编译器生成标记。批量归档在工作目录外单独保存，勿把膨胀的中间产物加入 Git。
 

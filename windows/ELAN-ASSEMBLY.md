@@ -1,0 +1,63 @@
+# 从 609 份汇编恢复 Windows Elan 4.2.4
+
+已取得可信的 `Elan-Windows-x64-Assembly.zip` 时，只需在现代 Windows x64 上准备 Python、MSYS2 CLANG64 和 MinGW-w64 GCC 的独立副本。默认模式从汇编重新生成 Rust 标准库中参与链接的代码，无需安装 Rust、Cargo、Lean 或 Elan。系统动态库、MinGW 的启动代码、链接器和支撑库仍需使用原工具链。此包的目标是 `x86_64-pc-windows-gnu`，Windows 7 的自测范围见[便携版说明](README.md)。
+
+## 从源码包到 EXE
+
+以下命令从仓库根目录执行，用 PowerShell。按实际位置设置变量。实测用 Python 3.11 以上、Clang/LLVM 23.1.7、GCC 16.2.0。只处理自己信任的源码和工具，先核实 ZIP 校验值。更换构建位置可能改变 Rust 嵌入的路径，重编时请使用同一轮构建的摘要。
+
+```powershell
+$src = '..\exports\Windows\Elan\Sources\Elan-Windows-x64-Assembly.zip'
+$llvm = '..\copy\clang64\bin'
+$gcc = '..\copy\mingw64\bin'
+$dest = '..\from-assembly\Elan'
+$ref = Get-Content -Raw tests/export/ELAN-ASSEMBLY.json | ConvertFrom-Json
+$common = @('--sha256', $ref.archive, '--llvm', $llvm, '--mingw', $gcc, '--jobs', '2')
+
+python -B windows/elan_sources.py check $src --sha256 $ref.archive
+python -B windows/elan_sources.py restore $src @common --listings --out "$dest\standalone" `
+    --regenerated-sha256 $ref.programs.regenerated.sha256
+& "$dest\standalone\regenerated\elan.exe" --version
+```
+
+执行完每条命令确认 `$LASTEXITCODE` 为零。程序只在所有对象验收完毕后生成输出目录。可选 `--cache` 指向独立缓存，重复执行会先复查源码和对象摘要。`--listings` 在每个汇编文件旁生成带重定位的反汇编。`check` 只检查归档、源文件和清单，不运行程序。
+
+`Elan-Windows-x64-Inspect.zip` 是另一份便于阅读的归档。从 `UNITS.tsv` 找到单元名，再打开 `objects/<单元名>/` 下的 `module.s`、`module.o`、`module.disasm.txt`。例如 `src/elan_init` 是主入口，`std/u00` 来自标准库，`imports/libprng_a_s00000` 是调用系统 API 的导入跳板。要重新组装，应使用第一份源码 ZIP。
+
+## 输入与比较范围
+
+| 汇编输入 | 数量 | 来源 |
+| --- | ---: | --- |
+| 项目和依赖的 Rust 代码 | 150 | 148 个 crate、主入口和分配器 |
+| 原生依赖 | 161 | 归档内 163 个成员按目标内容去重 |
+| Windows 导入 | 275 | 从链接映射筛选 251 个函数和 12 对导入描述、结束记录 |
+| 符号锚点 | 1 | 只声明外部符号，不带指令 |
+| Rust 运行库 | 18 | 已用标准库成员的位码产生 15 份汇编，追加 3 个底层运算单元 |
+| 静态数据别名 | 1 | 36 个外部数据指针 |
+| ProcessPrng 导入 | 3 | 函数、描述和结束记录 |
+
+[Windows 导入生成器](elan_imports.py)按名称生成汇编，再从汇编结果读取代码、数据和重定位，按 GNU 的节及符号表顺序写回 COFF。原有库中的指令不作为输入。275 个导入对象分别与参考对象相同。无需携带含两万余个成员的整个导入库。新的 148 个项目库从独立对象和有序符号清单生成，不复制 `.rmeta` 或三个未参与链接的导入桩。
+
+[实测记录](../tests/export/ELAN-ASSEMBLY.json)保留两条路线各自的结果。`reference` 使用前四类共 587 份汇编和校验过的 20 个原始 Rust 运行库，EXE 与同一次 Cargo 产物逐字节相同。`regenerated` 使用全部 609 份汇编，标准库从 LLVM 位码重新生成，机器码和最终 EXE 摘要与 Cargo 版有差异。两者各通过 28 项离线命令和代理测试，测试记录的退出码及输出摘要一致。没有据此推断任意输入都等价。
+
+## 在工作副本中重建源码 ZIP
+
+从头复现时先按 [Elan 构建步骤](ELAN.md#在隔离的工作目录复现)生成 `$d\native`、`$d\notices` 和 `$d\link.txt`。这里使用 Rust 1.100.1 GNU 工具链的副本。组装已生成的源码包则不需要这些输入。归档包含许可和构建清单。部分汇编的字符串中可能有本地构建路径，分享前应自行核对。
+
+```powershell
+$src = "$dest\Elan-Windows-x64-Assembly.zip"
+python -B windows/elan_bundle.py --build $d --rust $rust --llvm $llvm --notices "$d\notices" --out $src
+$hash = (Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash.ToLowerInvariant()
+$common = @('--sha256', $hash, '--llvm', $llvm, '--mingw', $gcc, '--jobs', '2')
+python -B windows/elan_sources.py restore $src @common --mode both --rust $rust --out "$dest\both"
+python -B windows/elan_sources.py restore $src @common --listings --out "$dest\independent"
+
+python -B tests/export/elan_archive_check.py
+python -B tests/export/elan_check.py --kit $kit --exe "$dest\both\reference\elan.exe" --out "$dest\check-ref"
+python -B tests/export/elan_check.py --kit $kit --exe "$dest\independent\regenerated\elan.exe" --out "$dest\check-new"
+python -B tests/export/elan_inspect.py --archive $src --sha256 $hash --both "$dest\both" `
+    --regenerated "$dest\independent" --reference-tests "$dest\check-ref\TESTS.json" `
+    --regenerated-tests "$dest\check-new\TESTS.json" --out "$dest\inspection"
+```
+
+`$kit` 指向带 `OFFLINE.json` 的配套 Lean 目录。检查器同时核对两轮的 609 个对象、实际程序和测试摘要。请连同 `LICENSES` 一起保留结果。不要将新的构建目录设为用户默认工具链。

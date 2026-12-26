@@ -15,6 +15,8 @@ $env:ELAN_TOOLCHAIN = (Resolve-Path '.\Lean-4.39').Path
 
 三个入口使用相同的程序字节，文件名决定管理器或代理模式。工具链路径应指向 Lean 安装根目录。将代理本身选为工具链会产生递归。4.2.4 在列出以绝对路径保存的目录覆盖项时可能报 `invalid toolchain name`。需要用 `override` 时，可先用 `toolchain link` 为独立的工具链指定名称。取消环境变量后，普通 Elan 命令会恢复其默认配置及下载行为。
 
+要从现成的 `.s` 和清单恢复整个程序，见[609 份汇编的重建步骤](ELAN-ASSEMBLY.md)。下文记录如何从 Rust 与原生依赖第一次导出汇编，以及如何生成对照程序。
+
 ## 重建范围
 
 [上游 Elan](https://github.com/leanprover/elan/tree/227caca133724d5516bee25c2aeb3e609478f2d8) 主体由 Rust 编写。这条路线和 [Lean 的 C 后端](RUNTIME.md)、[手写的 Elan 子集](../elan/)使用不同的输入。`Elan-Windows-x64.zip` 里的 `reports/UNITS.tsv` 把每个处理单元映射到可汇编的 `module.s`、COFF 文件 `module.o` 和带重定位的 `module.disasm.txt`。

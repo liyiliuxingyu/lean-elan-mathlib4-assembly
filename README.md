@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第五十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第五十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,10 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 56 阶段 · 从汇编重建 Windows 版 Elan
+
+[609 份汇编的恢复流程](windows/ELAN-ASSEMBLY.md)可在没有 Rust 和 Cargo 的机器上重新组装并链接。使用原始 Rust 运行库的对照模式与 Cargo 版程序字节相同。运行库也从汇编恢复的版本使用不同机器码，两者各通过 28 项离线测试。[两种模式的记录](tests/export/ELAN-ASSEMBLY.json)分开给出程序摘要、输入数量和动态库依赖。
 
 ## 第 55 阶段 · 用重建的编译器重新生成全部模块
 

@@ -1,0 +1,69 @@
+{
+  "archive": "b17837e6a52f42bd503591a2e60ec71edb4fb3b2a3309eaa1bcf340039df0ad5",
+  "imports": "7b61e269cde1a3bd5c4b54b3ebaf96859b90ac23177fdc1b3970d76705aa1e8f",
+  "index": "b824d942aafc1b64a5793a3ec4e8df5d53e459a94158f265d41473777f592a6f",
+  "objects": 609,
+  "output_sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049",
+  "prng": "9ea1ea66f403fb36e5147aea262ca0bafcef0089cb1cd4360169d9c699613ad0",
+  "programs": {
+    "reference": {
+      "assembly_units": 587,
+      "bytes": 14604769,
+      "identical": true,
+      "imported_dlls": [
+        "KERNEL32.dll",
+        "advapi32.dll",
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "bcrypt.dll",
+        "bcryptprimitives.dll",
+        "crypt32.dll",
+        "kernel32.dll",
+        "msvcrt.dll",
+        "ntdll.dll",
+        "ole32.dll",
+        "psapi.dll",
+        "shell32.dll",
+        "user32.dll",
+        "userenv.dll",
+        "ws2_32.dll"
+      ],
+      "rust_libraries": 20,
+      "sha256": "48a5a10baa51ecb1e84ce5941e16d34ed10eb03afd0958015a3ded86a2cbbba2"
+    },
+    "regenerated": {
+      "assembly_units": 609,
+      "bytes": 14736064,
+      "identical": false,
+      "imported_dlls": [
+        "KERNEL32.dll",
+        "advapi32.dll",
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "bcrypt.dll",
+        "bcryptprimitives.dll",
+        "crypt32.dll",
+        "kernel32.dll",
+        "msvcrt.dll",
+        "ntdll.dll",
+        "ole32.dll",
+        "psapi.dll",
+        "shell32.dll",
+        "user32.dll",
+        "userenv.dll",
+        "ws2_32.dll"
+      ],
+      "rust_libraries": 0,
+      "sha256": "cf8c1fdcc323a0b27360a2881a7da6809ab9fb2f6b6482ecfa22f5850e780fdc"
+    }
+  },
+  "reference_tests": "37d27248968f5fffcda4a5950239b901f6c4f7156bfc916703b9de8b18222c73",
+  "regenerated_tests": "e7e3a1ae0c030921a48506c37e42c216f4743580b2b4eca8099802e941bd4d05",
+  "schema": 1,
+  "sizes": {
+    "assembly": 109363586,
+    "listing": 136336762,
+    "object": 19853592
+  },
+  "target": "x86_64-pc-windows-gnu",
+  "tests": 28,
+  "version": "4.2.4"
+}

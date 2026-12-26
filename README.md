@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第五十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第五十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 55 阶段 · 用重建的编译器重新生成全部模块
+
+- 从源码重编 2,890 个 SDK、427 个依赖与 8,803 个 Mathlib 模块。所有 C 文件和 Windows 三个完整的模块归档均与参考版逐字节一致。详见[复现命令](windows/BOOTSTRAP.md#重建全部模块)和[实际摘要](tests/export/REBUILD-RESULTS.json)。
+- 单独检查 9,230 个非 SDK 模块的缓存，55,380 份文件中 55,376 份相同。四份私有缓存的字节有差异。用 Lean 读取后逐项比较，1,131 条声明的类型、值与递归规则一致，含 967 条定理。
+- 现在可以分批编译同一套新生成的 C，并按平台检查 Windows COFF 与 Linux ELF64，支持断点恢复。重新打包的 Windows 离线编译器通过 19 项命令和 264 个数值输入测试。
 
 ## 第 54 阶段 · Windows 自测处理调度延迟
 

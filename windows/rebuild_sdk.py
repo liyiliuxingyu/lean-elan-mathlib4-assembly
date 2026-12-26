@@ -119,6 +119,12 @@ def environment(root):
     return env
 
 
+def resource_failure(status, output):
+    """A Windows process may fail before its runtime can print a diagnostic."""
+    return ((status & 0xffffffff) in (0xC0000017, 0xC000012D, 0xC0000142)
+            or b"failed to allocate" in output or b"bad_alloc" in output)
+
+
 def wait_memory(limit):
     """Leave headroom for other work. This gates starts, not total memory use."""
     if not limit:
@@ -131,6 +137,30 @@ def wait_memory(limit):
         if min(stats[2], stats[4]) >= limit * 1048576:
             return
         time.sleep(2)
+
+
+def compile_lean(args, root, mod, command, env):
+    for attempt in range(3):
+        wait_memory(args.reserve_mib)
+        try:
+            result = subprocess.run(command, cwd=root / "src", env=env, stdin=subprocess.DEVNULL,
+                                    capture_output=True, timeout=args.timeout,
+                                    creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW)
+        except OSError as exc:
+            code = getattr(exc, "winerror", None)
+            if attempt == 2 or code not in (8, 14, 1455):
+                raise
+        else:
+            code = result.returncode
+            msg = result.stdout + result.stderr
+            if msg or code:
+                (root / "logs" / (mod + ".txt")).write_bytes(msg)
+            if not code:
+                return
+            if attempt == 2 or not resource_failure(code, msg):
+                raise RuntimeError(f"{mod}: exit {code}")
+        print("Retrying", mod, "after error", code, flush=True)
+        time.sleep(8)
 
 
 def build(args):
@@ -167,13 +197,7 @@ def build(args):
         c.parent.mkdir(parents=True, exist_ok=True)
         o.parent.mkdir(parents=True, exist_ok=True)
         command = [exe, "-j1", "--root=.", "-o", o, "-i", outs[".ilean"], "-c", c, stem + ".lean"]
-        wait_memory(args.reserve_mib)
-        res = subprocess.run(command, cwd=root / "src", env=env, stdin=subprocess.DEVNULL,
-                             capture_output=True, timeout=args.timeout,
-                             creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW)
-        if res.stdout or res.stderr or res.returncode:
-            (root / "logs" / (mod + ".txt")).write_bytes(res.stdout + res.stderr)
-        require(res.returncode == 0, f"exit {res.returncode}")
+        compile_lean(args, root, mod, command, env)
         require(c.is_file() and o.is_file() and outs[".ilean"].is_file(), "missing output")
         data = current()
         record(stamp, data)

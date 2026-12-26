@@ -1,4 +1,4 @@
-# 用汇编重建的 Lean 编译器重编 SDK
+# 用汇编重建的 Lean 编译器重编 SDK、依赖和 Mathlib
 
 目标为现代 Windows x64。起点是[运行时构建](RUNTIME.md)的 `lean.exe` 和 C++ 运行时，另有从同一份快照导出的[源码和汇编包](../tools/README.md)。先把编译器单独复制到只有 `bin/lean.exe` 的新前缀中。它必须能从 `Init.Prelude` 开始编译，不依赖安装目录中的 `.olean`、Lake、Elan 或网络。
 
@@ -46,7 +46,19 @@ python -B tests/export/relinked_sdk.py --stage "$r\sdk" --regenerated "$r\sdk-ob
 
 [汇编导出](rebuild_objects.py)可在源构建期间使用 `--ready-only` 预先缓存已完成模块，最后必须去掉该参数再运行。只有完整构建才写 `RECOMPILED.json`。编译输入来自新生成的 C，原始 ZIP 提供源码、声明索引、对照摘要和许可证。归档仍使用对应快照的 Clang、SDK 头文件、运行时库和系统组件。这里没有从零编写一个等价的 Lean 编译器。
 
-## 继续重建依赖和 Mathlib
+## 重建全部模块
+
+第 55 阶段完成以下全部源构建步骤。对应的[实测摘要](../tests/export/REBUILD-RESULTS.json)覆盖每一个模块的输入和产物清单。官方工具链仅使用隔离的工作副本。
+
+| 构建集合 | 模块 | 汇编中的公开函数标签 | Windows 归档对照 |
+| --- | ---: | ---: | --- |
+| SDK | 2,890 | 269,773 | ZIP 字节相同 |
+| 依赖 | 427 | 30,630 | ZIP 字节相同 |
+| Mathlib | 8,803 | 217,338 | ZIP 字节相同 |
+
+同一次 Windows 源构建产生 12,120 个 C 文件。每个文件都能生成与参考相同的汇编、规范化 COFF 和含重定位的反汇编。新静态库有 12,115 个成员和五个独立驱动。以重建的模块文件运行离线测试，19 项命令及 264 个输入通过。
+
+将非 SDK 部分的 55,380 份模块文件逐字节比较。除四份 `.olean.private` 外均相同。对这四组各自读取三个文件分片，按顺序核对常量名称、`ConstantInfo`，并对类型、值（含定理证明和不透明定义）以及递归规则右侧调用 `Expr.equal`。控制用例验证它能识别只有绑定变量名不同的表达式。1,131 条常量全部一致，其中有 967 条定理。测试范围限于内核声明，未比较编译器环境扩展的所有内部字段，也不据此推断缓存差异的成因。
 
 [源码构建](rebuild_mathlib.py)使用重建的 SDK、427 个依赖和 8,803 个 Mathlib 模块的源文本，并从 Mathlib 工作副本读取 ProofWidgets 的 9 个 JavaScript 资源和 2 份检查配置。脚本按固定摘要验证它们。每个模块获得新的 `--setup` 文件，记录包名和选项，不复用指向安装目录的 Lake 路径。用 `--module Mathlib.Data.Bool.Basic` 可先试编该模块与其依赖。完整运行时移除该选项。
 
@@ -67,6 +79,39 @@ python -B windows/compare_replay.py --modules $modules --out "$r\comparison.json
 ```
 
 最后一行需要事先用另一套离线包生成完整的 `..\Replay-Reports`。[比较器](compare_replay.py)重新检查每组表格、诊断、声明清单和合计，再逐字节比较 15 份输出。输入文件和二进制可以不同，报告必须如实保留它们的原始哈希。
+
+### 比较私有缓存和生成报告
+
+`$refKit` 指向从原副本准备的同版离线目录，包含 `OFFLINE.json`。`$r\Lean-4.39` 来自上面的 `--rebuilt`。报告目录用新路径。只用可信且版本匹配的模块文件。
+
+```powershell
+python -B windows/compare_modules.py --stage "$r\libs" --reference "$refKit\lib\lean" --out "$r\lib-diff.json"
+python -B tests/export/private_check.py --reference $refKit --kit "$r\Lean-4.39" --diff "$r\lib-diff.json" --out "$r\private.json"
+python -B tests/export/rebuild_report.py --platform windows --reference $archives --sdk "$r\sdk-objects" `
+    --packages "$r\pkg-objects" --mathlib "$r\math-objects" --native "$r\Native-All" --kit "$r\Lean-4.39" `
+    --test "$r\tests.json" --diff "$r\lib-diff.json" --private "$r\private.json" --out "$r\REBUILD-RESULTS.json"
+```
+
+### 批量编译和 Linux 目标
+
+对 `rebuild_objects.py` 加上 `--llvm "$cc\libLLVM-23.dll" --batch-size 12` 可在 Windows 使用同一套受信任的 Clang 23 和 LLVM。未指定 DLL 时仍可逐模块编译。批量模式从驱动提取编译参数，再分别生成汇编与直接目标文件。不同模块使用不同子目录且保持输入文件名一致。各份汇编独立组装，与直接结果逐字节比较。Windows COFF 只忽略时间戳，ELF64 原样比较。缓存命中也要复核源文件、汇编、目标和反汇编的摘要。启动时内存不足会短暂等待后重试，最多三次，普通编译错误直接报告。
+
+下列命令使用同一批已生成的 C。`--windows-reference` 指明最初用于建源目录的快照，`--sdk` 等选项改用 Linux 的归档。先核对模块集合、包名、`.lean` 和 `.c` 的字节摘要及入口名称，再按目标生成汇编。Linux SDK 另外指定 `LEAN_PLATFORM_TARGET`。开发工具和目标目录须分开。
+
+```powershell
+python -B tests/export/batch_objects_check.py
+$linux = '..\exports\Linux'
+$batch = @('--platform', 'linux', '--llvm', "$cc\libLLVM-23.dll", '--batch-size', '12')
+python -B windows/rebuild_objects.py --stage "$r\sdk" --sdk "$linux\LeanSDK-Linux-x64.zip" --windows-reference $sdk @tools @limits @batch --out "$r\linux\sdk"
+python -B windows/rebuild_objects.py --stage "$r\libs" --packages "$linux\Packages-Linux-x64.zip" --windows-reference $packages @tools @limits @batch --out "$r\linux\packages"
+python -B windows/rebuild_objects.py --stage "$r\libs" --mathlib "$linux\Mathlib-Linux-x64.zip" --windows-reference $mathlib @tools @limits @batch --out "$r\linux\mathlib"
+python -B tools/native_archive.py --platform linux --clang-dir $cc --sdk "$r\linux\sdk\LeanSDK-Linux-x64.zip" `
+    --packages "$r\linux\packages\Packages-Linux-x64.zip" --mathlib "$r\linux\mathlib\Mathlib-Linux-x64.zip" --out "$r\linux\Native"
+python -B tests/export/rebuild_report.py --platform linux --reference $linux --sdk "$r\linux\sdk" `
+    --packages "$r\linux\packages" --mathlib "$r\linux\mathlib" --native "$r\linux\Native" --out "$r\linux\REBUILD-RESULTS.json"
+```
+
+### 单独复核 SDK
 
 如需为 SDK 阶段单独生成[实测摘要](../tests/export/SDK-RESULTS.json)，先完成基线全库重放和 SDK 验证。该命令还会逐字节比较两轮的控制组和五组 SDK 报告。
 

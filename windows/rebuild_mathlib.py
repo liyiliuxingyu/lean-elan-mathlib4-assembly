@@ -17,7 +17,7 @@ import subprocess
 import time
 import zipfile
 
-from rebuild_sdk import digest, environment, hash_path, record, require, schedule, stable, wait_memory
+from rebuild_sdk import compile_lean, digest, environment, hash_path, record, require, schedule, stable, wait_memory
 
 WIDGETS = {
     "RefreshComponent.js": "9beb5c9fe92bdf55d622ecb9d74e8ad4d51e01dc305d33cb10ca1c6316789f36",
@@ -243,21 +243,7 @@ def build(args):
             out[ext].parent.mkdir(parents=True, exist_ok=True)
         command = [exe, "-j1", "--root=.", "--setup=" + str(setup), "-o", out[".olean"],
                    "-i", out[".ilean"], "-c", out[".c"], key + ".lean"]
-        for trial in range(3):
-            wait_memory(args.reserve_mib)
-            res = subprocess.run(command, cwd=root / "src", env=env, stdin=subprocess.DEVNULL,
-                                 capture_output=True, timeout=args.timeout,
-                                 creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW)
-            msg = res.stdout + res.stderr
-            if msg or res.returncode:
-                (root / "logs" / (mod + ".txt")).write_bytes(msg)
-            if not res.returncode:
-                break
-            if b"failed to allocate" not in msg and b"bad_alloc" not in msg:
-                break
-            if trial < 2:
-                time.sleep(8)
-        require(res.returncode == 0, f"exit {res.returncode}")
+        compile_lean(args, root, mod, command, env)
         data = current()
         require(data["hashes"].keys() == out.keys(), "missing artifacts")
         record(stamp, data)

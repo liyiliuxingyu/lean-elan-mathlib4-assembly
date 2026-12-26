@@ -1,0 +1,144 @@
+{
+  "archives": {
+    "mathlib": {
+      "archive": "6573b6c94c93c4cd3467d43683dd4c55ebfdb19150d90826b0dcfa6015ef51f4",
+      "identical_zip": true,
+      "index": "00c3f8fd69ac83f4c6e23be8d85b64364463d34c492be32217d49320caf0142e",
+      "kind": "mathlib",
+      "modules": 8803,
+      "public_functions": 217338,
+      "total_bytes": {
+        "assembly": 1144346821,
+        "c": 446406011,
+        "disassembly": 2731017321,
+        "lean": 104228627,
+        "object": 341412625
+      }
+    },
+    "packages": {
+      "archive": "83413b682e88bc45b4614d6a96557115f57ea8f8170971a0926367af06b738eb",
+      "identical_zip": true,
+      "index": "6fd0b4ca113886150778e8a7fe95f6acaad0d10308ab60eae214c4568bbc0c15",
+      "kind": "packages",
+      "modules": 427,
+      "public_functions": 30630,
+      "total_bytes": {
+        "assembly": 237278307,
+        "c": 79836017,
+        "disassembly": 703534006,
+        "lean": 2385773,
+        "object": 68681914
+      }
+    },
+    "sdk": {
+      "archive": "d61577ce17076976204e2678fad9c8937ba213ddb4a99dfff12172dcc3c7e586",
+      "identical_zip": true,
+      "index": "d31c040d04488cf101d4f9aa2d98ef67d819d25fe6d090219c3e3431fd7fd463",
+      "kind": "sdk",
+      "modules": 2890,
+      "public_functions": 269773,
+      "total_bytes": {
+        "assembly": 2096390248,
+        "c": 722181357,
+        "disassembly": 6027127383,
+        "lean": 33438099,
+        "object": 584970890
+      }
+    }
+  },
+  "libraries": {
+    "counts": {
+      ".ilean": 9230,
+      ".ir": 9230,
+      ".ir.sig": 9230,
+      ".olean": 9230,
+      ".olean.private": 9230,
+      ".olean.server": 9230
+    },
+    "files": 55380,
+    "modules": 9230,
+    "only_version_or_commit": {},
+    "other_differences": [
+      "Mathlib/AlgebraicTopology/SimplexCategory/GeneratorsRelations/NormalForms.olean.private",
+      "Mathlib/Analysis/InnerProductSpace/PiL2.olean.private",
+      "Mathlib/Data/List/Cycle.olean.private",
+      "Mathlib/NumberTheory/CarmichaelNumber.olean.private"
+    ],
+    "raw_identical": {
+      ".ilean": 9230,
+      ".ir": 9230,
+      ".ir.sig": 9230,
+      ".olean": 9230,
+      ".olean.private": 9226,
+      ".olean.server": 9230
+    },
+    "versions": [
+      [
+        "4.39.0-nightly-2026-12-19 d633083e56e123dccdbeb6ca4e392fa47ad54e5a",
+        "4.39.0-nightly-2026-12-19 d633083e56e123dccdbeb6ca4e392fa47ad54e5a"
+      ]
+    ]
+  },
+  "modules": 12120,
+  "native": {
+    "archive_sha256": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da",
+    "members": 12115,
+    "modules_sha256": "9e639fd1ddd3cd66859a0e15514a32da53e5c3068ce896a1523aa7c1bbf5bfb6",
+    "programs": {
+      "programs/LakeMain.o": "8c76e8c7ba04ee72f3344952b63eca829f53a8ff73cf9be5992082405d46516b",
+      "programs/LeanChecker.o": "98e71a847d4d7d6b6fa431921a6405b952659f97bb1d3b8be9a0424ea7da76d0",
+      "programs/LeanExport.o": "026240e0b09a0e0a8ececa037cb8315673eb881472ddea3f2be347547ece51e2",
+      "programs/LeanIR.o": "ee08eff8e737db57db9453cbb0216c631399b1335f4737c888b42170f67587e8",
+      "programs/Leanc.o": "904bfd658059f2573509cbaeab3f88c7fad6ca092889bf95d4d811fa602fb6dd"
+    },
+    "target": "x86_64-w64-windows-gnu"
+  },
+  "offline": {
+    "checks": 19,
+    "inputs": 264,
+    "manifest": "b7cbe95c0592658d506643c0455fb69ae0eee53e6199d7bba044cabb84aa14a9"
+  },
+  "platform": "windows",
+  "private_declarations": {
+    "comparison": "e1119a75ac00c8fc7017162155957b6b951cfd69b7184f6f42906c345019e9c7",
+    "compiler": "501edfc2088ea7bcb02dcfe0a6f53d43367522cbda534612e3b1cb8414a7d849",
+    "files": {
+      "Mathlib/AlgebraicTopology/SimplexCategory/GeneratorsRelations/NormalForms.olean.private": {
+        "constants": 215,
+        "rebuilt": "b9c904806077139371991b34fe567beb6736503a88e5d461f1ef45b216200ff6",
+        "reference": "ce6d5623f067a156b4b85825098b89858290dfd732dae7e0e4f0565ce72628b3",
+        "theorems": 184
+      },
+      "Mathlib/Analysis/InnerProductSpace/PiL2.olean.private": {
+        "constants": 318,
+        "rebuilt": "d25d1c1dead73a8b6cec707679044b3b60729c34bb5b8acd0c47245531a9d1e0",
+        "reference": "69740f09d32547aa6bdac52397c8fb53a4fb48e352be808bd89384b2cd5dedbb",
+        "theorems": 259
+      },
+      "Mathlib/Data/List/Cycle.olean.private": {
+        "constants": 484,
+        "rebuilt": "1530d76c72db81494421f5e833679c46019241d3b0ce7a58d0a1350e8b806ea7",
+        "reference": "c672f2ceee56f00625c51a5a1f4c7a0980edb591848746a8034893832dd41922",
+        "theorems": 434
+      },
+      "Mathlib/NumberTheory/CarmichaelNumber.olean.private": {
+        "constants": 114,
+        "rebuilt": "49d326750653179c0e02a7591319e0963bb8f238f5dc49293b0f735d3b9e2f34",
+        "reference": "adccd33b82c90ef71ced61cc419fd960b9cc6188ce7fa5f1db77cc55e1b89dd5",
+        "theorems": 90
+      }
+    },
+    "schema": 1,
+    "totals": {
+      "constants": 1131,
+      "theorems": 967
+    }
+  },
+  "schema": 1,
+  "source_rebuild": {
+    "compiler": "5d63758afc0e9d6a338bac84bd9731bc278a403077eeb62af8bb99d5eedafcfc",
+    "graph": "9e639fd1ddd3cd66859a0e15514a32da53e5c3068ce896a1523aa7c1bbf5bfb6",
+    "libraries": "3d0126c097c253f58c9114844ba27f87d89507ddc3cb87f4261b7ac21938c6b0",
+    "sdk": "c4007f4dd3e3313cbb732d395d176f4d9d5c7f706f19518a2cbddb4e308c7910"
+  }
+}

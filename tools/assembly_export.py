@@ -131,6 +131,14 @@ def open_tree(path, ext):
     return tools
 
 
+class ToolError(RuntimeError):
+    def __init__(self, name, process):
+        self.returncode = process.returncode
+        self.diagnostic = process.stderr
+        super().__init__(f"{name} returned {self.returncode}: "
+                         + process.stderr.decode(errors="replace")[:1200])
+
+
 class Builder:
     def __init__(self, args, *, modules=None, toolchain_id=None):
         self.root = (args.mathlib or args.sdk_tree or args.packages).resolve(strict=True)
@@ -177,8 +185,7 @@ class Builder:
         env = dict(self.env, HOME=str(cwd), TMPDIR=str(cwd), TMP=str(cwd), TEMP=str(cwd))
         p = subprocess.run(argv, env=env, cwd=cwd, **self.options)
         if p.returncode or p.stderr.strip():
-            raise RuntimeError(f"{Path(argv[0]).name} returned {p.returncode}: "
-                               + p.stderr.decode(errors="replace")[:1200])
+            raise ToolError(Path(argv[0]).name, p)
         return p.stdout
 
     def lookup(self, key):

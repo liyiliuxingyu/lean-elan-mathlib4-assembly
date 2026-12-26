@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第五十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第五十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -11,6 +11,8 @@
 第 53 阶段分开保存[汇编源码包和验证记录](tools/ASSEMBLY.md)。改动归档格式、指令生成或链接流程后，先对 `Mathlib.Data.UInt` 运行单模块恢复，再核对全量静态库与各程序的 SHA-256。继续保留 `.lean`、`.c`、`.s`、`.o` 和反汇编供逐层排查。
 
 第 54 阶段调整 Windows 子进程时限。修改 `runner.inc` 后，在含 GNU as 和 ld 的 Windows x64 环境中运行 `python -B tests/export/windows_runner.py`，并用 `windows/check_package.py` 复测打包产物。
+
+第 55 阶段补齐[全量源码重建](windows/BOOTSTRAP.md#重建全部模块)。`--llvm` 启用批量处理。跨平台前先核对源文件、C、初始化函数和所属包，按目标分开缓存。改动后运行 `tests/export/batch_objects_check.py` 和 `tests/export/rebuild_check.py`。`private_check.py` 比较四个私有缓存的声明，和重放所有证明的任务分开验收。
 
 `lean-math-check` 链接从三个模块中选出的 12 个函数。实际生成的 [Windows](windows/lean-math.s) 和 [Linux](linux/lean-math.s) 汇编分开存放。更新上游版本时先按[批量导出流程](tools/README.md)生成小样，检查许可证、函数签名、外部引用、汇编及运行结果，再更新两份文件。保留其编译器生成标记。批量归档在工作目录外单独保存，勿把膨胀的中间产物加入 Git。
 

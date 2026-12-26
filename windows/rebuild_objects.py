@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Recreate a Windows assembly export using only regenerated C inputs.
+"""Recreate a Windows or Linux assembly export on Windows using only regenerated C inputs.
 
 Use --ready-only during a rebuild to populate the object cache. The final
 run checks the completed stage and every entry of the new module index.
@@ -13,12 +13,13 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 import zipfile
 
-from rebuild_sdk import digest, hash_path, record, require, stable, wait_memory
+from rebuild_sdk import digest, hash_path, record, require, resource_failure, stable, wait_memory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from assembly_export import Builder
+from assembly_export import Builder, ToolError
 from bundle_export import FILES, bundle, verify
 
 
@@ -35,8 +36,20 @@ class Regenerated(Builder):
         return self.root.parent / "ir" / (key + ".c")
 
     def run(self, cwd, *argv):
-        wait_memory(self.reserve_mib)
-        return super().run(cwd, *argv)
+        for attempt in range(3):
+            wait_memory(self.reserve_mib)
+            try:
+                return super().run(cwd, *argv)
+            except ToolError as exc:
+                code = exc.returncode
+                if attempt == 2 or not resource_failure(code, exc.diagnostic):
+                    raise
+            except OSError as exc:
+                code = getattr(exc, "winerror", None)
+                if attempt == 2 or code not in (8, 14, 1455):
+                    raise
+            print("Retrying", Path(argv[0]).name, "after error", code, flush=True)
+            time.sleep(8)
 
 
 def check_product(meta, row):
@@ -52,18 +65,19 @@ def check_product(meta, row):
 
 
 def check_products(builder, refs):
-    # Builder.compile already checks each local member's content. Also compare
-    # its digest with the reference, including when an output ZIP already exists.
+    # Check every payload, including cache hits skipped by the batch frontend.
+    # An existing export ZIP must not hide a damaged or stale cache entry.
     for key in builder.keys:
-        with zipfile.ZipFile(builder.lookup(key)) as z:
-            check_product(json.loads(z.read("info.json")), refs[key.replace("/", ".")])
+        _, expected = builder.inputs(key)
+        meta, _ = builder.read_cache(key, expected)
+        check_product(meta, refs[key.replace("/", ".")])
 
 
-def inventory(archive, kind):
+def inventory(archive, kind, platform="windows"):
     with zipfile.ZipFile(archive) as z:
         meta = json.loads(z.read("BUILD.json"))
         buf = z.read("INDEX.tsv")
-    require(meta["platform"] == "windows" and meta["kind"] == kind
+    require(meta["platform"] == platform and meta["kind"] == kind
             and digest(buf) == meta["index_sha256"], "wrong reference: " + kind)
     rows = list(csv.DictReader(io.StringIO(buf.decode()), delimiter="\t"))
     refs = {r["module"]: r for r in rows}
@@ -138,6 +152,13 @@ def stage_sources(stage, refs, partial, kind, out):
     return listing
 
 
+def check_sources(windows, target):
+    fields = ("package", "lean_sha256", "c_sha256", "initializer")
+    require(windows.keys() == target.keys(), "different source module set")
+    for mod, row in windows.items():
+        require(all(row[k] == target[mod][k] for k in fields), "different source module: " + mod)
+
+
 def objects(args):
     require(os.name == "nt" and 1 <= args.jobs <= 16, "use Windows and 1 to 16 workers")
     require(0 <= args.reserve_mib <= 1048576 and args.timeout > 0, "invalid resource limit")
@@ -148,29 +169,42 @@ def objects(args):
     for path in (stage, args.toolchain.resolve(), args.clang_dir.resolve().parent):
         require(not out.is_relative_to(path), "keep the output separate from inputs")
     state = json.loads((stage / "STAGE.json").read_bytes())
-    meta, refs = inventory(reference, kind)
+    meta, refs = inventory(reference, kind, args.platform)
+    if args.platform == "linux":
+        require(args.windows_reference, "provide the Windows source-stage reference")
+        base = args.windows_reference.resolve(strict=True)
+        windows_meta, windows = inventory(base, kind)
+        check_sources(windows, refs)
+    else:
+        require(not args.windows_reference, "--windows-reference is for Linux targets")
+        base, windows_meta = reference, meta
     if kind == "sdk":
-        require(state["archive"] == hash_path(reference) and
+        require(state["archive"] == hash_path(base) and
                 state["compiler"] == hash_path(stage / "bin/lean.exe"), "wrong SDK or compiler")
     else:
-        require(state["sources"][kind] == meta["index_sha256"], "different input snapshot")
+        require(state["sources"][kind] == windows_meta["index_sha256"], "different input snapshot")
         licenses(reference, meta, out)
     listing = stage_sources(stage, refs, args.ready_only, kind, out)
     # An explicit catalog avoids discovering modules through any stock .olean files.
     options = argparse.Namespace(sdk_tree=None, mathlib=None, packages=None,
                                  toolchain=args.toolchain, out=out, clang_dir=args.clang_dir,
-                                 platform="windows", timeout=args.timeout)
+                                 platform=args.platform, timeout=args.timeout)
     setattr(options, "sdk_tree" if kind == "sdk" else kind, stage / "src")
     wait_memory(args.reserve_mib)
     builder = Regenerated(options, modules=listing, toolchain_id=meta["configuration"]["toolchain"],
                           reserve_mib=args.reserve_mib)
     require(builder.config == meta["configuration"], "reference Clang or headers differ")
-    builder.build(args.jobs)
+    if args.llvm:
+        from batch_objects import build
+        build(builder, refs, args.llvm, args.jobs, args.batch_size if args.batch_size is not None else 12)
+    else:
+        require(args.batch_size is None, "--batch-size requires --llvm")
+        builder.build(args.jobs)
     check_products(builder, refs)
     if args.ready_only:
         print("Partial cache populated. Rerun without --ready-only after the source rebuild.")
         return
-    archive = out / (NAMES[kind] + "-Windows-x64.zip")
+    archive = out / (NAMES[kind] + "-" + args.platform.capitalize() + "-x64.zip")
     require(archive.resolve() != reference, "use a separate output archive")
     actual = verify(archive) if archive.exists() else bundle(builder, archive)
     require(actual == meta, "recompiled module, license or symbol index differs from the reference")
@@ -188,6 +222,11 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group(required=True)
     for arg in COUNTS:
         group.add_argument("--" + arg, type=Path)
+    parser.add_argument("--platform", choices=["windows", "linux"], default="windows")
+    parser.add_argument("--windows-reference", type=Path,
+                        help="the same modules' Windows archive used by the original Lean stage")
+    parser.add_argument("--llvm", type=Path, help="opt into batch mode with the trusted libLLVM-23.dll")
+    parser.add_argument("--batch-size", type=int, help="modules per Clang batch, 1..64 (default 12)")
     parser.add_argument("--ready-only", action="store_true")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=1800)

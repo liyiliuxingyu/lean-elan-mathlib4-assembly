@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第六十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第六十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -13,6 +13,8 @@
 第 62 阶段增加了与 Windows 共享指令遍历的 [Linux ELF64 入口](linux/lean-object.s)。`make -C linux test-linux-object` 可复验实际 ELF 程序。改动 [跳转和重定位输出](lean4/recover-x64.inc)或[文本输出](lean4/recover-text.inc)后，同时运行两平台的 `lean-object` 和 Windows 完整驱动的恢复测试。另请保留[两种归档的逐项核对](tools/RECOVERY.md#linux-便携版还原)。
 
 第 63 阶段的 [Windows 写回器](windows/lean-assemble.s)只接受便携工具还原的规范文本。改动[共享编码器](lean4/amd64-encode.inc)或[指令表](lean4/amd64-forms.inc)后，启用 `TEST_ENCODER` 重跑两平台的指令流，并用[全量复验](tools/RECOVERY.md#全量复验)检查 `.s` 到 `.o`、库及程序。`--cache-only` 确保没有缺失项通过 clang 补编。保持 `lean-object` 的原有回归测试和独立 LLVM 对照。
+
+第 64 阶段的 [Linux 写回器](linux/lean-assemble.s)与 Windows 共享[名称查找](lean4/asm-names.inc)、[字符串排序](lean4/asm-strings.inc)和指令编码。改动后同时运行 `make -C linux test-linux-object test-linux-assembler` 和 Windows 回归，再按[Linux 全库复验说明](tools/RECOVERY.md#linux-便携汇编器)核对 12,120 个目标文件与 7 个程序。保持实际 Linux 命令行测试，关注跨函数复用的常量池和局部符号。
 
 第 53 阶段分开保存[汇编源码包和验证记录](tools/ASSEMBLY.md)。改动归档格式、指令生成或链接流程后，先对 `Mathlib.Data.UInt` 运行单模块恢复，再核对全量静态库与各程序的 SHA-256。继续保留 `.lean`、`.c`、`.s`、`.o` 和反汇编供逐层排查。
 

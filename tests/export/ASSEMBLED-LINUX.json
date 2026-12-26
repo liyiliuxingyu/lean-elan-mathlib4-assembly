@@ -1,0 +1,47 @@
+{
+  "assembler_bytes": 47064,
+  "receipt": {
+    "assembler_sha256": "f58e386959611952f99edb52b89b6eeb559e05102ee33b468ce5e9c444f4c05f",
+    "assembly_bytes": 3039784085,
+    "expected_library_sha256": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c",
+    "modules_sha256": "aa10873a265e544c03d3634c39aaf396fd2ac5854f9dea489d2b32cedc314d6b",
+    "object_bytes": 1085340712,
+    "objects": 12120,
+    "platform": "linux",
+    "schema": 1,
+    "source_sha256": "0771dbf363f6982f9b758f2fe338297fea5468af640f81cd4aa7216eb42c94d9"
+  },
+  "reference_sha256": "b5e651a3007768050cdf6d70d51a35dc041a430934becc212c6c5aa74aa29292",
+  "result": {
+    "archive_bytes": 355078648,
+    "archive_sha256": "0771dbf363f6982f9b758f2fe338297fea5468af640f81cd4aa7216eb42c94d9",
+    "builder_sha256": "a45bdda601a7c1936df4bdc3ebc3d296d8adc1b5d9447b22595d531881217c08",
+    "identical_programs": {
+      "everything": "ba246d6d5df92ea87b67cc4d34e9e3d464b4df1537a92be7f7f032bde814006b",
+      "lake": "f845cb2bffac886042ef990897f44aa8a4b30f188c01bfbfd8aec711beaea995",
+      "lean": "3b14c50dec18f23dcf0cc082376421468cee52bad0c7145ad7764ef559f419d3",
+      "leanc": "0139fdb7afb1a7d1fd456e552e8c400758f1af0b7205c26d61700c140512d32b",
+      "leanchecker": "3dca5d9f6793dd8be54b5b061fcf601939570f5594e72878a6b4bd58264840d8",
+      "leanexport": "75453994f16139acf4b518a60e2c6e67a91fa1019858ad495fd2ebaf9caa98a3",
+      "leanir": "5b6c451cf2a4296e86469099a753ac982e5db46337a4bb5272cbd885a048cf3d"
+    },
+    "libLeanAsm": {
+      "members": 12115,
+      "sha256": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c"
+    },
+    "sample": {
+      "assembly_sha256": "eff00545783a53d25be2d1a7c6f278d0d609a38647242173d83f9ab47198fb3f",
+      "module": "Mathlib.Data.UInt",
+      "object_sha256": "4a43269d6d7e22a71222b07b39f950fffb3e98d12cbbca72c7edb0b0ea1ed93c"
+    },
+    "target": "x86_64-unknown-linux-gnu",
+    "totals": {
+      "assembly_bytes": 3039784085,
+      "functions": 625062,
+      "instructions": 84051520,
+      "object_bytes": 1085340712,
+      "objects": 12120
+    }
+  },
+  "schema": 1
+}

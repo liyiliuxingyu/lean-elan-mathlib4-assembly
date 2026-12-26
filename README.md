@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第六十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第六十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 64 阶段 · Linux 纯汇编写回 ELF64
+
+在 Linux 便携包内执行 `bin/lean-assemble examples/Demo.s rebuilt.o`，再用 `cmp rebuilt.o examples/Demo.o` 检查。也可直接用 `bin/lean-assemble --check examples/Demo.s examples/Demo.o`。这个[静态程序](linux/lean-assemble.s)与 Windows 共享指令编码和名称排序，用独立的 [ELF 写入器](linux/elf-assemble.inc)重建符号、常量池和重定位。
+
+隔离的 Linux x86-64 虚拟机逐个组装 12,120 份汇编，得到的 1,085,340,712 字节与参考目标文件逐字节相同。开发机使用这些文件重新索引静态库并链接，7 个程序的 SHA-256 全部与基线相同。详见[验收记录](tests/export/ASSEMBLED-LINUX.json)和[复验方法](tools/RECOVERY.md#linux-便携汇编器)。
 
 ## 第 63 阶段 · Windows 纯汇编写回目标文件
 

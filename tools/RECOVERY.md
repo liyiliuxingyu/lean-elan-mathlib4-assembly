@@ -123,7 +123,7 @@ fc /b examples\Demo.o rebuilt.o
 
 - 只处理 `lean-object` 输出的 Intel 语法，以及本项目 Windows 完整驱动 `--recover` 的同格式 `Program.s`。保留制表符、操作数间距和段标记，接受 LF、CRLF 和开头可选的 UTF-8 BOM。通用 `clang -S` 输出、UInt64 小编译器的 `Mix.s` 和任意 MASM/GAS 源码不在此范围内。
 - [编码表](../lean4/amd64-forms.inc)描述支持的寄存器、操作数宽度、寻址、前缀和指令形式。[编码器](../lean4/amd64-encode.inc)单独返回待解析的分支或 RIP 表达式。`.nops` 保留填充长度，`{disp32}` 保留近跳转。短跳转越界会报错。`.Lbranch` 名字里的数字不参与计算，真实标签地址来自指令长度。
-- [指令与数据解析](../windows/coff-directives.inc)区分声明顺序、物理布局和 `.Lsec` 指明的节头顺序。[名字表](../windows/coff-names.inc)按反向字节排序并共享后缀。[布局和重定位](../windows/coff-layout.inc)处理 COMDAT 与关联节、符号表、节校验值、`REL32`、`ADDR64`、`ADDR32NB` 和地址显著性表。代码节不接受 `.byte` 等替代机器指令的指示符。
+- [指令与数据解析](../windows/coff-directives.inc)区分声明顺序、物理布局和 `.Lsec` 指明的节头顺序。[名字表](../lean4/asm-strings.inc)按反向字节排序并共享后缀。[布局和重定位](../windows/coff-layout.inc)处理 COMDAT 与关联节、符号表、节校验值、`REL32`、`ADDR64`、`ADDR32NB` 和地址显著性表。代码节不接受 `.byte` 等替代机器指令的指示符。
 - 单文件上限为 128 MiB，输出空间取 128 MiB 与“源文件长度两倍加 64 KiB”中的较小值。最多 32,767 个节、262,144 个名称和同样数量的待修正位置。原始节内容合计最多 16 MiB，`.file` 的文件名限 1 到 18 个可打印 ASCII 字符。超限或不符合规范时应保留原文件，使用原工具链复查。
 - [回归测试](../windows/check.py)包含 38 个拒绝样例。正例修改了条件跳转和内存偏移，并在标签前插入指令，确认重新编码后的跳转距离随之变化。另以单字节变更检查 `--check` 是否误报一致。
 
@@ -161,6 +161,36 @@ python3 -B tests/export/portable_recovery_report.py --linux build/portable-linux
 ```
 
 [实测](../tests/export/PORTABLE-LINUX.json)中，12,120 个模块的汇编 SHA-256 逐个相同，合计 3,039,784,085 字节。每个 ELF 目标文件、静态库和 7 个程序全部与基线一致。
+
+## Linux 便携汇编器
+
+```sh
+make -C linux test-linux-assembler
+bin/lean-assemble examples/Demo.s roundtrip.o
+cmp examples/Demo.o roundtrip.o
+bin/lean-assemble --check examples/Demo.s examples/Demo.o
+```
+
+第一行在源码树运行，后三行在便携包内运行。输出文件必须不存在。和 Windows 版一样，输入须为 `lean-object` 写出的规范 Intel 汇编，接受 CRLF、可选的 UTF-8 BOM 和省略末尾换行。每个输入最多 128 MiB，节内容工作区为 16 MiB，另有四块各 1 MiB 的常量池空间。`--check` 比较 ELF 的全部字节。修改指令长度时须更新函数的 `.size`，分支位移由实际标签地址计算。
+
+[指示符解析](../linux/elf-directives.inc)可多次打开同一常量池。[符号与修正](../linux/elf-fixups.inc)处理节符号、局部引用、显式加数以及 PLT 和 GOT 引用。[布局](../linux/elf-layout.inc)分别计算段表索引和物理存放顺序，生成符号、RELA、地址显著性与字符串表。[测试](../tests/export/linux_assembler_check.py)会更改跳转、内存位移和指令数量，核对重读的文本，并检查损坏输入、非法命令、拒绝覆盖及比较失败。
+
+完整复验以新目录 `build/assembled-linux` 和上节生成的归档为例。`hash` 从已核对的 [Linux 归档记录](../tests/export/PORTABLE-LINUX.json) 的 `result.archive_sha256` 取得。
+
+```sh
+asm=build/lean4/lean-assemble
+dir=build/assembled-linux
+recovered=build/portable-linux/LeanAsm-Linux-x64-FromObjects.zip
+python3 -B tools/assemble_portable.py "$recovered" --sha256 "$hash" --exe "$asm" --cache "$dir/cache" --jobs 1
+```
+
+可把整个 `cache` 复制到开发机，再按[全量复验](#全量复验)的两个 `restore` 命令生成 `one` 和 `Native`。指定 Linux 归档和上述目录，保留 `--cache-only`。按[Linux 运行时链接步骤](ASSEMBLY.md)在 `$dir/Linked` 重建所有程序。最后使用同一个汇编器文件进行审计。
+
+```sh
+python3 -B tests/export/portable_assembler_report.py --linux "$dir" --exe "$asm" --archive "$recovered" --out build/assembled-linux.json
+```
+
+[结果](../tests/export/ASSEMBLED-LINUX.json)包含汇编器摘要、输入归档、全部模块的计数、复验样例、静态库和 7 个可执行文件的摘要。
 
 ## 指令对照测试
 

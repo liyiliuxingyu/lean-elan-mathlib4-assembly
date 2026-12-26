@@ -13,6 +13,15 @@ bin/lean-object examples/Demo.o - > "$tmp/stream.s"
 cmp "$tmp/stream.s" examples/Demo.s
 if bin/lean-object examples/Demo.o "$tmp/Demo.s" 2>/dev/null; then exit 1; fi
 cmp "$tmp/Demo.s" examples/Demo.s
+bin/lean-assemble "$tmp/Demo.s" "$tmp/rebuilt.o"
+cmp "$tmp/rebuilt.o" examples/Demo.o
+bin/lean-assemble --check "$tmp/Demo.s" examples/Demo.o
+if bin/lean-assemble "$tmp/Demo.s" "$tmp/rebuilt.o" 2>/dev/null; then exit 1; fi
+if bin/lean-assemble --check "$tmp/Demo.s" examples/Mix.o 2>/dev/null; then exit 1; fi
+if bin/lean-assemble examples/Mix.s "$tmp/bad.o" 2>/dev/null; then exit 1; fi
+test ! -e "$tmp/bad.o"
+cmp "$tmp/rebuilt.o" examples/Demo.o
+echo 'PASS: ELF64 assembly to object and exact comparison'
 if bin/lean-object examples/Proof.lean "$tmp/bad.s" 2>/dev/null; then exit 1; fi
 test ! -e "$tmp/bad.s"
 echo 'PASS: standalone ELF recovery, GOT, PLT, local branches and no overwrite'

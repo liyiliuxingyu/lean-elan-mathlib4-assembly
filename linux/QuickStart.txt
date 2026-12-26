@@ -7,6 +7,9 @@ LeanAsm · Linux x86-64
     bin/lean-math-check
     bin/lean-object examples/Demo.o restored.s
     cmp restored.s examples/Demo.s
+    bin/lean-assemble restored.s rebuilt.o
+    bin/lean-assemble --check restored.s examples/Demo.o
+    cmp rebuilt.o examples/Demo.o
     bin/lean examples/Proof.lean
     bin/lean --compile-u64 examples/Mix.lean > local.s
     bin/lean --compile-u64-o examples/Mix.lean local.o
@@ -14,7 +17,9 @@ LeanAsm · Linux x86-64
     cmp local.s recovered.s
     bin/mathlib-pairing fib 100
 
-bin/lean-object 适用于本项目指定 LLVM 工具链生成的可信 x86-64 ELF 模块。它只读取输入，直接输出 Intel 语法汇编，拒绝覆盖已有文件。把输出文件名换为 - 可显示到标准输出。该命令不依赖 LLVM 或 Python，不执行输入，也不会自动重新组装。需要验证还原结果时，在开发机上按仓库 tools/RECOVERY.md 重汇编并比对。小型 UInt64 编译器生成的目标文件仍使用 --disassemble-u64-o。
+bin/lean-object 把指定工具链生成的可信 x86-64 ELF 模块还原为 Intel 汇编。用 - 作为输出名可显示到标准输出。bin/lean-assemble 只接受这种规范文本，写出新的 ELF64 目标文件。--check 在内存中重新汇编并逐字节核对原件，一致时显示 MATCH 并返回 0。两个程序都只用系统调用，不执行输入，不依赖 LLVM 或 Python，并拒绝覆盖已有文件。
+
+如果要修改还原的汇编，请保留制表符、段和标签格式，按实际长度更新 .size。短跳转越界时需考虑近跳转编码。通用 clang -S 生成的源码不适用。小型 UInt64 编译器生成的 Mix.o 仍使用 --disassemble-u64-o。
 
 local.s 是 GNU 汇编源码，local.o 是可链接的 ELF64 目标文件，导出 lean_u64_eval。
 编译目标文件不用安装汇编器。指定文件必须是新文件。已有的 examples/Mix.o 可供对照。

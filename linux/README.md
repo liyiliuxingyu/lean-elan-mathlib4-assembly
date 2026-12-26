@@ -4,7 +4,7 @@
 
 需要在 Linux 上导入完整 Mathlib 或使用上游编译器时，请看[上游 Lean 4.39 离线包](FULL.md)。该包已在 Alpine 3.22 x86-64 下通过[离线自测](../tests/export/LINUX-REBUILT.json)。下文是手写汇编工具的构建和自测。
 
-在 Linux 便携包里，`bin/lean-object` 用手写汇编从本项目的 LLVM ELF64 模块还原 Intel 汇编。它是静态可执行文件，无动态加载器依赖。[批量恢复](recover_modules.py)使用 Python 调度独立进程。需要独立重汇编和比对时，可按[验证说明](../tools/RECOVERY.md#linux-便携版还原)使用开发机上的 LLVM。
+在 Linux 便携包里，`bin/lean-object` 用手写汇编从本项目的 LLVM ELF64 模块还原 Intel 汇编。它是静态可执行文件，无动态加载器依赖。[批量恢复](recover_modules.py)使用 Python 调度独立进程。包内 `bin/lean-assemble` 可直接把这些规范文本写回 ELF64。需要第三方工具复验时，可按[验证说明](../tools/RECOVERY.md#linux-便携版还原)使用开发机上的 LLVM。
 
 ## 从仓库根目录构建
 
@@ -35,9 +35,19 @@ cmp restored.s examples/Demo.s
 bin/lean-object examples/Demo.o -
 ```
 
-只处理可信的本项目 LLVM x86-64 ELF 模块。工具读取符号、RELA、常量池和 `.llvm_addrsig`，恢复本地跳转、GOT 与 PLT 引用。输入上限 128 MiB，输出上限 512 MiB。它不会执行输入，生成汇编后需要另行组装验证。`Mix.o` 由小型 UInt64 编译器直接写出，沿用 `--disassemble-u64-o`。
+只处理可信的本项目 LLVM x86-64 ELF 模块。工具读取符号、RELA、常量池和 `.llvm_addrsig`，恢复本地跳转、GOT 与 PLT 引用。输入上限 128 MiB，输出上限 512 MiB。它不会执行输入，可将生成的汇编交给下文的写回器验证。`Mix.o` 由小型 UInt64 编译器直接写出，沿用 `--disassemble-u64-o`。
 
 `make -C linux test-linux-object` 在临时目录测试中文路径、标准输出、拒绝覆盖以及 40 份异常输入。[固定构建的验收数据](../tests/export/PORTABLE-LINUX.json)还记录了全库重建后的 7 个程序。
+
+## 从 Intel 汇编写回 ELF64
+
+```sh
+bin/lean-assemble examples/Demo.s rebuilt.o
+cmp rebuilt.o examples/Demo.o
+bin/lean-assemble --check examples/Demo.s examples/Demo.o
+```
+
+写入时请使用新文件名。`--check` 在内存中组装，比较整个目标文件，不会执行它。只支持 `lean-object` 的规范文本。`make -C linux test-linux-assembler` 检查 40 份异常输入、符号跳转、改动后的指令和中文路径。参见[复验方法](../tools/RECOVERY.md#linux-便携汇编器)和[全库数据](../tests/export/ASSEMBLED-LINUX.json)。
 
 ## 从 Lean 标准库和 Mathlib 取出的函数
 

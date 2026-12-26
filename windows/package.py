@@ -13,6 +13,7 @@ import zipfile
 from audit import audit
 from build import ROOT, WIN, ALIASES
 from fixtures import fixture
+from object_fixture import SOURCE, sample
 
 LEAN = b"lean-asm (partial Lean 4.19.0 port, Windows x86-64)\n"
 TOOLCHAIN = "assembly/lean:v4.19.0"
@@ -89,10 +90,12 @@ def stage(out, root, work, lean419, nightly):
     for name in ("Mix", "Six", "Proof", "Reject", "Core"):
         shutil.copyfile(ROOT / "examples" / (name+".lean"), examples / (name+".lean"))
     shutil.copyfile(ROOT / "LICENSE", root / "LICENSE.txt")
+    (examples / "Demo.o").write_bytes(sample())
+    (examples / "Demo.s").write_bytes(SOURCE)
     shutil.copyfile(WIN / "lean-math.s", examples / "LeanMath.s")
     shutil.copyfile(ROOT / "tests/export/leaf.s", examples / "LeanMathTest.s")
     for folder, files in (
-        ("bin", "lean lean-check lean-core-check lean-u64-compile lean-cache-check lean-v5-check lean-runtime-check lean-math-check selftest "
+        ("bin", "lean lean-check lean-core-check lean-u64-compile lean-cache-check lean-v5-check lean-runtime-check lean-math-check lean-object selftest "
                 "export-lean mathlib-pairing mathlib-olean mathlib-v5 mathlib-lgz mathlib-ltar mathlib-catalog".split()),
         ("elan", ["elan", "elan-asm-descriptor", "elan-asm-proxy", "elan-asm-run", *ALIASES]),
     ):
@@ -131,6 +134,9 @@ def stage(out, root, work, lean419, nightly):
         ("UTF-8 strings and shared edits", "bin/lean-runtime-check.exe strings", 0, b""),
         ("Lean SDK + Mathlib / 12 functions", "bin/lean-math-check.exe", 0,
          b"PASS: 12 functions, 133136 results (Lean SDK + Mathlib)\n"),
+        ("COFF / symbols and machine instructions", "bin/lean-object.exe examples/Demo.o -", 0, SOURCE),
+        ("COFF / reject wrong format", "bin/lean-object.exe examples/Proof.lean -", 1,
+         b"Cannot recover this object. Expected a supported Lean AMD64 COFF module.\r\n"),
         ("UInt64 / GNU assembly", "bin/lean.exe --compile-u64 examples/Mix.lean", 0, (examples/"Mix.s").read_bytes()),
         ("UInt64 / native COFF", "bin/lean.exe --compile-u64-o examples/Mix.lean -", 0, (examples/"Mix.o").read_bytes()),
         ("UInt64 / disassemble object", "bin/lean.exe --disassemble-u64-o examples/Mix.o", 0,
@@ -369,7 +375,8 @@ def package(out, dest, archive, lean419, nightly):
     with tempfile.TemporaryDirectory(dir=out, prefix="kit-") as temp:
         work = Path(temp)
         stage(out, dest, work, lean419, nightly)
-        for name, encoding in (("Win7-Test.cmd", "ascii"), ("QuickStart.txt", "utf-8-sig")):
+        for name, encoding in (("Win7-Test.cmd", "ascii"), ("Object-To-Asm.cmd", "ascii"),
+                               ("QuickStart.txt", "utf-8-sig")):
             s = (WIN / name).read_text(encoding="utf-8")
             (dest / name).write_bytes(s.replace("\n", "\r\n").encode(encoding))
         report = audit(dest)

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Batch driver for the hand-written LeanAsmBuild.exe --recover command."""
+"""Batch recovery with LeanAsmBuild.exe or the portable lean-object.exe."""
 import argparse
+from contextlib import closing, nullcontext
 from collections import Counter
 import json
 import os
@@ -16,12 +17,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from assembly_export import AS_FLAGS, canonical, digest, entry, require
 from assembly_only import check_archive, notice, ordered, rows_for, source, wait_memory
 from native_archive import hash_path
+from preassemble import LLVM
 from recover_object import modules, identity
 from verify_native import verify
 
 
-def run_one(builder, raw, root, reserve):
-    """Only Direct.obj is supplied. The executable decodes, assembles and compares."""
+def run_one(builder, raw, root, reserve, portable=False):
+    """Only the original object is supplied to the recovery executable."""
     for attempt in range(3):
         wait_memory(reserve)
         with tempfile.TemporaryDirectory(dir=root) as tmp:
@@ -31,8 +33,9 @@ def run_one(builder, raw, root, reserve):
             env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "COMSPEC") if k in os.environ}
             env.update(PATH=str(Path(env["SystemRoot"]) / "System32"),
                        TEMP=tmp, TMP=tmp, HOME=tmp, USERPROFILE=tmp)
+            cmd = [builder, original, dst] if portable else [builder, "--recover", original, dst]
             try:
-                proc = subprocess.run([builder, "--recover", original, dst], cwd=folder, env=env,
+                proc = subprocess.run(cmd, cwd=folder, env=env,
                                       creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS |
                                       subprocess.CREATE_NO_WINDOW, stdin=subprocess.DEVNULL,
                                       capture_output=True, timeout=1800)
@@ -41,6 +44,9 @@ def run_one(builder, raw, root, reserve):
                     raise
             else:
                 if proc.returncode == 0:
+                    if portable:
+                        require(dst.is_file() and original.read_bytes() == raw, "input changed or missing assembly")
+                        return dst.read_bytes()
                     require(b"MATCH" in proc.stdout and b"OK " in proc.stdout and
                             {p.name for p in dst.iterdir()} ==
                             {"Direct.obj", "Program.o", "Program.s", "Program.disasm.txt"},
@@ -64,7 +70,8 @@ def recover(args):
     cache = args.cache.resolve() if args.cache else None
     require(os.name == "nt" and 1 <= args.jobs <= 8 and 0 <= args.reserve_mib <= 1048576,
             "use Windows and valid worker limits")
-    protected = (native, builder.parent)
+    lib = args.portable_llvm.resolve(strict=True) if args.portable_llvm else None
+    protected = (native, builder.parent, lib.parent) if lib else (native, builder.parent)
     require(not out.exists() and not any(out.is_relative_to(p) for p in protected), "use new output")
     if cache:
         require(not any(cache.is_relative_to(p) or p.is_relative_to(cache) for p in protected)
@@ -80,7 +87,10 @@ def recover(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     if cache:
         cache.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+    # LLVM runs only in the validation process. It assembles the result from
+    # scratch, including cache hits. lean-object itself requires no LLVM.
+    validator = closing(LLVM(lib, "windows")) if lib else nullcontext()
+    with validator as api, tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         root = Path(tmp)
         archive = root / "sources.zip"
 
@@ -96,8 +106,12 @@ def recover(args):
                         receipt = json.loads((item / "receipt.json").read_bytes())
                         require(receipt == dict(builder=driver, source=digest(code), object=h),
                                 "invalid source cache")
+                        if api:
+                            identity(obj, api.assemble(code), "windows")
                         return row, code, True
-                code = run_one(builder, obj, root, args.reserve_mib)
+                code = run_one(builder, obj, root, args.reserve_mib, bool(api))
+                if api:
+                    identity(obj, api.assemble(code), "windows")
                 if cache:
                     item.parent.mkdir(parents=True, exist_ok=True)
                     with tempfile.TemporaryDirectory(dir=item.parent) as td:
@@ -142,6 +156,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("builder", "native", "out"):
         p.add_argument("--" + key, type=Path, required=True)
+    p.add_argument("--portable-llvm", type=Path, metavar="LIBLLVM",
+                   help="run lean-object.exe as --builder and verify using a separate LLVM 23 assembler")
     p.add_argument("--cache", type=Path, help="optional trusted local source cache")
     p.add_argument("--jobs", type=int, default=2)
     p.add_argument("--reserve-mib", type=int, default=4096)

@@ -79,6 +79,53 @@ python -B tests/export/native_recovery_report.py --windows build/native-check --
 
 两份 `TESTS.json` 由[编译测试](../windows/BUILDER.md#从工作副本构建)生成。自行生成的摘要只能核对后续读取是否一致。复验发布件时先对照[本次验收记录](../tests/export/NATIVE-RECOVERY.json)中的 `result.archive_sha256`。它和上一节的归档由两个不同的恢复程序生成，各有自己的摘要。验收要求静态库和最终程序完全相同。
 
+## 便携版还原与独立验证
+
+[lean-object.exe](../windows/lean-object.s) 通过 Win32 读取原文件，使用[汇编解码器](../lean4/amd64-decode.inc)获取指令边界、助记符和操作数。它和 Lean-Builder 共用 [COFF 解析](../windows/recover-coff.inc)及[符号处理](../windows/recover-code.inc)。普通文本输出只需便携程序，支持 Unicode 路径，输出文件必须为新文件。`-` 表示标准输出。便携版示例可在 cmd 中运行。
+
+```bat
+bin\lean-object.exe examples\Demo.o new.s
+fc /b examples\Demo.s new.s
+```
+
+只用于本项目固定工具链生成的可信 LLVM AMD64 COFF 模块。输入上限 128 MiB，输出空间上限 512 MiB。工具按文件格式读取数据，不会加载输入代码。遇到无法识别的编码、越界引用或不在指令边界上的跳转会报错。它只覆盖指定构建的指令与目标布局，不能用于任意 EXE、DLL、独立汇编器或任意编译选项生成的文件。输入不符合约定时，即使产生文本也需要独立复验。
+
+在现代 Windows 开发机上，给[批量脚本](../windows/recover_modules.py)指定 `--portable-llvm`。子进程的 PATH 只包含系统目录。父进程用 LLVM 23 汇编每份输出并同原件比较，只有 COFF 时间戳会被归零。以下命令沿用上节的 `$bin`、`$llvm`、支持文件和已验收的 `$zip`，使用另一套空输出目录。
+
+```powershell
+$portable = 'build/windows/bin/lean-object.exe'
+$recovered = 'build/portable-check/LeanAsm-Windows-x64-FromObjects.zip'
+python -B windows/recover_modules.py --builder $portable --portable-llvm $llvm --native build/native-win --out $recovered --jobs 2
+$hash = (Get-FileHash -Algorithm SHA256 $recovered).Hash.ToLowerInvariant()
+python -B tools/assembly_only.py restore $recovered --sha256 $hash --clang-dir $bin --module Mathlib.Data.UInt --out build/portable-check/one
+python -B tools/preassemble.py $recovered --sha256 $hash --llvm $llvm --cache build/portable-check/cache --jobs 2
+python -B tools/assembly_only.py restore $recovered --sha256 $hash --cache build/portable-check/cache --clang-dir $bin --out build/portable-check/Native
+python -B windows/assembly_suite.py link --support build/support-win --native build/portable-check/Native --clang-dir $bin --out build/portable-check/Linked --program all
+python -B tests/export/portable_recovery_report.py --windows build/portable-check --exe $portable --reference $zip --out build/result-portable.json
+```
+
+[本次验收](../tests/export/PORTABLE-WINDOWS.json)中的 `same_sources` 为 12,120。每份汇编源码的 SHA-256 都与第 58 阶段单独用 LLVM 解码的版本相同。ZIP 中记录了不同程序的指纹，因此两个归档的整体摘要不同。静态库及 9 个程序都与原基线完全一致。两轮汇编均在现代 Windows 上运行。Windows 7 x64 只做便携版静态检查，附 `Win7-Test.cmd` 供实机复测。
+
+## 指令对照测试
+
+开发测试可以同时检查 Windows 和 Linux 的真实指令流。在已有 GNU as、MinGW GCC、LLVM 23 导入库和 DLL 的开发环境中运行以下命令。将 `$llvmLib` 设为本地 `libLLVM-23.dll.a` 的路径，并使系统能找到相应的 DLL。[提取器](../tests/export/decoder_sections.py)按已验证的模块表读取归档成员和单独的程序入口。[对照程序](../tests/export/decoder_check.c)只在测试时链接 LLVM。
+
+```powershell
+as --64 --defsym LEANASM_COFF=1 lean4/amd64-decode.inc -o build/decoder.o
+gcc -O3 tests/export/decoder_check.c build/decoder.o $llvmLib -o build/decoder-check.exe
+python -B tests/export/decoder_sections.py build/native-win build/windows-code.bin
+python -B tests/export/decoder_sections.py build/native-linux build/linux-code.bin
+build/decoder-check.exe build/windows-code.bin x86_64-w64-windows-gnu
+build/decoder-check.exe build/linux-code.bin x86_64-unknown-linux-musl
+```
+
+| 目标 | 非空代码节 | 指令 | 不同编码 | 规范为 nop 的不同编码 | 已拒绝的截断输入 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Windows | 625,062 | 83,353,896 | 461,072 | 13 | 2,663,211 |
+| Linux | 625,062 | 84,051,520 | 459,274 | 13 | 2,641,146 |
+
+两边分别去重。每条指令都核对长度和 Intel 文本。多字节填充用 `nop` 加长度表示，写出源码时生成 `.nops 长度`。每种编码还会把可读长度从零逐步增加到原长度减一，所有不完整输入均应失败。指令流的对照本身不检验 ELF 或 COFF 的符号重建。
+
 ## 验收范围
 
 | 已复核项目 | Windows AMD64 COFF | Linux x86-64 ELF |

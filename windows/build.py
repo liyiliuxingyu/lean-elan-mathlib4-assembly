@@ -115,7 +115,7 @@ def build(out, prefix, jobs, tests):
                 return
         generated.write_bytes(source.encode("utf-8"))
         dest.unlink(missing_ok=True)
-        run(assembler, "--64", "-I", ROOT / "mathlib4", "-I", WIN,
+        run(assembler, "--64", "-I", ROOT / "mathlib4", "-I", WIN, "-I", ROOT,
             *(s for d in ["WIN64", *defs] for s in ("--defsym", d + "=1")),
             "-o", dest, generated)
 
@@ -136,6 +136,7 @@ def build(out, prefix, jobs, tests):
     target("bin/lean-u64-compile", u64)
     target("bin/lean-runtime-check", group(
         "lean4", "closure-test closure standalone-memory string-core hash utf8 nat-arith"))
+    target("bin/lean-object", [add("windows/lean-object")])
     target("bin/lean-math-check", [add("tests/export/leaf"), add("windows/lean-math")])
     m = lambda names: group("mathlib4", names)
     proof = m("verify nat_succ_injective")
@@ -183,6 +184,8 @@ def build(out, prefix, jobs, tests):
         standalone = name == "bin/lean-math-check"
         entry = "export_entry" if standalone else "win_start"
         helpers, libraries = ([], []) if standalone else (shim, ["-lshell32", "-lbcrypt"])
+        if name == "bin/lean-object":
+            helpers, libraries = [], ["-lshell32"]
         run(linker, "-m", "i386pep", "--subsystem", "console:6.1", "--major-os-version", "6",
             "--minor-os-version", "1", "--stack", "33554432,4194304", "--no-insert-timestamp",
             "--dynamicbase", "--nxcompat", "--disable-high-entropy-va", "-s", "-e", entry,

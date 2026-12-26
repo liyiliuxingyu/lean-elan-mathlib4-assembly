@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第六十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第六十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 61 阶段 · 用手写汇编把 Windows 目标文件还原为源码
+
+在 Windows 便携包内，把 `examples\Demo.o` 拖到 [Object-To-Asm.cmd](windows/Object-To-Asm.cmd)，或运行 `bin\lean-object.exe examples\Demo.o restored.s`。这条路线保留跳转标签、符号和重定位。[解码器](lean4/amd64-decode.inc)和 [COFF 读取器](windows/lean-object.s)用汇编写成，运行时只需 Windows 系统 DLL。
+
+固定构建中的 12,120 份 AMD64 COFF 经独立还原和重汇编，忽略时间戳后逐字节相同。重新链接的 9 个程序与基线 SHA-256 相同。[验收数据](tests/export/PORTABLE-WINDOWS.json)与[复验方法](tools/RECOVERY.md#便携版还原与独立验证)记录了适用范围。便携工具只生成汇编，重汇编核对在开发机上单独运行。
 
 ## 第 60 阶段 · 手写汇编内核检查乘积和提升类型
 

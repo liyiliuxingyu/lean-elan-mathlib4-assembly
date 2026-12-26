@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Rebuild jumps and RIP-relative operands. LLVM supplies instruction boundaries
-# and Intel mnemonics. No .byte fallback for text, even on a decoding error.
+# Rebuild jumps and RIP-relative operands from decoded Intel instructions.
+# No .byte fallback for text, even on a decoding error.
 .bss
 .balign 8
 rc_refs:   .skip 8
@@ -45,6 +45,16 @@ rc_nops:   .asciz "\t.nops "
     call .Lrc_label
     rcput rc_colon
 2:  # .Lrc_code was reached by a tail jump from .Lrc_section.
+.ifdef RC_PORTABLE
+    push rdi
+    lea rdi,[r14+rbx]
+    mov rsi,r15
+    sub rsi,rdi
+    lea rdx,[rip+rc_insn]
+    mov ecx,2044
+    call lean_asm_decode_x64
+    pop rdi
+.else
     sub rsp,56
     mov rcx,[rip+rc_ctx]
     lea rdx,[r14+rbx]
@@ -57,6 +67,7 @@ rc_nops:   .asciz "\t.nops "
     mov qword ptr [rsp+40],2044
     call [rip+rc_dis]
     add rsp,56
+.endif
     test rax,rax
     jz .Lrc_bad
     cmp rax,15
@@ -80,7 +91,7 @@ rc_nops:   .asciz "\t.nops "
     cmp dword ptr [rip+rc_pass],0
     je .Lrc_advance_ref
 
-    # Find an LLVM [rip +/- displacement] memory operand, or a direct
+    # Find a [rip +/- displacement] memory operand, or a direct
     # external jump or call. The trailing immediate, if any, stays intact.
     lea rsi,[rip+rc_insn]
 1:  cmp byte ptr [rsi],0

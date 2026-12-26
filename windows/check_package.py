@@ -10,6 +10,7 @@ from zipfile import ZipFile
 
 from audit import audit, inspect
 from check import check, run
+from object_fixture import SOURCE, sample
 
 
 def verify(archive, scratch):
@@ -51,10 +52,26 @@ def verify(archive, scratch):
         decoded = run(package, "--disassemble-u64-o", dest, cwd=base, env=env)
         check(decoded.stdout == (root/"examples/Mix.s").read_bytes())
         print(f"Relocation: Unicode and spaces, GUI, isolated PATH and Win7 wrapper passed. Mix.o {sha256(dest.read_bytes()).hexdigest()}")
+        portable = root / "bin/lean-object.exe"
+        obj = base / "输入 文件 ! & 例子.obj"
+        output = base / "恢复 结果.s"
+        check((root/"examples/Demo.o").read_bytes() == sample())
+        check((root/"examples/Demo.s").read_bytes() == SOURCE)
+        obj.write_bytes(sample())
+        run(portable, obj, output, cwd=base, env=env)
+        check(output.read_bytes() == SOURCE and obj.read_bytes() == sample())
+        run(portable, obj, output, cwd=base, env=env, status=1)
+        run(portable, obj, obj, cwd=base, env=env, status=1)
+        check(output.read_bytes() == SOURCE and obj.read_bytes() == sample())
+        run(Path(system)/"System32/cmd.exe", "/d", "/c", "Object-To-Asm.cmd",
+            r"examples\Demo.o", "--batch", cwd=root, env=env)
+        result, = root.glob("Recovered-*.s")
+        check(result.read_bytes() == SOURCE)
+        print("Portable COFF: exact text, Unicode, no overwrite and batch wrapper passed.")
         # These edits are confined to our new disposable copy. A false positive
         # would be worse than a hard failure on an older system.
-        sample = root / "examples/Proof.lean"
-        sample.write_bytes((root/"examples/Reject.lean").read_bytes())
+        proof = root / "examples/Proof.lean"
+        proof.write_bytes((root/"examples/Reject.lean").read_bytes())
         err = run(root / "WinCheck.exe", "--batch", cwd=base, env=env, status=1, timeout=suite_timeout)
         check(b"FAIL   Proof / accept" in err.stdout and b"All tests passed" not in err.stdout)
         image = bytearray(package.read_bytes())

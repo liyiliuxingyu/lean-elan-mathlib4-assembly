@@ -15,6 +15,8 @@ sys.path[:0] = [str(ROOT / part) for part in ("tools", "windows", "linux")]
 from assembly_export import digest
 from assembly_only import ModuleArchive, ordered
 from native_archive import write_member
+from object_fixture import sample, SOURCE
+from decoder_sections import sections
 from preassemble import COFF_MARKER, SOURCE_NAME
 from native_recovery_report import builder_result
 from recovery_report import audit_source
@@ -39,6 +41,15 @@ def render(instructions, refs=()):
 
 
 class RoundTrip(unittest.TestCase):
+    def test_portable_sample(self):
+        raw = sample()
+        self.assertEqual(list(sections(raw, "windows")), [(220, 0), (220, 27)])
+        self.assertEqual(len(raw), 574)
+        self.assertIn(b".Lbranch4_22", SOURCE)
+        self.assertIn(b"[rip + item]", SOURCE)
+        self.assertIn(b"jmp\tworker", SOURCE)
+        self.assertNotIn(b".byte", SOURCE)
+
     def test_instruction_census(self):
         head = b'\t.intel_syntax noprefix\n\t.section .text$f,"xr",one_only,f\nf:\n'
         code = b"\tpush\trbx\n\t.nops 4\n\tpop\trbx\n\tret\n"
@@ -182,6 +193,8 @@ class RoundTrip(unittest.TestCase):
                         + ".addrsig\n.addrsig_sym flag\n")
                 decoder = Decoder(LIB, platform)
                 try:
+                    if win:
+                        self.assertEqual(sample(), decoder.assemble(SOURCE))
                     original = decoder.assemble(prefix + text.encode())
                     code, counts = reader(platform)(original, decoder)
                     self.assertEqual(original, decoder.assemble(code))

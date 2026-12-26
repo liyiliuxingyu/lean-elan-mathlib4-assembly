@@ -30,6 +30,8 @@ kernel32.dll	GetEnvironmentStringsW	Windows XP	https://learn.microsoft.com/en-us
 kernel32.dll	GetExitCodeProcess	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess
 kernel32.dll	GetFileAttributesW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfileattributesw
 kernel32.dll	GetFileInformationByHandle	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfileinformationbyhandle
+kernel32.dll	GetFileSizeEx	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfilesizeex
+kernel32.dll	GetFileType	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfiletype
 kernel32.dll	GetFinalPathNameByHandleW	Windows Vista	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfinalpathnamebyhandlew
 kernel32.dll	GetFullPathNameW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfullpathnamew
 kernel32.dll	GetLastError	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-getlasterror

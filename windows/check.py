@@ -14,6 +14,7 @@ import tempfile
 import tarfile
 
 from fixtures import fixture
+from object_fixture import SOURCE, sample
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
@@ -31,6 +32,40 @@ def run(*args, status=0, data=b"", timeout=90, **options):
 def check(cond, *details):
     if not cond:
         raise AssertionError(details)
+
+
+def portable_object(out, work):
+    exe = out / "bin/lean-object.exe"
+    obj, dst = work / "模块 1.obj", work / "恢复 1.s"
+    raw = sample()
+    obj.write_bytes(raw)
+    check(b"Usage" in run(exe, "--help").stdout)
+    run(exe, status=1)
+    run(exe, obj, status=1)
+    check(run(exe, obj, "-").stdout == SOURCE)
+    run(exe, obj, dst)
+    check(dst.read_bytes() == SOURCE)
+    run(exe, obj, dst, status=1)
+    run(exe, obj, obj, status=1)
+    check(obj.read_bytes() == raw and dst.read_bytes() == SOURCE)
+    # Bounds, branch destinations, unsupported opcodes, auxiliary symbol
+    # references, misplaced or overlapping relocations and truncated ULEB.
+    cases = [raw[:n] for n in (0, 1, 19, 20, 219, 221, 246, 267, 268, 555, len(raw)-1)]
+    for off, patch in [
+        (0, b"\x4c\x01"), (2, b"\xff\xff"), (8, b"\xff"*4), (12, b"\xff"*4),
+        (20+3*40+20, b"\xff"*4), (20+3*40+32, b"\xff\xff"),
+        (220, b"\x0f\x0b"), (224, b"\x01"), (224, b"\x7f"), (246, b"\x48"),
+        (247, b"\x01"), (251, b"\x01"), (255, b"\x03"), (257, b"\x08"),
+        (267, b"\x80"), (268+18*8, b"\x22"), (268+18*14+17, b"\xff"),
+    ]:
+        cases.append(raw[:off] + patch + raw[off+len(patch):])
+    invalid = work / "invalid.s"
+    for i, data in enumerate(cases):
+        obj.write_bytes(data)
+        r = run(exe, obj, invalid, status=1)
+        check(not invalid.exists() and r.stderr and not r.stdout and obj.read_bytes() == data, i)
+    print(f"Portable COFF: round trip fixture, no overwrite, {len(cases)} invalid objects rejected",
+          flush=True)
 
 
 def runtime(out):
@@ -343,6 +378,7 @@ def main():
         mathlib(out, work)
         elan(out, work)
         runtime(out)
+        portable_object(out, work)
         native(out, work)
         frontend(out, work)
 

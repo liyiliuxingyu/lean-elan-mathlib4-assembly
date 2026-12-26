@@ -1,0 +1,40 @@
+{
+  "portable_bytes": 14336,
+  "previous_sha256": "89f9307128bd8d36b692856cd98d0390b1a69923b1096117df0d76908bc31d29",
+  "reference_sha256": "7999264e34a4876e4a023996e21e8c2e070e5cb0e516bc607d6d01d25457a3e2",
+  "result": {
+    "archive_bytes": 354825862,
+    "archive_sha256": "d5076bc694375808f3192308ee44a7dfac6ce840d5ea31aaeaf145492b9f515d",
+    "builder_sha256": "ce11bbc2261935cfc81853becb0017190ac5f95be7cc8ad316e3d7d6ac2ccded",
+    "identical_programs": {
+      "Everything.exe": "c992d155caa4c0f1c6c8050b075641e76f0b958c44e66c575c62a37627df7478",
+      "LakeMain.exe": "a83bce917329d2e1e248363262bcc5f9d6aa4a11d27101bdb1b87b5b0f20fba5",
+      "LeanChecker.exe": "d97bc1de1a43ab1f0a2e1d61ffadf9937f79adc458ada5e5a4b3fe65782b8f86",
+      "LeanExport.exe": "25a08ef6da03a7d4ddd41b953381d6408935694d32a5100df49fcb6bfc5075e2",
+      "LeanIR.exe": "fbe23a64f575b904af801ca8774fd8ec4cf3e503e6c095999c93e6d0a07a71dc",
+      "Leanc.exe": "52811eca44352b3efca063b4dd3efa631c59baaae94d38a4309308563ca457cf",
+      "ReplayModules.exe": "3e0624d3f0ccb9f46ab0159f734db29f3d6c980c7f27f2dc892a5e0a9c0dc981",
+      "Solver.exe": "04c24b95dd04fc0ce157bac9efd77b2b56fbdbf764b1b8fcfc73fb8c6b72e111",
+      "lean.exe": "501edfc2088ea7bcb02dcfe0a6f53d43367522cbda534612e3b1cb8414a7d849"
+    },
+    "libLeanAsm": {
+      "members": 12115,
+      "sha256": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da"
+    },
+    "sample": {
+      "assembly_sha256": "d25db5fe65b0e4ae9ec129104e4d79f54f0e4f3e42816fb4dd0ce1a795ea4eae",
+      "module": "Mathlib.Data.UInt",
+      "object_sha256": "a39a0bb99f644fc76a47bf5dfc206dd6cad76572394da92f72652dab439ab82e"
+    },
+    "target": "x86_64-w64-windows-gnu",
+    "totals": {
+      "assembly_bytes": 3138609032,
+      "functions": 625062,
+      "instructions": 83353896,
+      "object_bytes": 995065429,
+      "objects": 12120
+    }
+  },
+  "same_sources": 12120,
+  "schema": 1
+}

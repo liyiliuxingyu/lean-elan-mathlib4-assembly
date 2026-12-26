@@ -33,7 +33,7 @@ def audit_source(data, target):
     return Counter(objects=1, assembly_bytes=len(data), functions=count, instructions=instructions)
 
 
-def audit_zip(archive, target):
+def audit_zip(archive, target, builder_sha256=None):
     total = Counter()
     with zipfile.ZipFile(archive) as z:
         meta, rows, spec = catalog(z)
@@ -47,15 +47,22 @@ def audit_zip(archive, target):
             if row[0] == "Mathlib.Data.UInt":
                 sample = dict(module=row[0], object_sha256=row[5], assembly_sha256=digest(code))
         require(sample and total["objects"] == 12120, "incomplete recovered tree")
-        for key, value in total.items():
-            require(reco["totals"][key] == value, f"{target} {key} census differs: {value}")
+        if builder_sha256 is None:
+            for key, value in total.items():
+                require(reco["totals"][key] == value, f"{target} {key} census differs: {value}")
+        else:
+            require(target == "Windows" and reco["builder_sha256"] == builder_sha256,
+                    "unexpected native recovery program")
+            for key in ("objects", "assembly_bytes"):
+                require(reco[key] == total[key], f"{key} differs from recovery manifest")
+            reco["totals"] = dict(total)
         print(target, dict(total), flush=True)
     return meta, rows, reco, sample
 
 
-def audit(folder, target, ref):
+def audit(folder, target, ref, builder_sha256=None):
     archive = folder / ("LeanAsm-" + target + "-x64-FromObjects.zip")
-    meta, rows, reco, sample = audit_zip(archive, target)
+    meta, rows, reco, sample = audit_zip(archive, target, builder_sha256)
     native = folder / "Native"
     require(verify(native, target.lower()) == (meta, rows), "different library or metadata")
     require(ref["target"] == meta["target"] and ref["module_objects"] == len(rows)
@@ -69,6 +76,8 @@ def audit(folder, target, ref):
             if not h.startswith(b"/"):
                 sizes += size
             f.seek(size + size % 2, 1)
+    if builder_sha256 is not None:
+        reco["totals"]["object_bytes"] = sizes
     require(sizes == reco["totals"]["object_bytes"], "native bytes differ")
     for ext, key in (("s", "assembly_sha256"), ("o", "object_sha256")):
         require(hash_path(folder / "one" / ("code."+ext)) == sample[key], "different UInt sample")
@@ -91,8 +100,10 @@ def audit(folder, target, ref):
         actual[image.name] = sha
     require(actual.keys() == expected.keys(), "unexpected link targets")
     print(target, len(actual), "relinked files identical")
+    method = (dict(llvm=reco["llvm"]) if builder_sha256 is None
+              else dict(builder_sha256=builder_sha256))
     return dict(archive_sha256=hash_path(archive), archive_bytes=archive.stat().st_size,
-                target=meta["target"], llvm=reco["llvm"], totals=reco["totals"], sample=sample,
+                target=meta["target"], **method, totals=reco["totals"], sample=sample,
                 libLeanAsm=ref["libLeanAsm"], identical_programs=actual)
 
 

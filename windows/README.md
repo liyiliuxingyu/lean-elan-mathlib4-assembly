@@ -2,7 +2,7 @@
 
 本目录把上游汇编移植工程的三个部分编成原生 64 位 Windows 命令，另外提供中文窗口和离线自测。主程序、窗口、自测和 COFF 写入器都用 GNU 汇编实现。Python 负责构建和开发测试。`compare.py` 中的 C 程序只用于调用两条路线生成的函数。
 
-现代 Windows x64 建议从[离线整合包](COMPLETE.md)开始。完整解压后可双击 `Test-All.cmd`。把自己的 Lean 文件拖到 `Lean-Builder\Build-File.cmd` 可以生成 C、汇编、目标文件和本机程序。`Kernel-Replay` 可以用重建的上游内核重新检查证明体。Windows 7 的兼容检查只覆盖其中的 `LeanAsm-Windows-x64` 便携目录。
+现代 Windows x64 建议从[离线整合包](COMPLETE.md)开始。完整解压后可双击 `Test-All.cmd`。把自己的 Lean 文件拖到 `Lean-Builder\Build-File.cmd` 可以生成 C、汇编、目标文件和本机程序。把同工具链生成的可信 `.o` 或 `.obj` 拖到 [Recover-Object.cmd](Recover-Object.cmd)，可还原汇编并重新组装核对。`Kernel-Replay` 可以用重建的上游内核重新检查证明体。Windows 7 的兼容检查只覆盖其中的 `LeanAsm-Windows-x64` 便携目录。
 
 处理现有 Lean 项目和完整 Mathlib 导入时，可按[第 40 阶段说明](RUNTIME.md)生成现代 Windows x64 离线工具包。它包括通过 C++ 汇编重建的上游 Lean 内核和运行时。需要把单个源文件编成 EXE 时，在旁边解压 [Lean-Builder](BUILDER.md)，拖动源码到 `Build-File.cmd`，或使用 `LeanAsmBuild.exe`。
 

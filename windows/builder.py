@@ -57,7 +57,7 @@ def build_driver(dst, utf8=False):
     with tempfile.TemporaryDirectory(dir=dst) as work:
         tmp = Path(work)
         (tmp / "build-args.inc").write_bytes(("\n".join(args) + "\n").encode("ascii"))
-        subprocess.run(["as", "--64", HERE / "builder.s", "-o", "builder.o"], cwd=tmp, check=True)
+        subprocess.run(["as", "--64", "-I", HERE, HERE / "builder.s", "-o", "builder.o"], cwd=tmp, check=True)
         subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.2", "--major-os-version",
                         "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
                         "--nxcompat", "--high-entropy-va", "-s", "-e", "win_start", "builder.o",
@@ -176,12 +176,12 @@ def assemble(args, dst):
     require(inspect(checker.read_bytes())[0] == "console", "expected a console proof checker")
     copy(checker, "lean-v5-check.exe")
     for src, name in (("Builder-Guide.txt", "README.txt"), ("Builder-Test.cmd", "Builder-Test.cmd"),
-                      ("Build-File.cmd", "Build-File.cmd")):
+                      ("Build-File.cmd", "Build-File.cmd"), ("Recover-Object.cmd", "Recover-Object.cmd")):
         data = (HERE / src).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
         (dst / name).write_bytes(data)
     files = {p.relative_to(dst).as_posix(): hash_path(p) for p in sorted(dst.rglob("*")) if p.is_file()}
     info = dict(schema=1, target=TRIPLE_WIN, clang=version, compiler=offline["files"]["bin/lean.exe"],
-                sdk=SDK, flags=options(utf8), files=files)
+                sdk=SDK, recovery=1, flags=options(utf8), files=files)
     (dst / MANIFEST).write_bytes(canonical(info))
     print("Prepared", len(files), "files", flush=True)
 
@@ -194,6 +194,8 @@ def validate(info):
     require({"lib/libLeanAsm.a", "LeanAsmBuild.exe", "lean-v5-check.exe", "Builder-Test.cmd",
              "Build-File.cmd",
              *("llvm/bin/" + name for name in BIN)} <= files.keys(), "incomplete builder")
+    if "recovery" in info:
+        require(info["recovery"] == 1 and "Recover-Object.cmd" in files, "missing COFF recovery command")
     if "lib/SOLVER.json" in files:
         require({"examples/Solver.lean", "lib/libcadical.a"} <= files.keys(), "incomplete solver files")
     for name in files:

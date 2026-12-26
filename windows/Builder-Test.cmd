@@ -21,6 +21,10 @@ LeanAsmBuild.exe examples\Probe.lean "%RUN%\Test" || goto failed
 LeanAsmBuild.exe --compare "%RUN%\Test\Direct.obj" "%RUN%\Test\Program.o" || goto failed
 LeanAsmBuild.exe --disassemble "%RUN%\Test\Program.o" "%RUN%\Inspect" || goto failed
 fc.exe /b "%RUN%\Test\Program.disasm.txt" "%RUN%\Inspect\Program.disasm.txt" >nul || goto failed
+LeanAsmBuild.exe --recover "%RUN%\Test\Program.o" "%RUN%\Recovered" || goto failed
+LeanAsmBuild.exe --compare "%RUN%\Test\Program.o" "%RUN%\Recovered\Program.o" || goto failed
+fc.exe /b "%RUN%\Test\Program.disasm.txt" "%RUN%\Recovered\Program.disasm.txt" >nul || goto failed
+echo PASS - recovered symbolic assembly and reassembled the object
 LeanAsmBuild.exe --object-only examples\Rejected.lean "%RUN%\Reject" >"%RUN%\Rejected.txt" 2>&1
 if not "%errorlevel%"=="1" goto failed
 findstr.exe /c:"Type mismatch" "%RUN%\Rejected.txt" >nul || goto failed

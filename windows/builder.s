@@ -11,6 +11,7 @@
 .equ MODE_DUMP,3
 .equ MODE_CMP,4
 .equ MODE_C,5
+.equ MODE_RECOVER,6
 .equ CAP,1024
 .equ CHUNK,65536
 .bss
@@ -39,7 +40,7 @@ right:      .skip CHUNK
 .section .rdata,"dr"
 .balign 8
 input_names:
-    .quad input_lean,input_lean,input_s,input_o,0,input_c
+    .quad input_lean,input_lean,input_s,input_o,0,input_c,direct_o
 inherit: .long 24,0
          .quad 0
          .long 1,0
@@ -47,6 +48,7 @@ opt_compile: .asciz "--object-only"
 opt_asm:     .asciz "--assemble"
 opt_dump:    .asciz "--disassemble"
 opt_compare: .asciz "--compare"
+opt_recover: .asciz "--recover"
 opt_c:       .asciz "--from-c"
 opt_help:    .asciz "--help"
 usage:
@@ -56,6 +58,7 @@ usage:
     .ascii "  LeanAsmBuild --from-c source.c NEW_DIR     start at generated C\r\n"
     .ascii "  LeanAsmBuild --assemble source.s NEW_DIR   assemble, list and link\r\n"
     .ascii "  LeanAsmBuild --disassemble file.o NEW_DIR  inspect an AMD64 object\r\n"
+    .ascii "  LeanAsmBuild --recover file.o NEW_DIR      restore Intel ASM and check COFF\r\n"
     .ascii "  LeanAsmBuild --compare A.o B.o             ignore only COFF timestamps\r\n"
     .asciz "Only build trusted input. Each new build uses the module name Program.\r\n"
 bad_path: .asciz "Cannot use input, tool or destination path. Use a new, short local folder.\r\n"
@@ -145,6 +148,7 @@ win_start:
     option opt_dump,MODE_DUMP
     option opt_compare,MODE_CMP
     option opt_c,MODE_C
+    option opt_recover,MODE_RECOVER
     jmp .Lusage
 .Largs:
     mov eax,[rip+argc]
@@ -223,6 +227,8 @@ win_start:
     jz .Lcopy_error
     cmp r12d,MODE_DUMP
     je .Ldump
+    cmp r12d,MODE_RECOVER
+    je .Lrecover
     cmp r12d,MODE_ASM
     je .Lassemble
     cmp r12d,MODE_C
@@ -237,8 +243,11 @@ win_start:
     tool cc_tool,asm_flags
     cmp r12d,MODE_ASM
     je .Ldump
+    cmp r12d,MODE_RECOVER
+    je .Lverify_object
     say step_direct
     tool cc_tool,direct_flags
+.Lverify_object:
     lea r13,[rip+input_o]
     lea r14,[rip+direct_o]
     call .Lcheck_pair
@@ -263,6 +272,8 @@ win_start:
     cmp r12d,MODE_COMPILE
     je .Lobject
     cmp r12d,MODE_DUMP
+    je .Lobject
+    cmp r12d,MODE_RECOVER
     je .Lobject
     say step_link
     tool ld_tool,link_flags
@@ -516,3 +527,5 @@ win_start:
     call CloseHandle
     add rsp,56
     ret
+
+.include "recover.inc"

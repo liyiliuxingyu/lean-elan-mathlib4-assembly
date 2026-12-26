@@ -9,6 +9,7 @@
 1. 打开 `Lean-Builder`。双击 [Builder-Test.cmd](Builder-Test.cmd) 做离线自测。
 2. 将单个 `.lean` 文件拖到 [Build-File.cmd](Build-File.cmd)。按 `1` 生成目标文件和清单，按 `2` 继续链接。第二种方式需要有 `main`。
 3. 在新建的 `Build-数字-数字` 目录里查看各阶段文件。需要运行时自行启动 `Program.exe`。
+4. 手里已有同工具链生成的可信 `.o` 或 `.obj` 时，拖到 [Recover-Object.cmd](Recover-Object.cmd)。打开新建的 `Recovered-数字-数字`，查看 `Program.s` 和核对用的 `Program.o`。
 
 命令行用法如下。请在 `Lean-Builder` 目录内运行，每次指定一个新目录。
 
@@ -20,6 +21,8 @@ lean-v5-check.exe Theory\Program.olean --all
 LeanAsmBuild.exe --from-c Demo\Program.c FromC
 LeanAsmBuild.exe --assemble Demo\Program.s FromAsm
 LeanAsmBuild.exe --disassemble Demo\Program.o Inspect
+LeanAsmBuild.exe --recover Demo\Direct.obj Restored
+LeanAsmBuild.exe --assemble Restored\Program.s Relinked
 LeanAsmBuild.exe --compare Demo\Program.o FromAsm\Program.o
 ```
 
@@ -33,9 +36,18 @@ LeanAsmBuild.exe --compare Demo\Program.o FromAsm\Program.o
 | Clang 生成汇编 | `Program.s` | 保留汇编器所需的节、符号、对齐和重定位指令。可单独用 `--assemble` 重新组装并链接。 |
 | 组装与直接编译对照 | `Program.o`、`Direct.obj` | 前者从汇编组装，后者从同一份 C 直接编译。两边使用相同目标和优化选项。比较只忽略 COFF 文件头偏移 4 到 7 的时间戳，不改写输入。 |
 | 反汇编 | `Program.disasm.txt` | 使用 `llvm-objdump -dr`，便于对照机器指令和重定位。缺少重新组装所需的完整节说明。 |
+| 从 COFF 还原汇编 | `Direct.obj`、`Program.s`、`Program.o` 和阅读清单 | `--recover` 复制输入，生成可组装的汇编，调用汇编器重建目标并核对字节。成功时显示 `MATCH`。 |
 | 链接 | `Program.exe` | 链接使用 `Program.o` 和静态库。仅构建时不会自动运行程序。 |
 
-历史上的 [UInt64 编译器](../lean4/UINT64-COMPILER.md)可以直接编码它支持的指令并写出目标文件。它知道自身的编码和布局，因此还能从这类目标还原可重新组装的汇编。此处使用 Lean 的 C 后端和通用 C 工具链。需要可重新组装的源码时，请保留 `Program.s`。
+历史上的 [UInt64 编译器](../lean4/UINT64-COMPILER.md)可以直接编码它支持的指令并写出目标文件。它知道自身的编码和布局，因此还能从这类目标还原可重新组装的汇编。此处使用 Lean 的 C 后端和通用 C 工具链。输入只有本项目的 COFF 文件时，可用 `--recover`。保留从 C 生成的 `Program.s` 有助于比较两种写法。
+
+## 从目标文件还原
+
+[手写驱动](recover.inc)调用随包的 LLVM 23 解码 x86-64 指令。[COFF 读取器](recover-coff.inc)检查文件布局、节、符号和重定位，[代码生成器](recover-code.inc)给跳转目标建立局部标签并生成 Intel 语法汇编。单文件操作无需 Python、Lean 源码或 C 源码。输出的 `Direct.obj` 是输入副本。数据节可以包含字节字面量，代码节使用指令和对齐伪指令。
+
+只接受本项目工具链产生的、保留符号表和重定位的可信 AMD64 COFF 模块。遇到不支持的布局、指令或重定位时，应检查返回码及 `MATCH`，丢弃失败输出。不要输入 EXE、DLL、ELF 或来历不明的文件。库模块没有 `main` 时，完成 `--recover` 即可。`--assemble` 还会尝试链接，需要程序入口和相应依赖。
+
+[批量脚本](recover_modules.py)负责拆分模块、调度进程并打包文件，实际恢复由每次启动的 `LeanAsmBuild.exe` 完成。[全量复核步骤](../tools/RECOVERY.md#用-windows-汇编驱动批量恢复)说明怎样从空缓存重建静态库并核对最终程序。
 
 ## 从工作副本构建
 
@@ -53,4 +65,4 @@ python -B windows/builder.py --pack build/drop/Lean-Builder --archive build/Lean
 
 ## 本机结果
 
-[检查脚本](../tests/export/builder_check.py)分别运行 [Probe](../tests/export/Probe.lean) 和含完整 `import Mathlib` 的 [Everything](../tests/export/Everything.lean)。每组 33 次进程调用。从 Lean、C、汇编三条路径生成的 EXE 在同组内逐字节一致。每条路径的 262 个输入都与离线包的参考程序输出一致。检查包括中文和带空格路径、拒绝覆盖已有目录、错误证明、短文件、跨 64 KiB 分块的比较及时间戳变更。详见[大小与摘要](../tests/export/BUILDER.tsv)。更改编译器版本或链接选项时应重新比较。
+[检查脚本](../tests/export/builder_check.py)分别运行 [Probe](../tests/export/Probe.lean) 和含完整 `import Mathlib` 的 [Everything](../tests/export/Everything.lean)。每组 48 次进程调用。从 Lean、C、编译器生成的汇编、目标文件还原的汇编四条路径生成的 EXE 在同组内逐字节一致。每条路径的 262 个输入都与离线包的参考程序输出一致。检查包括中文和带空格路径、拒绝覆盖已有目录、错误证明、损坏的 COFF、短文件、跨 64 KiB 分块的比较及时间戳变更。详见[大小与摘要](../tests/export/BUILDER.tsv)。更改编译器版本或链接选项时应重新比较。

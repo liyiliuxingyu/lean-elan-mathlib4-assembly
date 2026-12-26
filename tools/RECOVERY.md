@@ -61,6 +61,24 @@ python -B tests/export/recover_object_check.py --llvm $llvm
 python -B tests/export/recovery_report.py --windows build/w --linux build/l --out build/result.json
 ```
 
+## 用 Windows 汇编驱动批量恢复
+
+只处理一个模块时，直接使用 [Lean-Builder](../windows/BUILDER.md#从目标文件还原) 的 `--recover`。批量验收时，用下面的脚本调度同一个驱动。它检查原始归档并拆出每个 COFF，开独立进程还原，再逐个核对原件、输入副本和输出。不要向它提供不可信的目标或缓存。初次验证时使用空目录。驱动会使用整合包内的 LLVM，独立复验还要准备上文的 `$bin`、`$llvm` 和[运行时输入](ASSEMBLY.md)。
+
+```powershell
+$builder = 'build/drop/Lean-Builder/LeanAsmBuild.exe'
+$zip = 'build/native-check/LeanAsm-Windows-x64-FromObjects.zip'
+python -B windows/recover_modules.py --builder $builder --native build/native-win --out $zip --jobs 2 --cache build/native-check/recovery
+$h = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+python -B tools/assembly_only.py restore $zip --sha256 $h --clang-dir $bin --module Mathlib.Data.UInt --out build/native-check/one
+python -B tools/preassemble.py $zip --sha256 $h --cache build/native-check/cache --llvm $llvm --jobs 2
+python -B tools/assembly_only.py restore $zip --sha256 $h --cache build/native-check/cache --clang-dir $bin --out build/native-check/Native
+python -B windows/assembly_suite.py link --support build/support-win --native build/native-check/Native --clang-dir $bin --out build/native-check/Linked --program all
+python -B tests/export/native_recovery_report.py --windows build/native-check --builder $builder --probe build/probe-check/TESTS.json --everything build/everything-check/TESTS.json --out build/result-native.json
+```
+
+两份 `TESTS.json` 由[编译测试](../windows/BUILDER.md#从工作副本构建)生成。自行生成的摘要只能核对后续读取是否一致。复验发布件时先对照[本次验收记录](../tests/export/NATIVE-RECOVERY.json)中的 `result.archive_sha256`。它和上一节的归档由两个不同的恢复程序生成，各有自己的摘要。验收要求静态库和最终程序完全相同。
+
 ## 验收范围
 
 | 已复核项目 | Windows AMD64 COFF | Linux x86-64 ELF |

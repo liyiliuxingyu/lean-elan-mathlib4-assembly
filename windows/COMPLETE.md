@@ -6,6 +6,7 @@
 | --- | --- |
 | 在现代 Windows 上检查安装 | 双击 `Test-All.cmd`。脚本按顺序运行四组基础自测和可选的 Elan 自测，任一失败都会返回非零状态。命令行用 `Test-All.cmd --batch` |
 | 从自己的源码得到汇编 | 把单个 `.lean` 文件拖到 `Lean-Builder\Build-File.cmd`。按 1 生成 C、汇编、COFF 和反汇编，有 `main` 时按 2 可再链接 EXE。见[编译指南](BUILDER.md) |
+| 从已有目标文件得到汇编 | 将本工具生成的可信 `.o` 或 `.obj` 拖到 `Lean-Builder\Recover-Object.cmd`。出现 `MATCH` 后，在新的 `Recovered-数字-数字` 目录打开 `Program.s`。 |
 | 在命令行处理 Lean 和 Mathlib | 从压缩包根目录运行 `Lean-4.39\bin\lean.exe --version`。更多命令见[离线版](RUNTIME.md) |
 | 检查证明体 | 双击 `Kernel-Replay\Replay-Test.cmd` 快速测试。完整复核见下文 |
 | 通过上游 Elan 运行同包工具链 | 在含 [Elan](ELAN.md) 的包中双击 `Elan-4.2.4\Elan-Test.cmd`，测试管理器与两个代理 |

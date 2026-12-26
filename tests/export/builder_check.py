@@ -94,7 +94,34 @@ def exercise(folder, out, everything=False):
     run("from assembly", tool, "--assemble", target / "Program.s", "asm", required=b"LINK")
     check(normalize(same_object(out / "c"), "windows") == normalize(obj, "windows"), "C round trip")
     run("from object", tool, "--disassemble", target / "Program.o", "dump", required=b"DUMP")
-    for path in [out / mode for mode in ("c", "asm", "dump")]:
+    comparisons = ["c", "asm", "dump"]
+    routes = [("Lean", target), ("C", out / "c"), ("ASM", out / "asm")]
+    if manifest.get("recovery") == 1:
+        rec = out / "恢复 & 重组"
+        run("recover COFF", tool, "--recover", target / "Program.o", rec, required=b"MATCH")
+        check(normalize(same_object(rec), "windows") == normalize(obj, "windows")
+              and (rec / "Direct.obj").read_bytes() == obj, "round-trip object differs")
+        check({p.name for p in rec.iterdir()} ==
+              {"Direct.obj", "Program.o", "Program.s", "Program.disasm.txt"}, "bad recovery layout")
+        restored = (rec / "Program.s").read_bytes()
+        check(b".intel_syntax" in restored and b".Lbranch" in restored and b".incbin" not in restored,
+              "missing symbolic assembly")
+        run("refuse existing folder", tool, "--recover", target / "Program.o", rec, status=1)
+        check((rec / "Program.s").read_bytes() == restored, "overwrote prior result")
+        run("link recovered", tool, "--assemble", rec / "Program.s", "relinked", required=b"LINK")
+        comparisons += [rec.name, "relinked"]
+        routes.append(("recovered", out / "relinked"))
+        run("recover theory", tool, "--recover", theory / "Direct.obj", "theory_rec", required=b"MATCH")
+        same_object(out / "theory_rec")
+        for i, invalid in enumerate((b"", obj[:19], obj[:-1], b"\x7fELF" + obj[4:],
+                                     obj[:8] + b"\xff"*4 + obj[12:],
+                                     obj[:12] + b"\xff"*4 + obj[16:])):
+            bad = out / "invalid.obj"
+            bad.write_bytes(invalid)
+            path = out / ("rejected" + str(i))
+            run("reject invalid object " + str(i), tool, "--recover", bad, path, status=1)
+            check(bad.read_bytes() == invalid and not (path / "Program.o").exists(), "invalid object")
+    for path in [out / mode for mode in comparisons]:
         run("compare " + path.name, tool, "--compare", target / "Program.o", path / "Program.o",
             required=b"MATCH")
         check(outputs["Program.disasm.txt"] == builder.hash_path(path / "Program.disasm.txt"),
@@ -102,7 +129,7 @@ def exercise(folder, out, everything=False):
     args = [str(n) for n in (*range(256), 256, 257, 65535, 1 << 32, 1 << 63, 2**64-1)]
     oracle = run("bundled native reference", kit / "bin/Everything.exe", *args)
     check(len(oracle.splitlines()) == len(args), "reference row count")
-    for mode, path in [("Lean", target), ("C", out / "c"), ("ASM", out / "asm")]:
+    for mode, path in routes:
         check(run("native " + mode, path / "Program.exe", *args) == oracle, mode)
         check(builder.hash_path(path / "Program.exe") == outputs["Program.exe"], "EXE differs", mode)
     run("invalid program argument", target / "Program.exe", "bad", status=2)

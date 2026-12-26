@@ -9,6 +9,10 @@ LeanAsmBuild · Windows x64 本机编译工具
 也可以直接把一个 .lean 文件拖到 Build-File.cmd 上。按 1 生成目标文件，按 2 还会链接带 main 的程序。
 这样生成的文件放在此目录下新的 Build-数字-数字 文件夹里，不会在源码所在目录编译。
 
+从已有目标文件恢复汇编时，把本包生成的 Program.o 或 Direct.obj 拖到 Recover-Object.cmd 上。
+打开新建的 Recovered-数字-数字 文件夹。Program.s 是可重新组装的汇编，Direct.obj 保留输入副本。
+该模式会检查新生成的 Program.o 与输入是否一致，不会执行目标文件。只在看到 MATCH 和 OK 后采用结果。
+
 在 Lean-Builder 文件夹打开命令提示符，每次指定一个尚不存在的输出目录。
 
   LeanAsmBuild.exe examples\Probe.lean Demo
@@ -18,6 +22,8 @@ LeanAsmBuild · Windows x64 本机编译工具
   LeanAsmBuild.exe --from-c Demo\Program.c FromC
   LeanAsmBuild.exe --assemble Demo\Program.s FromAsm
   LeanAsmBuild.exe --disassemble Demo\Program.o Inspect
+  LeanAsmBuild.exe --recover Demo\Program.o Recovered
+  LeanAsmBuild.exe --assemble Recovered\Program.s FromRecovered
   LeanAsmBuild.exe --compare Demo\Program.o FromAsm\Program.o
 
 构建工具先将输入复制到新目录，原文件保持不变。每次将单个源文件视作模块 Program。
@@ -29,13 +35,15 @@ LeanAsmBuild · Windows x64 本机编译工具
   Program.olean        模块数据，含定理和证明信息（可另有对应分片）
   Program.ilean        源码位置与交互信息
   Program.c            重新汇编的 Lean 编译器生成的 C
-  Program.s            Clang 生成的 Intel 语法汇编，可用 --assemble 重新组装
+  Program.s            Clang 生成或从目标文件恢复的 Intel 语法汇编，可用 --assemble 重新组装
   Program.o            从 Program.s 组装出的 AMD64 COFF 可重定位目标文件
-  Direct.obj           同一份 C 和同一组优化选项直接编译出的对照目标
+  Direct.obj           同一份 C 直接编译出的对照目标，恢复模式下是输入副本
   Program.disasm.txt   含符号与重定位信息的反汇编清单
   Program.exe          从 Program.o 和静态库链接出的本机程序
 
 --compare 按字节对比两个标准 AMD64 COFF 文件，仅忽略文件头第 4 至第 7 字节（偏移从 0 开始）的时间戳。
+--recover 面向本项目保存符号和重定位表的 AMD64 COFF 模块，不适用于 EXE、DLL、任意 .o 或 Linux ELF。
+恢复的局部跳转名和数据指令可能不同，仍可重新生成原文件。恢复的库模块没有 main 时不能单独链接为 EXE。
 --disassemble 只生成阅读清单。清单不包含还原原始 C 或 Lean 所需的全部信息，也不能直接当作 .s 文件重新组装。
 Lean 证明项通常会被编译器擦除。需要查看证明时请另行保留 .lean 和 .olean。
 lean-v5-check 是本项目手写的汇编检查器，只支持部分证明。Identity 示例应显示 checked 和 check_id。

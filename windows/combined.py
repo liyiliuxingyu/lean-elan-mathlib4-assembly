@@ -171,6 +171,9 @@ def package(args, target, replay):
         link = json.loads((replay / "LINK.json").read_bytes())
         native = metadata(args.kit, "", "reports/NATIVE.json")
         config = metadata(args.builder, BUILDER, "BUILDER.json")
+        if config.get("recovery"):
+            require(config["recovery"] == 1 and "Recover-Object.cmd" in tools,
+                    "missing COFF recovery command")
         shell = metadata(args.kit, "", "reports/shell.json")
         require(kit.get("reports/SOLVER.json") == tools.get("lib/SOLVER.json") ==
                 link.get("solver_build_sha256") == shell.get("solver_build_sha256") and

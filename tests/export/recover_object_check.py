@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Local, small regressions for conversion in the .o -> .s direction."""
 from pathlib import Path
+import json
 import struct
 import sys
 import tempfile
@@ -15,6 +16,8 @@ from assembly_export import digest
 from assembly_only import ModuleArchive, ordered
 from native_archive import write_member
 from preassemble import COFF_MARKER, SOURCE_NAME
+from native_recovery_report import builder_result
+from recovery_report import audit_source
 from recover_coff import Coff
 from recover_elf import Elf
 from recover_object import identity, modules, reader
@@ -36,6 +39,35 @@ def render(instructions, refs=()):
 
 
 class RoundTrip(unittest.TestCase):
+    def test_instruction_census(self):
+        head = b'\t.intel_syntax noprefix\n\t.section .text$f,"xr",one_only,f\nf:\n'
+        code = b"\tpush\trbx\n\t.nops 4\n\tpop\trbx\n\tret\n"
+        data = b"\n\t.section .rdata\n\t.byte 0\n"
+        census = audit_source(head + code + data, "Windows")
+        self.assertEqual((census["functions"], census["instructions"]), (1, 4))
+        for raw in (b"\t.byte 195\n", b"\t.incbin \"body\"\n", b"\t.long 0\n"):
+            with self.assertRaises(ValueError):
+                audit_source(head + raw, "Windows")
+
+    def test_recovery_receipts(self):
+        labels = ("recover COFF", "recover theory", "link recovered", "native Lean", "native C",
+                  "native ASM", "native recovered")
+        errors = ["refuse existing folder"] + ["reject invalid object " + str(i) for i in range(6)]
+        tests = [dict(test=x, exit=0) for x in labels] + [dict(test=x, exit=1) for x in errors]
+        data = dict(program="Probe", builder_sha256="driver", runtime_inputs=262, tests=tests,
+                    exe_bytes=99, files={"Program.exe": "exe"}, normalized_coff_sha256="coff",
+                    reference_sha256="expected")
+        with tempfile.TemporaryDirectory() as root:
+            file = Path(root) / "TESTS.json"
+            file.write_text(json.dumps(data))
+            self.assertEqual(builder_result(file, "Probe", "driver")["inputs"], 262)
+            with self.assertRaises(ValueError):
+                builder_result(file, "Probe", "other")
+            for changed in (tests[:-1], tests + tests[:1], [dict(test=labels[0], exit=1)] + tests[1:]):
+                file.write_text(json.dumps(dict(data, tests=changed)))
+                with self.assertRaises(ValueError):
+                    builder_result(file, "Probe", "driver")
+
     def test_label_width(self):
         src = render([(0, 6, "\tjne\t1"), (6, 1, "\tret"), (7, 2, "\tjmp\t-9")])
         self.assertIn(b".Lbranch7_0:\n\t{disp32} jne\t.Lbranch7_7", src)

@@ -19,6 +19,9 @@ LeanAsm · Windows x64 离线版
    可先试 Lean-Builder\examples\Identity.lean（选 1）和 Probe.lean（选 2）。
    结果保存在 Lean-Builder\Build-数字-数字 中。原始文件保持不变。
    Program.s 是编译器输出的汇编源码。Program.o 是可重定位的 COFF 机器码。
+   如果有 Lean-Builder\Recover-Object.cmd，可把本工具生成的 Program.o 或 Direct.obj 拖到它上面。
+   它会恢复出可重新组装的 Program.s，再组装、比较，在 Recovered-数字-数字 中保存各项输出。
+   成功会显示 MATCH 和 OK。该操作不会运行输入程序。
    Program.disasm.txt 是带重定位信息的反汇编清单。证明保存在 .olean，
    生成的 C 和机器码通常省略证明项。其余用法见 Lean-Builder\README.txt。
 

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第五十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第五十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,10 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 58 阶段 · Windows 手写汇编驱动从 COFF 还原汇编
+
+把本工具链生成的目标文件拖到 [Recover-Object.cmd](windows/Recover-Object.cmd)，也可以用 [LeanAsmBuild.exe --recover](windows/BUILDER.md#从目标文件还原)。驱动用汇编读取 COFF 节、符号和重定位，结合 LLVM 解码器输出带标签的 `.s`，重新组装后核对目标字节。[完整记录](tests/export/NATIVE-RECOVERY.json)覆盖 12,120 个模块、静态库与 9 个重新链接的 Windows 程序。每个示例还从 Lean、C、直接输出的汇编和还原的汇编四条路径生成 EXE 并比较运行结果。
 
 ## 第 57 阶段 · 从目标文件恢复可重新组装的汇编
 

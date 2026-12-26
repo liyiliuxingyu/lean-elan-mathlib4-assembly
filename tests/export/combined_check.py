@@ -44,6 +44,8 @@ def check(folder, out):
     if (folder / "Lean-4.39/reports/SOLVER.json").is_file():
         require(b"PASS - incremental SAT solver" in data and b"PASS - native incremental SAT solver" in data,
                 "missing solver tests")
+    if (folder / "Lean-Builder/Recover-Object.cmd").is_file():
+        require(b"PASS - recovered symbolic assembly" in data, "missing object recovery test")
     if with_elan:
         require(b"PASS - Elan local toolchain, Lean and Lake proxies" in data, "missing Elan result")
         require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")

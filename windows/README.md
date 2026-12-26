@@ -4,7 +4,15 @@
 
 现代 Windows x64 建议从[离线整合包](COMPLETE.md)开始。完整解压后可双击 `Test-All.cmd`。把自己的 Lean 文件拖到 `Lean-Builder\Build-File.cmd` 可以生成 C、汇编、目标文件和本机程序。把同工具链生成的可信 `.o` 或 `.obj` 拖到 [Recover-Object.cmd](Recover-Object.cmd)，可还原汇编并重新组装核对。`Kernel-Replay` 可以用重建的上游内核重新检查证明体。Windows 7 的兼容检查只覆盖其中的 `LeanAsm-Windows-x64` 便携目录。
 
-便携包还可以直接从可信的 Lean-Builder 目标文件还原 Intel 汇编。把 `examples\Demo.o` 拖到 [Object-To-Asm.cmd](Object-To-Asm.cmd)，打开同目录下新生成的 `Recovered-*.s`，与 `examples\Demo.s` 比较。命令行用 `bin\lean-object.exe examples\Demo.o restored.s`，把输出名换成 `-` 可直接显示。工具会拒绝覆盖已有文件。仅接受固定工具链生成的 AMD64 COFF 模块。需要确认目标文件一致时，按[独立验证](../tools/RECOVERY.md#便携版还原与独立验证)重汇编。UInt64 小编译器自己的 `Mix.o` 仍用 `--disassemble-u64-o` 读取。
+便携包可以用纯汇编程序完成 `.o → .s → .o`。把 `examples\Demo.o` 拖到 [Object-To-Asm.cmd](Object-To-Asm.cmd)。脚本生成 `Recovered-*.s`，并在内存中重新汇编。看到 `MATCH` 后，可把该文件拖到 [Asm-To-Object.cmd](Asm-To-Object.cmd)，生成 `Rebuilt-*.o`。两个脚本都拒绝覆盖已有文件。命令行可单独运行以下三步。
+
+```bat
+bin\lean-object.exe examples\Demo.o restored.s
+bin\lean-assemble.exe restored.s rebuilt.o
+bin\lean-assemble.exe --check restored.s examples\Demo.o
+```
+
+输入限于本项目可信的 Lean-Builder AMD64 COFF 模块和 `lean-object` 还原的规范文本。时间戳写零，比对时只忽略这四个字节。见[格式、上限及批量验证](../tools/RECOVERY.md#windows-便携汇编器)。UInt64 小编译器自己的 `Mix.o` 仍用 `--disassemble-u64-o` 读取。
 
 处理现有 Lean 项目和完整 Mathlib 导入时，可按[第 40 阶段说明](RUNTIME.md)生成现代 Windows x64 离线工具包。它包括通过 C++ 汇编重建的上游 Lean 内核和运行时。需要把单个源文件编成 EXE 时，在旁边解压 [Lean-Builder](BUILDER.md)，拖动源码到 `Build-File.cmd`，或使用 `LeanAsmBuild.exe`。
 
@@ -125,7 +133,7 @@ python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
 python -B windows/audit.py build/LeanAsm-Windows-x64
 ```
 
-基础包带 23 项自测，含[闭包与惰性求值](../lean4/closure.md)、字符串、两份 UInt64 目标文件还原、COFF 恢复与拒绝错误格式和标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的十九个缓存样本后增加五十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的十五个 v5 证明样本后增加五十五项，含公开、完整和私有声明查询、表达式图遍历、单条与批量证明复核、宇宙层级等价和版本隔离。两套样例都覆盖空命题、单元素命题、异构相等、[双分支样例](../tests/core-check/cache.md#两个构造器的分支)、[见证与依赖字段](../tests/core-check/cache.md#见证与依赖字段)、[可判定命题](../tests/core-check/cache.md#可判定命题)、[空类型与单元素类型](../tests/core-check/cache.md#空类型与单元素类型)、[单个全称证明字段](../tests/core-check/cache.md#单个全称证明字段)和[乘积与提升类型](../tests/core-check/cache.md#乘积与提升类型)。第 61 阶段便携包启用了全部 130 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+基础包带 26 项自测，含[闭包与惰性求值](../lean4/closure.md)、字符串、两份 UInt64 目标文件还原、COFF 恢复、写回比对与拒绝错误格式和标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的十九个缓存样本后增加五十二项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的十五个 v5 证明样本后增加五十五项，含公开、完整和私有声明查询、表达式图遍历、单条与批量证明复核、宇宙层级等价和版本隔离。两套样例都覆盖空命题、单元素命题、异构相等、[双分支样例](../tests/core-check/cache.md#两个构造器的分支)、[见证与依赖字段](../tests/core-check/cache.md#见证与依赖字段)、[可判定命题](../tests/core-check/cache.md#可判定命题)、[空类型与单元素类型](../tests/core-check/cache.md#空类型与单元素类型)、[单个全称证明字段](../tests/core-check/cache.md#单个全称证明字段)和[乘积与提升类型](../tests/core-check/cache.md#乘积与提升类型)。第 63 阶段便携包启用了全部 133 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
 
 附加的[缓存验证套件](../tests/core-check/cache.md)从官方 Lean 4.19 的副本生成缓存，随后在清空 PATH 的子进程中运行。`--save` 可保存跨平台复验用的输入。目标目录应为空。
 
@@ -158,7 +166,8 @@ python -B windows/release_check.py ../lean-4.19.0-windows.tar.zst
 - 新版 Mathlib 根模块的 8,804 条显式导入和两条 Init 记录顺序一致。另有 15 份截断或字段错误样本被拒绝。
 - 发布 ZIP 在含有中文和空格的新目录中解压，移除开发工具搜索路径后通过。故意破坏一份示例可使自测失败，另外四个错误的 PE 测试副本也会被静态检查拒绝。
 - 独立程序 [lean-object.exe](lean-object.s) 通过 28 份异常输入、中文路径和拒绝覆盖测试。用独立 LLVM 汇编器核对了 12,120 个目标文件和重新链接的 9 个程序，详见[便携版验收记录](../tests/export/PORTABLE-WINDOWS.json)。
+- [lean-assemble.exe](lean-assemble.s) 通过编辑、跳转位置重算、时间戳和 38 组非法输入测试。不使用 LLVM 或外部汇编程序，逐个生成 12,120 份目标文件。重新索引和链接后再对比，见[写回复验](../tests/export/ASSEMBLED-WINDOWS.json)。
 
-[静态审核工具](audit.py)核对每个发布 EXE 的 AMD64、PE32+、系统及子系统版本 6.1、NX、动态基址标志及导入表，拒绝未审核符号、序号导入、延迟导入和 CLR 依赖。[API 对照表](win7-apis.tsv)逐个链接到 Microsoft Learn。当前 31 个 EXE 共 6 个系统 DLL 的 72 个直接导入。可对照 [PE/COFF 格式](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)和 [Windows 目标版本](https://learn.microsoft.com/en-us/windows/win32/winprog/using-the-windows-headers)。
+[静态审核工具](audit.py)核对每个发布 EXE 的 AMD64、PE32+、系统及子系统版本 6.1、NX、动态基址标志及导入表，拒绝未审核符号、序号导入、延迟导入和 CLR 依赖。[API 对照表](win7-apis.tsv)逐个链接到 Microsoft Learn。当前 32 个 EXE 共 6 个系统 DLL 的 72 个直接导入。可对照 [PE/COFF 格式](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)和 [Windows 目标版本](https://learn.microsoft.com/en-us/windows/win32/winprog/using-the-windows-headers)。
 
 **Windows 7 x64 尚未实机验证。** 以上检查不能覆盖系统补丁、实际加载行为、驱动、文件系统、权限或所有执行分支。请在目标机运行 `Win7-Test.cmd`，保留 `WinCheck-OS-*.txt`，再打开窗口检查文件和保存功能。不要把开发机上的新版官方工具链当成 Win7 便携包的一部分。

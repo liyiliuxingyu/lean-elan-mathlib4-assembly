@@ -68,6 +68,75 @@ def portable_object(out, work):
           flush=True)
 
 
+def portable_assembler(out, work):
+    exe, reader = out / "bin/lean-assemble.exe", out / "bin/lean-object.exe"
+    src, obj, ref = work / "汇编 模块.s", work / "重建 模块.o", work / "参考 例子.obj"
+    raw = sample()
+    src.write_bytes(SOURCE)
+    ref.write_bytes(raw[:4] + b"\xff\x00\x33\x11" + raw[8:])
+    check(b"Usage" in run(exe, "--help").stdout)
+    for args in [(), (src,), ("--bad", src, ref), ("--check", src, work / "gone.o")]:
+        run(exe, *args, status=1)
+    run(exe, src, obj)
+    check(obj.read_bytes() == raw and run(reader, obj, "-").stdout == SOURCE)
+    check(run(exe, "--check", src, ref).stdout.startswith(b"MATCH:"))
+    check(ref.read_bytes()[4:8] == b"\xff\x00\x33\x11")
+    for path in (src, obj):
+        run(exe, src, path, status=1)
+    check(obj.read_bytes() == raw and src.read_bytes() == SOURCE)
+    for text in [SOURCE.replace(b"\n", b"\r\n"), b"\xef\xbb\xbf" + SOURCE, SOURCE.rstrip(b"\n")]:
+        src.write_bytes(text)
+        run(exe, "--check", src, ref)
+    src.write_bytes(SOURCE)
+    for i in [0, 3, 8, 221, 247, 268, len(raw)-1]:
+        ref.write_bytes(raw[:i] + bytes([raw[i] ^ 1]) + raw[i+1:])
+        check(run(exe, "--check", src, ref, status=1).stderr.startswith(b"MISMATCH:"))
+    # The new object must reflect real edits, including recalculating the
+    # branch distance after inserting another instruction before the label.
+    changed = SOURCE.replace(b"\tje\t", b"\tjne\t").replace(b"+ 16]", b"+ 24]")
+    changed = changed.replace(b"\tjmp\t", b"\tpxor\txmm0, xmm0\n\tjmp\t")
+    src.write_bytes(changed)
+    edit = work / "edited.o"
+    run(exe, src, edit)
+    data = edit.read_bytes()
+    check(data[223:225] == b"\x75\x15" and data[236] == 24)
+    check(run(reader, edit, "-").stdout == changed.replace(b"branch4_22", b"branch4_26"))
+    run(exe, "--check", src, edit)
+    run(exe, "--check", src, obj, status=1)
+    # Source aliases are symbolic. Their numeric suffix must not be used to
+    # compute jump distances.
+    src.write_bytes(SOURCE.replace(b"branch4_22", b"branch4_99"))
+    run(exe, "--check", src, obj)
+    cases = [b"", b"\x00", b"\xff\xfe" + SOURCE, raw, SOURCE[:100], SOURCE[:-26],
+             SOURCE + b"\t.include \"other.s\"\n", SOURCE + b"\tret\n"]
+    for old, new in [
+        (b"\t.def demo", b"\t.def wrong"), (b"\t.globl demo\n", b""),
+        (b"\t.globl demo", b"\t.globl demo\n\t.globl demo"), (b".scl 2", b".scl 3"),
+        (b".p2align 4", b".p2align 9"), (b".p2align 4", b".p2align " + b"9"*64),
+        (b".Lsec4:", b".Lsec3:"), (b".Lsec4:", b".Lsec32768:"), (b".Lsec4:", b""),
+        (b"demo:\n", b"demo:\ndemo:\n"), (b"demo:\n", b""),
+        (b"one_only", b"bogus"), (b"\"input.c\"", b"\"\""),
+        (b"\"input.c\"", b'"' + b"a"*19 + b'"'),
+        (b"test\trcx", b"syscall\trcx"), (b"rcx, rcx", b"rcx, ecx"),
+        (b"\tmov\t", b"\t.byte 0x90\n\tmov\t"),
+        (b"\tje\t", b"\tjz_bad\t"), (b"\tje\t", b"\t.nops 16\n\tje\t"),
+        (b".Lbranch4_22:", b""), (b".Lbranch4_22:", b"\tpxor\txmm0, xmm0\n"*38 + b".Lbranch4_22:"),
+        (b"+ 16]", b"+ 2147483648]"), (b"4*rax", b"3*rax"), (b"4*rax", b"4*rsp"),
+        (b"rip + item", b"rip + .Lsec9"), (b"\tret\n", b"\tret\r"),
+        (b"\tret\n", b"\tret\x00\n"), (b".addrsig\n", b".addrsig\n\t.addrsig\n"),
+        (b"worker\n", b"worker,\n"), (b"\tret\n", b"\t.incbin \"other.o\"\n")
+    ]:
+        check(old in SOURCE, old)
+        cases.append(SOURCE.replace(old, new))
+    dst = work / "rejected.o"
+    for i, code in enumerate(cases):
+        src.write_bytes(code)
+        r = run(exe, src, dst, status=1)
+        check(not dst.exists() and src.read_bytes() == code and r.stderr and not r.stdout, i)
+    print(f"Portable assembler: edits, timestamps, local labels, {len(cases)} invalid inputs rejected",
+          flush=True)
+
+
 def runtime(out):
     exe = out / "test"
     print(run(sys.executable, "-B", TESTS / "core-check/levels.py", exe / "core-level.exe")
@@ -379,6 +448,7 @@ def main():
         elan(out, work)
         runtime(out)
         portable_object(out, work)
+        portable_assembler(out, work)
         native(out, work)
         frontend(out, work)
 

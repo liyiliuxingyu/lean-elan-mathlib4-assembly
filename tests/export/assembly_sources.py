@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import warnings
@@ -15,6 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / name) for name in ("tools", "windows", "linux")]
 import assembly_only as asm
+import assemble_portable as portable
 import assembly_suite as win
 import preassemble as fast
 import runtime_bundle as linux
@@ -143,6 +145,56 @@ class Assembly(unittest.TestCase):
                 asm.cache_object(item, PAYLOAD, SHA, "Init")
             self.assertEqual(item.read_bytes(), b"damaged")
             tool.assert_called_once()
+
+    def test_verified_cache_never_falls_back(self):
+        files, rows = inventory()
+        with archive(files) as z, TemporaryDirectory() as td, patch.object(asm, "run") as clang:
+            root = Path(td).resolve()
+            meta, _, spec = asm.catalog(z)
+            for cache in (None, root):
+                with self.assertRaisesRegex(ValueError, "missing verified object"):
+                    asm.assemble(z, spec, meta, rows[0], None, root, cache, cache_only=True)
+            item = root / SHA[:2] / (SHA + ".o")
+            item.write_bytes(PAYLOAD)
+            self.assertEqual(asm.assemble(z, spec, meta, rows[0], None, root, root, cache_only=True),
+                             (PAYLOAD, True))
+            clang.assert_not_called()
+
+    def test_portable_assembler_receipt(self):
+        files, rows = inventory()
+        meta = json.loads(files["NATIVE.json"])
+        spec = json.loads(files["ASSEMBLY.json"])
+        host = "windows" if sys.platform == "win32" else "linux"
+        meta.update(platform=host, target=TRIPLE[host])
+        files["NATIVE.json"] = canonical(meta)
+        spec["native"] = digest(files["NATIVE.json"])
+        size = sum(len(files[k]) for k in spec["sources"])
+        spec["recovery"] = dict(objects=len(rows), assembly_bytes=size)
+        files["ASSEMBLY.json"] = canonical(spec)
+        with TemporaryDirectory() as td, patch.object(portable, "assemble", return_value=PAYLOAD) as exe:
+            root = Path(td).resolve()
+            source = root / "archive.zip"
+            with zipfile.ZipFile(source, "x") as z:
+                for key, value in files.items():
+                    z.writestr(key, value)
+            binary = root / "tools" / "assembler"
+            binary.parent.mkdir()
+            binary.write_bytes(b"mock")
+            args = SimpleNamespace(archive=source, exe=binary, jobs=2, reserve_mib=0,
+                                   sha256=digest(source.read_bytes()), cache=root / "cache")
+            portable.build(args)
+            self.assertEqual(exe.call_count, len(rows))
+            report = json.loads((args.cache / "ASSEMBLED.json").read_bytes())
+            self.assertEqual(report["objects"], len(rows))
+            self.assertEqual(report["object_bytes"], len(rows) * len(PAYLOAD))
+            with self.assertRaises(FileExistsError):
+                portable.build(args)
+            args.cache = root / "incomplete"
+            exe.return_value = PAYLOAD + b"!"
+            with self.assertRaisesRegex(RuntimeError, "assembled object differs"):
+                portable.build(args)
+            self.assertFalse((args.cache / "ASSEMBLED.json").exists())
+            self.assertFalse(list(args.cache.rglob("*.o")))
 
     def test_parallel_writers(self):
         with TemporaryDirectory() as td:

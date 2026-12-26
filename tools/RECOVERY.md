@@ -106,6 +106,43 @@ python -B tests/export/portable_recovery_report.py --windows build/portable-chec
 
 [本次验收](../tests/export/PORTABLE-WINDOWS.json)中的 `same_sources` 为 12,120。每份汇编源码的 SHA-256 都与第 58 阶段单独用 LLVM 解码的版本相同。ZIP 中记录了不同程序的指纹，因此两个归档的整体摘要不同。静态库及 9 个程序都与原基线完全一致。两轮汇编均在现代 Windows 上运行。Windows 7 x64 只做便携版静态检查，附 `Win7-Test.cmd` 供实机复测。
 
+## Windows 便携汇编器
+
+运行时可只使用 [lean-object.exe](../windows/lean-object.s) 和 [lean-assemble.exe](../windows/lean-assemble.s)，两个程序均由手写 x86-64 汇编构建。对本项目可信的 Lean-Builder 模块，在便携包目录下用 cmd 试一次。
+
+```bat
+bin\lean-object.exe examples\Demo.o restored.s
+bin\lean-assemble.exe restored.s rebuilt.o
+bin\lean-assemble.exe --check restored.s examples\Demo.o
+fc /b examples\Demo.o rebuilt.o
+```
+
+`--check` 不创建输出，只忽略 COFF 头第 4 到 7 字节的时间戳，偏移从零计。成功返回 0，不能读写、文本不受支持或内容不同都返回 1。写入时始终把时间戳归零，示例的原始时间戳恰好也是零。拖放脚本 [Object-To-Asm.cmd](../windows/Object-To-Asm.cmd) 会自动比对，另一个脚本 [Asm-To-Object.cmd](../windows/Asm-To-Object.cmd) 在程序所在目录新建目标文件。两个程序不会加载或运行输入中的代码。
+
+### 输入约定
+
+- 只处理 `lean-object` 输出的 Intel 语法，以及本项目 Windows 完整驱动 `--recover` 的同格式 `Program.s`。保留制表符、操作数间距和段标记，接受 LF、CRLF 和开头可选的 UTF-8 BOM。通用 `clang -S` 输出、UInt64 小编译器的 `Mix.s` 和任意 MASM/GAS 源码不在此范围内。
+- [编码表](../lean4/amd64-forms.inc)描述支持的寄存器、操作数宽度、寻址、前缀和指令形式。[编码器](../lean4/amd64-encode.inc)单独返回待解析的分支或 RIP 表达式。`.nops` 保留填充长度，`{disp32}` 保留近跳转。短跳转越界会报错。`.Lbranch` 名字里的数字不参与计算，真实标签地址来自指令长度。
+- [指令与数据解析](../windows/coff-directives.inc)区分声明顺序、物理布局和 `.Lsec` 指明的节头顺序。[名字表](../windows/coff-names.inc)按反向字节排序并共享后缀。[布局和重定位](../windows/coff-layout.inc)处理 COMDAT 与关联节、符号表、节校验值、`REL32`、`ADDR64`、`ADDR32NB` 和地址显著性表。代码节不接受 `.byte` 等替代机器指令的指示符。
+- 单文件上限为 128 MiB，输出空间取 128 MiB 与“源文件长度两倍加 64 KiB”中的较小值。最多 32,767 个节、262,144 个名称和同样数量的待修正位置。原始节内容合计最多 16 MiB，`.file` 的文件名限 1 到 18 个可打印 ASCII 字符。超限或不符合规范时应保留原文件，使用原工具链复查。
+- [回归测试](../windows/check.py)包含 38 个拒绝样例。正例修改了条件跳转和内存偏移，并在标签前插入指令，确认重新编码后的跳转距离随之变化。另以单字节变更检查 `--check` 是否误报一致。
+
+### 全量复验
+
+沿用上节的 `$recovered`、`$hash` 和 `$bin`。`$hash` 应与 [Windows 便携还原结果](../tests/export/PORTABLE-WINDOWS.json)中的 `result.archive_sha256` 一致。`$dir` 选用新目录。[批量运行程序](assemble_portable.py)逐个检查输入，只给每个子进程一份汇编文本，核对新目标文件的完整 SHA-256 后才保存。无旧缓存复用。`--cache-only` 禁止还原时通过 clang 补编遗漏的目标。后续核对反汇编、生成归档索引和链接仍用工具链中的程序。
+
+```powershell
+$asm = 'build/windows/bin/lean-assemble.exe'
+$dir = 'build/assembled-win'
+python -B tools/assemble_portable.py $recovered --sha256 $hash --exe $asm --cache "$dir/cache" --jobs 3
+python -B tools/assembly_only.py restore $recovered --sha256 $hash --cache-only --cache "$dir/cache" --clang-dir $bin --module Mathlib.Data.UInt --out "$dir/one"
+python -B tools/assembly_only.py restore $recovered --sha256 $hash --cache-only --cache "$dir/cache" --clang-dir $bin --out "$dir/Native"
+python -B windows/assembly_suite.py link --support build/support-win --native "$dir/Native" --clang-dir $bin --out "$dir/Linked" --program all
+python -B tests/export/portable_assembler_report.py --windows $dir --exe $asm --archive $recovered --out build/assembled-win.json
+```
+
+[本次复验结果](../tests/export/ASSEMBLED-WINDOWS.json)包含写回器和还原器各自的摘要、输入包、模块表、库、样例与 9 个程序的摘要。两个纯汇编程序覆盖目标模块的双向转换。整个 Lean 工具链的构建、证明检查及上游运行时仍有其他依赖。
+
 ## Linux 便携版还原
 
 [Linux 命令](../linux/lean-object.s)与 Windows 共用[解码器](../lean4/amd64-decode.inc)及[指令遍历](../lean4/recover-x64.inc)。[符号处理](../linux/recover-symbols.inc)将同节标签按地址排序，并根据函数编号重新打开共享常量池。[节输出](../linux/recover-sections.inc)将数据、符号和 RELA 按偏移合并。代码里的 `@PLT`、`@GOTPCREL` 和显式加数在还原时保留。汇编语法针对 LLVM 23，不能保证由其他汇编器生成相同的 ELF 字节。
@@ -131,7 +168,8 @@ python3 -B tests/export/portable_recovery_report.py --linux build/portable-linux
 
 ```powershell
 as --64 --defsym LEANASM_COFF=1 lean4/amd64-decode.inc -o build/decoder.o
-gcc -O3 tests/export/decoder_check.c build/decoder.o $llvmLib -o build/decoder-check.exe
+as --64 --defsym LEANASM_COFF=1 lean4/amd64-encode.inc -o build/encoder.o
+gcc -O3 -DTEST_ENCODER tests/export/decoder_check.c build/decoder.o build/encoder.o $llvmLib -o build/decoder-check.exe
 python -B tests/export/decoder_sections.py build/native-win build/windows-code.bin
 python -B tests/export/decoder_sections.py build/native-linux build/linux-code.bin
 build/decoder-check.exe build/windows-code.bin x86_64-w64-windows-gnu
@@ -143,7 +181,7 @@ build/decoder-check.exe build/linux-code.bin x86_64-unknown-linux-musl
 | Windows | 625,062 | 83,353,896 | 461,072 | 13 | 2,663,211 |
 | Linux | 625,062 | 84,051,520 | 459,274 | 13 | 2,641,146 |
 
-两边分别去重。每条指令都核对长度和 Intel 文本。多字节填充用 `nop` 加长度表示，写出源码时生成 `.nops 长度`。每种编码还会把可读长度从零逐步增加到原长度减一，所有不完整输入均应失败。指令流的对照本身不检验 ELF 或 COFF 的符号重建。
+两边分别去重。每条指令都核对长度和 Intel 文本。启用 `TEST_ENCODER` 后还会对全部 167,405,416 条指令逐条重新编码，要求与原机器码完全一致。多字节填充用 `nop` 加长度表示，写出源码时生成 `.nops 长度`。每种编码还会把可读长度从零逐步增加到原长度减一，所有不完整输入均应失败。指令流的对照本身不检验 ELF 或 COFF 的符号重建。
 
 ## 验收范围
 

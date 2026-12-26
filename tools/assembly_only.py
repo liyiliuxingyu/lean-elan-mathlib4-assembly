@@ -250,7 +250,7 @@ def cache_object(item, data, checksum, module):
                 time.sleep(0.05 * (2 ** attempt))
 
 
-def assemble(z, spec, meta, row, ctx, tmp, cache):
+def assemble(z, spec, meta, row, ctx, tmp, cache, cache_only=False):
     code = checked_source(z, spec, row)
     checksum = row[5]
     if cache is not None:
@@ -261,6 +261,7 @@ def assemble(z, spec, meta, row, ctx, tmp, cache):
         data = cached_object(item, checksum, row[0])
         if data is not None:
             return data, True
+    require(not cache_only, "missing verified object: " + row[0])
     # Standard streams also work for long module names on Windows. Each
     # invocation assembles a single unit, preserving its local symbol scope.
     raw = run(ctx, tmp, "clang", ["-cc1as", "-triple", meta["target"], *AS_FLAGS, "-", "-o", "-"], code)
@@ -308,7 +309,7 @@ def restore(args):
             dst.mkdir()
 
             def build(row):
-                return assemble(z, spec, meta, row, ctx, tmp, cache)
+                return assemble(z, spec, meta, row, ctx, tmp, cache, args.cache_only)
 
             if args.module:
                 obj, hit = build(rows[0])
@@ -357,6 +358,7 @@ def main():
     restore_cmd.add_argument("--out", type=Path, required=True)
     restore_cmd.add_argument("--module", help="produce one module's source, object and relocation listing")
     restore_cmd.add_argument("--cache", type=Path, help="optional resumable object cache outside the output")
+    restore_cmd.add_argument("--cache-only", action="store_true", help="reject missing objects instead of invoking clang")
     restore_cmd.add_argument("--jobs", type=int, default=2)
     restore_cmd.add_argument("--reserve-mib", type=int, default=4096, help="free Windows memory before launching a tool")
     args = parser.parse_args()

@@ -63,11 +63,25 @@ def verify(archive, scratch):
         run(portable, obj, output, cwd=base, env=env, status=1)
         run(portable, obj, obj, cwd=base, env=env, status=1)
         check(output.read_bytes() == SOURCE and obj.read_bytes() == sample())
-        run(Path(system)/"System32/cmd.exe", "/d", "/c", "Object-To-Asm.cmd",
-            r"examples\Demo.o", "--batch", cwd=root, env=env)
+        assembler = root / "bin/lean-assemble.exe"
+        rebuilt = base / "写回 文件 ! & 例子.o"
+        run(assembler, output, rebuilt, cwd=base, env=env)
+        check(rebuilt.read_bytes() == sample())
+        run(assembler, output, rebuilt, status=1, cwd=base, env=env)
+        run(assembler, "--check", output, obj, cwd=base, env=env)
+        check(rebuilt.read_bytes() == obj.read_bytes() == sample())
+        shell = Path(system) / "System32/cmd.exe"
+        r = run(shell, "/d", "/c", "Object-To-Asm.cmd", obj, "--batch", cwd=root, env=env)
+        check(b"MATCH:" in r.stdout)
         result, = root.glob("Recovered-*.s")
         check(result.read_bytes() == SOURCE)
-        print("Portable COFF: exact text, Unicode, no overwrite and batch wrapper passed.")
+        run(shell, "/d", "/c", "Asm-To-Object.cmd", result, "--batch", cwd=root, env=env)
+        generated, = root.glob("Rebuilt-*.o")
+        check(generated.read_bytes() == sample())
+        run(shell, "/d", "/c", "Asm-To-Object.cmd", r"examples\Mix.s", "--batch",
+            cwd=root, env=env, status=1)
+        check(list(root.glob("Rebuilt-*.o")) == [generated])
+        print("Portable COFF: exact text and object, Unicode, no overwrite and both batch wrappers passed.")
         # These edits are confined to our new disposable copy. A false positive
         # would be worse than a hard failure on an older system.
         proof = root / "examples/Proof.lean"

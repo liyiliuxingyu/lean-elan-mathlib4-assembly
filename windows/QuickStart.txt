@@ -10,14 +10,20 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 5. 点“反汇编 .o”打开 examples\Mix.o。上方的源码保留，下面显示还原的汇编。点“另存 .s”可直接保存。编辑源码或切换输出后会清除这份还原结果。
 6. 要检查这台电脑，双击 WinCheck.exe。程序会核对退出码、输出和两段实际机器码的结果，结束后显示通过或失败。可写目录中会生成 WinCheck-开头的报告。
 
-用纯汇编工具把目标文件还原为 .s
-------------------------------
-把 examples\Demo.o 拖到 Object-To-Asm.cmd，在当前工具目录打开生成的 Recovered-数字-数字.s，与 examples\Demo.s 对照。也可以在 cmd 中指定新的输出文件名。
+用纯汇编工具在目标文件和 .s 之间转换
+---------------------------------------
+
+把 examples\Demo.o 拖到 Object-To-Asm.cmd。看到 MATCH 后，打开同目录生成的 Recovered-数字-数字.s，与 examples\Demo.s 对照。把这份 .s 拖到 Asm-To-Object.cmd，会生成新的 Rebuilt-数字-数字.o。两个脚本都拒绝覆盖文件。
+
+也可以在 cmd 中逐步操作，最后一条只比较，成功时返回 0。
 
   bin\lean-object.exe examples\Demo.o restored.s
-  bin\lean-object.exe examples\Demo.o -
+  bin\lean-assemble.exe restored.s rebuilt.o
+  bin\lean-assemble.exe --check restored.s examples\Demo.o
 
-第二条直接显示 Intel 语法汇编。这个工具只读输入，拒绝覆盖已有文件。它用于本项目的 Lean-Builder 生成的可信 Windows x64 COFF 模块，能恢复函数名、数据、跳转标签和重定位。桌面界面的 Mix.o 仍用“反汇编 .o”打开。这里不需要 LLVM、Python 或管理员权限。生成 .s 不会执行或自动重汇编输入。需逐字节复核时，在较新的 Windows 上使用完整版的 Lean-Builder\Recover-Object.cmd。
+写回时 COFF 时间戳设为零。比对时只有时间戳的四个字节不参与检查。修改指令后可生成新目标文件，若机器码变化，比对原件会返回 MISMATCH。程序不会执行输入文件，不需要 LLVM、Python 或管理员权限。
+
+请只使用本项目 Lean-Builder 生成的可信 Windows x64 模块和由 lean-object 还原的规范文本。保留制表符、段名、标签和指令格式，可用 UTF-8、LF 或 CRLF。任意编译器生成的 .s 和桌面示例 Mix.s 不适用。桌面界面的 Mix.o 仍用“反汇编 .o”打开。
 
 Windows 7 复测
 

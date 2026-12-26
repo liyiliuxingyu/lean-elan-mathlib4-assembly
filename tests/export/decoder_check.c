@@ -45,6 +45,38 @@ static int first(const uint8_t *p, unsigned length) {
     return 1;
 }
 
+#ifdef TEST_ENCODER
+typedef struct {
+    uint32_t offset, width, length, kind;
+    const char *symbol;
+    int64_t addend;
+} Fixup;
+
+extern __attribute__((sysv_abi)) int lean_asm_encode_x64(
+    const char *, size_t, unsigned char *, Fixup *);
+
+static void encode(const uint8_t *p, unsigned len, const char *line) {
+    char alt[256];
+    unsigned char data[32];
+    Fixup ref;
+    /* Like the actual source writers, preserve the NOP size and force
+     * a near branch when its target could also use a short encoding. */
+    if (strstr(line, "nop")) {
+        snprintf(alt, sizeof alt, "\t.nops %u", len);
+        line = alt;
+    } else if (*p == 0xe9 || (*p == 0x0f && len > 1 && (p[1] & 0xf0) == 0x80)) {
+        CHECK(*line == '\t' && strlen(line) < 192);
+        snprintf(alt, sizeof alt, "\t{disp32} %.191s", line + 1);
+        line = alt;
+    }
+    memset(data, 0x6f, sizeof data);
+    int n = lean_asm_encode_x64(line, strlen(line), data, &ref);
+    CHECK(n == (int)len && ref.length == 0);
+    CHECK(memcmp(p, data, len) == 0);
+    CHECK(memcmp(data + 16, "oooooooooooooooo", 16) == 0);
+}
+#endif
+
 static void test(const uint8_t *p, size_t available, unsigned len, const char *expected) {
     char buf[224];
     memset(buf, 0x6f, sizeof buf);
@@ -56,6 +88,9 @@ static void test(const uint8_t *p, size_t available, unsigned len, const char *e
         fprintf(stderr, "expected <%s>, got <%s>\n", expected, buf);
         exit(1);
     }
+#ifdef TEST_ENCODER
+    encode(p, len, expected);
+#endif
     if (first(p, len)) {
         padding += pad;
         for (unsigned j = 0; j < len; ++j) {
@@ -106,6 +141,9 @@ int main(int argc, char **argv) {
     fclose(in);
     free(block);
     LLVMDisasmDispose(decoder);
+#ifdef TEST_ENCODER
+    printf("%" PRIu64 " exact re-encodings\n", total);
+#endif
     printf("%u sections, %" PRIu64 " instructions, %u unique, %u canonical NOPs, "
            "%" PRIu64 " truncations rejected\n", sections, total, unique, padding, cuts);
     return 0;

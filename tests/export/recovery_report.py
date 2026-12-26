@@ -60,8 +60,8 @@ def audit_zip(archive, target, builder_sha256=None):
     return meta, rows, reco, sample
 
 
-def audit(folder, target, ref, builder_sha256=None):
-    archive = folder / ("LeanAsm-" + target + "-x64-FromObjects.zip")
+def audit(folder, target, ref, builder_sha256=None, archive=None):
+    archive = archive or folder / ("LeanAsm-" + target + "-x64-FromObjects.zip")
     meta, rows, reco, sample = audit_zip(archive, target, builder_sha256)
     native = folder / "Native"
     require(verify(native, target.lower()) == (meta, rows), "different library or metadata")

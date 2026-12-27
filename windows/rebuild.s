@@ -10,6 +10,9 @@
 .equ CAP, 512
 .section .rdata,"dr"
 usage:
+.ifdef LEAN_COFF
+    .ascii "Lean x64 fixed-layout COFF linker / handwritten assembly\r\n"
+.endif
     .ascii "LeanRebuild / Windows x64\r\n"
     .ascii "  LeanRebuild.exe --check    verify tools, plans and both assembly sets\r\n"
     .ascii "  LeanRebuild.exe --lean     rebuild libraries and lean.exe\r\n"
@@ -35,7 +38,11 @@ bad_run:   .asciz "Could not create a fresh output directory or report.\r\n"
 bad_child: .asciz "Cannot run tool or tool returned an error. Build incomplete.\r\n"
 read_pack: .asciz "bin\\lean-pack.exe"
 do_pack:   .asciz "..\\bin\\lean-pack.exe"
+.ifdef LEAN_COFF
+# No external linker in the in-process x64 build.
+.else
 do_link:   .asciz "..\\Link\\bin\\ld.lld.exe"
+.endif
 check_mod: .asciz "--check Modules"
 check_sys: .asciz "--check-images Windows-Runtime-Images"
 build_mod: .asciz "..\\Modules Native"
@@ -178,17 +185,25 @@ win_start:
     say runtime
     launch do_pack,build_sys
     say verify
+.ifdef LEAN_COFF
+    call .Lmap_all
+.else
     lea r12,[rip+objects]
     call .Lverify_table
+.endif
     lea r12,[rip+programs]
 .Lnext:
     say linking
     mov rsi,[r12]
     mov ecx,-11
     call .Lsay
+.ifdef LEAN_COFF
+    call .Lcoff_link
+.else
     lea rsi,[rip+do_link]
     mov rdx,[r12+40]
     call .Llaunch
+.endif
     call .Lverify_file
     say match
     cmp ebx,JUST_LEAN
@@ -331,6 +346,10 @@ win_start:
     mov ecx,4
     repe cmpsq
     jne .Lfile_error
+.ifdef LEAN_COFF
+    cmp byte ptr [rip+link_keep],0
+    jne .Lretained
+.endif
     test r15,r15
     jz 1f
     mov rcx,r15
@@ -339,6 +358,9 @@ win_start:
     call CloseHandle
 1:  mov rcx,r13
     call CloseHandle
+.ifdef LEAN_COFF
+.Lretained:
+.endif
     add rsp,72
     ret
 
@@ -504,3 +526,7 @@ win_start:
     add rdx,2
     jmp .Lappend
 1:  ret
+
+.ifdef LEAN_COFF
+.include "coff-link.inc"
+.endif

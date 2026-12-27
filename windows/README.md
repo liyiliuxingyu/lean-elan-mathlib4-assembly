@@ -4,7 +4,7 @@
 
 现代 Windows x64 建议从[离线整合包](COMPLETE.md)开始。完整解压后可双击 `Test-All.cmd`。打开 [Lean-Builder\\LeanAsmStudio.exe](BUILDER.md#在窗口里编译) 可拖入一个 `.lean`、`.c`、`.s`、`.o` 或 `.obj` 文件，选择构建方式，在同一个窗口读源码、汇编和反汇编。也可以把自己的 Lean 文件拖到 `Lean-Builder\Build-File.cmd`，生成 C、汇编、目标文件和本机程序。把同工具链生成的可信 `.o` 或 `.obj` 拖到 [Recover-Object.cmd](Recover-Object.cmd)，可还原汇编并重新组装核对。`Kernel-Replay` 可以用重建的上游内核重新检查证明体。Windows 7 的兼容检查只覆盖其中的 `LeanAsm-Windows-x64` 便携目录。
 
-要从整套汇编重建 Lean 和 Lake，可双击 [Lean-Rebuild\Build-Lean.cmd](LEAN-REBUILD.md)。它会把 12,120 份模块汇编与 174 份内核、运行时、求解器及入口汇编重新组装，再链接九个程序。可单独运行 `LeanRebuild.exe --lean` 生成 Lean，或用 `--check` 在内存中检查两套输入。这个组件面向现代 Windows x64。
+要从整套汇编重建 Lean 和 Lake，可双击 [Lean-Rebuild\Build-Lean.cmd](LEAN-REBUILD.md)。它会把 12,120 份模块汇编与 174 份内核、运行时、求解器及入口汇编重新组装，再链接九个程序。可单独运行 `LeanRebuild.exe --lean` 生成 Lean，或用 `--check` 在内存中检查两套输入。这个组件面向现代 Windows x64。第 87 阶段的独立包使用[内置 x64 汇编链接器](COFF-LINK.md)，不再附带 LLVM 链接器。
 
 使用完整包的 [Build-File.cmd](Build-File.cmd) 时，选 **3** 从 Clang 直接编译的 `Direct.obj` 生成可组装的 `Program.s`，再生成并比较 `Program.o`。选 **4** 还会用这个新目标文件生成 `Program.exe`。选 **1** 和 **2** 可查看编译器直接输出的汇编。四种模式和已有目标文件的处理方式见[构建说明](BUILDER.md)。
 

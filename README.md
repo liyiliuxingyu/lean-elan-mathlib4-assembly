@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 87 阶段 · Windows x64 手写汇编链接器
+
+在新版独立包的 `Lean-Rebuild` 目录双击 `Build-Lean.cmd`。[汇编链接器](windows/coff-link.inc)已编进 `LeanRebuild.exe`。本机从 12,294 份汇编重新建库，生成九个程序。运行重建只使用驱动和 `bin/lean-pack.exe`，二者只导入 `KERNEL32.dll` 和 `SHELL32.dll`。详见[使用方法、布局格式与复现步骤](windows/COFF-LINK.md)。
+
+- 在输入的 COFF 上解析符号，计算 64,750,512 处重定位，生成导入跳转、异常目录和基址重定位表。九个 EXE 共 2,284,812,288 字节，与 LLVM 参考结果全部相同。加上 4 个库和 12 个目标文件，合计 3,344,277,058 字节逐一匹配。
+- 配合对应的离线 SDK 通过 19 项功能检查及 3 项补充检查，包含错误源码、错误证明和 264 组输入。独立重建包的七次输入篡改均被拒绝。
+- 适用范围为固定版本的九个程序。开发机用 LLVM 产生[布局](windows/lean_layout.py)，用户端不需要 LLVM 链接器。另有 32 个启动对象及依赖库随包提供。第 85 阶段整合包保留原来的参考实现。Windows 7 x64 请使用[便携包自测](windows/README.md)。
 
 ## 第 86 阶段 · 自然数索引上的证明
 

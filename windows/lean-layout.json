@@ -1,0 +1,194 @@
+{
+  "schema": 1,
+  "layouts": {
+    "lean": {
+      "program": "lean",
+      "sha256": "4caa5b5a3e3238eb8998a5fe3b0099ec23697e8f53d7bcb07e1a5b030bdc9167",
+      "size": 14169070,
+      "statistics": {
+        "allSections": 1165738,
+        "baseRelocations": 214646,
+        "bytes": 294389760,
+        "exceptionRows": 172752,
+        "layout": 14169070,
+        "members": 4033,
+        "metadata": 3282677,
+        "objectData": 236835172,
+        "relocations": 8516201,
+        "selected": 821221,
+        "symbols": 512566,
+        "synthetic": 808,
+        "text": 190433887,
+        "thunks": 222
+      }
+    },
+    "Everything": {
+      "program": "Everything",
+      "sha256": "d50ab97b3d834779c45ffc218bfb98fbef2921eb26877859fb228ca4584bbe8a",
+      "size": 16059344,
+      "statistics": {
+        "allSections": 2235609,
+        "baseRelocations": 221631,
+        "bytes": 293494272,
+        "exceptionRows": 174269,
+        "layout": 16059344,
+        "members": 13266,
+        "metadata": 48245,
+        "objectData": 233604920,
+        "relocations": 8393362,
+        "selected": 885929,
+        "symbols": 573975,
+        "synthetic": 701,
+        "text": 184262517,
+        "thunks": 169
+      }
+    },
+    "LakeMain": {
+      "program": "LakeMain",
+      "sha256": "ab418c9cab6f6f9c30062508805570bd21abbc94aa5b742418fc478421b423bb",
+      "size": 10105104,
+      "statistics": {
+        "allSections": 1236157,
+        "baseRelocations": 185024,
+        "bytes": 254663680,
+        "exceptionRows": 125522,
+        "layout": 10105104,
+        "members": 4193,
+        "metadata": 48245,
+        "objectData": 208204898,
+        "relocations": 7290186,
+        "selected": 634112,
+        "symbols": 420012,
+        "synthetic": 701,
+        "text": 163784115,
+        "thunks": 169
+      }
+    },
+    "LeanChecker": {
+      "program": "LeanChecker",
+      "sha256": "e0981ce3be26add091f83b2359fc7186ec8b145bceb319d5722a821a54bcdf20",
+      "size": 9563152,
+      "statistics": {
+        "allSections": 1167938,
+        "baseRelocations": 179091,
+        "bytes": 240322048,
+        "exceptionRows": 119149,
+        "layout": 9563152,
+        "members": 4033,
+        "metadata": 48245,
+        "objectData": 195879638,
+        "relocations": 6756445,
+        "selected": 599051,
+        "symbols": 397749,
+        "synthetic": 701,
+        "text": 152044269,
+        "thunks": 169
+      }
+    },
+    "LeanExport": {
+      "program": "LeanExport",
+      "sha256": "88445bf2d27349f41ea31b8fd73e2da1c6a2b8be1ddf87f72e19a343d3187845",
+      "size": 9578484,
+      "statistics": {
+        "allSections": 1169959,
+        "baseRelocations": 178923,
+        "bytes": 240569344,
+        "exceptionRows": 119349,
+        "layout": 9578484,
+        "members": 4035,
+        "metadata": 48245,
+        "objectData": 196081931,
+        "relocations": 6765916,
+        "selected": 600026,
+        "symbols": 398351,
+        "synthetic": 701,
+        "text": 152248608,
+        "thunks": 169
+      }
+    },
+    "LeanIR": {
+      "program": "LeanIR",
+      "sha256": "d36a9b3bd02d3ac96371c6308df3a90a0682c4eebef45abd0993e4a2a43d6425",
+      "size": 9566568,
+      "statistics": {
+        "allSections": 1166310,
+        "baseRelocations": 178978,
+        "bytes": 241707520,
+        "exceptionRows": 119545,
+        "layout": 9566568,
+        "members": 4030,
+        "metadata": 48237,
+        "objectData": 197150847,
+        "relocations": 6812100,
+        "selected": 600649,
+        "symbols": 398580,
+        "synthetic": 701,
+        "text": 153296018,
+        "thunks": 169
+      }
+    },
+    "Leanc": {
+      "program": "Leanc",
+      "sha256": "951dfafe2cdf9f9dc08dc92f1fb51f552952fe5d4f42fd8d773a6ba71d545f8a",
+      "size": 9546536,
+      "statistics": {
+        "allSections": 1165646,
+        "baseRelocations": 178861,
+        "bytes": 239823360,
+        "exceptionRows": 118933,
+        "layout": 9546536,
+        "members": 4030,
+        "metadata": 48237,
+        "objectData": 195425536,
+        "relocations": 6736058,
+        "selected": 597968,
+        "symbols": 397132,
+        "synthetic": 701,
+        "text": 151613406,
+        "thunks": 169
+      }
+    },
+    "ReplayModules": {
+      "program": "ReplayModules",
+      "sha256": "8921d8407348c853d40a9403ecf498af96f876e723cd46dee3b33bb7ae75cb3b",
+      "size": 9549420,
+      "statistics": {
+        "allSections": 1165744,
+        "baseRelocations": 178868,
+        "bytes": 240054784,
+        "exceptionRows": 119039,
+        "layout": 9549420,
+        "members": 4031,
+        "metadata": 48245,
+        "objectData": 195638487,
+        "relocations": 6745300,
+        "selected": 598388,
+        "symbols": 397338,
+        "synthetic": 701,
+        "text": 151820852,
+        "thunks": 169
+      }
+    },
+    "Solver": {
+      "program": "Solver",
+      "sha256": "9e0ae73a62552b0a7bbfcde2d83b6385e47c37c72f31a54ad10adc60a4ef60a6",
+      "size": 9545520,
+      "statistics": {
+        "allSections": 1165548,
+        "baseRelocations": 178856,
+        "bytes": 239787520,
+        "exceptionRows": 118919,
+        "layout": 9545520,
+        "members": 4030,
+        "metadata": 48237,
+        "objectData": 195394276,
+        "relocations": 6734944,
+        "selected": 597888,
+        "symbols": 397080,
+        "synthetic": 701,
+        "text": 151583971,
+        "thunks": 169
+      }
+    }
+  }
+}

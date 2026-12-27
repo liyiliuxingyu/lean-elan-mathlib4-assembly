@@ -1,5 +1,7 @@
 # 从 12,294 份汇编重建 Windows 版 Lean
 
+第 87 阶段的独立包已采用[手写汇编链接器](COFF-LINK.md)，仍用下面的三个入口。可以从 `Plan` 目录识别版本，`.layout` 对应手写链接器，`.rsp` 对应 LLVM。本文后半部分保留第 85 阶段整合包使用的参考构建方法。
+
 在现代 64 位 Windows 上，把 `Lean-Rebuild-Windows-x64.zip` 解压到短的、可写的本地路径，例如 `E:\Lean-Rebuild`。如果已有[整合包](COMPLETE.md)，直接打开其中的 `Lean-Rebuild`。双击 [Build-Lean.cmd](Build-Lean.cmd)。等待最后的成功提示，再进入新建的 `Run-xxxxxxxx-xxxxxxxx` 目录。文件 [MATCH.txt 的写入逻辑](rebuild.s)只在所有请求的文件都匹配以后执行。
 
 在新目录运行以下命令。第一条会显示 `4.39.0-nightly-2026-12-19`，提交 `d633083e56e123dccdbeb6ca4e392fa47ad54e5a`。第二条运行导入了 Mathlib 的示例，第一行应为 `65 65 true false false true`。
@@ -27,6 +29,8 @@
 | `lean.exe`、`LakeMain.exe` | 前端和 Lake。配套工具链按 `bin\lean.exe`、`bin\lake.exe` 的名字安装它们。 |
 | `LeanChecker.exe`、`LeanExport.exe`、`LeanIR.exe`、`Leanc.exe` | 检查导出结果、导出声明、处理 IR 和调用外部 C 编译器。 |
 | `Everything.exe`、`Solver.exe`、`ReplayModules.exe` | Mathlib 程序、增量求解器测试和上游内核证明复核。 |
+
+## 第 85 阶段的 LLVM 参考版本
 
 [手写 x64 驱动](rebuild.s)通过宽字符 Win32 API 定位自己的目录，建立独立的子进程环境。它核对 [固定输入](lean-rebuild.json)与九份链接计划，然后直接调用包中的 `lean-pack.exe` 和 LLVM `ld.lld.exe`。检查器将生成文件的 SHA-256 与[原先验证过的模块及程序](../tests/export/PACKED-WINDOWS.json)和[支持库](../tools/image-inputs.json)比较。开发测试会[从原报告重新推导 25 个参考值](../tests/export/lean_rebuild_check.py)。
 

@@ -88,10 +88,33 @@ def response(name, tool="../Link", lib="Native", runtime="Support", plan="../Pla
                      "-l:libunwind.a", "-lmoldname", "-lmingwex", "-lmsvcrt",
                      "-ladvapi32", "-lshell32", "-luser32", "-lkernel32",
                      "--end-group", f"{tool}/lib/crtend.o"])
-    return "".join('"'+s+'"\n' for s in args).encode("ascii")
+    return "".join('"'+s+'"\n' for s in args).encode("utf-8")
 
 
-def controls(meta):
+def layouts():
+    profile = json.loads((HERE / "lean-layout.json").read_bytes())
+    plans = profile["layouts"]
+    require(profile["schema"] == 1 and set(plans) == set(GROUPS.values()), "wrong layouts")
+    for key, row in plans.items():
+        require(row["program"] == key and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) and
+                0 < row["size"] == row["statistics"]["layout"] < 64 * 1024 * 1024,
+                "invalid layout for " + key)
+    return {"Plan/" + n + ".layout": row["sha256"] for n, row in plans.items()}
+
+
+def link_inputs(meta):
+    # Indices are shared by the map reader and the assembly linker.
+    names = {k: h for k, h in meta["products"].items() if "/" in k}
+    names.update({"Link/" + k: h for k, h in meta["tools"].items() if k.startswith("lib/")})
+    require(len(names) == 48, "wrong COFF input count")
+    return dict(sorted(names.items()))
+
+
+def controls(meta, native=False):
+    if native:
+        return {**meta["inputs"], **meta["licenses"], "bin/lean-pack.exe": meta["packer"],
+                **{k: h for k, h in link_inputs(meta).items() if k.startswith("Link/")},
+                **layouts()}
     return {**meta["inputs"], **meta["licenses"],
             **{"Link/" + k: v for k, v in meta["tools"].items()},
             "bin/lean-pack.exe": meta["packer"], "Plan/frontend.def": meta["exports"],
@@ -116,7 +139,8 @@ def unpack(src, sha, dest, prefix, expected, inventory):
             inventory[k] = h.hexdigest()
 
 
-def prepare(dest, modules, support, builder, exports, packer):
+def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None):
+    native = layout_dir is not None
     meta = profile()
     require(dest.name == NAME and not dest.exists() and not dest.is_relative_to(builder),
             "use a separate new Lean-Rebuild folder")
@@ -140,14 +164,19 @@ def prepare(dest, modules, support, builder, exports, packer):
         inventory[key] = hash_path(target)
 
     for key in meta["tools"]:
-        put("Link/" + key, builder / "llvm" / key)
+        if not native or key.startswith("lib/"):
+            put("Link/" + key, builder / "llvm" / key)
     for key in meta["licenses"]:
         put(key, builder / key)
     put("bin/lean-pack.exe", packer)
-    put("Plan/frontend.def", exports)
-    for name in GROUPS.values():
-        put("Plan/" + name + ".rsp", response(name))
-    require(controls(meta).items() <= inventory.items(), "changed tool, plan or license")
+    if native:
+        for name in GROUPS.values():
+            put("Plan/" + name + ".layout", layout_dir / (name + ".layout"))
+    else:
+        put("Plan/frontend.def", exports)
+        for name in GROUPS.values():
+            put("Plan/" + name + ".rsp", response(name))
+    require(controls(meta, native).items() <= inventory.items(), "changed tool, plan or license")
     suite = json.loads((dest / RUNTIME / "Metadata/SUITE.json").read_bytes())
     for group, name in GROUPS.items():
         key = name + ".exe"
@@ -156,20 +185,29 @@ def prepare(dest, modules, support, builder, exports, packer):
     return inventory
 
 
-def generate(meta):
-    inputs = controls(meta)
+def generate(meta, native=False):
+    inputs = controls(meta, native)
     libraries = {k: v for k, v in meta["products"].items() if "/" in k}
     programs = {v + ".exe": meta["products"][v + ".exe"] for v in GROUPS.values()}
     data = ['.section .rdata,"dr"']
     tables = []
-    for label, rows in [("sources", inputs), ("objects", libraries), ("programs", programs)]:
+    groups = [("sources", inputs), ("objects", libraries), ("programs", programs)]
+    if native:
+        groups.append(("link_inputs", link_inputs(meta)))
+        groups.append(("link_plans", {"Plan/" + k + ".layout": inputs["Plan/" + k + ".layout"]
+                                      for k in GROUPS.values()}))
+    for label, rows in groups:
         tables.extend([".balign 8", label + ":"])
         for i, (key, h) in enumerate(rows.items()):
             path = safe(key).replace("/", "\\")
+            if label == "link_plans" or (label == "link_inputs" and key.startswith("Link/")):
+                path = "..\\" + path
             tag = label + str(i)
             data.append(tag + ": .asciz " + json.dumps(path))
             tables.extend([".quad " + tag, ".byte " + ",".join(map(str, bytes.fromhex(h)))])
-            if label == "programs":
+            if label == "programs" and native:
+                tables.append(".quad link_plans+" + str(i * 40))
+            elif label == "programs":
                 arg = "@../Plan/" + key[:-4] + ".rsp"
                 data.append(tag + "_arg: .asciz " + json.dumps(arg))
                 tables.append(".quad " + tag + "_arg")
@@ -183,14 +221,15 @@ def generate(meta):
     return "\n".join(data + tables) + "\n"
 
 
-def compile_driver(dest):
+def compile_driver(dest, native=False):
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         w = Path(tmp)
-        (w / "rebuild-data.inc").write_bytes(generate(profile()).encode("ascii"))
+        (w / "rebuild-data.inc").write_bytes(generate(profile(), native).encode("ascii"))
         code = "\n".join(coff(HERE.parent / "mathlib4/sha256.s")) + "\n"
         (w / "sha256.s").write_bytes(code.encode("utf-8"))
         for key, source in [("hash", "sha256.s"), ("driver", HERE / "rebuild.s")]:
-            subprocess.run(["as", "--64", source, "-o", key + ".o"], cwd=w, check=True)
+            opts = ["--defsym", "LEAN_COFF=1", "-I", HERE] if native and key == "driver" else []
+            subprocess.run(["as", "--64", *opts, source, "-o", key + ".o"], cwd=w, check=True)
         subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.2", "--major-os-version",
                         "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
                         "--nxcompat", "--high-entropy-va", "-s", "-e", "win_start", "driver.o",
@@ -209,8 +248,9 @@ def validate_inventory(contents):
     """Bind all 12,294 source paths and bytes to the reviewed source archives."""
     meta = profile()
     sources = {k: h for k, h in contents.items() if k.endswith(".s")}
-    fixed = controls(meta)
-    for key, src, enc in launcher_files():
+    native = "Plan/lean.layout" in contents
+    fixed = controls(meta, native)
+    for key, src, enc in launcher_files(native):
         fixed[key] = digest(launch_bytes(src, enc))
     require(len(sources) == 12294 and sum(k.startswith("Modules/") for k in sources) == 12120
             and all(k.startswith(("Modules/", RUNTIME + "/")) for k in sources)
@@ -220,9 +260,9 @@ def validate_inventory(contents):
             "kit changed, missing inputs or extra files (verify before running)")
 
 
-def launcher_files():
+def launcher_files(native=False):
     return [("Build-Lean.cmd", "Build-Lean.cmd", "ascii"),
-            ("README.txt", "Lean-Rebuild.txt", "utf-8-sig")]
+            ("README.txt", "Lean-Relink.txt" if native else "Lean-Rebuild.txt", "utf-8-sig")]
 
 
 def launch_bytes(src, enc):
@@ -230,8 +270,9 @@ def launch_bytes(src, enc):
 
 
 def finish(dest, inventory):
-    compile_driver(dest)
-    for key, src, enc in launcher_files():
+    native = "Plan/lean.layout" in inventory
+    compile_driver(dest, native)
+    for key, src, enc in launcher_files(native):
         with (dest / key).open("xb") as f:
             f.write(launch_bytes(src, enc))
     for key in ENTRY:
@@ -284,16 +325,20 @@ def main():
     action = p.add_mutually_exclusive_group(required=True)
     action.add_argument("--create", type=Path, help="new Lean-Rebuild directory")
     action.add_argument("--verify", type=Path, help="pristine Lean-Rebuild directory")
-    options = "modules support builder exports packer".split()
+    options = "modules support builder packer".split()
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--layouts", type=Path, help="reviewed .layout directory for the x64 linker")
+    mode.add_argument("--exports", type=Path, help="frontend.def for the LLVM variant")
     for opt in options + ["zip"]:
         p.add_argument("--" + opt, type=Path)
     args = p.parse_args()
     dest = (args.create or args.verify).resolve()
     if args.create:
-        if not all(getattr(args, k) for k in options):
-            p.error("--create needs --modules, --support, --builder, --exports and --packer")
-        inputs = (getattr(args, k).resolve(strict=True) for k in options)
-        finish(dest, prepare(dest, *inputs))
+        if not all(getattr(args, k) for k in options) or not (args.layouts or args.exports):
+            p.error("--create needs --modules, --support, --builder, --packer and "
+                    "either --layouts or --exports")
+        inputs = {k: getattr(args, k).resolve(strict=True) for k in options}
+        finish(dest, prepare(dest, **inputs, exports=args.exports, layout_dir=args.layouts))
     files = verify(dest)
     if args.zip:
         pack(dest, args.zip.resolve(), files)

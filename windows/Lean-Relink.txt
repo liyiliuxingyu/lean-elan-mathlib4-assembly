@@ -1,0 +1,41 @@
+用手写 x64 汇编重建 Windows 版 Lean
+====================================
+
+第一次使用
+
+1. 在现代 64 位 Windows 上把压缩包完整解压到短的本地路径，例如 E:\Lean-Rebuild。
+   先核对外部 SHA-256。目录需要可写，解压及第一次运行合计建议留 10 GB 空间。
+2. 双击 Build-Lean.cmd，等待出现 All requested programs match。
+   每次重建使用独立的 Run-xxxxxxxx-xxxxxxxx 目录，旧结果会保留。
+3. 打开新目录里的 MATCH.txt。完整运行应列出 4 个库、12 个目标文件和 9 个 EXE。
+   若程序报错或没有该文件，保留控制台信息，忽略本次产生的不完整目录。
+4. 需要自己运行结果时，在新目录的 PowerShell 中输入
+
+   .\lean.exe --version
+   .\Everything.exe 65 42 0
+
+   第一条应显示 4.39.0-nightly-2026-12-19 和提交 d633083e。第二条首行应为
+   65 65 true false false true。构建过程不会自动运行所生成的 EXE。
+
+可选命令。在 Lean-Rebuild 目录中执行
+
+   .\LeanRebuild.exe --check   在内存中回编并检查汇编输入，不新建 Run 目录
+   .\LeanRebuild.exe --lean    重建库、目标文件和 lean.exe，核对 17 个文件
+   .\LeanRebuild.exe --all     完整重建，核对 25 个文件
+   .\Build-Lean.cmd --batch    完整重建，结束时不等待按键
+
+本包的范围
+
+bin\lean-pack.exe 从 Modules 下的 12,120 份模块汇编和 Windows-Runtime-Images
+下的 174 份运行时等汇编重建目标文件与静态库。LeanRebuild.exe 内的汇编链接器
+读取真实 COFF 符号、重定位与节内容，生成 PE 文件。成品在内存中核对 SHA-256，
+写出以后再复验。运行时不用安装 Lean、Clang、Python 或 LLVM 链接器。
+
+Plan 下的九份 .layout 来自固定版本的参考链接。它们指定节选择与位置、符号表
+顺序和 PE 元数据。Link\lib 下另有 32 个预制的启动目标和依赖库。请保持这些
+文件不变。链接器只服务于这九个程序和这组输入。生成的 Lean 仍需要匹配版本的
+.olean 等库文件才能编译普通项目。如需编辑 .lean，请使用 Windows 完整版里的
+Lean-Builder\LeanAsmStudio.exe。
+
+本包面向现代 Windows x64。Windows 7 x64 请改用独立便携包的 Win7-Test.cmd
+在目标机器自测。此处没有 Windows 7 实机兼容结论。

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,13 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 89 阶段 · 从汇编重建全部 Windows 版 Lean 链接输入
+
+在现代 Windows x64 上双击 [Build-Lean.cmd](windows/LINK-SOURCES.md)，可从 12,326 份汇编重建 Lean、Lake 和其余七个程序。包中保留两个手写汇编引导工具、九份固定布局、清单和许可，不再携带预编译的 `.a`、`.o` 或外部链接器。运行 `LeanRebuild.exe --check-inputs` 可单独做内存检查，`--inputs` 会将配套库和启动对象保存到新目录。
+
+- [归档汇编器](windows/link-inputs.s)从 3,041 个含代码成员、589 个纯数据成员和 10,371 个短导入对象重建索引和库。29 个库与 3 个启动对象逐字节匹配原件，合计 66,062,337 字节。详见[输入清单](windows/link-sources.json)与[复验脚本](tests/export/lean_link_sources_check.py)。
+- [手写链接器](windows/COFF-LINK.md)直接使用内存中的依赖。完整重建的 25 个结果与第 85 阶段参考输出共 3,344,277,058 字节相同。测试覆盖中文及带空格和特殊字符的路径，10 处修改均在创建输出目录前被拒绝。检查其他源码仍需匹配的 SDK 和 `.olean`。
 
 ## 第 88 阶段 · Windows 链接依赖的汇编回编
 

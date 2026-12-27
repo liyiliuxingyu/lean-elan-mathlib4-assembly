@@ -20,6 +20,7 @@ NAME = "Lean-Rebuild"
 RUNTIME = "Windows-Runtime-Images"
 PROFILE = HERE / "lean-rebuild.json"
 EXE = "LeanRebuild.exe"
+SOURCE_PACKER = "5246358595d90ec64340b7cd097edf5f7e214b2cb783b7bf87798e96da90e7ce"
 LIST = "SHA256SUMS"
 ENTRY = ("Build-Lean.cmd", "README.txt", EXE)
 
@@ -110,7 +111,32 @@ def link_inputs(meta):
     return dict(sorted(names.items()))
 
 
-def controls(meta, native=False):
+def text_inputs(meta):
+    """Return source paths and the corresponding flattened output names in linker order."""
+    data = json.loads((HERE / "link-sources.json").read_bytes())
+    rows = data["inputs"]
+    required = [k[5:] for k in link_inputs(meta) if k.startswith("Link/")]
+    require(data["schema"] == 1 and list(rows) == required and len(rows) == 32,
+            "wrong assembly input order")
+    src, obj, sizes = {}, {}, []
+    for key, record in rows.items():
+        name = Path(key).name
+        require(record["source"] == name + ".s" and
+                re.fullmatch("[0-9a-f]{64}", record["source_sha256"]) and
+                0 < record["size"] <= 64 * 1024 * 1024 and
+                0 < record["source_bytes"] <= 128 * 1024 * 1024, "bad assembly profile")
+        src["Link-Sources/" + safe(record["source"])] = record["source_sha256"]
+        obj[name] = meta["tools"][key]
+        sizes.append(record["size"])
+    require(len(src) == len({k.lower() for k in obj}) == 32, "duplicate flat names")
+    return src, obj, sizes
+
+
+def controls(meta, native=False, from_text=False):
+    if from_text:
+        require(native, "assembly dependencies require reviewed layouts")
+        return {**meta["inputs"], **meta["licenses"], "bin/lean-pack.exe": SOURCE_PACKER,
+                **text_inputs(meta)[0], **layouts()}
     if native:
         return {**meta["inputs"], **meta["licenses"], "bin/lean-pack.exe": meta["packer"],
                 **{k: h for k, h in link_inputs(meta).items() if k.startswith("Link/")},
@@ -139,8 +165,10 @@ def unpack(src, sha, dest, prefix, expected, inventory):
             inventory[k] = h.hexdigest()
 
 
-def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None):
+def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None, sources=None):
     native = layout_dir is not None
+    from_text = sources is not None
+    require(not from_text or native, "assembly inputs require --layouts")
     meta = profile()
     require(dest.name == NAME and not dest.exists() and not dest.is_relative_to(builder),
             "use a separate new Lean-Rebuild folder")
@@ -163,9 +191,13 @@ def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None
                     shutil.copyfileobj(file, f, 1024 * 1024)
         inventory[key] = hash_path(target)
 
-    for key in meta["tools"]:
-        if not native or key.startswith("lib/"):
-            put("Link/" + key, builder / "llvm" / key)
+    if from_text:
+        for key in text_inputs(meta)[0]:
+            put(key, sources / Path(key).name)
+    else:
+        for key in meta["tools"]:
+            if not native or key.startswith("lib/"):
+                put("Link/" + key, builder / "llvm" / key)
     for key in meta["licenses"]:
         put(key, builder / key)
     put("bin/lean-pack.exe", packer)
@@ -176,7 +208,7 @@ def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None
         put("Plan/frontend.def", exports)
         for name in GROUPS.values():
             put("Plan/" + name + ".rsp", response(name))
-    require(controls(meta, native).items() <= inventory.items(), "changed tool, plan or license")
+    require(controls(meta, native, from_text).items() <= inventory.items(), "changed tool, plan or license")
     suite = json.loads((dest / RUNTIME / "Metadata/SUITE.json").read_bytes())
     for group, name in GROUPS.items():
         key = name + ".exe"
@@ -185,13 +217,18 @@ def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None
     return inventory
 
 
-def generate(meta, native=False):
-    inputs = controls(meta, native)
+def generate(meta, native=False, from_text=False):
+    inputs = controls(meta, native, from_text)
+    if from_text:
+        sources, binaries, sizes = text_inputs(meta)
+        inputs = {k: h for k, h in inputs.items() if k not in sources}
     libraries = {k: v for k, v in meta["products"].items() if "/" in k}
     programs = {v + ".exe": meta["products"][v + ".exe"] for v in GROUPS.values()}
     data = ['.section .rdata,"dr"']
     tables = []
     groups = [("sources", inputs), ("objects", libraries), ("programs", programs)]
+    if from_text:
+        groups.extend([("dep_sources", sources), ("dep_results", binaries)])
     if native:
         groups.append(("link_inputs", link_inputs(meta)))
         groups.append(("link_plans", {"Plan/" + k + ".layout": inputs["Plan/" + k + ".layout"]
@@ -205,7 +242,9 @@ def generate(meta, native=False):
             tag = label + str(i)
             data.append(tag + ": .asciz " + json.dumps(path))
             tables.extend([".quad " + tag, ".byte " + ",".join(map(str, bytes.fromhex(h)))])
-            if label == "programs" and native:
+            if label == "dep_sources":
+                tables.append(".quad " + str(sizes[i]))
+            elif label == "programs" and native:
                 tables.append(".quad link_plans+" + str(i * 40))
             elif label == "programs":
                 arg = "@../Plan/" + key[:-4] + ".rsp"
@@ -218,22 +257,35 @@ def generate(meta, native=False):
             if mode == "all" or "/" in key or key == "lean.exe")
         data.append("report_" + mode + ": .ascii " + json.dumps(report))
         data.append(".set report_" + mode + "_size, " + str(len(report)))
+    if from_text:
+        text = "LeanAsm Windows x64 / SHA-256 MATCH\r\n" + "".join(
+            h + "  " + k + "\r\n" for k, h in binaries.items())
+        data.append("report_inputs: .ascii " + json.dumps(text))
+        data.append(".set report_inputs_size, " + str(len(text)))
     return "\n".join(data + tables) + "\n"
 
 
-def compile_driver(dest, native=False):
+def compile_driver(dest, native=False, from_text=False):
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         w = Path(tmp)
-        (w / "rebuild-data.inc").write_bytes(generate(profile(), native).encode("ascii"))
+        (w / "rebuild-data.inc").write_bytes(generate(profile(), native, from_text).encode("ascii"))
         code = "\n".join(coff(HERE.parent / "mathlib4/sha256.s")) + "\n"
         (w / "sha256.s").write_bytes(code.encode("utf-8"))
-        for key, source in [("hash", "sha256.s"), ("driver", HERE / "rebuild.s")]:
+        units = [("hash", "sha256.s"), ("driver", HERE / "rebuild.s")]
+        if from_text:
+            units.append(("inputs", HERE / "link-inputs.s"))
+        for key, source in units:
             opts = ["--defsym", "LEAN_COFF=1", "-I", HERE] if native and key == "driver" else []
+            if from_text and key == "driver":
+                opts += ["--defsym", "LEAN_SOURCES=1"]
+            if key == "inputs":
+                opts = ["-I", HERE.parent]
             subprocess.run(["as", "--64", *opts, source, "-o", key + ".o"], cwd=w, check=True)
         subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.2", "--major-os-version",
                         "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
                         "--nxcompat", "--high-entropy-va", "-s", "-e", "win_start", "driver.o",
-                        "hash.o", "-lkernel32", "-lshell32", "-o", EXE], cwd=w, check=True)
+                        "hash.o", *(["inputs.o"] if from_text else []), "-lkernel32", "-lshell32",
+                        "-o", EXE], cwd=w, check=True)
         with (dest / EXE).open("xb") as f:
             f.write((w / EXE).read_bytes())
         result = subprocess.check_output([dest / EXE, "--help"], cwd=w, timeout=30)
@@ -245,12 +297,14 @@ def inventory_bytes(files):
 
 
 def validate_inventory(contents):
-    """Bind all 12,294 source paths and bytes to the reviewed source archives."""
+    """Bind the 12,294 module and runtime sources plus optional link sources to their profiles."""
     meta = profile()
-    sources = {k: h for k, h in contents.items() if k.endswith(".s")}
+    sources = {k: h for k, h in contents.items() if k.endswith(".s") and
+               k.startswith(("Modules/", RUNTIME + "/"))}
     native = "Plan/lean.layout" in contents
-    fixed = controls(meta, native)
-    for key, src, enc in launcher_files(native):
+    from_text = any(k.startswith("Link-Sources/") for k in contents)
+    fixed = controls(meta, native, from_text)
+    for key, src, enc in launcher_files(native, from_text):
         fixed[key] = digest(launch_bytes(src, enc))
     require(len(sources) == 12294 and sum(k.startswith("Modules/") for k in sources) == 12120
             and all(k.startswith(("Modules/", RUNTIME + "/")) for k in sources)
@@ -260,9 +314,10 @@ def validate_inventory(contents):
             "kit changed, missing inputs or extra files (verify before running)")
 
 
-def launcher_files(native=False):
+def launcher_files(native=False, from_text=False):
+    guide = "Lean-Relink.txt" if native else "Lean-Rebuild.txt"
     return [("Build-Lean.cmd", "Build-Lean.cmd", "ascii"),
-            ("README.txt", "Lean-Relink.txt" if native else "Lean-Rebuild.txt", "utf-8-sig")]
+            ("README.txt", "Lean-Sources.txt" if from_text else guide, "utf-8-sig")]
 
 
 def launch_bytes(src, enc):
@@ -271,8 +326,9 @@ def launch_bytes(src, enc):
 
 def finish(dest, inventory):
     native = "Plan/lean.layout" in inventory
-    compile_driver(dest, native)
-    for key, src, enc in launcher_files(native):
+    from_text = any(k.startswith("Link-Sources/") for k in inventory)
+    compile_driver(dest, native, from_text)
+    for key, src, enc in launcher_files(native, from_text):
         with (dest / key).open("xb") as f:
             f.write(launch_bytes(src, enc))
     for key in ENTRY:
@@ -329,16 +385,20 @@ def main():
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--layouts", type=Path, help="reviewed .layout directory for the x64 linker")
     mode.add_argument("--exports", type=Path, help="frontend.def for the LLVM variant")
+    p.add_argument("--sources", type=Path, help="32 generated .s files for the --layouts kit")
     for opt in options + ["zip"]:
         p.add_argument("--" + opt, type=Path)
     args = p.parse_args()
+    if args.sources and not (args.create and args.layouts):
+        p.error("--sources requires --create and --layouts")
     dest = (args.create or args.verify).resolve()
     if args.create:
         if not all(getattr(args, k) for k in options) or not (args.layouts or args.exports):
             p.error("--create needs --modules, --support, --builder, --packer and "
                     "either --layouts or --exports")
         inputs = {k: getattr(args, k).resolve(strict=True) for k in options}
-        finish(dest, prepare(dest, **inputs, exports=args.exports, layout_dir=args.layouts))
+        finish(dest, prepare(dest, **inputs, exports=args.exports, layout_dir=args.layouts,
+                             sources=args.sources))
     files = verify(dest)
     if args.zip:
         pack(dest, args.zip.resolve(), files)

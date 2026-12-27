@@ -1,0 +1,50 @@
+用汇编源重建 Windows x64 版 Lean、Lake 和配套程序
+==================================================
+
+首次运行
+
+1. 在现代 64 位 Windows 上将压缩包完整解压到可写的短路径，例如
+   E:\Lean-Rebuild。请先核对下载文件的 SHA-256，建议预留 10 GB。
+2. 双击 Build-Lean.cmd，等待显示 All requested programs match。
+3. 在新建的 Run-xxxxxxxx-xxxxxxxx 目录里查看 MATCH.txt。默认构建的结果
+   应有 4 个库、12 个目标文件和 9 个 EXE。每次都使用新目录。
+4. 可从新目录中的 PowerShell 手动运行以下命令。
+
+   .\lean.exe --version
+   .\LakeMain.exe --version
+   .\Everything.exe 65 42 0
+   .\Solver.exe
+
+   Lean 版本为 4.39.0-nightly-2026-12-19，提交以 d633083e 开头。
+   Everything 首行应为 65 65 true false false true。
+   Solver 应输出 UNSAT SAT SAT UNSAT。构建过程不会执行新生成的文件。
+
+可选命令
+
+在 Lean-Rebuild 目录用 PowerShell 运行。前两条不创建 Run 目录。
+
+   .\LeanRebuild.exe --check-inputs    仅核对配套文件并回编 32 份链接输入
+   .\LeanRebuild.exe --check           再检查模块、程序和运行时汇编
+   .\LeanRebuild.exe --inputs          单独写出 29 个库和 3 个启动对象
+   .\LeanRebuild.exe --lean            写出 4 个库、12 个目标文件和 lean.exe
+   .\LeanRebuild.exe --all             默认操作，生成 25 个结果
+   .\Build-Lean.cmd --batch            与 --all 相同，结束时不等待按键
+
+输入和范围
+
+Modules 中有 12,120 份汇编。Windows-Runtime-Images 中有 174 份汇编。
+Link-Sources 中另有 32 份文本，按原库顺序描述 14,001 个成员，包含
+3,041 个含代码成员、589 个纯数据成员和 10,371 条短导入记录。
+常规构建只在内存中重建这 32 个链接输入，不需要随包提供原 .a 或 .o。
+用 --inputs 可把它们保存到独立目录，文件按原名平铺。无需执行两个步骤。
+
+本包自带两个引导工具 LeanRebuild.exe 和 bin\lean-pack.exe。两个工具
+由手写 x64 汇编构建，直接使用 Windows 系统接口。重建不调用 Lean、C、
+LLVM、Python 或外部链接器。Plan 的九份固定布局来自开发机的参考链接，
+不含程序正文。模块和第三方函数主要来自编译器生成的代码，导出的文本
+使用本项目专用语法。校验范围是本版本的指定输入和输出。
+
+请保留 LICENSES 及其余清单。若校验失败或未生成完整 MATCH.txt，请保留
+日志并忽略那次输出。只使用可信的本地副本，不要混用不同版本的文件。
+要编译或检查其他 Lean 文件，另需对应版本的 SDK、.olean 及其依赖。
+Windows 7 的兼容性自测由独立的便携包提供。

@@ -1,6 +1,6 @@
 # 手写的 Windows x64 COFF 链接器
 
-[Lean-Rebuild](LEAN-REBUILD.md) 的第 87 阶段独立版把链接器编入 `LeanRebuild.exe`。解压后双击 `Build-Lean.cmd`，也可以运行以下命令。工作区建议使用短路径，预留 10 GB 空间。面向现代 Windows x64。Windows 7 的自测请使用[独立便携版](README.md)。
+[Lean-Rebuild](LEAN-REBUILD.md)  自第 87 阶段起在独立版中把链接器编入 `LeanRebuild.exe`。[第 89 阶段](LINK-SOURCES.md)还从文本重建全部 32 个配套输入。解压后双击 `Build-Lean.cmd`，也可以运行以下命令。工作区建议使用短路径，预留 10 GB 空间。面向现代 Windows x64。Windows 7 的自测请使用[独立便携版](README.md)。
 
 ```powershell
 .\LeanRebuild.exe --check
@@ -14,7 +14,7 @@
 包中只有两个可执行工具，均由本项目的 x64 汇编生成。两者直接导入的系统 DLL 均为 `KERNEL32.dll` 和 `SHELL32.dll`。启动时不需要安装 Python、Clang 或 Lean，不调用 LLVM 链接器。包中保留了相关许可证。
 
 1. [lean-pack](../tools/PACK.md) 重新组装 12,120 个模块和 174 个支持单元，构造 4 个带索引的库和 12 个独立目标文件。
-2. [驱动](rebuild.s) 以只读方式打开全部 48 个链接输入，其中 16 个刚刚生成，另有 32 个配套的启动对象和依赖库。它对每个视图做 SHA-256 比对，链接期间保留这些视图和对应的句柄。
+2. [驱动](rebuild.s)以只读方式使用全部 48 个输入。除上述 16 个文件外，第 87 阶段映射 32 份随包的启动对象和依赖库，第 89 阶段直接使用[从文本组装的只读内存](load-inputs.inc)。各个输入都要通过 SHA-256 核对。
 3. [汇编链接器](coff-link.inc) 读取归档成员的 COFF 节表、符号表及字符串表。它按选中的节生成符号定义，对外部符号按名称进行查找，遇到哈希冲突时逐字节比较。解析结果只在当前成员内按符号序号缓存。特殊的 `__ImageBase` 由链接器提供。
 4. 链接器复制选中的代码和数据，读取原始 COFF 重定位项。它使用输入中的加数，计算 `ADDR64`、`ADDR32NB`、`REL32`、`SECREL` 以及本配置中的绝对常量 `ADDR32`。只有带映像基址的 64 位地址才进入 PE 基址重定位表。
 5. 链接器从 IAT 目标地址生成 `FF 25` 跳转，写入 TLS 对齐信息，按起始地址稳定排序异常展开目录，按 4 KiB 页组装基址重定位块。普通 COFF 符号的名称、类型、存储类和节内值来自本次输入。链接器按布局重建长名表，保留重叠的公共后缀。
@@ -50,7 +50,7 @@
 
 ## 从已审核的输入复现
 
-在仓库根目录用 Python 3.11 或更高版本和 Windows x64 GNU 工具。先用第 85 阶段[参考包](LEAN-REBUILD.md)生成一个核验过的完整 Run 目录。将以下示例路径换成实际的独立工作区，指定的输出目录要与参考包分开。
+本节重做第 87 阶段版本。需要 32 份文本输入时，在得到布局后转到[新版打包步骤](LINK-SOURCES.md#从工作副本制作)。在仓库根目录用 Python 3.11 或更高版本和 Windows x64 GNU 工具。先用第 85 阶段[参考包](LEAN-REBUILD.md)生成一个核验过的完整 Run 目录。将以下示例路径换成实际的独立工作区，指定的输出目录要与参考包分开。
 
 ```powershell
 $ref = 'E:\work\reference\Lean-Rebuild'
@@ -62,7 +62,7 @@ python -B windows/lean_rebuild.py --create ..\native\Lean-Rebuild `
   --modules ..\assembly\LeanAsm-Windows-x64-PortableRecovery.zip `
   --support ..\assembly\Windows-Runtime-Images.zip `
   --builder ..\drop\Lean-Builder --layouts ..\layouts `
-  --packer build\windows\bin\lean-pack.exe --zip ..\Lean-Rebuild-Windows-x64.zip
+  --packer ..\reference\Lean-Rebuild\bin\lean-pack.exe --zip ..\Lean-Rebuild-Windows-x64.zip
 python -B tests/export/lean_layout_check.py --kit ..\native\Lean-Rebuild
 ..\native\Lean-Rebuild\Build-Lean.cmd --batch
 $r = Get-ChildItem -Directory ..\native\Lean-Rebuild\Run-* | Sort-Object LastWriteTime | Select-Object -Last 1

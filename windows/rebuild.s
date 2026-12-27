@@ -7,6 +7,10 @@
 .equ ALL, 0
 .equ JUST_LEAN, 1
 .equ TEST, 2
+.ifdef LEAN_SOURCES
+.equ INPUTS,3
+.equ CHECK_INPUTS,4
+.endif
 .equ CAP, 512
 .section .rdata,"dr"
 usage:
@@ -14,12 +18,22 @@ usage:
     .ascii "Lean x64 fixed-layout COFF linker / handwritten assembly\r\n"
 .endif
     .ascii "LeanRebuild / Windows x64\r\n"
+.ifdef LEAN_SOURCES
+    .ascii "  LeanRebuild.exe --inputs   export 29 libraries and three startup objects\r\n"
+    .ascii "  LeanRebuild.exe --check-inputs  verify those dependencies in memory\r\n"
+    .ascii "  LeanRebuild.exe --check    verify tools, plans and all assembly sets\r\n"
+.else
     .ascii "  LeanRebuild.exe --check    verify tools, plans and both assembly sets\r\n"
+.endif
     .ascii "  LeanRebuild.exe --lean     rebuild libraries and lean.exe\r\n"
     .ascii "  LeanRebuild.exe --all      rebuild libraries and all 9 programs (default)\r\n"
     .asciz "Use a trusted local kit. Wait for MATCH.txt in the new Run folder.\r\n"
 opt_help:  .asciz "--help"
 opt_check: .asciz "--check"
+.ifdef LEAN_SOURCES
+opt_inputs: .asciz "--inputs"
+opt_check_inputs: .asciz "--check-inputs"
+.endif
 opt_lean:  .asciz "--lean"
 opt_all:   .asciz "--all"
 fixed:     .asciz "Verifying tools, plans, licenses and source manifests...\r\n"
@@ -117,6 +131,10 @@ win_start:
     option opt_all,ALL
     option opt_check,TEST
     option opt_lean,JUST_LEAN
+.ifdef LEAN_SOURCES
+    option opt_inputs,INPUTS
+    option opt_check_inputs,CHECK_INPUTS
+.endif
     mov rcx,[r15+8]
     lea rdx,[rip+opt_help]
     call .Lequal
@@ -148,6 +166,11 @@ win_start:
     say fixed
     lea r12,[rip+sources]
     call .Lverify_table
+.ifdef LEAN_SOURCES
+    call .Ldep_build
+    cmp ebx,CHECK_INPUTS
+    je .Lchecked
+.endif
     cmp ebx,TEST
     jne .Lnew
     call .Lenvironment
@@ -155,6 +178,7 @@ win_start:
     launch read_pack,check_mod
     say runtime
     launch read_pack,check_sys
+.Lchecked:
     say checked
     jmp .Lok
 .Lnew:
@@ -179,6 +203,10 @@ win_start:
     say folder
     say run
     say endl
+.ifdef LEAN_SOURCES
+    cmp ebx,INPUTS
+    je .Ldep_save
+.endif
     call .Lenvironment
     say pack
     launch do_pack,build_mod
@@ -229,6 +257,14 @@ win_start:
     mov rcx,rax
     lea rdx,[rip+report_all]
     mov r14d,report_all_size
+.ifdef LEAN_SOURCES
+    cmp ebx,INPUTS
+    jne 2f
+    lea rdx,[rip+report_inputs]
+    mov r14d,report_inputs_size
+    jmp 1f
+2:
+.endif
     cmp ebx,JUST_LEAN
     jne 1f
     lea rdx,[rip+report_lean]
@@ -245,8 +281,15 @@ win_start:
     call CloseHandle
     test eax,eax
     jz .Lrun_error
+.ifdef LEAN_SOURCES
+    cmp ebx,INPUTS
+    jne 1f
+    say dep_done
+    jmp 2f
+1:
+.endif
     say done
-    say run
+2:  say run
     say endl
 .Lok:
     xor ecx,ecx
@@ -529,4 +572,7 @@ win_start:
 
 .ifdef LEAN_COFF
 .include "coff-link.inc"
+.ifdef LEAN_SOURCES
+.include "load-inputs.inc"
+.endif
 .endif

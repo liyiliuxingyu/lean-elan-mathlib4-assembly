@@ -69,6 +69,11 @@ lk_length:     .skip 4
     mov byte ptr [rip+link_keep],1
     lea r12,[rip+link_inputs]
     lea rbp,[rip+lk_file]
+.ifdef LEAN_SOURCES
+    # The first 32 are verified read-only assembly results, already held.
+    add r12,32*40
+    add rbp,32*16
+.endif
 1:  call .Lverify_file
     test r15,r15
     jz .Llink_error

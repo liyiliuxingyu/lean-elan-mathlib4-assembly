@@ -1,6 +1,6 @@
-# 从 12,294 份汇编重建 Windows 版 Lean
+# 从汇编重建 Windows 版 Lean
 
-第 87 阶段的独立包已采用[手写汇编链接器](COFF-LINK.md)，仍用下面的三个入口。可以从 `Plan` 目录识别版本，`.layout` 对应手写链接器，`.rsp` 对应 LLVM。本文后半部分保留第 85 阶段整合包使用的参考构建方法。
+第 89 阶段的[独立包](LINK-SOURCES.md)包含 12,326 份汇编。用 `Link-Sources` 目录可识别这个版本，另有 `--check-inputs` 和 `--inputs` 命令。第 87 阶段的[手写汇编链接器](COFF-LINK.md)版本带有 `Plan/*.layout` 和 32 份预编译链接输入。第 85 阶段的整合包带有 `Plan/*.rsp` 和 LLVM 链接器。三个版本都支持以下基本操作。
 
 在现代 64 位 Windows 上，把 `Lean-Rebuild-Windows-x64.zip` 解压到短的、可写的本地路径，例如 `E:\Lean-Rebuild`。如果已有[整合包](COMPLETE.md)，直接打开其中的 `Lean-Rebuild`。双击 [Build-Lean.cmd](Build-Lean.cmd)。等待最后的成功提示，再进入新建的 `Run-xxxxxxxx-xxxxxxxx` 目录。文件 [MATCH.txt 的写入逻辑](rebuild.s)只在所有请求的文件都匹配以后执行。
 
@@ -36,16 +36,16 @@
 
 运行重建不需要安装 Lean、Python、Clang、Rust 或 Git。输入没有预制的 `libLeanAsm.a` 或九个成品程序。包里带有 LLVM 链接器、启动对象、系统库和第三方依赖。规范化表示包含可还原的指令、数据字节、符号和重定位信息，来源包含上游 Lean、C++ 和其他语言。上游内核的复核与[手写汇编检查器](../tests/v5/proofs.md)分别计数。声明类型、证明体和导入关系需要相同版本的 `.olean` 配套文件。要编译新源码，用[整合包里的工具链](BUILDER.md)。只要测试 Windows 7 x64，用[便携包](README.md)的 `Win7-Test.cmd`。
 
-## 开发者重新制作包
+## 开发者重新制作第 85 阶段参考包
 
-在独立的工作副本操作。准备编译便携工具所用的 MinGW GNU as/ld、Python、[Windows 模块与运行时汇编包](../tools/RECOVERY.md)、[Lean-Builder](BUILDER.md) 和 [--shell 产生的 frontend.def](link_assembly.py)。按本地工作区调整路径。`--builder` 只取 LLVM 链接依赖和许可，`--packer` 应使用[此版清单](lean-rebuild.json)指定的程序。不要混用工具链版本。
+在独立的工作副本操作。准备编译便携工具所用的 MinGW GNU as/ld、Python、[Windows 模块与运行时汇编包](../tools/RECOVERY.md)、[Lean-Builder](BUILDER.md) 和 [--shell 产生的 frontend.def](link_assembly.py)。按本地工作区调整路径。`--builder` 只取 LLVM 链接依赖和许可，`--packer` 应使用[此版清单](lean-rebuild.json)指定的程序，示例取自第 85 阶段的原版包。不要混用工具链版本。
 
 ```powershell
 python -B windows/lean_rebuild.py --create ..\staging\Lean-Rebuild `
   --modules ..\assembly\LeanAsm-Windows-x64-PortableRecovery.zip `
   --support ..\assembly\Windows-Runtime-Images.zip `
   --builder ..\drop\Lean-Builder --exports ..\programs\shell\frontend.def `
-  --packer build\windows\bin\lean-pack.exe --zip ..\Lean-Rebuild-Windows-x64.zip
+  --packer ..\reference\Lean-Rebuild\bin\lean-pack.exe --zip ..\Lean-Rebuild-Windows-x64.zip
 python -B tests/export/lean_rebuild_check.py --kit ..\staging\Lean-Rebuild
 ..\staging\Lean-Rebuild\Build-Lean.cmd --batch
 $r = Get-ChildItem -Directory ..\staging\Lean-Rebuild\Run-* | Sort-Object LastWriteTime | Select-Object -Last 1

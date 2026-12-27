@@ -33,11 +33,17 @@
 .equ IX_REL,72                        # canonical constant at IX_LEVEL
 .equ IX_DOMAIN,80                     # field type, open over parameter #0
 .equ IX_LEVEL2,88                     # optional second concrete level
-.equ IX_FORM,96                       # nonzero only for checked lifts and pairs
+.equ IX_FORM,96                       # nonzero for records and polymorphic alternatives
 .equ BX_SIGMA,6                       # from here onwards field 1 has type B (z.0)
 .equ BX_PSIGMA,7
 .equ BX_SUBTYPE,8
-.equ IX_BYTES,104
+.equ VX_OPTION,9
+.equ VX_LIST,10
+.equ VX_SUM,11
+.equ VX_PSUM,12
+.equ IX_ALTNAME,104                   # second constructor for VX_* only
+.equ IX_ALT,112
+.equ IX_BYTES,120
 .equ IX_LIMIT,128
 .equ J_FN,0
 .equ J_FAMILY,8                       # IX_*, BR_* or nullary REC_* descriptor
@@ -51,6 +57,7 @@
 .equ J_NULLARY,4                      # data, distinct from singleton propositions
 .equ J_CLASS,5                        # single proof field, independent motive level
 .equ J_PRODUCT,6                      # one or two independent data fields
+.equ J_VARIANT,7                      # two alternatives with one or two levels
 .equ J_BYTES,48
 .equ J_LIMIT,128
 

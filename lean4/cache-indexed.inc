@@ -27,6 +27,8 @@
 .equ IX_PRED,23
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
+.equ IX_ALTCTOR,29                    # right constructor of a polymorphic variant
+.equ IX_RECURSE,30                    # list rule, motive level followed by element level
 .equ IX_SELF,28                       # recursive head of a validated rule only
 .equ IX_SORTTREE,27                   # followed by a fixed level expression
 .equ IX_EQFIELD,26                    # single-level relation in a proof field
@@ -233,6 +235,10 @@
     jmp .Lix_expr_done
 .Lix_const:
     ix_node 4,2,32
+    cmp dword ptr [rsp+8],IX_RECURSE
+    je .Lvx_self
+    cmp dword ptr [rsp+8],IX_ALTCTOR
+    je .Lix_poly_const
     cmp dword ptr [rsp+8],IX_SELF
     je .Lpe_self
     cmp dword ptr [rsp+8],IX_EQFIELD
@@ -268,6 +274,8 @@
     mov rcx,[r12+IX_NAME]
     cmp dword ptr [rsp+8],IX_C
     cmove rcx,[r12+IX_CONAME]
+    cmp dword ptr [rsp+8],IX_ALTCTOR
+    cmove rcx,[r12+IX_ALTNAME]
     cmp [rax+8],rcx
     jne .Lix_expr_fail
     mov rsi,[rax+16]
@@ -292,6 +300,8 @@
     mov rdi,[r12+IX_TYPE]
     cmp dword ptr [rsp+8],IX_C
     cmove rdi,[r12+IX_CTOR]
+    cmp dword ptr [rsp+8],IX_ALTCTOR
+    cmove rdi,[r12+IX_ALT]
 .Lix_retain:
     mov [rsp],rdi
     call lean_inc
@@ -511,6 +521,9 @@
     mov [r12+IX_INDICES],rcx
     cmp qword ptr [rbx+48],1          # no nested inductives
     jne .Lix_bad
+    cmp rcx,1
+    je .Lvx_probe
+.Lix_single_ctor:
     cmp word ptr [rbx+56],0           # non-recursive, safe
     jne .Lix_bad
     cmp qword ptr [r13+XI_W],0
@@ -639,12 +652,14 @@
     je .Lix_done
     mov rcx,[r13+XI_REQ]
     cmp rcx,[r12+IX_CONAME]
-    jne .Lix_bad
+    jne .Lvx_other
     mov rax,[r12+IX_CTOR]
     jmp .Lix_done
 
 # The elimination rule is registered separately for each motive universe.
 .Lix_rec:
+    cmp qword ptr [r12+IX_FORM],VX_OPTION
+    jae .Lvx_rec
     cmp qword ptr [r12+IX_FORM],0
     jne .Lbx_rec
     cmp qword ptr [r12+IX_DOMAIN],0
@@ -687,6 +702,8 @@
     mov rbx,[r13+XI_VAL]
     cmp qword ptr [r13+XI_KIND],J_NULLARY
     je .Lz_elim
+    cmp qword ptr [r13+XI_KIND],J_VARIANT
+    je .Lvx_elim
     cmp qword ptr [r13+XI_KIND],J_SUM
     je .Lbr_elim
     cmp qword ptr [r13+XI_KIND],J_PRODUCT
@@ -736,6 +753,8 @@
     cmp rax,[r13+XI_VLABEL]
     je .Lix_bad
     mov [r13+XI_ULABEL],rax
+    cmp qword ptr [r13+XI_KIND],J_VARIANT
+    je .Lvx_rules
     cmp qword ptr [r13+XI_KIND],J_NULLARY
     je .Lz_minor
     mov rcx,[r12+IX_CONAME]

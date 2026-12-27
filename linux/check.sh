@@ -256,6 +256,28 @@ if [ -f examples/PeanoForward.olean ]; then
     peano_checks bin/lean-cache-check examples
     peano_checks bin/lean-v5-check examples/v5
 fi
+variant_checks() {
+    checker=$1
+    folder=$2
+    for name in optional absent present seqInd other empty head tail fold mapped neutral nested \
+        split left right same general proofLeft proofRight multi paired alternate \
+        useHead useBase stuck useLeft useRight useNone useSome; do
+        "$checker" "$folder/VariantTests.olean" "VariantTests.$name"
+    done
+    for name in acrossMaybe acrossChain acrossFold acrossEither acrossChoice; do
+        LEAN_PATH="$folder" "$checker" "$folder/VariantForward.olean" "$name" --lean-path
+    done
+    for name in swapped reversed tree extra high; do
+        rc=0
+        "$checker" "$folder/VariantTests.olean" "VariantTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker options, lists, sums, dependent recursion and negative controls"
+}
+if [ -f examples/VariantForward.olean ]; then
+    variant_checks bin/lean-cache-check examples
+    variant_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

@@ -96,6 +96,8 @@ cmp image.o examples/Demo.o
 
 [零与后继](../tests/core-check/cache.md#零与后继)使用 `branches.py --peano`。打包时传入 `PEANO_FIXTURES="$PWD/build/peano"`，解压后可执行 `bin/lean-v5-check examples/v5/PeanoTests.olean PeanoTests.twice` 检查连续两次递归归约。
 
+[可选值、链表与和类型](../tests/core-check/cache.md#可选值、链表与和类型)使用 `branches.py --variant`。打包时传入 `VARIANT_FIXTURES="$PWD/build/variant"`。解压后可用 `bin/lean-v5-check examples/v5/VariantTests.olean VariantTests.mapped` 验证链表的右折叠。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

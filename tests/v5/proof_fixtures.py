@@ -28,6 +28,8 @@ def source(stem):
     if stem in ("ProductTests", "DependentTests"):
         # The newer PProd and PSigma can inhabit Prop when both fields are proofs.
         s = s.replace("Sort (max r s 1)", "Sort (max r s)")
+    if stem in ("ProductTests", "DependentTests", "VariantTests"):
+        # Required for generated code only. The checker cannot use these axioms.
         s = s.replace("namespace " + stem, "unsafe axiom lcAny : Type\n"
                       "unsafe axiom lcErased : Type\nnamespace " + stem)
     if stem == "NullaryTests":

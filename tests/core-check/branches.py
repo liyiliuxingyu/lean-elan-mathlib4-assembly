@@ -21,6 +21,7 @@ NULLARY = ("NullaryTests", "NullaryForward")
 SINGLETON = ("SingletonTests", "SingletonForward")
 PRODUCT = ("ProductTests", "ProductForward")
 DEPENDENT = ("DependentTests", "DependentForward")
+VARIANT = ("VariantTests", "VariantForward")
 PEANO = ("PeanoTests", "PeanoForward")
 
 
@@ -38,7 +39,13 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == PEANO:
+    if stems == VARIANT:
+        good = ("optional absent present seqInd other empty head tail fold mapped neutral nested "
+                "split left right same general proofLeft proofRight multi paired alternate "
+                "useHead useBase stuck useLeft useRight useNone useSome").split()
+        unsupported = ("swapped", "reversed", "tree", "extra", "high")
+        forwarded = ("acrossMaybe", "acrossChain", "acrossFold", "acrossEither", "acrossChoice")
+    elif stems == PEANO:
         good = ("induction parallel base step twice previous atZero blocked nested dependentStep "
                 "neutral twoFamilies twoLevels").split()
         unsupported = ("binary", "reversed", "external")
@@ -147,7 +154,9 @@ def verify(exe, saved, work, split, stems):
         finally:
             p.write_bytes(data)
 
-    if stems == PEANO:
+    if stems == VARIANT:
+        variant_changes(word, val, cv, bad, split)
+    elif stems == PEANO:
         peano_changes(word, val, cv, bad, split)
     elif stems in (PRODUCT, DEPENDENT):
         product_changes(word, val, cv, bad, split, stems == DEPENDENT)
@@ -414,6 +423,117 @@ def nullary_changes(word, val, cv, bad, split):
     major_app = word(antecedent+16)
     minor = word(word(major_app+8)+16)
     bad("stuck", antecedent+16, minor, core=True)
+
+
+def variant_changes(word, val, cv, bad, split):
+    # Proofs with both terms in scope: changing the last variable checks
+    # iota, constructor choice and neutrality, not merely parsing.
+    def final_body(key):
+        slot = val(key)+16
+        while word(word(slot)) >> 56 == 6:
+            slot = word(slot)+24
+        require(word(word(slot)) >> 56 == 0, "expected variable", key)
+        return slot
+
+    for first, second in (("useHead", "useBase"), ("useLeft", "useRight"),
+                          ("useSome", "useNone"), ("stuck", "useBase")):
+        bad(first, final_body(first), word(final_body(second)), core=True)
+        if first != "stuck":
+            bad(second, final_body(second), word(final_body(first)), core=True)
+    for key, other in (("seqInd", "other"), ("other", "seqInd"),
+                       ("general", "alternate"), ("optional", "seqInd")):
+        bad(key, val(key)+16, word(val(other)+16), core=True)
+
+    shapes = (("Maybe", "optional", "Chain", "none", "some"),
+              ("Chain", "seqInd", "Other", "nil", "cons"),
+              ("Other", "other", "Chain", "nil", "cons"),
+              ("Either", "split", "Choice", "left", "right"),
+              ("Choice", "general", "Either", "left", "right"),
+              ("Alternate", "alternate", "Choice", "left", "right"))
+    for name, key, other, first, second in shapes:
+        ty, rec = val(name), val(name+".rec")
+        bad(key, ty+16, 1)
+        bad(key, ty+24, 3)
+        for off in (32, 40):
+            bad(key, ty+off, word(val(other)+off))
+        bad(key, ty+48, 3)
+        for off in range(56, 63 if split else 59):
+            bad(key, ty+off, 1 ^ (word(ty+56) >> (8*(off-56)) & 255), 1)
+        bad(key, ty+56, 2, 1)
+        bad(key, cv(name)+16, 1)
+        bad(key, cv(name)+24, word(cv(name+"."+first)+24))
+        pair = word(ty+40)
+        bad(key, pair+16, 1)
+        bad(key, word(pair+16)+8, word(pair+8))
+        # Declared universes must be distinct even at equal actual levels.
+        if first == "left":
+            for suffix in ("", ".left", ".right", ".rec"):
+                params = word(cv(name+suffix)+16)
+                bad(key, word(params+16)+8, word(params+8))
+                if suffix == ".rec":
+                    bad(key, word(word(params+16)+16)+8, word(params+8))
+
+        for i, ctor in enumerate((first, second)):
+            label = name+"."+ctor
+            x = val(label)
+            bad(key, x+16, word(cv(other)+8))
+            bad(key, x+24, 1 if i else 3)
+            bad(key, x+32, 1)
+            bad(key, x+40, 7)
+            bad(key, x+48, 1, 1)
+            bad(key, cv(label)+16, 1)
+            bad(key, cv(label)+24, word(cv(name+"."+(first if i else second))+24))
+            result = word(cv(label)+24)
+            while word(result) >> 56 == 7:
+                result = word(result+24)
+            # Require both type parameters in the right slots, then the
+            # exact family head and its full vector of levels.
+            while word(result) >> 56 == 5:
+                bad(key, result+16, word(cv(name)+24))
+                result = word(result+8)
+            require(word(result) >> 56 == 4, "expected family", label)
+            bad(key, result+8, word(cv(other)+8))
+            bad(key, result+16, 1)
+
+        bad(key, rec+16, word(val(other+".rec")+16))
+        bad(key, cv(name+".rec")+16, 1)
+        for off, value in ((24, 1), (32, 3), (40, 1), (48, 3)):
+            bad(key, rec+off, value)
+        for off in (64, 65):
+            bad(key, rec+off, 1, 1)
+        bad(key, cv(name+".rec")+24, word(cv(other+".rec")+24))
+        rules = word(rec+56)
+        left, right = word(rules+8), word(word(rules+16)+8)
+        bad(key, rec+56, 1)
+        bad(key, rules+8, right)
+        bad(key, word(rules+16)+16, rules)
+        for row, wrong in ((left, right), (right, left)):
+            bad(key, row+8, word(wrong+8))
+            bad(key, row+16, 7)
+            bad(key, row+24, word(wrong+24))
+        if first != "nil":
+            continue
+        # c x xs (rec A M n c xs). Replacing the final tail with the
+        # head, the family, or any other argument must never be accepted.
+        rhs = word(right+24)
+        for _ in range(6):
+            rhs = word(rhs+24)
+        head = word(rhs+16)
+        for i in (0, 2, 3, 4, 5):
+            arg = word(head+16)
+            require(word(arg+8) == 2*i+1, "unexpected recursive argument", i)
+            bad(key, head+16, word(cv(name)+24))
+            bad(key, arg+8, 3)
+            head = word(head+8)
+        bad(key, head+8, word(cv(other+".rec")+8))
+        bad(key, head+16, 1)
+        levels = word(head+16)
+        bad(key, levels+16, levels)
+        bad(key, levels+8, word(word(levels+16)+8))
+        for node in (levels, word(levels+16)):
+            bad(key, word(node+8)+8, word(cv(name)+8))
+        bad(key, rhs+8, word(rhs+16))
+        bad(key, rhs+16, word(rhs+8))
 
 
 def peano_changes(word, val, cv, bad, split):
@@ -687,6 +807,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--variant", action="store_true", help="test options, lists and sums")
     modes.add_argument("--peano", action="store_true", help="test zero, successor and induction")
     modes.add_argument("--dependent", action="store_true", help="test dependent pairs and subtypes")
     modes.add_argument("--product", action="store_true", help="test pairs, lifts and structure eta")
@@ -701,7 +822,8 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = (PEANO if opts.peano else DEPENDENT if opts.dependent else
+    stems = (VARIANT if opts.variant else
+             PEANO if opts.peano else DEPENDENT if opts.dependent else
              PRODUCT if opts.product else
              SINGLETON if opts.singleton else
              NULLARY if opts.nullary else

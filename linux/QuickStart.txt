@@ -151,7 +151,16 @@ PeanoTests 使用零和后继两个构造器。可分别检查依赖归纳、两
     bin/lean-cache-check examples/PeanoTests.olean PeanoTests.twice
     bin/lean-v5-check examples/v5/PeanoForward.olean importedStep PeanoTests=examples/v5/PeanoTests.olean
 
-把 PeanoTests.twice 改为 PeanoTests.binary 应返回 1。二叉树有两个递归字段，当前只支持一个前驱的形状。
+把 PeanoTests.twice 改为 PeanoTests.binary 应返回 1。二叉树有两个递归字段，超出了目前的支持范围。
+
+VariantTests 覆盖可选值、链表和两种和类型。mapped 对含两个元素的链表进行右折叠。
+acrossFold 从另一个模块导入证明。两条命令都应静默成功，退出码为 0。
+
+    bin/lean-cache-check examples/VariantTests.olean VariantTests.mapped
+    bin/lean-v5-check examples/v5/VariantForward.olean acrossFold VariantTests=examples/v5/VariantTests.olean
+
+把第一条命令中的 VariantTests.mapped 改为 VariantTests.reversed 应返回 1。
+这个样例交换了链表构造器的两个字段，超出了当前检查器支持的形状。
 
 一次检查整个样例模块中的定理
 

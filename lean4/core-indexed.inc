@@ -68,6 +68,8 @@ asm_core_same_level:
     jne .Lno
     cmp qword ptr [rcx+J_KIND],J_NULLARY
     je .Lz_reduce
+    cmp qword ptr [rcx+J_KIND],J_VARIANT
+    je .Lbranch_reduce
     cmp qword ptr [rcx+J_KIND],J_SUM
     je .Lbranch_reduce
     cmp qword ptr [rcx+J_KIND],J_PRODUCT
@@ -156,4 +158,5 @@ asm_core_same_level:
 
 .include "lean4/core-branch.inc"
 .include "lean4/core-peano.inc"
+.include "lean4/core-variant.inc"
 .include "lean4/core-witness.inc"

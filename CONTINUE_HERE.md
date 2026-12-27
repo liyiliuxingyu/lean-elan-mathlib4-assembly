@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第七十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第七十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -77,6 +77,8 @@
 第 67 阶段支持[依赖对与子类型](tests/core-check/cache.md#依赖对与子类型)。用 `branches.py --dependent` 检查两种格式。修改字段实例化时，保留同名不同模块、同层级不同参数、子类型证明与固定负例的测试。固定导入通过集合见 [4.19 结果](tests/core-check/imported-passed.tsv)，单模块及六模块带依赖的统计见 [4.39 结果](tests/v5/PROOF_RESULTS.tsv)。
 
 第 68 阶段验证[零与后继](tests/core-check/cache.md#零与后继)，执行 `branches.py --peano` 检查两种格式。修改递归规则时核对递归调用的声明、宇宙和参数顺序。补测变量、不同家族、部分应用和嵌套归约。回归基线包含两种版本的 `Nat.succ.inj` 和 4.39 的 `Nat.brecOn.eq`。
+
+第 79 阶段扩展了[可选值、链表与和类型](tests/core-check/cache.md#可选值、链表与和类型)。用 `branches.py --variant` 验证 v2 和 v5 的两条计算规则、递归尾部、形参层级及跨模块证明。变更核心归约后，核对 4.19 固定集合的 412 条及 v5 带导入的 247 条通过项。单模块结果见[明细](tests/v5/PROOF_RESULTS.tsv)。检查更大的真实模块时，先区分运算预算用尽和类型不符。`Init.Data.Option.Lemmas` 的 `Option.pbind_map` 可用于复验。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 

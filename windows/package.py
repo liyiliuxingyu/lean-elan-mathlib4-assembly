@@ -102,7 +102,8 @@ def baseline(toolchain, examples, checker):
                  "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
                  "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
                  "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
-                 "DependentTests", "DependentForward", "PeanoTests", "PeanoForward"):
+                 "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
+                 "VariantTests", "VariantForward"):
         original = "c"+stem[1:] if stem.startswith("Cache") else stem
         shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
         run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
@@ -119,7 +120,8 @@ def baseline(toolchain, examples, checker):
     run(checker, "ProductForward.olean", "acrossEta", "--lean-path", cwd=examples, env=env)
     run(checker, "DependentForward.olean", "acrossSecond", "--lean-path", cwd=examples, env=env)
     run(checker, "PeanoForward.olean", "importedStep", "--lean-path", cwd=examples, env=env)
-    print("Lean 4.19.0: built and checked 23 local proof fixtures", flush=True)
+    run(checker, "VariantForward.olean", "acrossFold", "--lean-path", cwd=examples, env=env)
+    print("Lean 4.19.0: built and checked 25 local proof fixtures", flush=True)
 
 
 def stage(out, root, work, lean419, nightly):
@@ -252,6 +254,7 @@ def stage(out, root, work, lean419, nightly):
         product = "bin/lean-cache-check.exe examples/ProductTests.olean ProductTests."
         dep = "bin/lean-cache-check.exe examples/DependentTests.olean DependentTests."
         peano = "bin/lean-cache-check.exe examples/PeanoTests.olean PeanoTests."
+        variant = "bin/lean-cache-check.exe examples/VariantTests.olean VariantTests."
         cases += [
             ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
             ("4.19 / reject missing dependency", root_check + middle, 1,
@@ -318,6 +321,17 @@ def stage(out, root, work, lean419, nightly):
             ("4.19 / subtype eta", dep+"filteredEta", 0, b""),
             ("4.19 / imported pair",
              "bin/lean-cache-check.exe examples/DependentForward.olean acrossSecond --lean-path", 0, b""),
+            ("4.19 / none branch", variant+"absent", 0, b""),
+            ("4.19 / some branch", variant+"present", 0, b""),
+            ("4.19 / list induction", variant+"seqInd", 0, b""),
+            ("4.19 / recursive fold", variant+"mapped", 0, b""),
+            ("4.19 / neutral tail", variant+"neutral", 0, b""),
+            ("4.19 / sum branch", variant+"right", 0, b""),
+            ("4.19 / proof sum", variant+"general", 0, b""),
+            ("4.19 / imported fold",
+             "bin/lean-cache-check.exe examples/VariantForward.olean acrossFold --lean-path", 0, b""),
+            ("4.19 / reject reversed fields", variant+"reversed", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / induction", peano+"induction", 0, b""),
             ("4.19 / recursive base", peano+"base", 0, b""),
             ("4.19 / recursive step", peano+"step", 0, b""),
@@ -366,7 +380,8 @@ def stage(out, root, work, lean419, nightly):
         stems = (*PACKAGE, "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
                  "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
                  "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
-                 "DependentTests", "DependentForward", "PeanoTests", "PeanoForward")
+                 "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
+                 "VariantTests", "VariantForward")
         prepare(tc, proofs, stems)
         (examples/"v5").mkdir()
         for stem in stems:
@@ -382,6 +397,7 @@ def stage(out, root, work, lean419, nightly):
         product = command+"ProductTests.olean ProductTests."
         dep = command+"DependentTests.olean DependentTests."
         peano = command+"PeanoTests.olean PeanoTests."
+        variant = command+"VariantTests.olean VariantTests."
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -460,6 +476,17 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / subtype eta", dep+"filteredEta", 0, b""),
             ("4.39 / imported pair",
              command+"DependentForward.olean acrossSecond DependentTests=examples/v5/DependentTests.olean", 0, b""),
+            ("4.39 / none branch", variant+"absent", 0, b""),
+            ("4.39 / some branch", variant+"present", 0, b""),
+            ("4.39 / list induction", variant+"seqInd", 0, b""),
+            ("4.39 / recursive fold", variant+"mapped", 0, b""),
+            ("4.39 / neutral tail", variant+"neutral", 0, b""),
+            ("4.39 / sum branch", variant+"right", 0, b""),
+            ("4.39 / proof sum", variant+"general", 0, b""),
+            ("4.39 / imported fold",
+             command+"VariantForward.olean acrossFold VariantTests=examples/v5/VariantTests.olean", 0, b""),
+            ("4.39 / reject reversed fields", variant+"reversed", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / induction", peano+"induction", 0, b""),
             ("4.39 / recursive base", peano+"base", 0, b""),
             ("4.39 / recursive step", peano+"step", 0, b""),

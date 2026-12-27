@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,20 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 79 阶段 · 用手写汇编验证可选值、链表与和类型
+
+[检查器](tests/core-check/cache.md#可选值、链表与和类型)根据完整声明和计算规则识别 `Option`、`List`、`Sum` 和 `PSum` 的形状。链表消去在尾部递归。跨模块使用的构造器必须与相应的类型及宇宙实例匹配。
+
+| 输入 | 手写检查器通过 | 相比第 68 阶段增加 |
+| --- | ---: | ---: |
+| Lean 4.19，显式提供依赖的九个计数模块 | 412 / 1,612 | 33 |
+| Lean 4.39 快照，带导入的六个 Init 模块 | 247 / 662 | 24 |
+| 同一快照，全库逐个模块独立检查 | 77 / 585,804 | 8 |
+
+[4.19 的固定通过集合](tests/core-check/imported-passed.tsv)含 108 条 Mathlib 定理和 304 条 Init 定理。[4.39 的两组结果](tests/v5/proofs.md)有重叠。以上只统计手写规则的覆盖，与上游内核重放独立。未覆盖的缓存可能需要更多声明、归约规则或运算预算。在这批样本之外，`Option.pbind_map` 仍可能耗尽检查预算。
+
+[Windows](windows/README.md) 带两套样例时运行 197 项自测。[Linux](linux/README.md) 打包可提供 `VARIANT_FIXTURES`。两端对同样的 772 次缓存篡改均未放行。运行 `branches.py --variant` 可复验。
 
 ## 第 78 阶段 · 从 785 份汇编离线重建 Windows Elan
 

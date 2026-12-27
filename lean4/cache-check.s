@@ -1013,6 +1013,7 @@ _start:
 .include "cache-witness.inc"
 .include "cache-singleton.inc"
 .include "cache-product.inc"
+.include "cache-variant.inc"
 .include "cache-nullary.inc"
 .include "cache-decision.inc"
 

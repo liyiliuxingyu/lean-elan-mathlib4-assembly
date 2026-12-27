@@ -15,6 +15,8 @@
     mov rcx,[rsp+8]
     mov r8,[rcx+J_FAMILY]
     mov qword ptr [rsp+24],0
+    cmp qword ptr [rcx+J_KIND],J_VARIANT
+    je .Lvx_reduce
     cmp qword ptr [r8+BR_RECURSIVE],1
     je .Lpe_reduce
     cmp qword ptr [rcx+J_ARITY],4

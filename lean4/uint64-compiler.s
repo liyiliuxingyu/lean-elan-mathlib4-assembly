@@ -767,4 +767,5 @@ emit_bytes:
     ret
 .include "uint64-x64.inc"
 .include "uint64-decode.inc"
+.include "uint64-program.inc"
 .section .note.GNU-stack,"",@progbits

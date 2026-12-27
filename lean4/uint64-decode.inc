@@ -487,6 +487,12 @@ disassemble_native:
     mov edx,ebx
     call emit_symbol
     rv_text finish
+    cmp qword ptr [rip+native_program_path],0
+    je .Lrv_listing
+    call .Lpublish_program
+    xor edi,edi
+    jmp .Lrv_exit
+.Lrv_listing:
     lea rsi,[rip+generated]
     mov rdx,[rip+output_used]
 .Lrv_write:

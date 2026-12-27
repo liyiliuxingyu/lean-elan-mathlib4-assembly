@@ -102,6 +102,7 @@ chmod +x "$root/check.sh"
 for example in Mix Six; do
     "$root/bin/lean" --compile-u64 "$root/examples/$example.lean" > "$root/examples/$example.s"
     "$root/bin/lean" --compile-u64-o "$root/examples/$example.lean" "$root/examples/$example.o"
+    "$root/bin/lean" --link-u64-o "$root/examples/$example.o" "$root/examples/$example"
 done
 (
     cd "$root"

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第六十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 70 阶段 · 用手写汇编直接生成可执行程序
+
+Windows 便携包中，把 `examples\Mix.lean` 拖到 [Build-UInt64.cmd](windows/Build-UInt64.cmd)。在新目录运行 `Program.exe 7 2`，结果为 `22`。Linux 便携包中执行 `bin/lean --compile-u64-exe examples/Mix.lean ./mix`，再运行 `./mix 7 2`。
+
+同平台的 [UInt64 小编译器](lean4/UINT64-COMPILER.md#直接生成可执行程序)还可以通过 `--link-u64-o` 从 `.o` 写出相同程序。[启动代码](lean4/uint64-program.inc)和[Windows](windows/uint64-image.inc)、[Linux](linux/uint64-image.inc)的链接步骤都由手写汇编完成。生成的程序无需 Lean、C 编译器或系统链接器。每个平台的[九组对照](tests/uint64/program.py)比较目标代码和完整文件，再执行已知样例。完整的 Lean 4 与 Mathlib 程序请使用 [Lean-Builder 的 C 和目标文件路径](windows/BUILDER.md)。
 
 ## 第 69 阶段 · 恢复中断的 Windows 解压
 

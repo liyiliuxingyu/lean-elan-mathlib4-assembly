@@ -7,10 +7,16 @@
 .Lversion: .asciz "--version"
 .Lcompile: .asciz "--compile-u64"
 .Lobject: .asciz "--compile-u64-o"
+.Lprogram: .asciz "--compile-u64-exe"
+.set program_len,.-.Lprogram
+.Llink: .asciz "--link-u64-o"
+.set link_len,.-.Llink
 .Ldisasm: .asciz "--disassemble-u64-o"
 .set disasm_len,.-.Ldisasm
 .Lusage:
     .ascii "usage: lean [--compile-u64] [FILE|-]\n"
+    .ascii "  --compile-u64-exe INPUT OUTPUT: write a new standalone console program\n"
+    .ascii "  --link-u64-o INPUT OUTPUT: link one validated --compile-u64-o file\n"
     .ascii "  theorem files: propositional and tactic subset\n"
     .ascii "  example and def files: dependent core subset\n"
     .ascii "  --compile-u64: emit x86-64 GNU assembly for UInt64 definitions\n"
@@ -50,6 +56,16 @@ _start:
     repe cmpsb
     je .Lobject_mode
     mov rsi,rdx
+    lea rdi,[rip+.Lprogram]
+    mov ecx,program_len
+    repe cmpsb
+    je .Lprogram_mode
+    mov rsi,rdx
+    lea rdi,[rip+.Llink]
+    mov ecx,link_len
+    repe cmpsb
+    je .Llink_mode
+    mov rsi,rdx
     lea rdi,[rip+.Ldisasm]
     mov ecx,disasm_len
     repe cmpsb
@@ -74,6 +90,18 @@ _start:
     jne .Lbad
     mov rdi,[rsp+24]
     jmp u64_disassemble_native
+.Llink_mode:
+    cmp qword ptr [rsp],4
+    jne .Lbad
+    mov rax,[rsp+32]
+    mov [rip+u64_native_program_path],rax
+    mov rdi,[rsp+24]
+    jmp u64_disassemble_native
+.Lprogram_mode:
+    cmp qword ptr [rsp],4
+    jne .Lbad
+    mov rax,[rsp+32]
+    mov [rip+u64_native_program_path],rax
 .Lobject_mode:
     cmp qword ptr [rsp],4
     jne .Lbad

@@ -44,6 +44,8 @@ def check(folder, out):
     if (folder / "Lean-4.39/reports/SOLVER.json").is_file():
         require(b"PASS - incremental SAT solver" in data and b"PASS - native incremental SAT solver" in data,
                 "missing solver tests")
+    if (folder / "LeanAsm-Windows-x64/Build-UInt64.cmd").is_file():
+        require(b"PASS - standalone UInt64 compiler and linker" in data, "missing native program test")
     if (folder / "Lean-Builder/Recover-Object.cmd").is_file():
         require(b"PASS - recovered symbolic assembly" in data, "missing object recovery test")
     if (folder / "Lean-Builder/lean-assemble.exe").is_file():

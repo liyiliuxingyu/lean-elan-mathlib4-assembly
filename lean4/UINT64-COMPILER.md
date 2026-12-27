@@ -11,6 +11,32 @@ as --64 -o mix.o mix.s
 
 也可直接运行 `build/lean4/lean --compile-u64-o examples/Mix.lean native.o`，跳过外部汇编步骤。[Linux](../linux/README.md) 写出 ELF64，[Windows](../windows/README.md) 写出 AMD64 COFF。两种实现均拒绝覆盖已有文件。下文寄存器例子采用 Linux 调用约定。
 
+## 直接生成可执行程序
+
+小型编译器和链接器都用手写 x86-64 汇编实现。给出源文件时，`--compile-u64-exe` 在内存中生成目标文件并写出独立程序。给出本编译器的目标文件时，`--link-u64-o` 先完成与 `--disassemble-u64-o` 相同的校验，再用同一段机器码生成程序。两个入口都支持从 `-` 读取，输出需要新的普通文件名。在 Windows 命令提示符中，从便携包目录运行以下命令。
+
+```bat
+bin\lean.exe --compile-u64-exe examples\Mix.lean direct.exe
+bin\lean.exe --link-u64-o examples\Mix.o linked.exe
+fc /b direct.exe linked.exe
+linked.exe 7 2
+```
+
+Linux 便携包中可使用以下命令。
+
+```sh
+bin/lean --compile-u64-exe examples/Mix.lean direct
+bin/lean --link-u64-o examples/Mix.o linked
+cmp direct linked
+./linked 7 2
+```
+
+两种写法产生逐字节相同的本机程序。这里 `mix 7 2` 返回 `(7 - 2) * 3 + 7 = 22`。命令行按最后一个定义的参数顺序传入 0 到 6 个十进制 UInt64。只接受 ASCII 数字，允许前导零。程序成功时在标准输出写出无符号结果和换行，退出码为 0。参数数量不符、符号、空串及超出 2⁶⁴ − 1 的数会使程序向标准错误输出提示并返回 2。写入错误返回 1。拒绝的输入不会被当作机器码运行，请自行审查要运行的源码及程序。
+
+[公共启动代码](uint64-program.inc)解析参数并打印结果。可执行文件从偏移 4096 起逐字节保留目标文件的有效代码。[Windows](../windows/uint64-image.inc) 写 PE32+，只导入 KERNEL32 和 SHELL32 的 6 个函数。它保留 Win64 包装函数的展开信息，另给启动例程生成一项展开记录。指向入口的地址有 DIR64 重定位，代码段只读可执行。[Linux](../linux/uint64-image.inc) 写静态位置无关 ELF64，不依赖动态加载器或 libc，声明不可执行的栈。
+
+两个入口都面向同一平台、单个 UInt64 模块和其中已解析的内部调用。不能把 Lean-Builder 的 `Program.o`、随意的 COFF/ELF 库或需要外部符号的模块交给这个链接器。一般 Lean 项目仍使用[完整编译链](../windows/BUILDER.md)。[回归测试](../tests/uint64/program.py)逐字节比较两条生成路径、目标文件代码区和输出，覆盖所有元数、算术边界、损坏数据及已有文件。
+
 ## 从直接生成的目标文件还原汇编
 
 ```sh
@@ -24,7 +50,7 @@ as --64 -o recovered.o recovered.s
 
 [读取器](uint64-decode.inc)重建并核对节表、导出和填充，Windows 还核对展开记录及重定位。它复用[写入器](uint64-x64.inc)的指令片段，读取常量和栈位移，跟踪两条分支的栈深和汇合点，并按相对调用地址查找已读出的同元数定义。最后一个定义作为入口。测试要求还原文本与从同一源码直接生成的汇编逐字节相同，重新组装和链接后再比较 64 组结果。链接器和汇编器可以选择不同的指令编码及节布局，重新组装的目标文件无需逐字节相同。
 
-适用范围限于本项目 `--compile-u64-o` 的格式和指令集合。文件名相同也可能来自其他工具。对于 Clang、GNU as 或链接器产生的目标文件，使用 `llvm-objdump -dr --x86-asm-syntax=intel` 阅读机器指令和重定位，或从 C 用 `clang -S -masm=intel` 生成汇编。以上过程都不能找回原 Lean 源码中的名称、注释或已擦除的证明。
+适用范围限于本项目 `--compile-u64-o` 的格式和指令集合。文件名相同也可能来自其他工具。Lean-Builder 生成的目标文件可用 `lean-object` 和 `lean-assemble` [恢复并重新组装](../tools/RECOVERY.md)。对于其他工具生成的目标文件，可用 `llvm-objdump -dr --x86-asm-syntax=intel` 阅读机器指令和重定位，或从 C 用 `clang -S -masm=intel` 生成汇编。以上过程都不能找回原 Lean 源码中的名称、注释或已擦除的证明。
 
 ## 运算和语法
 

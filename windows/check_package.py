@@ -46,6 +46,29 @@ def verify(archive, scratch):
                      cwd=root, env=env, timeout=suite_timeout)
         check(b"WinCheck exit code 0" in result.stdout, result.stdout[-400:])
         check(len(list(root.glob("WinCheck-OS-*.txt"))) == 1)
+        check(b"PASS - standalone UInt64 compiler and linker" in result.stdout)
+        shell = Path(system) / "System32/cmd.exe"
+        for name, ext, args, answer in [
+                ("Mix", ".lean", [7, 2], b"22\n"), ("Six", ".o", [2, 3, 5, 7, 11, 13], b"184\n")]:
+            original = (root/"examples"/(name + ext)).read_bytes()
+            src = base / ("有 空格 ! & 示例" + ext)
+            src.write_bytes(original)
+            existing = set(root.glob("UInt64-*"))
+            run(shell, "/d", "/c", "Build-UInt64.cmd", src, "--batch", cwd=root, env=env)
+            program, = set(root.glob("UInt64-*")) - existing
+            check(src.read_bytes() == original)
+            check((program/"Program.s").read_bytes() == (root/"examples"/(name+".s")).read_bytes())
+            if ext == ".lean":
+                check((program/"Program.o").read_bytes() == (root/"examples/Mix.o").read_bytes())
+            check((program/"Program.exe").read_bytes() == (root/"examples"/(name+".exe")).read_bytes())
+            check(run(program/"Program.exe", *args, cwd=base, env=env).stdout == answer)
+        bad = base/"invalid.o"
+        bad.write_bytes(b"invalid")
+        before = set(root.glob("UInt64-*"))
+        run(shell, "/d", "/c", "Build-UInt64.cmd", bad, "--batch", cwd=root, env=env, status=1)
+        check(before == set(root.glob("UInt64-*")))
+        check(not list(base.glob("Lean-U64-*")))
+        print("Standalone programs: verified Win7 wrapper, .lean and .o builds, 2 executables and invalid input")
         check(not (base/"outside").exists())
         package = root/"bin/lean.exe"
         demo = root/"examples/Mix.lean"

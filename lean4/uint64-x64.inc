@@ -6,6 +6,8 @@
 .balign 8
 .globl native_object_path
 native_object_path: .quad 0
+.globl native_program_path
+native_program_path: .quad 0
 .Lobj_size: .long 0
 .Lobj_wrapper: .long 0
 .Lobj_kind: .long 0
@@ -19,6 +21,8 @@ native_object_path: .quad 0
 .section .rodata
 .Le_output: .ascii "lean: cannot create object (use a new filename or a redirected pipe)\n"
 .equ output_msg_len,.-.Le_output
+.Lprogram_message: .ascii "lean: cannot create executable (choose a new filename, not -)\n"
+.equ PROGRAM_ERRLEN,.-.Lprogram_message
 
 .text
 # RSI identifies a *constant* frontend fragment. GAS assembles all fixed
@@ -36,8 +40,12 @@ native_object_path: .quad 0
 .include "uint64-format.inc"
 .section .bss
 .balign 16
+# Validated object code stays at the same address. Once the native header
+# has served its purpose, replace only the space preceding the code.
+.equ PROGRAM_PREFIX,4096
+.Lprogram: .skip PROGRAM_PREFIX-HEADER_SIZE
 .Lobj_buffer: .skip HEADER_SIZE
-.Lobj_code: .skip OUTPUT_LIMIT+256
+.Lobj_code: .skip OUTPUT_LIMIT+512
 .Lcreated: .long 0
 .text
 .Lobj_text:
@@ -323,6 +331,8 @@ native_fragment mod_op
     cmp dword ptr [rip+.Lobj_call], 0
     jne fail_syntax
     call .Lformat_image
+    cmp qword ptr [rip+native_program_path],0
+    jne .Lpublish_program
     mov rdi, [rip+native_object_path]
     cmp word ptr [rdi], 45        # "-" writes only to a pipe / file
     jne .Lcreate
@@ -331,10 +341,22 @@ native_fragment mod_op
     jnz .Lcreate_error
     mov ebx, 1
     jmp .Lbegin_output
+.Lpublish_program:
+    mov rdi,[rip+native_program_path]
+    cmp word ptr [rdi],45
+    je .Lprogram_error
+    mov [rip+native_object_path],rdi
+    # This path is reached only after validating the source or the entire
+    # object envelope, all instructions and the last function's signature.
+    call .Lprogram_format
+    mov rdi,[rip+native_program_path]
+    mov edx,0755
+    jmp .Lopen_output
 .Lcreate:
+    mov edx,0666
+.Lopen_output:
     mov eax, 2
     mov esi, 0x800c1              # O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC
-    mov edx, 0666
     syscall
     test rax, rax
     js .Lcreate_error
@@ -342,6 +364,9 @@ native_fragment mod_op
     mov dword ptr [rip+.Lcreated], 1
 .Lbegin_output:
     lea rsi, [rip+.Lobj_buffer]
+    cmp qword ptr [rip+native_program_path],0
+    je .Lwrite_binary
+    lea rsi,[rip+.Lprogram]
 .Lwrite_binary:
     mov rdi, rbx
     mov rdx, r14
@@ -374,9 +399,16 @@ native_fragment mod_op
     syscall
     jmp .write_error
 .Lcreate_error:
-    mov edi, 2
-    lea rsi, [rip+.Le_output]
-    mov edx, output_msg_len
+    cmp qword ptr [rip+native_program_path],0
+    jne .Lprogram_error
+    lea rsi,[rip+.Le_output]
+    mov edx,output_msg_len
+    jmp .Loutput_error
+.Lprogram_error:
+    lea rsi,[rip+.Lprogram_message]
+    mov edx,PROGRAM_ERRLEN
+.Loutput_error:
+    mov edi,2
     mov eax, 1
     syscall
     mov edi, 2

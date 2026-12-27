@@ -322,6 +322,8 @@ def native(out, work):
     print(f"Win64 ABI: {count} functions x 64 inputs, GAS, direct COFF and recovered assembly "
           f"matched Lean 4.19.0, {len(bad)} source rejections per backend", flush=True)
     print(run(sys.executable, "-B", U64 / "recover.py", lean).stdout.decode().strip(), flush=True)
+    p = run(sys.executable, "-B", U64 / "program.py", lean, "--scratch", work, timeout=600)
+    print(p.stdout.decode().strip(), flush=True)
 
 
 def mathlib(out, work):

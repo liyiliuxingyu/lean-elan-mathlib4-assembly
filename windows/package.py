@@ -128,6 +128,11 @@ def stage(out, root, work, lean419, nightly):
         obj = examples / (name + ".o")
         (examples / (name + ".s")).write_bytes(asm)
         run(lean, "--compile-u64-o", examples / (name + ".lean"), obj)
+        run(lean, "--link-u64-o", obj, examples / (name + ".exe"))
+        probe = work / (name + ".exe")
+        run(lean, "--compile-u64-exe", examples / (name + ".lean"), probe)
+        if probe.read_bytes() != (examples / (name + ".exe")).read_bytes():
+            raise ValueError("Linked program differs from direct compilation")
         if run("nm", "-u", obj, stdout=subprocess.PIPE).stdout:
             raise ValueError("Unexpected undefined reference")
     run("objcopy", "--redefine-sym", "lean_u64_eval=check_six", examples / "Six.o", work / "six-test.o")
@@ -154,6 +159,13 @@ def stage(out, root, work, lean419, nightly):
          expected_pack(pair)),
         ("Library / reject missing manifest", "bin/lean-pack.exe --check examples", 1,
          b"Cannot read the complete input file.\nNATIVE.json\n"),
+        ("UInt64 / run linked EXE", "examples/Mix.exe 7 2", 0, b"22\n"),
+        ("UInt64 / wraparound", "examples/Mix.exe 2 3", 0, b"18446744073709551615\n"),
+        ("UInt64 / six inputs", "examples/Six.exe 2 3 5 7 11 13", 0, b"184\n"),
+        ("UInt64 / overflow", "examples/Mix.exe 18446744073709551616 0", 2,
+         b"expected 2 decimal UInt64 arguments\n"),
+        ("UInt64 / wrong arity", "examples/Six.exe 1 2 3 4 5", 2,
+         b"expected 6 decimal UInt64 arguments\n"),
         ("UInt64 / GNU assembly", "bin/lean.exe --compile-u64 examples/Mix.lean", 0, (examples/"Mix.s").read_bytes()),
         ("UInt64 / native COFF", "bin/lean.exe --compile-u64-o examples/Mix.lean -", 0, (examples/"Mix.o").read_bytes()),
         ("UInt64 / disassemble object", "bin/lean.exe --disassemble-u64-o examples/Mix.o", 0,
@@ -437,7 +449,7 @@ def package(out, dest, archive, lean419, nightly):
         stage(out, dest, work, lean419, nightly)
         for name, encoding in (("Win7-Test.cmd", "ascii"), ("Object-To-Asm.cmd", "ascii"),
                                ("Asm-To-Object.cmd", "ascii"), ("Build-Library.cmd", "ascii"),
-                               ("QuickStart.txt", "utf-8-sig")):
+                               ("Build-UInt64.cmd", "ascii"), ("QuickStart.txt", "utf-8-sig")):
             s = (WIN / name).read_text(encoding="utf-8")
             (dest / name).write_bytes(s.replace("\n", "\r\n").encode(encoding))
         report = audit(dest)

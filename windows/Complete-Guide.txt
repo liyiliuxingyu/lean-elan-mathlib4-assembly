@@ -43,11 +43,21 @@ LeanAsm · Windows x64 离线版
    自测只使用本目录下的设置。请保留 Lean-4.39 与 Elan-4.2.4 的相对位置。
    单独运行代理前，请按 Elan-4.2.4\README.txt 设置当前窗口的环境变量。
 
+直接生成独立程序
+----------------
+
+把 LeanAsm-Windows-x64\examples\Mix.lean 拖到 LeanAsm-Windows-x64\Build-UInt64.cmd。
+打开新生成的 UInt64-数字-数字 目录，可看到 Program.o、Program.s 和 Program.exe。
+在这个目录打开命令提示符，运行 Program.exe 7 2 应输出 22。
+也可把该目录的 Program.o 拖到同一脚本重新生成汇编和程序。
+这个入口使用手写汇编，只接受 UInt64 子集。需要完整 Lean 或 Mathlib 时使用 Lean-Builder。
+
 Windows 7 x64 兼容检查
 ----------------------
 
 只复制 LeanAsm-Windows-x64 整个目录。双击其中的 Win7-Test.cmd，
-在同一目录查看 WinCheck-OS-数字-数字.txt，确认 WinCheck exit code 0。
+在同一目录查看 WinCheck-OS-数字-数字.txt，确认 WinCheck exit code 0，
+并确认 PASS - standalone UInt64 compiler and linker。
 也可打开 LeanAsm.exe 查看中文窗口、示例和汇编输出。这是手写汇编子集。
 已在现代 Windows x64 上自测，并对这个便携目录执行 Windows 7 静态兼容检查。
 仍需在真实的 Windows 7 x64 系统上验证。其余目录和 Test-All.cmd 面向现代系统。

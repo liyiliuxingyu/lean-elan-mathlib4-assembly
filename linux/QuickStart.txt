@@ -18,6 +18,13 @@ LeanAsm · Linux x86-64
     bin/lean --disassemble-u64-o local.o > recovered.s
     cmp local.s recovered.s
     bin/mathlib-pairing fib 100
+    bin/lean --compile-u64-exe examples/Mix.lean ./mix
+    bin/lean --link-u64-o local.o ./linked
+    cmp ./mix ./linked
+    ./linked 7 2
+    examples/Six 2 3 5 7 11 13
+
+直接编译和从同一个 UInt64 目标文件链接应得到相同的独立 ELF64。末两个程序分别输出 22 和 184。生成的程序无动态加载器，最后一个定义可接收 0 至 6 个十进制 UInt64 参数，参数错误返回 2。只运行可信的程序。
 
 bin/lean-object 把指定工具链生成的可信 x86-64 ELF 模块还原为 Intel 汇编。用 - 作为输出名可显示到标准输出。bin/lean-assemble 只接受这种规范文本，写出新的 ELF64 目标文件。--check 在内存中重新汇编并逐字节核对原件，一致时显示 MATCH 并返回 0。两个程序都只用系统调用，不执行输入，不依赖 LLVM 或 Python，并拒绝覆盖已有文件。
 

@@ -9,6 +9,7 @@ if errorlevel 1 goto nofile
 "%~dp0WinCheck.exe" --batch >>"%log%" 2>&1
 set "rc=%errorlevel%"
 >>"%log%" echo WinCheck exit code %rc%
+if "%rc%"=="0" call :programs >>"%log%" 2>&1
 type "%log%"
 echo.
 echo Report in %log%
@@ -18,8 +19,26 @@ echo Cannot create a report in this directory.
 ver
 "%~dp0WinCheck.exe" --batch
 set "rc=%errorlevel%"
+if "%rc%"=="0" call :programs
 :done
 if not "%rc%"=="0" echo Test failed. Extract the whole ZIP on Windows x64 and try a short path.
 if /i not "%~1"=="--batch" pause
 popd
 exit /b %rc%
+
+:programs
+if not defined TEMP goto program_error
+set "dir=%TEMP%\Lean-U64-%RANDOM%-%RANDOM%"
+mkdir "%dir%" || goto program_error
+"bin\lean.exe" --compile-u64-exe "examples\Mix.lean" "%dir%\Mix.exe" || goto program_error
+"bin\lean.exe" --link-u64-o "examples\Six.o" "%dir%\Six.exe" || goto program_error
+"%SystemRoot%\System32\fc.exe" /b "examples\Mix.exe" "%dir%\Mix.exe" >nul || goto program_error
+"%SystemRoot%\System32\fc.exe" /b "examples\Six.exe" "%dir%\Six.exe" >nul || goto program_error
+del /q "%dir%\Mix.exe" "%dir%\Six.exe" || goto program_error
+rmdir "%dir%" || goto program_error
+echo PASS - standalone UInt64 compiler and linker
+exit /b 0
+:program_error
+echo FAIL - standalone UInt64 compiler or linker. Check the TEMP folder.
+set "rc=1"
+exit /b 1

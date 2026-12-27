@@ -253,7 +253,19 @@ for n in Mix Six; do
     cmp "$tmp/$n.o" "examples/$n.o"
     bin/lean --disassemble-u64-o "$tmp/$n.o" > "$tmp/roundtrip.s"
     cmp "$tmp/roundtrip.s" "examples/$n.s"
+    bin/lean --compile-u64-exe "examples/$n.lean" "$tmp/$n"
+    bin/lean --link-u64-o "$tmp/$n.o" "$tmp/$n-linked"
+    cmp "$tmp/$n" "$tmp/$n-linked"
+    cmp "$tmp/$n" "examples/$n"
 done
+test "$(examples/Mix 7 2)" = 22
+test "$(examples/Mix 2 3)" = 18446744073709551615
+test "$(examples/Six 2 3 5 7 11 13)" = 184
+rc=0
+examples/Mix 18446744073709551616 0 2>"$tmp/overflow" || rc=$?
+test "$rc" = 2
+grep -q '^expected 2 decimal UInt64 arguments$' "$tmp/overflow"
+echo 'PASS: standalone UInt64 compiler, linker and programs'
 echo 'PASS: direct ELF64 objects recovered the original assembly'
 bin/selftest
 test "$(bin/mathlib-pairing fib 100)" = 354224848179261915075

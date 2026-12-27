@@ -1,0 +1,36 @@
+从 785 份汇编重建 Elan 4.2.4 · 现代 Windows x64
+
+1. 把整个 Elan-Rebuild 解压到一个可写的短路径。不要在 ZIP 预览窗口内运行。
+2. 双击 Build-Elan.cmd。只做校验可在命令行运行 Build-Elan.cmd --check。
+3. 看到 PASS 后，在同级新建的 Elan-数字-数字 目录找 elan.exe。每次运行使用新目录。Elan-SHA256.txt 记录程序摘要，link.map 可用于查看函数来自哪个库。命令行无人值守运行可用 Build-Elan.cmd --batch。
+
+重建时不联网，也不必安装 Rust、Python、GCC、LLVM 或另一个 Elan。输入目录里没有目标文件、静态库或成品 elan.exe。
+手写汇编版 lean-pack 从 609 份 Elan 相关汇编和 176 份 MinGW 汇编生成 169 个库、8 个启动或独立目标文件和 ld.rsp。最后一步使用随包的 GNU ld 2.47.20260726。Windows 自带的 certutil 复核 SHA-256 后才运行版本命令。
+
+参考版为重新生成 Rust 标准库的构建。摘要应为
+cf8c1fdcc323a0b27360a2881a7da6809ab9fb2f6b6482ecfa22f5850e780fdc
+
+最初 Cargo 构建的标准库代码与这一版本有差异。这个示例只重建版本管理器。没有注册代理、修改默认工具链或安装 Lean。要编译 .lean 文件，请使用 LeanAsm 整合包里的 Lean-Builder。
+Windows 7 自测请使用独立便携包里的 Win7-Test.cmd。这里的链接器和重建的 Elan 面向现代 Windows。
+
+阅读或修改一个目标文件
+
+用文本编辑器打开 Elan-Windows-Images\ALL-UNITS.tsv 查找源码路径。其中 Images\e473.s 是 Elan 入口，Images\e660.s 是含内嵌浮点常量的 log2l。定长汇编保留文件偏移、代码和重定位说明。可在本目录的 cmd 里试验
+
+  bin\lean-assemble.exe Elan-Windows-Images\Images\e473.s Entry.o
+  bin\lean-object.exe --image Entry.o Again.s
+  fc /b Elan-Windows-Images\Images\e473.s Again.s
+
+请使用新的输出文件名。在另一个副本里编辑 .s，并保持每条指令的长度不变。整包构建会拒绝被修改的输入。单个目标文件仍可用 lean-assemble.exe 测试和比较。
+
+文件说明
+
+  Elan-Windows-Images\ELAN.tsv         归档成员、顺序和参考摘要
+  Elan-Windows-Images\ld.rsp           固定的相对路径与链接选项
+  Elan-Windows-Images\IMAGES.json      前 609 个单元的统计
+  Elan-Windows-Images\STARTUP.json     后 176 个单元的来源与摘要
+  Elan-Windows-Images\LICENSES         Elan、Rust、依赖和 MinGW 许可
+  LICENSES                            LeanAsm 和链接工具许可
+  SHA256SUMS.txt                      本工具包的原始文件清单
+
+请仅运行可信来源的工具，并保留两个许可目录及对应的源文件。

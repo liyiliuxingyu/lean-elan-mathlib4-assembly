@@ -63,6 +63,16 @@ dx_table hint,prefetchnta,prefetcht0,prefetcht1,prefetcht2
 .Ldx_byteptr:  .asciz "byte ptr "
 .Ldx_wordptr:  .asciz "word ptr "
 .Ldx_dwordptr: .asciz "dword ptr "
+.Ldx_tbyteptr: .asciz "tbyte ptr "
+.macro x87_mem name,code,group,width
+1:  .byte \code,\group,\width
+    .asciz "\name"
+    .zero 12-(.-1b)
+.endm
+.Ldx_fpu_mem:
+.include "lean4/amd64-x87.inc"
+.Ldx_fpu_end:
+.purgem x87_mem
 .Ldx_qwordptr: .asciz "qword ptr "
 .Ldx_xmmptr:   .asciz "xmmword ptr "
 .Ldx_plus:     .asciz " + "
@@ -283,6 +293,10 @@ lean_asm_decode_x64:
     je .Ldx_lea
     cmp r13d,0x90
     je .Ldx_nop
+    cmp r13d,0x9b
+    je .Ldx_literal
+    cmp r13d,0x9e
+    je .Ldx_literal
     cmp r13d,0x98
     je .Ldx_extend
     cmp r13d,0x99
@@ -311,6 +325,9 @@ lean_asm_decode_x64:
     jb .Ldx_bad
     cmp r13d,0xd3
     jbe .Ldx_shift
+    lea eax,[r13-0xd8]
+    cmp eax,7
+    jbe .Ldx_fpu
     cmp r13d,0xe8
     je .Ldx_call
     cmp r13d,0xe9
@@ -496,6 +513,33 @@ lean_asm_decode_x64:
     dx_name int
     mov dword ptr [rbp+DX_IMM],-1
     jmp .Ldx_immediate
+.Ldx_fpu:
+    cmp byte ptr [r12],0xc0
+    jae .Ldx_literal
+    cmp dword ptr [rbp+DX_PFX],0
+    jne .Ldx_bad
+    test r15d,r15d
+    jz 1f
+    lea eax,[r15-0x41]                # allow only REX.X and REX.B
+    cmp eax,2
+    ja .Ldx_bad
+1:  call .Ldx_modrm
+    mov eax,[rbp+DX_EXT]
+    shl eax,8
+    or eax,r13d
+    lea rbx,[rip+.Ldx_fpu_mem]
+    lea rsi,[rip+.Ldx_fpu_end]
+2:  cmp [rbx],ax
+    je 3f
+    add rbx,12
+    cmp rbx,rsi
+    jb 2b
+    jmp .Ldx_bad
+3:  movzx edx,byte ptr [rbx+2]
+    mov [rbp+DX_MEMW],edx
+    add rbx,3
+    jmp .Ldx_single
+
 .Ldx_literal:
     lea rbx,[rip+.Lx64_literals]
 1:  movzx ecx,byte ptr [rbx]
@@ -1212,6 +1256,9 @@ lean_asm_decode_x64:
     je 1f
     lea rsi,[rip+.Ldx_xmmptr]
     cmp ecx,16
+    je 1f
+    lea rsi,[rip+.Ldx_tbyteptr]
+    cmp ecx,10
     je 1f
     lea rsi,[rip+.Ldx_qwordptr]
     cmp ecx,8

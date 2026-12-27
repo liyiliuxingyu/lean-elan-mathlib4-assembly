@@ -121,6 +121,8 @@ Windows 的 609 份 Elan 目标文件也能按上述定长格式转换。解压 
 
 第一行只做检查。第二行生成 160 个 Rust 库、2 个导入库、4 个独立目标文件和 link.rsp。请保留源码包内的 LICENSES。链接到 elan.exe 另需配套 MinGW，详见项目 tools/PACK.md。Elan 4.2.4 的重建版只在现代系统上验证过。
 
+另外提供现代 Windows x64 的 Elan-Rebuild 工具包。解压后双击其中的 Build-Elan.cmd，可直接从含 ld.rsp 的 785 份汇编重建程序。它另带 176 个 MinGW 启动和库对象的汇编，生成 169 个库、8 个独立对象和 ld.rsp，最后用随包的 GNU ld 链接。ALL-UNITS.tsv 是完整清单。定长汇编还支持 x87 指令与受符号表约束的 .quad 浮点常量。可打开 Images\e660.s 查看。
+
 Windows 7 复测
 
 目标为 64 位 Windows 7，建议使用 SP1。此版本已做静态兼容检查，尚未在真正的 Windows 7 上运行。

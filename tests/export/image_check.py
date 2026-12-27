@@ -29,6 +29,42 @@ def patch(data, offset, value):
     return data[:offset] + value + data[offset + len(value):]
 
 
+def verify_x87(reader, assembler, folder):
+    # A COFF source file with two binary64 constants in front of a single
+    # x87 function. The first eight bytes could otherwise decode as ADDs.
+    code = b"\xdd\x05\xea\xff\xff\xff\xdd\xd8\xc3"
+    payload = pack("<dd", 1.0, 0.125) + code
+    header = pack("<HHIIIHH", 0x8664, 1, 0, 60 + len(payload), 5, 0, 5)
+    section = pack("<8sIIIIIIHHI", b".text", 0, 0, len(payload), 60, 0, 0, 0, 0, 0x60500020)
+
+    def symbol(name, pos, kind, typ=0):
+        return pack("<8sIhHBB", name, pos, 1, typ, kind, 0)
+
+    symbols = pack("<8sIhHBB18s", b".file", 0, -2, 0, 103, 1, b"decimal.S")
+    symbols += symbol(b"initial", 0, 6) + symbol(b"bound", 8, 6) + symbol(b"calc", 16, 2, 0x20)
+    raw = header + section + payload + symbols + pack("<I", 4)
+    obj, src, dst = (folder / name for name in ("fp.o", "fp.s", "edit.o"))
+    obj.write_bytes(raw)
+    text = run(reader, "--image", obj, "-")
+    check(b"\t.quad 0x3ff0000000000000\n" in text and
+          b"\t.quad 0x3fc0000000000000\n" in text and
+          b"\tfld\tqword ptr [rip - 22]\n" in text and b"\tfstp\tst(0)\n" in text, "pool")
+    src.write_bytes(text)
+    run(assembler, "--check", src, obj)
+    src.write_bytes(text.replace(b"3fc0000000000000", b"3fd0000000000000"))
+    run(assembler, src, dst)
+    check(dst.read_bytes() == patch(raw, 68, pack("<d", 0.25)), "constant edit")
+    for old, new in [(b".quad 0x3ff", b".quad 0xgff"), (b".quad 0x3ff", b".quad 0x3f"),
+                     (b"rip - 22", b"rip - 21"), (b".quad 0x3fc0000000000000", b".nops 8"),
+                     (b".quad 0x3ff0000000000000", b".nops 8"),
+                     (b"\tfstp\tst(0)", b"\t.quad 0x0000000000000000")]:
+        check(old in text, old)
+        src.write_bytes(text.replace(old, new, 1))
+        run(assembler, src, folder / "unexpected.o", status=1)
+        check(not (folder / "unexpected.o").exists(), "invalid pool accepted")
+    print("COFF binary64 constants, x87 code, exact edit and six rejections")
+
+
 def verify(reader, assembler, folder, windows):
     raw = coff() if windows else elf()
     text = reference(raw, windows)
@@ -49,6 +85,7 @@ def verify(reader, assembler, folder, windows):
         run(assembler, src, target, status=1)
         check(target.read_bytes() == raw, "not identical")
     if windows:
+        verify_x87(reader, assembler, folder)
         # GNU as may emit records in a different order from the code.
         # Check the order of both the comments and the actual data bytes.
         reversed_rows = patch(raw, 247, raw[257:267] + raw[247:257])

@@ -16,6 +16,7 @@ im_line:    .skip 224
 .section .rodata
 .endif
 im_hexchars: .ascii "0123456789abcdef"
+im_quad:    .asciz "\t.quad 0x"
 im_note:    .asciz "\t# "
 im_field:   .asciz "\t# fixup "
 im_rel32:   .asciz " REL32 "
@@ -100,6 +101,19 @@ lean_asm_image_dump:
     call .Lim_at
     cmp ebx,[rip+im_boundary]
     je .Lim_next
+    mov eax,ebx
+    sub eax,[r15+IS_START]
+    cmp eax,[r15+IS_POOL]
+    jae .Lim_instruction
+    im_put im_quad
+    mov eax,[r12+rbx+4]
+    call .Lim_u32
+    mov eax,[r12+rbx]
+    call .Lim_u32
+    add ebx,8
+    call .Lim_lf
+    jmp .Lim_insn
+.Lim_instruction:
     mov [rip+im_cursor],rdi
     lea rdi,[r12+rbx]
     mov esi,[rip+im_boundary]

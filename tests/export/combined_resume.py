@@ -34,6 +34,16 @@ class Restore(unittest.TestCase):
             out.finish()
             return out.sums
 
+    def test_optional_rebuild_is_independent(self):
+        required = c.components(self.names + [c.REBUILD + "Build-Elan.cmd"])
+        self.assertTrue(c.REBUILD_FILES <= required)
+        self.assertFalse(c.ELAN_FILES & required)
+        self.assertTrue(c.REBUILD_SRC + "Images/e784.s" in required)
+        self.assertTrue(c.REBUILD_FILES | c.ELAN_FILES <= c.components(required | c.ELAN_FILES))
+        self.names.append("elan-rebuild/partial")
+        with self.assertRaises(ValueError):
+            self.make(self.root / "incomplete.zip")
+
     def member(self, n):
         return self.dest / c.FOLDER / self.names[n]
 

@@ -40,6 +40,23 @@ int main(void) {
     CASE("cmpneqpd\txmm5, xmm0", "\x66\x0f\xc2\xe8\x04");
     CASE("cmpxchg\tqword ptr [rcx + 8*r15], rbp", "\x4a\x0f\xb1\x2c\xf9");
     CASE("cvtsi2sd\txmm0, dword ptr [rcx + 4312]", "\xf2\x0f\x2a\x81\xd8\x10\0\0");
+    CASE("movsd\tdword ptr es:[rdi], dword ptr [rsi]", "\xa5");
+    CASE("movsd\txmm0, qword ptr [rcx]", "\xf2\x0f\x10\x01");
+    CASE("fld\ttbyte ptr [rsp + 64]", "\xdb\x6c\x24\x40");
+    CASE("fstp\ttbyte ptr [r9]", "\x41\xdb\x39");
+    CASE("fld\tqword ptr [rip - 22]", "\xdd\x05\xea\xff\xff\xff");
+    CASE("fcomp\tqword ptr [rip - 37]", "\xdc\x1d\xdb\xff\xff\xff");
+    CASE("fnstcw\tword ptr [rsp + 4]", "\xd9\x7c\x24\x04");
+    CASE("fldcw\tword ptr [rsp]", "\xd9\x2c\x24");
+    CASE("fld\tst(7)", "\xd9\xc7");
+    CASE("fstp\tst(0)", "\xdd\xd8");
+    CASE("fcmovne\tst, st(1)", "\xdb\xc9");
+    CASE("fsub\tst(1), st", "\xdc\xe9");
+    CASE("fsub\tst, st(2)", "\xd8\xe2");
+    CASE("fnstsw\tax", "\xdf\xe0");
+    CASE("fprem", "\xd9\xf8");
+    CASE("wait", "\x9b");
+    CASE("sahf", "\x9e");
     CASE("pause", "\xf3\x90");
     CASE("ud2", "\x0f\x0b");
     CASE(".nops 2", "\x66\x90");
@@ -75,6 +92,8 @@ int main(void) {
         "data16 ret", "data16 data16 call 0", "data16 lea rdi, [rbx]",
         "data16 data16 rex64 jmp 0", "data16 data16 rex64 .nops 8",
         "mov rax, qword ptr ds:[0]", "mov eax, dword ptr gs:[0]",
+        "fld\tst(8)", "fld\tst(-1)", "faddp\tst, st(0)", "fld tbyte ptr rax",
+        "fnstcw dword ptr [rdi]", "fst tbyte ptr [rdi]", "fld word ptr [rsi]",
         "mov qword ptr gs:[8], rax", "mov rax, qword ptr gs:fs:[0]",
         "{disp32} mov rax, rcx", "{disp32} rex64 jmp rax",
         "movhpd xmm1, xmm2", "psrad dword ptr [rax], 1",
@@ -91,6 +110,7 @@ int main(void) {
      * change an instruction. Reject even when a decoder can name it. */
     const unsigned char unknown[][5] = {
         {0xc4,0xe0,0x79,0x6f,0xc0}, {0xc5,0xe9,0x6f,0xc0}, {0xc5,0xff,0x77},
+        {0x66,0xdb,0x39}, {0x44,0xdd,0x00}, {0xd9,0x08},
         {0x48,0x90}, {0x65,0x48,0x8b,0xc0}, {0x66,0x0f,0xc2,0xe8,0x05},
         {0x66,0x0f,0x72,0xe8,0x08}, {0x0f,0x18,0xd9},
         {0x66,0x0f,0xd7,0x10}, {0x66,0x0f,0x17,0xca},

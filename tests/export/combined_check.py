@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "windows"))
-from combined import validate_name, components, ELAN, LIST
+from combined import validate_name, components, ELAN, LIST, REBUILD
 from replay import sha as hash_path, require, record
 
 
@@ -27,7 +27,9 @@ def check(folder, out):
                LEAN_SRC_PATH=str(tmp / "wrong"), ELAN_HOME=str(tmp / "unused"),
                TEMP=str(tmp), TMP=str(tmp), HOME=str(tmp), USERPROFILE=str(tmp))
     with_elan = (folder / ELAN).is_dir()
-    suites = 5 if with_elan else 4
+    with_rebuild = (folder / REBUILD).is_dir()
+    suites = 4 + int(with_elan) + int(with_rebuild)
+    count = {4: b"four", 5: b"five", 6: b"six"}[suites]
     print("Running", suites, "suites in the extracted directory", flush=True)
     with (out / "Test-All.txt").open("xb") as log:
         # Use the user's normal scheduling class. Lowering the entire process
@@ -39,7 +41,7 @@ def check(folder, out):
     data = (out / "Test-All.txt").read_bytes()
     for expected in (b"WinCheck exit code 0", b"PASS - Lean, Mathlib, Lake and proof replay",
                      b"PASS - handwritten proof check", b"PASS - valid and invalid proofs tested",
-                     b"PASS - all five Windows suites" if with_elan else b"PASS - all four Windows suites"):
+                     b"PASS - all " + count + b" Windows suites"):
         require(expected in data, f"missing test result {expected!r}, see Test-All.txt")
     if (folder / "Lean-4.39/reports/SOLVER.json").is_file():
         require(b"PASS - incremental SAT solver" in data and b"PASS - native incremental SAT solver" in data,
@@ -57,6 +59,10 @@ def check(folder, out):
     if with_elan:
         require(b"PASS - Elan local toolchain, Lean and Lake proxies" in data, "missing Elan result")
         require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")
+    if with_rebuild:
+        require(b"MATCH: 785 sources, 169 libraries, eight objects and ld.rsp verified." in data
+                and b"PASS - Elan-" in data and b"elan 4.2.4" in data, "missing Elan build")
+        require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")
     require(result.returncode == 0, "combined test failure")
     print("Passed all suites. Rechecking installed files.", flush=True)
     require(hash_path(manifest) == before, "manifest changed")
@@ -70,7 +76,8 @@ def check(folder, out):
         found.add(name)
         if len(found) % 10000 == 0:
             print("Verified", len(found), "installed files", flush=True)
-    require(components(found) <= found and with_elan == (ELAN + "ELAN.json" in found), "missing component")
+    require(components(found) <= found and with_elan == (ELAN + "ELAN.json" in found) and
+            with_rebuild == (REBUILD + "Build-Elan.cmd" in found), "missing component")
     record(out / "TESTS.json", dict(suites=suites, exit=result.returncode,
            verified_including_manifest=len(found)+1, list_sha256=before,
            log_sha256=hashlib.sha256(data).hexdigest(),

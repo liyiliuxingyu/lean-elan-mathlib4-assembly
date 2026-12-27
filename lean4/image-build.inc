@@ -5,7 +5,7 @@
 .include "lean4/image-common.inc"
 .bss
 .balign 16
-im_expected: .skip IM_NSEC*12
+im_expected: .skip IM_NSEC*16
 im_encoded:  .skip 16
 im_reference:.skip 32
 im_nexp:     .skip 4
@@ -127,7 +127,7 @@ lean_asm_image_build:
     mov eax,[rip+im_nexp]
     cmp eax,IM_NSEC
     jae .Lim_bad
-    imul eax,eax,12
+    shl eax,4
     lea r15,[rip+im_expected]
     add r15,rax
     mov rax,r14
@@ -136,10 +136,16 @@ lean_asm_image_build:
     lea rsi,[rbx+6]
     call .Lim_parse_u32
     mov [r15+8],eax
+    mov dword ptr [r15+12],0
     mov dword ptr [rip+im_active],1
     jmp .Lim_row
 .Lim_opcode:
-    cmp esi,8
+    cmp esi,24
+    jne 1f
+    movabs rax,0x783020646175712e    # .quad 0x
+    cmp [rbx],rax
+    je .Lim_quad
+1:  cmp esi,8
     jne .Lim_encode
     cmp dword ptr [rbx],0x646e652e
     jne .Lim_encode
@@ -152,6 +158,27 @@ lean_asm_image_build:
     mov [r15+4],eax
     inc dword ptr [rip+im_nexp]
     mov dword ptr [rip+im_active],0
+    jmp .Lim_row
+.Lim_quad:
+    # Only a contiguous data prefix is allowed. Layout revalidation
+    # below checks the same size using the reconstructed COFF symbols.
+    mov rax,r14
+    sub rax,[rip+im_dest]
+    sub eax,[r15]
+    cmp eax,[r15+12]
+    jne .Lim_bad
+    cmp eax,64
+    jae .Lim_bad
+    lea rax,[r14+8]
+    cmp rax,[rip+im_limit]
+    ja .Lim_full
+    lea rsi,[rbx+8]
+    call .Lim_parse_u32
+    mov [r14+4],eax
+    call .Lim_parse_u32
+    mov [r14],eax
+    add r14,8
+    add dword ptr [r15+12],8
     jmp .Lim_row
 .Lim_encode:
     mov rdi,rbx
@@ -195,7 +222,10 @@ lean_asm_image_build:
     mov eax,[rdi+8]
     cmp [rsi+IS_ID],eax
     jne .Lim_bad
-    add rdi,12
+    mov eax,[rdi+12]
+    cmp [rsi+IS_POOL],eax
+    jne .Lim_bad
+    add rdi,16
     add rsi,IS_BYTES
     dec ecx
     jmp 1b

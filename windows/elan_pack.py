@@ -87,8 +87,7 @@ def plan(source):
     return {"ELAN.tsv": "".join(lines).encode("ascii"), "link.rsp": args}
 
 
-def prepare(source, dest):
-    data = plan(source)
+def copy_core(source, dest):
     require(not dest.exists() and not dest.is_relative_to(source), "use a new sibling directory")
     dest.mkdir(parents=True)
     # Only copy catalogued inputs. Ignore unrelated local files.
@@ -100,6 +99,11 @@ def prepare(source, dest):
         target = dest / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(file_in(source, name), target)
+
+
+def prepare(source, dest):
+    data = plan(source)
+    copy_core(source, dest)
     for name, raw in data.items():
         (dest / name).write_bytes(raw)
         print(name, len(raw), digest(raw))

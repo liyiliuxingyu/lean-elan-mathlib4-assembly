@@ -1,8 +1,45 @@
-# 从 609 份汇编恢复 Windows Elan 4.2.4
+# 从汇编恢复 Windows Elan 4.2.4
 
-已取得可信的 `Elan-Windows-x64-Assembly.zip` 时，只需在现代 Windows x64 上准备 Python、MSYS2 CLANG64 和 MinGW-w64 GCC 的独立副本。默认模式从汇编重新生成 Rust 标准库中参与链接的代码，无需安装 Rust、Cargo、Lean 或 Elan。系统动态库、MinGW 的启动代码、链接器和支撑库仍需使用原工具链。此包的目标是 `x86_64-pc-windows-gnu`，Windows 7 的自测范围见[便携版说明](README.md)。
+## 一键重建与独立链接
+
+已取得 `Elan-Rebuild-Windows-x64.zip` 时，解压整个包，在现代 Windows x64 上双击 [Build-Elan.cmd](Build-Elan.cmd)。看到 `PASS` 后在新建的 `Elan-数字-数字` 里找 `elan.exe`。命令行可用 `Build-Elan.cmd --batch`。`--check` 只在内存里验证组装和归档。运行脚本不会注册代理或更改默认 Lean 版本。
+
+[离线包](Elan-Rebuild.txt)带有 GNU ld 和它的四份 DLL，也带有用汇编实现的 `lean-object`、`lean-assemble` 和 `lean-pack`。它不含 `elan.exe` 或任何输入 `.o` 和 `.a` 文件。前 609 份汇编覆盖 Elan、Rust 及依赖。另 176 份来自 MinGW 在本次链接中实际使用的四个独立文件和七个库的 172 个成员。归档程序重建 169 个库、8 个独立对象和 `ld.rsp`。参数使用相对路径和 `-nostdlib`，未使用工具链的默认库目录。最后运行 GNU ld 并校验 EXE 的 SHA-256。
+
+- `Elan-Windows-Images/ALL-UNITS.tsv` 列出 785 份输入。`Images/e473.s` 是 Elan 入口，`Images/e660.s` 中的 `log2l` 演示了内嵌二进制浮点常量和 x87 指令。表中的两份 C 来源的单元各用于两个库，所以共有 787 次组装。
+- [MinGW 目录与摘要](../tools/elan-startup.json)覆盖 154 个含代码的节、17,430 条指令和 888 处代码重定位。两条 `.quad` 数据共 16 字节，单独统计。[复验程序](../tests/export/elan_startup_check.py)从生成的每个库中重新读回成员，比对摘要并能导出独立的指令测试流。
+- `elan.exe` 仍采用重新生成的 Rust 标准库。参考值见 [ELAN-IMAGES.json](../tests/export/ELAN-IMAGES.json)。原始 Cargo 版使用不同的标准库代码。这个包覆盖特定版本和目标平台的离线构建，没有提供通用的 PE 链接器或 Rust 前端。Windows 7 兼容检查只针对手写汇编便携版。
+
+### 从工作副本准备一键重建包
+
+以下 PowerShell 命令从本仓库根目录开始。`$images` 指向下文导出的 609 份定长汇编，可以有第 77 阶段的清单。`$mingw` 指向配套的 MSYS2 MINGW64 工具链根目录，`$bin` 包含本阶段程序。首次转换会核对固定的 MinGW 版本、文件和许可。之后在目标机上重建只用 ZIP 内的工具和 Windows 自带的命令。
+
+```powershell
+$images = '..\Elan-Windows-Images'
+$mingw = '..\copy\mingw64'
+$bin = 'build\windows\bin'
+$all = '..\Elan785'
+$kitDir = '..\Elan-Rebuild'
+python -B windows/elan_startup.py prepare $images $all --mingw $mingw `
+    --reader "$bin\lean-object.exe" --assembler "$bin\lean-assemble.exe"
+python -B windows/elan_kit.py $all --bin $bin --mingw $mingw --out $kitDir `
+    --zip ..\Elan-Rebuild-Windows-x64.zip
+& "$kitDir\Build-Elan.cmd" --batch
+```
+
+将 `$built` 设为上一步报告的新目录。`$kit` 指向相配的 `Lean-4.39`。完整复验在隔离目录执行 28 项测试。两个输出路径都要未被使用。
+
+```powershell
+python -B tests/export/elan_check.py --kit $kit --exe "$built\elan.exe" --out ..\Elan785-Tests
+python -B tests/export/elan_startup_check.py --source $all --result $built `
+    --tests ..\Elan785-Tests\TESTS.json --stream ..\MinGW-code.bin
+```
+
+[打包脚本](elan_kit.py)校验 [GNU ld 2.47.20260726、DLL 与许可](../tools/elan-linker.json)。保留两个许可目录。此仓库只提交工具源码、清单和测试。大体积上游产物保存在本地发布包中。
 
 ## 从源码包到 EXE
+
+已取得可信的 `Elan-Windows-x64-Assembly.zip` 时，只需在现代 Windows x64 上准备 Python、MSYS2 CLANG64 和 MinGW-w64 GCC 的独立副本。默认模式从汇编重新生成 Rust 标准库中参与链接的代码，无需安装 Rust、Cargo、Lean 或 Elan。系统动态库、MinGW 的启动代码、链接器和支撑库仍需使用原工具链。此包的目标是 `x86_64-pc-windows-gnu`，Windows 7 的自测范围见[便携版说明](README.md)。
 
 以下命令从仓库根目录执行，用 PowerShell。按实际位置设置变量。实测用 Python 3.11 以上、Clang/LLVM 23.1.7、GCC 16.2.0。只处理自己信任的源码和工具，先核实 ZIP 校验值。更换构建位置可能改变 Rust 嵌入的路径，重编时请使用同一轮构建的摘要。
 

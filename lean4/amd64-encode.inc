@@ -52,6 +52,7 @@ enc_token byte,M+1,0
 enc_token word,M+2,0
 enc_token dword,M+4,0
 enc_token qword,M+8,0
+enc_token tbyte,M+10,0
 enc_token xmmword,M+16,0
 enc_token ymmword,M+XA_Y,0
 .Lenc_names_end:
@@ -143,6 +144,14 @@ lean_asm_encode_x64:
     # Explicit string lines for implicit pointers must match in full.
     mov r9,r13
     sub r9,r12
+    cmp byte ptr [r12],102          # x87 stack and implicit forms
+    je .Lenc_literal
+    cmp r9,4
+    jb .Lenc_prefix
+    cmp dword ptr [r12],0x74696177  # wait
+    je .Lenc_literal
+    cmp dword ptr [r12],0x66686173  # sahf
+    je .Lenc_literal
     cmp r9,6
     jb .Lenc_prefix
     cmp dword ptr [r12],0x09706572   # rep + tab
@@ -151,12 +160,14 @@ lean_asm_encode_x64:
     je .Lenc_literal
     cmp dword ptr [r12],0x73766f6d   # movs
     jne .Lenc_prefix
+    cmp byte ptr [r12+4],100       # movsd with implicit addresses or XMM
+    je .Lenc_literal
     cmp byte ptr [r12+4],98
     jne .Lenc_prefix
 .Lenc_literal:
     lea rbx,[rip+.Lx64_literals]
 1:  cmp byte ptr [rbx],0
-    je .Lenc_bad
+    je .Lenc_prefix                 # same mnemonic may use memory instead
     movzx r8d,byte ptr [rbx+1]
     cmp r8,r9
     jne 2f

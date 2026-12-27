@@ -10,8 +10,10 @@ LeanAsm · Windows x64 离线版
 
 1. 双击 Test-All.cmd。它依次运行手写汇编版自测、Lean 与 Mathlib 测试、
    编译及链接测试、证明复核测试。含 Elan-4.2.4 的包还会测试 Elan 和两个代理。
-   基础包通过时显示 PASS - all four Windows suites，含 Elan 的包显示
-   PASS - all five Windows suites。
+   如果包含 Elan-Rebuild，还会用 785 份汇编和随包的链接器重新生成 Elan，
+   核对 SHA-256，再运行版本命令。可单独双击 Elan-Rebuild\Build-Elan.cmd。
+   同时包含两个 Elan 目录时通过标志为 PASS - all six Windows suites。
+   仅含一个时为 five，不含这两项时为 four。
    测试会在相应目录留下结果。批处理可加 --batch 取得退出码。
 
 2. 将一个可信的 .lean 文件拖到 Lean-Builder\Build-File.cmd。

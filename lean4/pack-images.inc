@@ -13,7 +13,7 @@ rp_dirs:      .skip 8
 rp_folder:    .skip 8
 rp_held:      .skip 4
 rp_num:       .skip 4
-rp_files:     .skip 167*24             # name, pointer, size
+rp_files:     .skip 178*24             # name, pointer, size
 rp_seen:      .skip 2000              # u000..u999 and s000..s999
 .ifdef LEANASM_COFF
 .section .rdata,"dr"
@@ -132,6 +132,9 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
     cmp dword ptr [rip+rp_mode],3
     jne 3f
     lea rsi,[rip+ep_match]
+    cmp dword ptr [rip+ep_count],178
+    jne 3f
+    lea rsi,[rip+ep_ld_match]
 3:  call .Lpk_say
     cmp dword ptr [rip+pk_check],0
     jne .Lpk_done
@@ -193,7 +196,7 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
     call .Lpk_hash
     jne .Lrp_wrong
     mov eax,[rip+rp_num]
-    cmp eax,167
+    cmp eax,178
     jae .Lpk_full
     inc dword ptr [rip+rp_num]
     imul eax,eax,24

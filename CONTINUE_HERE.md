@@ -1,12 +1,14 @@
 # 接续说明
 
-当前基线是第七十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第七十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
 [Linux](linux/README.md) 和 [Windows](windows/README.md) 分目录维护构建、目标格式和发布。两边复用根目录下的实现和样例。提交共用内核改动前，在 Linux 运行 `make -C linux -j4 test`，在 Windows 运行 `python -B windows/build.py --tests` 和 `python -B windows/check.py`。程序通过 `--compile-u64-o` 直接生成对应平台的目标文件。
 
 `--disassemble-u64-o` 从同平台的直接输出恢复 GNU 汇编。改动指令选择、栈布局或封装格式时，同步检查 [编码器](lean4/uint64-x64.inc)、[读取器](lean4/uint64-decode.inc) 和[往返测试](tests/uint64/recover.py)。两端都应先核对汇编文本，再实际链接并运行。
+
+[一键重建 Elan](windows/ELAN-ASSEMBLY.md#一键重建与独立链接)另有 176 个 MinGW 输入。修改 x87、COFF 内嵌常量、归档清单或链接器打包后，用 [启动对象复验](tests/export/elan_startup_check.py) 核对 785 份汇编及 178 个链接输入、EXE、28 项离线记录。`--stream` 导出的指令流排除两条已检查的 `.quad`。使用 `--elan-rebuild` 生成整合包时，复测下载包解压后的 [六组测试](tests/export/combined_check.py)。
 
 [Windows Elan 归档](tools/PACK.md#重建-windows-elan-的链接输入)支持 148 个项目库、12 个带双索引的标准库和 2 个导入库。更改 [组装计划](lean4/pack-elan.inc) 或 [符号目录](lean4/pack-coff-index.inc) 后，两端都要运行 [pack_check.py](tests/export/pack_check.py) 和完整 `--elan`，再用 [elan_pack_check.py](tests/export/elan_pack_check.py) 核对 167 个结果、链接后的程序和命令行测试。
 

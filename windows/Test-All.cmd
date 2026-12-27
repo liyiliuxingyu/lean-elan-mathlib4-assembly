@@ -6,6 +6,7 @@ set "TEMP=%CD%"
 set "TMP=%TEMP%"
 set "count=4"
 if exist "Elan-4.2.4\" set "count=5"
+if exist "Elan-Rebuild\" set /a count+=1 >nul
 echo [1/%count%] Portable assembly tools
 call :suite "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
 echo [2/%count%] Lean, Mathlib and Lake
@@ -14,10 +15,20 @@ echo [3/%count%] Lean to C, assembly and executable
 call :suite "Lean-Builder" "Builder-Test.cmd" || goto failed
 echo [4/%count%] Kernel replay
 call :suite "Kernel-Replay" "Replay-Test.cmd" || goto failed
+if exist "Elan-4.2.4\" (
+    echo [5/%count%] Elan and local toolchain proxies
+    call :suite "Elan-4.2.4" "Elan-Test.cmd" || goto failed
+)
+if exist "Elan-Rebuild\" (
+    echo [%count%/%count%] Rebuild Elan from assembly
+    call :suite "Elan-Rebuild" "Build-Elan.cmd" || goto failed
+)
 if "%count%"=="4" goto base
-echo [5/5] Elan and local toolchain proxies
-call :suite "Elan-4.2.4" "Elan-Test.cmd" || goto failed
+if "%count%"=="6" goto all
 echo PASS - all five Windows suites. For a Windows 7 test use the portable folder on Windows 7.
+goto passed
+:all
+echo PASS - all six Windows suites. For a Windows 7 test use the portable folder on Windows 7.
 goto passed
 :base
 echo PASS - all four Windows suites. For a Windows 7 test use the portable folder on Windows 7.

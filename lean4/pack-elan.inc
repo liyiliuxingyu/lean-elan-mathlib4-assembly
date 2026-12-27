@@ -10,11 +10,14 @@
 .endif
 ep_plan:       .asciz "ELAN.tsv"
 ep_full:       .ascii "334d23be1357d5f7bdf9e6ddbd2f611a79c6f555f92b5263a2a1db1bdae336a9"
+ep_standalone: .ascii "66ec5d40582091c03d4452db02e727be210d341194d30bd1f898bbd163c52cb5"
 ep_example:    .ascii "6538d3937862058f90001e39af1200b57905a7c5c1ad5890fe8fe3c7ff3f4bbf"
 ep_images:     .asciz "Images/"
+ep_extra_dirs: .asciz "lib"           # also create 00-imports below
 ep_dirs:       .asciz "00-imports"
                .byte 0
 ep_match:      .asciz "MATCH: Elan plan, sources, COFF objects, library indexes and link.rsp verified.\n"
+ep_ld_match:   .asciz "MATCH: 785 sources, 169 libraries, eight objects and ld.rsp verified.\n"
 ep_written:    .asciz "Saved the verified Elan link inputs. No external program was run.\n"
 ep_error:      .asciz "Expected the complete Elan 4.2.4 plan or the bundled archive example.\n"
 
@@ -49,6 +52,12 @@ ep_long:       .skip EP_LONG
     je 1f
     lea rdi,[rip+pk_table]
     mov rsi,r12
+    lea rdx,[rip+ep_standalone]
+    call .Lpk_hash
+    mov dword ptr [rip+ep_count],178
+    je 1f
+    lea rdi,[rip+pk_table]
+    mov rsi,r12
     lea rdx,[rip+ep_example]
     call .Lpk_hash
     jne .Lep_bad
@@ -58,7 +67,10 @@ ep_long:       .skip EP_LONG
     add rdi,r12
     mov [rip+pk_end],rdi
     lea rax,[rip+ep_dirs]
-    mov [rip+rp_dirs],rax
+    cmp dword ptr [rip+ep_count],178
+    jne 2f
+    lea rax,[rip+ep_extra_dirs]
+2:  mov [rip+rp_dirs],rax
     lea rax,[rip+ep_images]
     mov [rip+rp_folder],rax
     mov dword ptr [rip+rp_target],IM_COFF

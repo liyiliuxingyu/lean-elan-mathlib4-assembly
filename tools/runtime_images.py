@@ -82,6 +82,10 @@ def stats(text, target):
             require(code and int(row[:8], 16) > start, "section end")
             code = False
             size += int(row[:8], 16) - start
+        elif code and body.startswith(b".quad "):
+            require(target == "windows" and re.fullmatch(rb"\.quad 0x[0-9a-f]{16}", body)
+                    and int(row[:8], 16) == start, "invalid leading binary64 data")
+            start += 8
         elif code:
             require(not body.startswith(b".") or body.startswith(b".nops "), "data in code")
             count += 1

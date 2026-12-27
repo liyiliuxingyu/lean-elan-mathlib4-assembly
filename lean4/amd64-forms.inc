@@ -318,6 +318,12 @@ enc_vec cvtss2sd,PF3+0x5a,4
 .endm
 enc_scalar sd,PF2,8
 enc_scalar ss,PF3,4
+.macro x87_mem name,code,group,width
+    enc_row \name,M+\width,0,0,\code,GROUP,\group
+.endm
+.include "lean4/amd64-x87.inc"
+.purgem x87_mem
+
 # Form expansion for a single direct or memory r/m argument.
 .macro xa_row name,code,mode,r,b,v,imm,digit
     .set _tailkey,0

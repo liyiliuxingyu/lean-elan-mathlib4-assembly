@@ -15,6 +15,7 @@
 .equ IS_REL,16
 .equ IS_NAME,24
 .equ IS_LENGTH,32
+.equ IS_POOL,36
 .equ IS_BYTES,40
 .bss
 .balign 16
@@ -101,6 +102,7 @@ im_used:    .skip IM_MAX
     mov [r15+IS_SIZE],edx
     mov [r15+IS_ID],r14d
     mov dword ptr [r15+IS_NREL],0
+    mov dword ptr [r15+IS_POOL],0
     mov qword ptr [r15+IS_REL],0
     ret
 
@@ -184,6 +186,7 @@ im_used:    .skip IM_MAX
     call .Lim_coff_name
     mov [r15+IS_NAME],rsi
     mov [r15+IS_LENGTH],ecx
+    call .Lim_coff_pool
 .Lim_coff_rel:
     movzx edx,word ptr [r13+32]
     test edx,edx
@@ -208,6 +211,69 @@ im_used:    .skip IM_MAX
     cmp r14d,[rip+im_nsec]
     jbe .Lim_coff_loop
     jmp .Lim_validate_rels
+
+# Some MinGW x87 objects begin their first .text section with a pool
+# of binary64 constants. Recognize this narrow layout by COFF labels at
+# consecutive 8-byte offsets followed by the external function, and a
+# RIP-relative FLD of the first slot at that function's entry. An offset
+# alone or a decoding failure must never turn instructions into data.
+.Lim_coff_pool:
+    cmp r14d,1
+    jne .Lim_no_pool
+    cmp word ptr [r13+32],0
+    jne .Lim_no_pool
+    mov ecx,[rip+im_nsym]
+    cmp ecx,3
+    jb .Lim_no_pool
+    mov rsi,[rip+im_sym]
+    cmp byte ptr [rsi+16],103        # IMAGE_SYM_CLASS_FILE
+    jne .Lim_no_pool
+    movzx eax,byte ptr [rsi+17]
+    inc eax
+    sub ecx,eax
+    jbe .Lim_no_pool
+    imul eax,eax,18
+    add rsi,rax
+    xor edx,edx
+1:  cmp word ptr [rsi+12],1
+    jne .Lim_no_pool
+    cmp dword ptr [rsi+8],edx
+    jne .Lim_no_pool
+    cmp byte ptr [rsi+16],6         # IMAGE_SYM_CLASS_LABEL
+    jne 2f
+    cmp byte ptr [rsi+17],0
+    jne .Lim_no_pool
+    cmp word ptr [rsi+14],0
+    jne .Lim_no_pool
+    add edx,8
+    cmp edx,64
+    ja .Lim_no_pool
+    add rsi,18
+    dec ecx
+    jnz 1b
+    ret
+2:  test edx,edx
+    jz .Lim_no_pool
+    cmp word ptr [rsi+14],0x20      # IMAGE_SYM_DTYPE_FUNCTION
+    jne .Lim_no_pool
+    cmp byte ptr [rsi+16],2
+    jne .Lim_no_pool
+    movzx eax,byte ptr [rsi+17]
+    cmp eax,ecx
+    jae .Lim_no_pool
+    lea eax,[rdx+6]
+    cmp eax,[r15+IS_SIZE]
+    ja .Lim_no_pool
+    mov esi,[r15+IS_START]
+    add rsi,r12
+    cmp word ptr [rsi+rdx],0x05dd   # fld qword ptr [rip - (pool+6)]
+    jne .Lim_no_pool
+    neg eax
+    cmp dword ptr [rsi+rdx+2],eax
+    jne .Lim_no_pool
+    mov [r15+IS_POOL],edx
+.Lim_no_pool:
+    ret
 
 # COFF section names can contain a slash and a string table offset.
 .Lim_coff_name:

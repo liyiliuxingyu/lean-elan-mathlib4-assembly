@@ -63,6 +63,8 @@ bin/lean-pack 把已解压的 Linux PortableRecovery 源码目录直接组装成
 
 这会生成 160 个 Rust 库、2 个导入库、4 个独立目标文件和 link.rsp。复制到 Windows 链接时一并保留源码包里的 LICENSES。工具本身不会调用链接器。详见项目 tools/PACK.md。
 
+含 ld.rsp 的新版输入包另有 176 份 MinGW 汇编。用相同的 --elan 命令生成 178 个文件，随后在现代 Windows 下用配套 GNU ld 链接。ALL-UNITS.tsv 列出所有 785 个输入，e660.s 里包含两个 .quad 浮点常量与 x87 指令。
+
 local.s 是 GNU 汇编源码，local.o 是可链接的 ELF64 目标文件，导出 lean_u64_eval。
 编译目标文件不用安装汇编器。指定文件必须是新文件。已有的 examples/Mix.o 可供对照。
 --disassemble-u64-o 只支持本程序直接生成的 ELF64，可从文件或标准输入 - 还原 GNU 汇编。

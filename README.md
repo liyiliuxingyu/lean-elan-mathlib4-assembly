@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 78 阶段 · 从 785 份汇编离线重建 Windows Elan
+
+解压配套的 `Elan-Rebuild-Windows-x64.zip`，双击 [Build-Elan.cmd](windows/Build-Elan.cmd)，在新创建的 `Elan-数字-数字` 目录里查看 `elan.exe`。整合包中相同的入口位于 `Elan-Rebuild` 子目录。命令行加 `--check` 可只验证组装和归档。需要从仓库生成离线包时，见[输入与构建说明](windows/ELAN-ASSEMBLY.md#一键重建与独立链接)。
+
+在前一阶段的 609 份源码上增加 [176 个 MinGW 对象的汇编](tools/elan-startup.json)，涵盖此次实际链接用到的四个独立对象和七个库的 172 个成员。手写汇编工具在 Windows 和 Linux 上分别生成 169 个库、8 个独立对象和 `ld.rsp`，这 178 个结果逐个匹配。最终链接由随包 GNU ld 完成。重建不需要本机安装 GCC、Rust、LLVM 或 Python，输入包中也没有成品 Elan 或现成静态库。
+
+在现代 Windows 的中文空格路径里从 ZIP 解压重建，EXE 与重新生成 Rust 标准库的参考版逐字节一致，28 项离线复验通过。`Images/e660.s` 示例把内嵌的两个浮点常量标成 `.quad`，后续的 [x87 指令](lean4/amd64-x87.inc)单独回编。新增 17,430 条指令已与 LLVM 对照。整合包的 [Test-All.cmd](windows/Test-All.cmd) 可把 Elan 重建作为第六组测试。Windows 7 检查仍限独立便携版。
 
 ## 第 77 阶段 · 用手写汇编重建 Elan 的全部链接输入
 

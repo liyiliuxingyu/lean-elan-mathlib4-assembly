@@ -21,6 +21,14 @@ BUILDER = "Lean-Builder/"
 PORTABLE = "LeanAsm-Windows-x64/"
 KERNEL = "Kernel-Replay/"
 ELAN = "Elan-4.2.4/"
+REBUILD = "Elan-Rebuild/"
+REBUILD_SRC = REBUILD + "Elan-Windows-Images/"
+REBUILD_FILES = ({REBUILD + name for name in
+                  ("Build-Elan.cmd", "README.txt", LIST, "bin/lean-pack.exe", "bin/lean-assemble.exe",
+                   "bin/lean-object.exe", "bin/ld.exe", "bin/libintl-8.dll", "bin/libiconv-2.dll",
+                   "bin/libz-1.dll", "bin/libzstd.dll")}
+                 | {REBUILD_SRC + name for name in ("ELAN.tsv", "ALL-UNITS.tsv", "STARTUP.json", "ld.rsp")}
+                 | {REBUILD_SRC + f"Images/e{i:03}.s" for i in range(785)})
 ELAN_FILES = {ELAN + name for name in ("ELAN.json", "Elan-Test.cmd", "bin/elan.exe",
                                          "bin/lean.exe", "bin/lake.exe", "examples/Platform.lean",
                                          "examples/Rejected.lean", "reports/TESTS.json")}
@@ -33,9 +41,12 @@ ESSENTIAL = {"README.txt", "Test-All.cmd", OFFLINE + "OFFLINE.json",
 
 def components(names):
     """A partially present Elan component must never downgrade to the base suite."""
+    result = ESSENTIAL
     if any(n.casefold().startswith(ELAN.casefold()) for n in names):
-        return ESSENTIAL | ELAN_FILES
-    return ESSENTIAL
+        result = result | ELAN_FILES
+    if any(n.casefold().startswith(REBUILD.casefold()) for n in names):
+        result = result | REBUILD_FILES
+    return result
 
 
 def validate_name(name):
@@ -164,6 +175,30 @@ def metadata(path, prefix, name):
         return json.loads(z.read(prefix + name))
 
 
+def rebuild_kit(build, src):
+    """Require the exact files from elan_kit.py and the same portable tools."""
+    require(src.is_file(), "use an Elan-Rebuild ZIP")
+    with zipfile.ZipFile(src) as z:
+        listing = z.read(REBUILD + LIST)
+    files = {}
+    for row in listing.decode("utf-8").splitlines():
+        h, sep, key = row.partition("  ")
+        require(sep and key != LIST and key not in files and re.fullmatch("[0-9a-f]{64}", h),
+                "bad Elan-Rebuild checksum entry")
+        validate_name(key)
+        files[key] = h
+    files[LIST] = hashlib.sha256(listing).hexdigest()
+    require(REBUILD_FILES <= {REBUILD + k for k in files}, "incomplete Elan-Rebuild kit")
+    for name in ("lean-pack.exe", "lean-assemble.exe", "lean-object.exe"):
+        require(files["bin/" + name] == build.sums.get(PORTABLE + "bin/" + name),
+                "rebuild and portable tools differ")
+    require(files["Build-Elan.cmd"] == hashlib.sha256(text_file("Build-Elan.cmd")).hexdigest(),
+            "different Build-Elan.cmd")
+    build.loaded(src, REBUILD, REBUILD)
+    require({k[len(REBUILD):]: v for k, v in build.sums.items() if k.startswith(REBUILD)} == files,
+            "Elan-Rebuild ZIP differs from its checksums")
+
+
 def package(args, target, replay):
     with zipfile.ZipFile(target, "x", allowZip64=True, compression=zipfile.ZIP_DEFLATED) as archive:
         build = Archive(archive, getattr(args, "reserve_mib", 0))
@@ -172,6 +207,8 @@ def package(args, target, replay):
         kit = build.loaded(args.kit, "", OFFLINE, "OFFLINE.json")
         tools = build.loaded(args.builder, BUILDER, BUILDER, "BUILDER.json")
         build.loaded(args.portable, PORTABLE, PORTABLE)
+        if getattr(args, "elan_rebuild", None):
+            rebuild_kit(build, args.elan_rebuild)
         if args.elan:
             proxies = build.loaded(args.elan, ELAN, ELAN, "ELAN.json")
             report = metadata(args.elan, ELAN, "ELAN.json")
@@ -344,6 +381,7 @@ if __name__ == "__main__":
                         help="on Windows wait below this physical and commit headroom")
     parser.add_argument("--addon", type=Path, help="keep the replay subdirectory beside the base kit")
     parser.add_argument("--elan", type=Path, help="optional verified Elan-4.2.4 directory or kit ZIP")
+    parser.add_argument("--elan-rebuild", type=Path, help="optional Elan-Rebuild ZIP from elan_kit.py")
     inputs = ("kit", "builder", "portable", "replay", "modules")
     for key in inputs:
         parser.add_argument("--" + key, type=Path)

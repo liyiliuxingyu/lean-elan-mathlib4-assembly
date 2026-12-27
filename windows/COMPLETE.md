@@ -9,6 +9,7 @@
 | 从 C 先生成 COFF，再还原汇编 | 新版菜单按 3 生成 `Direct.obj`、`Program.s`、复核过的 `Program.o` 和清单。按 4 再用新目标文件链接 EXE。 |
 | 只用三个程序往返 | 在 `Lean-Builder` 内执行 `LeanAsmBuild.exe --roundtrip 输入.o 新目录`。同目录须有 `lean-object.exe` 和 `lean-assemble.exe`。 |
 | 从已有目标文件得到汇编 | 将本工具生成的可信 `.o` 或 `.obj` 拖到 `Lean-Builder\Recover-Object.cmd`。出现 `MATCH` 后，在新的 `Recovered-数字-数字` 目录打开 `Program.s`。 |
+| 重建 Elan 程序 | 在含 [Elan-Rebuild](ELAN-ASSEMBLY.md#一键重建与独立链接) 的包里双击 `Elan-Rebuild\Build-Elan.cmd`。工具会在新目录生成 `elan.exe` 并校验，也可通过第六组自测执行。 |
 | Elan 归档 | 把 `LeanAsm-Windows-x64\examples\Elan` 或单独解压的含 `ELAN.tsv` 的完整目录拖到 `LeanAsm-Windows-x64\Build-Library.cmd`。见[说明](../tools/PACK.md#重建-windows-elan-的链接输入) |
 | 从汇编建库 | 将 `LeanAsm-Windows-x64\examples\Images` 或单独解压的 `Windows-Runtime-Images` 目录拖到 `LeanAsm-Windows-x64\Build-Library.cmd`。见[说明](../tools/PACK.md#从运行时汇编直接建库) |
 | 在命令行处理 Lean 和 Mathlib | 从压缩包根目录运行 `Lean-4.39\bin\lean.exe --version`。更多命令见[离线版](RUNTIME.md) |
@@ -61,10 +62,12 @@ python -B windows/offline.py @common --build $b --out "$d\Lean-4.39"
 python -B windows/builder.py --out "$d\Lean-Builder" --kit "$d\Lean-4.39" --native $native --runtime $runtime --toolchain $tc --llvm (Split-Path $cc) --checker $checker --solver $solver
 # 要加入第五组自测，先用上一步生成的同一份 Lean-4.39 完成 Elan 的测试和打包。
 $optional = @('--elan', '..\elan-build\package\Elan-4.2.4')
+# 再加一组离线重建测试时，使用 elan_kit.py 用相同便携版工具生成的 ZIP。
+$optional += @('--elan-rebuild', '..\Elan-Rebuild-Windows-x64.zip')
 python -B windows/combined.py @optional --kit "$d\Lean-4.39" --builder "$d\Lean-Builder" --portable $portable --modules $modules --replay "$b\replay" --archive $a --extract '..\中文 测试'
 ```
 
-仅打包四个基础目录时把 `$optional` 设为 `@()`。完整构建的 [Elan 步骤](ELAN.md)要求 `--kit` 指向当前 `$d\Lean-4.39`。为避免 PowerShell 变量相互覆盖，在独立窗口运行其中的命令。
+重建包和代理包可以分别选用。同时提供两个包时，`Test-All.cmd` 会运行六组测试。仅打包四个基础目录时把 `$optional` 设为 `@()`。完整构建的 [Elan 步骤](ELAN.md)要求 `--kit` 指向当前 `$d\Lean-4.39`。为避免 PowerShell 变量相互覆盖，在独立窗口运行其中的命令。
 
 [打包脚本](combined.py)对本地目录只复制清单内的文件，核对编译器、库和 [UTF-8 清单资源](utf8.s)是否一致。打包后先读回所有条目验证，再发布 ZIP。压缩包内第一层目录是 `LeanAsm`。选用 `--check --archive 路径` 可只复验已存在的整合包。
 

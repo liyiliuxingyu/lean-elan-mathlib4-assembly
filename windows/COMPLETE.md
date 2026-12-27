@@ -1,15 +1,16 @@
 # Windows x64 离线整合包
 
-把 `LeanAsm-Windows-Complete-x64.zip` 用支持 ZIP64 的解压工具解到**新的可写短路径**。保留 `LeanAsm` 下各子目录名称。建议为压缩包、解压文件和测试输出预留至少 20 GB。只编译可信的源码和缓存。Lean 宏、编译期代码和最终程序都可以执行本机操作。
+把 `LeanAsm-Windows-Complete-x64.zip` 用支持 ZIP64 的解压工具解到**新的可写短路径**。保留 `LeanAsm` 下各子目录名称。建议为压缩包、解压文件和测试输出预留至少 30 GB。只编译可信的源码和缓存。Lean 宏、编译期代码和最终程序都可以执行本机操作。
 
 | 想做什么 | 入口 |
 | --- | --- |
-| 在现代 Windows 上检查安装 | 双击 `Test-All.cmd`。脚本按顺序运行四组基础自测和可选的 Elan 自测，任一失败都会返回非零状态。命令行用 `Test-All.cmd --batch` |
+| 在现代 Windows 上检查安装 | 双击 `Test-All.cmd`。脚本按顺序运行四组基础自测及可选的 Elan 和 Lean 重建测试，任一失败都会返回非零状态。命令行用 `Test-All.cmd --batch` |
 | 在窗口中查看编译结果 | 双击 `Lean-Builder\LeanAsmStudio.exe`，选示例并点“开始构建”。可分别查看 C、可组装的汇编和反汇编清单。支持把可信的 `.lean`、生成的 `.c`、`.s`、`.o` 或 `.obj` 拖进窗口。见[路线说明](BUILDER.md#在窗口里编译) |
 | 从自己的源码得到汇编 | 把单个 `.lean` 文件拖到 `Lean-Builder\Build-File.cmd`。按 1 生成 C、汇编、COFF 和反汇编，有 `main` 时按 2 可再链接 EXE。见[编译指南](BUILDER.md) |
 | 从 C 先生成 COFF，再还原汇编 | 新版菜单按 3 生成 `Direct.obj`、`Program.s`、复核过的 `Program.o` 和清单。按 4 再用新目标文件链接 EXE。 |
 | 只用三个程序往返 | 在 `Lean-Builder` 内执行 `LeanAsmBuild.exe --roundtrip 输入.o 新目录`。同目录须有 `lean-object.exe` 和 `lean-assemble.exe`。 |
 | 从已有目标文件得到汇编 | 将本工具生成的可信 `.o` 或 `.obj` 拖到 `Lean-Builder\Recover-Object.cmd`。出现 `MATCH` 后，在新的 `Recovered-数字-数字` 目录打开 `Program.s`。 |
+| 重建 Lean、Lake 和 Mathlib 示例 | 在含 [Lean-Rebuild](LEAN-REBUILD.md) 的包里双击 `Lean-Rebuild\Build-Lean.cmd`。打开新 `Run-*` 目录查看四个库、十二个目标文件、九个 EXE 及 `MATCH.txt`。每次完整生成会再占用约 3.5 GB。 |
 | 重建 Elan 程序 | 在含 [Elan-Rebuild](ELAN-ASSEMBLY.md#一键重建与独立链接) 的包里双击 `Elan-Rebuild\Build-Elan.cmd`。工具会在新目录生成 `elan.exe` 并校验，也可通过第六组自测执行。 |
 | Elan 归档 | 把 `LeanAsm-Windows-x64\examples\Elan` 或单独解压的含 `ELAN.tsv` 的完整目录拖到 `LeanAsm-Windows-x64\Build-Library.cmd`。见[说明](../tools/PACK.md#重建-windows-elan-的链接输入) |
 | 从汇编建库 | 将 `LeanAsm-Windows-x64\examples\Images` 或单独解压的 `Windows-Runtime-Images` 目录拖到 `LeanAsm-Windows-x64\Build-Library.cmd`。见[说明](../tools/PACK.md#从运行时汇编直接建库) |
@@ -44,7 +45,7 @@ python -B Kernel-Replay/replay.py --kit Lean-4.39 --exe Kernel-Replay/ReplayModu
 在仓库根目录运行 PowerShell。先按[运行时说明](RUNTIME.md)准备 `$tc`、`$ml`、`$cc`、`$native`、`$runtime` 和 `$common`，只用工作副本。使用已复验的[便携包](README.md)和[求解器](SOLVER.md)。下例把 `--solver` 加入公共参数，已有该选项时只保留一份。下例的 `$modules` 是第 33 阶段完整的 `MODULES.tsv`，包含公开和完整视图。它和静态库的 `MODULES.tsv` 用途不同。按实际位置设置下面输入路径。
 
 ```powershell
-$portable = '..\Stage46\LeanAsm-Windows-x64.zip'
+$portable = '..\Stage84\LeanAsm-Windows-x64.zip'
 $solver = '..\solver48'
 $common += @('--solver', $solver)
 $modules = '..\Stage33\Declarations\MODULES.tsv'
@@ -65,10 +66,12 @@ python -B windows/builder.py --out "$d\Lean-Builder" --kit "$d\Lean-4.39" --nati
 $optional = @('--elan', '..\elan-build\package\Elan-4.2.4')
 # 再加一组离线重建测试时，使用 elan_kit.py 用相同便携版工具生成的 ZIP。
 $optional += @('--elan-rebuild', '..\Elan-Rebuild-Windows-x64.zip')
+# 用同一批汇编和工具生成 Lean 重建包后可同时加入。
+$optional += @('--lean-rebuild', '..\Lean-Rebuild-Windows-x64.zip')
 python -B windows/combined.py @optional --kit "$d\Lean-4.39" --builder "$d\Lean-Builder" --portable $portable --modules $modules --replay "$b\replay" --archive $a --extract '..\中文 测试'
 ```
 
-重建包和代理包可以分别选用。同时提供两个包时，`Test-All.cmd` 会运行六组测试。仅打包四个基础目录时把 `$optional` 设为 `@()`。完整构建的 [Elan 步骤](ELAN.md)要求 `--kit` 指向当前 `$d\Lean-4.39`。为避免 PowerShell 变量相互覆盖，在独立窗口运行其中的命令。
+[Lean 重建包](LEAN-REBUILD.md#开发者重新制作包)、[Elan 重建包](ELAN-ASSEMBLY.md#一键重建与独立链接)和代理包可以分别选用。同时提供三项时，`Test-All.cmd` 运行七组测试。最后一组将重建九个程序，验收还会读取新目录的 `MATCH.txt` 并重算 25 个文件的摘要。仅打包四个基础目录时把 `$optional` 设为 `@()`。完整构建的 [Elan 步骤](ELAN.md)要求 `--kit` 指向当前 `$d\Lean-4.39`。为避免 PowerShell 变量相互覆盖，在独立窗口运行其中的命令。
 
 [打包脚本](combined.py)对本地目录只复制清单内的文件，核对编译器、库和 [UTF-8 清单资源](utf8.s)是否一致。打包后先读回所有条目验证，再发布 ZIP。压缩包内第一层目录是 `LeanAsm`。选用 `--check --archive 路径` 可只复验已存在的整合包。
 

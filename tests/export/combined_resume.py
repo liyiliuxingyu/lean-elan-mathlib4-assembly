@@ -44,6 +44,21 @@ class Restore(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.make(self.root / "incomplete.zip")
 
+    def test_lean_rebuild_is_independent(self):
+        required = c.components(self.names + [c.LEAN_REBUILD + "Build-Lean.cmd"])
+        self.assertTrue(c.LEAN_REBUILD_FILES <= required)
+        self.assertFalse((c.REBUILD_FILES | c.ELAN_FILES) & required)
+        self.assertTrue(c.REBUILD_FILES | c.LEAN_REBUILD_FILES <=
+                        c.components(required | c.REBUILD_FILES))
+        self.names.append("lean-rebuild/partial")
+        with self.assertRaises(ValueError):
+            self.make(self.root / "partial-lean.zip")
+        self.names = sorted(required)
+        path = self.root / "missing-assemblies.zip"
+        self.make(path)
+        with self.assertRaisesRegex(ValueError, "incomplete Lean-Rebuild"):
+            c.check(path)
+
     def member(self, n):
         return self.dest / c.FOLDER / self.names[n]
 

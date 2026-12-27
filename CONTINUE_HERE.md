@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第八十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第八十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -8,7 +8,7 @@
 
 `--disassemble-u64-o` 从同平台的直接输出恢复 GNU 汇编。改动指令选择、栈布局或封装格式时，同步检查 [编码器](lean4/uint64-x64.inc)、[读取器](lean4/uint64-decode.inc) 和[往返测试](tests/uint64/recover.py)。两端都应先核对汇编文本，再实际链接并运行。
 
-[一键重建 Elan](windows/ELAN-ASSEMBLY.md#一键重建与独立链接)另有 176 个 MinGW 输入。修改 x87、COFF 内嵌常量、归档清单或链接器打包后，用 [启动对象复验](tests/export/elan_startup_check.py) 核对 785 份汇编及 178 个链接输入、EXE、28 项离线记录。`--stream` 导出的指令流排除两条已检查的 `.quad`。使用 `--elan-rebuild` 生成整合包时，复测下载包解压后的 [六组测试](tests/export/combined_check.py)。
+[一键重建 Elan](windows/ELAN-ASSEMBLY.md#一键重建与独立链接)另有 176 个 MinGW 输入。修改 x87、COFF 内嵌常量、归档清单或链接器打包后，用 [启动对象复验](tests/export/elan_startup_check.py) 核对 785 份汇编及 178 个链接输入、EXE、28 项离线记录。`--stream` 导出的指令流排除两条已检查的 `.quad`。仅额外启用 Elan 代理和 `--elan-rebuild` 生成整合包时，复测下载包解压后的 [六组测试](tests/export/combined_check.py)。
 
 [Windows Elan 归档](tools/PACK.md#重建-windows-elan-的链接输入)支持 148 个项目库、12 个带双索引的标准库和 2 个导入库。更改 [组装计划](lean4/pack-elan.inc) 或 [符号目录](lean4/pack-coff-index.inc) 后，两端都要运行 [pack_check.py](tests/export/pack_check.py) 和完整 `--elan`，再用 [elan_pack_check.py](tests/export/elan_pack_check.py) 核对 167 个结果、链接后的程序和命令行测试。
 
@@ -97,6 +97,8 @@
 第 50 阶段的[上游 Linux 离线包](linux/FULL.md)使用固定的 Alpine 3.22 sysroot，运行时包含平台常量的独立目标。修改输入或打包流程后，运行 `python -B tests/export/linux_runtime.py`，在干净目录重汇编、链接七个程序，再在 Linux x86-64 中执行 `sh Test-All.sh --verify`。保留各程序的依赖和链接记录。手写汇编便携包有独立的测试入口。
 
 ## Windows 接续
+
+第 85 阶段加入[Windows 离线重建](windows/LEAN-REBUILD.md)。改动 `lean-pack.exe`、`ld.lld.exe`、运行时、模块汇编或九个入口后，先从已验收的原始版本重做参考数据，再复查[固定输入](windows/lean-rebuild.json)和[链接计划](windows/lean_rebuild.py)。输入校验要覆盖两个压缩包及源文件路径与内容的摘要。重建后，用 `tests/export/lean_rebuild_check.py --run` 从之前的报告交叉验证 25 项结果。含 `--lean-rebuild`、`--elan` 和 `--elan-rebuild` 的整合包验证七组测试。纯汇编驱动验证并启动工具，链接器和系统库仍由安装包提供。
 
 先读 [Windows 验收与复验步骤](windows/README.md)。第 25 阶段在 Windows 11 x64 上增加了原生程序、图形界面、UInt64 的直接 COFF 输出、离线 Elan、v2 缓存检查和独立的 v5 元数据读取入口。原 Linux 工作流仍在下文。
 

@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "windows"))
-from combined import validate_name, components, ELAN, LIST, REBUILD
+from combined import validate_name, components, ELAN, LIST, REBUILD, LEAN_REBUILD
 from replay import sha as hash_path, require, record
 
 
@@ -28,8 +28,10 @@ def check(folder, out):
                TEMP=str(tmp), TMP=str(tmp), HOME=str(tmp), USERPROFILE=str(tmp))
     with_elan = (folder / ELAN).is_dir()
     with_rebuild = (folder / REBUILD).is_dir()
-    suites = 4 + int(with_elan) + int(with_rebuild)
-    count = {4: b"four", 5: b"five", 6: b"six"}[suites]
+    with_lean = (folder / LEAN_REBUILD).is_dir()
+    previous = set((folder / LEAN_REBUILD).glob("Run-*")) if with_lean else set()
+    suites = 4 + int(with_elan) + int(with_rebuild) + int(with_lean)
+    count = {4: b"four", 5: b"five", 6: b"six", 7: b"seven"}[suites]
     print("Running", suites, "suites in the extracted directory", flush=True)
     with (out / "Test-All.txt").open("xb") as log:
         # Use the user's normal scheduling class. Lowering the entire process
@@ -68,6 +70,12 @@ def check(folder, out):
                 and b"PASS - Elan-" in data and b"elan 4.2.4" in data, "missing Elan build")
         require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")
     require(result.returncode == 0, "combined test failure")
+    if with_lean:
+        from lean_rebuild_check import check_run
+        new = set((folder / LEAN_REBUILD).glob("Run-*")) - previous
+        require(len(new) == 1 and b"All requested programs match." in data,
+                "missing Lean rebuild result")
+        check_run(new.pop())
     print("Passed all suites. Rechecking installed files.", flush=True)
     require(hash_path(manifest) == before, "manifest changed")
     found = set()
@@ -81,7 +89,8 @@ def check(folder, out):
         if len(found) % 10000 == 0:
             print("Verified", len(found), "installed files", flush=True)
     require(components(found) <= found and with_elan == (ELAN + "ELAN.json" in found) and
-            with_rebuild == (REBUILD + "Build-Elan.cmd" in found), "missing component")
+            with_rebuild == (REBUILD + "Build-Elan.cmd" in found) and
+            with_lean == (LEAN_REBUILD + "Build-Lean.cmd" in found), "missing component")
     record(out / "TESTS.json", dict(suites=suites, exit=result.returncode,
            verified_including_manifest=len(found)+1, list_sha256=before,
            log_sha256=hashlib.sha256(data).hexdigest(),

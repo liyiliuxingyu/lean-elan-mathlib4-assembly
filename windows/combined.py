@@ -21,6 +21,11 @@ BUILDER = "Lean-Builder/"
 PORTABLE = "LeanAsm-Windows-x64/"
 KERNEL = "Kernel-Replay/"
 ELAN = "Elan-4.2.4/"
+LEAN_REBUILD = "Lean-Rebuild/"
+LEAN_REBUILD_FILES = {LEAN_REBUILD + k for k in (
+    "LeanRebuild.exe", "Build-Lean.cmd", "README.txt", "SHA256SUMS", "bin/lean-pack.exe",
+    "Plan/lean.rsp", "Plan/frontend.def", "Link/bin/ld.lld.exe", "Modules/MODULES.tsv",
+    "Windows-Runtime-Images/Metadata/SUITE.json", "Windows-Runtime-Images/TARGET.txt")}
 REBUILD = "Elan-Rebuild/"
 REBUILD_SRC = REBUILD + "Elan-Windows-Images/"
 REBUILD_FILES = ({REBUILD + name for name in
@@ -40,12 +45,14 @@ ESSENTIAL = {"README.txt", "Test-All.cmd", OFFLINE + "OFFLINE.json",
 
 
 def components(names):
-    """A partially present Elan component must never downgrade to the base suite."""
+    """Partial optional components must never downgrade to the base suite."""
     result = ESSENTIAL
     if any(n.casefold().startswith(ELAN.casefold()) for n in names):
         result = result | ELAN_FILES
     if any(n.casefold().startswith(REBUILD.casefold()) for n in names):
         result = result | REBUILD_FILES
+    if any(n.casefold().startswith(LEAN_REBUILD.casefold()) for n in names):
+        result = result | LEAN_REBUILD_FILES
     return result
 
 
@@ -199,6 +206,29 @@ def rebuild_kit(build, src):
             "Elan-Rebuild ZIP differs from its checksums")
 
 
+def lean_rebuild_kit(build, src, kit, tools):
+    """Require the assembly set, links and SDK in the same distribution to agree."""
+    import lean_rebuild as lean
+    require(src.is_file(), "use a Lean-Rebuild ZIP")
+    with zipfile.ZipFile(src) as z:
+        body = z.read(LEAN_REBUILD + lean.LIST)
+    build.loaded(src, LEAN_REBUILD, LEAN_REBUILD)
+    files = {k[len(LEAN_REBUILD):]: v for k, v in build.sums.items()
+             if k.startswith(LEAN_REBUILD) and k != LEAN_REBUILD + lean.LIST}
+    lean.validate_inventory(files)
+    require(body == lean.inventory_bytes(files), "wrong Lean-Rebuild checksum list")
+    require(files["bin/lean-pack.exe"] == build.sums.get(PORTABLE + "bin/lean-pack.exe"),
+            "different assembly packers")
+    meta = lean.profile()
+    require(all(tools.get("llvm/" + k) == h for k, h in meta["tools"].items()),
+            "different linker inputs")
+    products = meta["products"]
+    require(products["lean.exe"] == kit["bin/lean.exe"] and
+            products["LakeMain.exe"] == kit["bin/lake.exe"] and
+            all(tools.get("lib/" + k.split("/")[1]) == h for k, h in products.items()
+                if k.endswith(".a")), "wrong compiler or library references")
+
+
 def package(args, target, replay):
     with zipfile.ZipFile(target, "x", allowZip64=True, compression=zipfile.ZIP_DEFLATED) as archive:
         build = Archive(archive, getattr(args, "reserve_mib", 0))
@@ -209,6 +239,8 @@ def package(args, target, replay):
         build.loaded(args.portable, PORTABLE, PORTABLE)
         if getattr(args, "elan_rebuild", None):
             rebuild_kit(build, args.elan_rebuild)
+        if getattr(args, "lean_rebuild", None):
+            lean_rebuild_kit(build, args.lean_rebuild, kit, tools)
         if args.elan:
             proxies = build.loaded(args.elan, ELAN, ELAN, "ELAN.json")
             report = metadata(args.elan, ELAN, "ELAN.json")
@@ -269,6 +301,15 @@ def manifest(z):
     files[LIST] = hashlib.sha256(body).hexdigest()
     require({FOLDER + name for name in files} == set(z.namelist()) and components(files) <= files.keys(),
             "incomplete package")
+    if LEAN_REBUILD + "SHA256SUMS" in files:
+        entries = {n[len(LEAN_REBUILD):]: h for n, h in files.items()
+                   if n.startswith(LEAN_REBUILD) and n != LEAN_REBUILD + "SHA256SUMS"}
+        manifest_data = "".join(f"{entries[k]}  {k}\n" for k in sorted(entries)).encode()
+        require(sum(k.startswith("Modules/") and k.endswith(".s") for k in entries) == 12120 and
+                sum(k.startswith("Windows-Runtime-Images/") and k.endswith(".s")
+                    for k in entries) == 174 and
+                hashlib.sha256(manifest_data).hexdigest() == files[LEAN_REBUILD + "SHA256SUMS"],
+                "incomplete Lean-Rebuild kit")
     return files
 
 
@@ -387,6 +428,7 @@ if __name__ == "__main__":
     parser.add_argument("--addon", type=Path, help="keep the replay subdirectory beside the base kit")
     parser.add_argument("--elan", type=Path, help="optional verified Elan-4.2.4 directory or kit ZIP")
     parser.add_argument("--elan-rebuild", type=Path, help="optional Elan-Rebuild ZIP from elan_kit.py")
+    parser.add_argument("--lean-rebuild", type=Path, help="optional Lean-Rebuild ZIP from lean_rebuild.py")
     inputs = ("kit", "builder", "portable", "replay", "modules")
     for key in inputs:
         parser.add_argument("--" + key, type=Path)

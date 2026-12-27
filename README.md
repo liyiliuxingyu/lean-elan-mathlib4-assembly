@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,16 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 85 阶段 · Windows 一键从汇编重建 Lean
+
+[离线重建包说明](windows/LEAN-REBUILD.md) · [x64 汇编驱动](windows/rebuild.s) · [重建输入与输出清单](windows/lean-rebuild.json) · [整合包](windows/COMPLETE.md)
+
+在现代 Windows x64 上解压 `Lean-Rebuild-Windows-x64.zip`，双击 `Build-Lean.cmd`。程序会在新的 `Run-*` 目录生成 `lean.exe`、`LakeMain.exe`、`Everything.exe` 等九个程序。看到成功提示后打开 `MATCH.txt` 查看每一个参考摘要。单独运行 `LeanRebuild.exe --lean` 可只链接 Lean。用 `--check` 可在内存里核对两组汇编。
+
+- 12,120 份模块汇编加 174 份内核、运行时、求解器和入口汇编。用[手写建库器](tools/PACK.md)重建四个库和十二个目标文件，再用包内 LLVM 链接器完成链接。用户无需另装 Python、Clang 或 Lean。打包用的开发脚本、链接器、启动对象和外部库仍有各自的依赖。
+- 从中文路径实测，4 个库、12 个目标文件和 9 个 EXE 共 **3,344,277,058 字节**，逐字节比对一致。六处独立的损坏输入均被拒绝。[交叉检查](tests/export/lean_rebuild_check.py)用已有的模块和运行时报告独立推导参考值。
+- 完整 Windows 包可选入 Lean 重建，与 Elan 代理和 Elan 重建一起启用时，`Test-All.cmd` 运行七组自测。编译新源文件和核对证明仍需配套的 `.olean`。手写证明检查范围见第 84 阶段。Windows 7 x64 仅做了[独立便携包](windows/README.md)的兼容检查。
 
 ## 第 84 阶段 · 三分支枚举与同类型字段
 

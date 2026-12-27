@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Make the offline x64 Windows Lean rebuild kit from trusted, pinned exports."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+from link_assembly import HERE, hash_path, require
+from assembly_suite import LIBS, LIBRARIES, GROUPS, PROGRAMS
+from build import coff
+
+NAME = "Lean-Rebuild"
+RUNTIME = "Windows-Runtime-Images"
+PROFILE = HERE / "lean-rebuild.json"
+EXE = "LeanRebuild.exe"
+LIST = "SHA256SUMS"
+ENTRY = ("Build-Lean.cmd", "README.txt", EXE)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def safe(key):
+    # All exported paths are ASCII and relative.
+    require(re.fullmatch(r"[a-zA-Z0-9_.+/-]{1,128}", key) and
+            all(s and not s.endswith(".") and
+                not re.fullmatch(r"(?i)(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])", s.split(".")[0])
+                for s in key.split("/")), "bad path " + key)
+    return key
+
+
+def profile():
+    meta = json.loads(PROFILE.read_bytes())
+    require(meta["schema"] == 1 and
+            set(meta) == {"modules", "support", "packer", "exports", "tools", "licenses",
+                          "inputs", "products", "schema", "source_manifest"}, "unrecognized kit profile")
+    for key in ("modules", "support", "packer", "exports", "source_manifest"):
+        require(re.fullmatch("[0-9a-f]{64}", meta[key]), "invalid digest " + key)
+    for field in ("inputs", "licenses", "tools", "products"):
+        rows = meta[field]
+        require(len(rows) == len(set(k.lower() for k in rows)), "duplicate " + field)
+        for k, v in rows.items():
+            safe(k)
+            require(re.fullmatch("[0-9a-f]{64}", v), "invalid digest " + k)
+    require(all(k.startswith("LICENSES/") for k in meta["licenses"]), "bad notice path")
+    tools = meta["tools"]
+    require(len(tools) == 41 and "bin/ld.lld.exe" in tools and
+            all(k in ("bin/ld.lld.exe",) or
+                k.startswith("bin/") and k.endswith(".dll") or
+                k.startswith("lib/") and k.endswith((".a", ".o")) for k in tools),
+            "wrong LLVM inputs")
+    drivers = {*("Native/programs/" + k + ".o" for k in PROGRAMS),
+               *("Support/" + k + ".o" for k in ["lean", "shell", "Everything", "Solver",
+                                                "ReplayModules", "replay_budget", "utf8"])}
+    require(set(meta["products"]) ==
+            drivers | {"Native/libLeanAsm.a"} | {"Support/" + k for k in LIBRARIES.values()} |
+            {v + ".exe" for v in GROUPS.values()}, "wrong output inventory")
+    return meta
+
+
+def response(name, tool="../Link", lib="Native", runtime="Support", plan="../Plan"):
+    driver = f"{runtime}/{name}.o"
+    extra = []
+    if name == "lean":
+        extra.append(f"{runtime}/shell.o")
+    elif name in PROGRAMS:
+        driver = f"{lib}/programs/{name}.o"
+    elif name == "ReplayModules":
+        extra.append(f"{runtime}/replay_budget.o")
+    extra.append(f"{runtime}/utf8.o")
+    if name == "lean":
+        extra.append(f"{plan}/frontend.def")
+    args = (["-m", "i386pep", "-Bstatic", "--threads=2", "-o", name+".exe",
+             f"{tool}/lib/crt2.o", f"{tool}/lib/crtbegin.o", f"-L{tool}/lib",
+             "--stack", "104857600", "--gc-sections", "--no-insert-timestamp",
+             driver, f"{lib}/libLeanAsm.a"] +
+            [f"{runtime}/{x}" for x in LIBRARIES.values()] + ["-l"+x for x in LIBS] +
+            extra + ["-lc++", "--start-group", "-lmingw32",
+                     f"{tool}/lib/clang/23/lib/windows/libclang_rt.builtins-x86_64.a",
+                     "-l:libunwind.a", "-lmoldname", "-lmingwex", "-lmsvcrt",
+                     "-ladvapi32", "-lshell32", "-luser32", "-lkernel32",
+                     "--end-group", f"{tool}/lib/crtend.o"])
+    return "".join('"'+s+'"\n' for s in args).encode("ascii")
+
+
+def controls(meta):
+    return {**meta["inputs"], **meta["licenses"],
+            **{"Link/" + k: v for k, v in meta["tools"].items()},
+            "bin/lean-pack.exe": meta["packer"], "Plan/frontend.def": meta["exports"],
+            **{"Plan/" + k + ".rsp": digest(response(k)) for k in GROUPS.values()}}
+
+
+def unpack(src, sha, dest, prefix, expected, inventory):
+    require(hash_path(src) == sha, "wrong export digest " + src.name)
+    with zipfile.ZipFile(src) as z:
+        rows = z.infolist()
+        require(sum(x.filename.endswith(".s") for x in rows) == expected, "wrong source count")
+        for row in rows:
+            k = safe(prefix + row.filename)
+            require(k.startswith(prefix or RUNTIME + "/"), "wrong source prefix")
+            f = dest / k
+            f.parent.mkdir(exist_ok=True, parents=True)
+            h = hashlib.sha256()
+            with z.open(row) as source, f.open("xb") as out:
+                while data := source.read(1024 * 1024):
+                    out.write(data)
+                    h.update(data)
+            inventory[k] = h.hexdigest()
+
+
+def prepare(dest, modules, support, builder, exports, packer):
+    meta = profile()
+    require(dest.name == NAME and not dest.exists() and not dest.is_relative_to(builder),
+            "use a separate new Lean-Rebuild folder")
+    require(os.name != "nt" or len(str(dest).encode("utf-16-le")) <= 256, "use a shorter path")
+    dest.mkdir(parents=True)
+    inventory = {}
+    unpack(modules, meta["modules"], dest, "Modules/", 12120, inventory)
+    unpack(support, meta["support"], dest, "", 174, inventory)
+    require({k: v for k, v in inventory.items() if not k.endswith(".s")} == meta["inputs"],
+            "unrecognized archive metadata")
+
+    def put(key, source):
+        target = dest / safe(key)
+        target.parent.mkdir(exist_ok=True, parents=True)
+        with target.open("xb") as f:
+            if isinstance(source, bytes):
+                f.write(source)
+            else:
+                with source.open("rb") as file:
+                    shutil.copyfileobj(file, f, 1024 * 1024)
+        inventory[key] = hash_path(target)
+
+    for key in meta["tools"]:
+        put("Link/" + key, builder / "llvm" / key)
+    for key in meta["licenses"]:
+        put(key, builder / key)
+    put("bin/lean-pack.exe", packer)
+    put("Plan/frontend.def", exports)
+    for name in GROUPS.values():
+        put("Plan/" + name + ".rsp", response(name))
+    require(controls(meta).items() <= inventory.items(), "changed tool, plan or license")
+    suite = json.loads((dest / RUNTIME / "Metadata/SUITE.json").read_bytes())
+    for group, name in GROUPS.items():
+        key = name + ".exe"
+        require(meta["products"][key] == suite["links"][group]["files"][key], "wrong " + key)
+    print("Prepared", len(inventory), "inputs", flush=True)
+    return inventory
+
+
+def generate(meta):
+    inputs = controls(meta)
+    libraries = {k: v for k, v in meta["products"].items() if "/" in k}
+    programs = {v + ".exe": meta["products"][v + ".exe"] for v in GROUPS.values()}
+    data = ['.section .rdata,"dr"']
+    tables = []
+    for label, rows in [("sources", inputs), ("objects", libraries), ("programs", programs)]:
+        tables.extend([".balign 8", label + ":"])
+        for i, (key, h) in enumerate(rows.items()):
+            path = safe(key).replace("/", "\\")
+            tag = label + str(i)
+            data.append(tag + ": .asciz " + json.dumps(path))
+            tables.extend([".quad " + tag, ".byte " + ",".join(map(str, bytes.fromhex(h)))])
+            if label == "programs":
+                arg = "@../Plan/" + key[:-4] + ".rsp"
+                data.append(tag + "_arg: .asciz " + json.dumps(arg))
+                tables.append(".quad " + tag + "_arg")
+        tables.append(".quad 0")
+    for mode in ("lean", "all"):
+        report = "LeanAsm Windows x64 / SHA-256 MATCH\r\n" + "".join(
+            h + "  " + key + "\r\n" for key, h in {**libraries, **programs}.items()
+            if mode == "all" or "/" in key or key == "lean.exe")
+        data.append("report_" + mode + ": .ascii " + json.dumps(report))
+        data.append(".set report_" + mode + "_size, " + str(len(report)))
+    return "\n".join(data + tables) + "\n"
+
+
+def compile_driver(dest):
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        w = Path(tmp)
+        (w / "rebuild-data.inc").write_bytes(generate(profile()).encode("ascii"))
+        code = "\n".join(coff(HERE.parent / "mathlib4/sha256.s")) + "\n"
+        (w / "sha256.s").write_bytes(code.encode("utf-8"))
+        for key, source in [("hash", "sha256.s"), ("driver", HERE / "rebuild.s")]:
+            subprocess.run(["as", "--64", source, "-o", key + ".o"], cwd=w, check=True)
+        subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.2", "--major-os-version",
+                        "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
+                        "--nxcompat", "--high-entropy-va", "-s", "-e", "win_start", "driver.o",
+                        "hash.o", "-lkernel32", "-lshell32", "-o", EXE], cwd=w, check=True)
+        with (dest / EXE).open("xb") as f:
+            f.write((w / EXE).read_bytes())
+        result = subprocess.check_output([dest / EXE, "--help"], cwd=w, timeout=30)
+        require(b"LeanRebuild / Windows x64" in result, "driver did not start")
+
+
+def inventory_bytes(files):
+    return "".join(files[k] + "  " + safe(k) + "\n" for k in sorted(files)).encode("ascii")
+
+
+def validate_inventory(contents):
+    """Bind all 12,294 source paths and bytes to the reviewed source archives."""
+    meta = profile()
+    sources = {k: h for k, h in contents.items() if k.endswith(".s")}
+    fixed = controls(meta)
+    for key, src, enc in launcher_files():
+        fixed[key] = digest(launch_bytes(src, enc))
+    require(len(sources) == 12294 and sum(k.startswith("Modules/") for k in sources) == 12120
+            and all(k.startswith(("Modules/", RUNTIME + "/")) for k in sources)
+            and digest(inventory_bytes(sources)) == meta["source_manifest"]
+            and set(contents) == set(sources) | set(fixed) | {EXE} and
+            fixed.items() <= contents.items() and re.fullmatch("[0-9a-f]{64}", contents[EXE]),
+            "kit changed, missing inputs or extra files (verify before running)")
+
+
+def launcher_files():
+    return [("Build-Lean.cmd", "Build-Lean.cmd", "ascii"),
+            ("README.txt", "Lean-Rebuild.txt", "utf-8-sig")]
+
+
+def launch_bytes(src, enc):
+    return (HERE / src).read_text(encoding=enc).replace("\n", "\r\n").encode(enc)
+
+
+def finish(dest, inventory):
+    compile_driver(dest)
+    for key, src, enc in launcher_files():
+        with (dest / key).open("xb") as f:
+            f.write(launch_bytes(src, enc))
+    for key in ENTRY:
+        inventory[key] = hash_path(dest / key)
+    validate_inventory(inventory)
+    with (dest / LIST).open("xb") as f:
+        f.write(inventory_bytes(inventory))
+
+
+def verify(dest):
+    require(dest.name == NAME and dest.is_dir(), "expected Lean-Rebuild folder")
+    contents = {}
+    for path in sorted(dest.rglob("*")):
+        require(not path.is_symlink() and path.resolve().is_relative_to(dest),
+                "unexpected link outside kit")
+        if path.is_file() and path != dest / LIST:
+            key = safe(path.relative_to(dest).as_posix())
+            contents[key] = hash_path(path)
+    validate_inventory(contents)
+    require(inventory_bytes(contents) == (dest / LIST).read_bytes(), "kit checksum list changed")
+    print("Verified", len(contents), "files", flush=True)
+    return contents
+
+
+def pack(dest, target, files):
+    require(not target.is_relative_to(dest), "choose a ZIP location outside the kit")
+    names = {**files, LIST: hash_path(dest / LIST)}
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(target, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for key in sorted(names):
+            item = zipfile.ZipInfo(NAME + "/" + key)
+            item.create_system = 3
+            item.compress_type = zipfile.ZIP_DEFLATED
+            item.external_attr = (0o100644 << 16)
+            with (dest / key).open("rb") as src, z.open(item, "w") as dst:
+                shutil.copyfileobj(src, dst, 1024 * 1024)
+    with zipfile.ZipFile(target) as z:
+        require(z.namelist() == [NAME + "/" + k for k in sorted(names)], "ZIP paths")
+        for k, h in names.items():
+            with z.open(NAME + "/" + k) as file:
+                check = hashlib.sha256()
+                while block := file.read(1024 * 1024):
+                    check.update(block)
+                require(h == check.hexdigest(), "ZIP mismatch " + k)
+    print("ZIP", len(names), hash_path(target), flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    action = p.add_mutually_exclusive_group(required=True)
+    action.add_argument("--create", type=Path, help="new Lean-Rebuild directory")
+    action.add_argument("--verify", type=Path, help="pristine Lean-Rebuild directory")
+    options = "modules support builder exports packer".split()
+    for opt in options + ["zip"]:
+        p.add_argument("--" + opt, type=Path)
+    args = p.parse_args()
+    dest = (args.create or args.verify).resolve()
+    if args.create:
+        if not all(getattr(args, k) for k in options):
+            p.error("--create needs --modules, --support, --builder, --exports and --packer")
+        inputs = (getattr(args, k).resolve(strict=True) for k in options)
+        finish(dest, prepare(dest, *inputs))
+    files = verify(dest)
+    if args.zip:
+        pack(dest, args.zip.resolve(), files)
+
+
+if __name__ == "__main__":
+    main()

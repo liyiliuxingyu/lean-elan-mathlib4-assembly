@@ -1,0 +1,50 @@
+从汇编重新生成 Lean、Lake 和 Mathlib 测试程序
+Windows x64 离线重建包 · Lean 4.39.0 夜间版（2026-12-19）
+
+请从可信来源取得完整 ZIP，并从独立渠道核对 ZIP 的 SHA-256。
+在现代 64 位 Windows 上把整包解压到短的本地路径，例如 E:\Lean-Rebuild。
+保留原有子目录。选择本人可写、其他人无法修改的位置。不要直接在 ZIP 里运行。
+建议解压前留出至少 10 GB 可用空间。每次完整重建都会再新建一套文件。
+
+双击 Build-Lean.cmd 即可。命令行也可以在本目录中运行
+    LeanRebuild.exe --check
+    LeanRebuild.exe --lean
+    LeanRebuild.exe --all
+
+--check 核对工具、计划、许可、清单，并在内存中回编全部输入。不会创建输出目录。
+--lean 建立四个静态库和十二个入口或辅助目标文件，再链接 lean.exe。
+--all 还会生成 LakeMain、LeanChecker、LeanExport、LeanIR、Leanc、
+Everything、Solver、ReplayModules 等八个 EXE。直接运行 EXE 默认也是 --all。
+批处理加 --batch 可免暂停执行完整重建。返回值 0 表示成功。
+全量读取和链接需要几分钟，越大的模块可能等待越久。关闭窗口会中断工作。
+
+完成后进入新建的 Run-xxxxxxxx-xxxxxxxx 目录，检查末行成功提示和 MATCH.txt。
+文件中列出全部已匹配的参考 SHA-256。运行时先检查 4 个库和 12 个目标文件，
+再逐个检查 EXE。若中途失败，请保留日志，忽略不完整目录，修好后再运行。
+先前成功的目录不会被覆盖。父目录路径最多 128 个 UTF-16 编码单元。
+可以在输出目录打开命令提示符，运行
+    .\lean.exe --version
+    .\Everything.exe 65 42 0
+仅 --all 会生成 Everything.exe。三个参数会产生三行结果，第一行应为
+    65 65 true false false true
+驱动本身不启动新生成的程序。
+
+程序与输入
+    Modules                       12,120 份规范化模块汇编
+    Windows-Runtime-Images        174 份内核、运行时、求解器与辅助汇编
+    bin\lean-pack.exe             手写 x64 汇编的回编、符号索引与打包工具
+    Link                          LLVM 链接器、启动文件、系统和第三方库
+    Plan                          固定链接参数与前端导出表
+    LICENSES                      许可和第三方声明
+    SHA256SUMS                    出厂时各文件摘要
+
+无需另装 Lean、Python、Clang、Rust 或 Git。输入目录不用提供已编译好的
+libLeanAsm.a 或 lean.exe。完整模块库包含 Mathlib。链接器按每个入口选择对象。
+这里使用可还原的汇编文本，其中一部分以字节和重定位表示。C++ 内核与运行时、
+第三方库及链接器仍有各自的上游来源。手写证明检查的覆盖范围请查项目文档。
+重建用的是固定版本的已验证输入。修改源码后需要另做导出和基线，检查会拒绝
+与参考输出不同的结果。摘要用于发现差异，无法证明一份来历不明的包安全。
+
+本包只负责从汇编重建二进制文件。编译导入 Mathlib 的新 Lean 源文件仍需要
+同一版本的 .olean、依赖库和工具链目录。请配合完整版 Lean-4.39 或 Lean-Builder。
+本包面向现代 Windows x64。Windows 7 x64 请单独使用便携包中的 Win7-Test.cmd。

@@ -1,7 +1,7 @@
 LeanAsm · Windows x64 离线版
 ==============================
 
-先完整解压到可写的短路径，例如 E:\LeanAsm。建议预留 20 GB 磁盘空间。
+先完整解压到可写的短路径，例如 E:\LeanAsm。含全部汇编输入时建议预留 30 GB 磁盘空间。
 请保留同级目录的名称。所有入口均可离线运行，无须安装 Elan、Python 或全局编译器。
 只处理可信的 Lean 文件、C 文件、汇编文件和编译缓存。Lean 可以在编译时执行代码。
 
@@ -12,8 +12,9 @@ LeanAsm · Windows x64 离线版
    编译及链接测试、证明复核测试。含 Elan-4.2.4 的包还会测试 Elan 和两个代理。
    如果包含 Elan-Rebuild，还会用 785 份汇编和随包的链接器重新生成 Elan，
    核对 SHA-256，再运行版本命令。可单独双击 Elan-Rebuild\Build-Elan.cmd。
-   同时包含两个 Elan 目录时通过标志为 PASS - all six Windows suites。
-   仅含一个时为 five，不含这两项时为 four。
+   如果有 Lean-Rebuild，最后还会从 12,294 份汇编重建 4 个库、12 个目标文件
+   和 9 个 EXE，逐一对比参考哈希。含这三个可选目录时通过标志为
+   PASS - all seven Windows suites。缺一项为 six，缺两项为 five，仅基础包为 four。
    测试会在相应目录留下结果。批处理可加 --batch 取得退出码。
 
 2. 如果目录中有 Lean-Builder\LeanAsmStudio.exe，双击打开中文构建窗口。
@@ -64,6 +65,17 @@ movabs rax, 0x0000000000000003 改成 movabs rax, 0x0000000000000005。
 保存后拖入脚本，在新目录运行 Program.exe 7 2 应输出 32。
 这个入口使用手写汇编，只接受 UInt64 子集。需要完整 Lean 或 Mathlib 时使用 Lean-Builder。
 
+从汇编重建 Lean、Lake 和 Mathlib 程序
+-------------------------------------
+
+如果有 Lean-Rebuild，双击其中的 Build-Lean.cmd 即可重建。
+成功后在 Lean-Rebuild\Run-数字字母-数字字母 中查看 MATCH.txt、Native 和 Support。
+打开该输出目录中的命令提示符，运行 .\lean.exe --version 或 .\Everything.exe 65 42 0。
+如果只想核对输入，可在 Lean-Rebuild 运行 LeanRebuild.exe --check。
+每次重新链接都会新建一个目录。它不会替换 Lean-4.39 或修改全局工具链。
+新程序如需编译带 import 的源文件，仍要用匹配的 .olean 和配套依赖。
+请在有足够空间时重建。每次全量生成都会额外占用约 3.5 GB。
+
 用汇编重建静态库
 ----------------
 
@@ -71,7 +83,7 @@ movabs rax, 0x0000000000000003 改成 movabs rax, 0x0000000000000005。
 在新建的 Library-数字-数字 中可看到有符号索引的 libImages.a。
 如另有 Windows-Runtime-Images，把解压后含 TARGET.txt 的文件夹拖到同一脚本。
 它会从 174 份汇编重建内核、运行时、求解器的三份库和七个独立目标文件。
-完整 Lean 和 Mathlib 的 12,120 份模块汇编在单独的 PortableRecovery 包中。
+完整 Lean 和 Mathlib 的 12,120 份模块汇编见 Lean-Rebuild\Modules 或单独的 PortableRecovery 包。
 这两组输入可用于重建本版的链接文件。具体命令见仓库 tools/PACK.md。
 
 Windows 7 x64 兼容检查

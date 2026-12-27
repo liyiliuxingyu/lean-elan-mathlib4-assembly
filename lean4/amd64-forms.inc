@@ -21,7 +21,9 @@
 .equ SIGN8,9
 .equ SIGN32,12
 .equ LIT0,32                       # implicit compare predicate
+.equ LIT1,33
 .equ LIT3,35
+.equ LIT4,36
 .macro enc_row name,a,b,c,opcode,mode=0,ext=0,tail=0
 1:  .ascii "\name"
     .zero 12-(.-1b)
@@ -125,9 +127,15 @@ enc_alu cmp,7
     enc_load tzcnt,\w,\w,_ex+PF3+ESC+0xbc
     enc_store bt,\w,_ex+ESC+0xa3
     enc_store bts,\w,_ex+ESC+0xab
+    enc_load bsr,\w,\w,_ex+ESC+0xbd
+    enc_store btr,\w,_ex+ESC+0xb3
+    enc_store cmpxchg,\w,_ex+ESC+0xb1
+    enc_store xadd,\w,_ex+ESC+0xc1
     enc_gimm bt,\w,_ex+ESC+0xba,4,1
     enc_gimm bts,\w,_ex+ESC+0xba,5,1
     .irp m,0,M
+        enc_row shld,\m+\w,\w,I,_ex+ESC+0xa4,STORE,0,1
+        enc_row shrd,\m+\w,\w,I,_ex+ESC+0xac,STORE,0,1
         enc_row imul,\w,\m+\w,I,_ex+0x6b,LOAD,0,SIGN8
         enc_row imul,\w,\m+\w,I,_ex+0x69,LOAD,0,_wide
     .endr
@@ -153,6 +161,9 @@ enc_shift sar,7
 # Control flow. Local long branches are explicitly marked {disp32}.
 enc_row ret,0,0,0,0xc3
 enc_row int3,0,0,0,0xcc
+enc_row ud2,0,0,0,ESC+0x0b
+enc_row pause,0,0,0,PF3+0x90
+enc_row prefetcht2,M+1,0,0,ESC+0x18,GROUP,3
 enc_row nop,0,0,0,0x90
 enc_row lock,0,0,0,0xf0
 enc_row cdqe,0,0,0,W+0x98
@@ -229,6 +240,31 @@ enc_vec pand,P66+0xdb
 enc_vec por,P66+0xeb
 enc_vec pxor,P66+0xef
 enc_vec pmuludq,P66+0xf4
+enc_vec addpd,P66+0x58
+enc_vec mulpd,P66+0x59
+enc_vec packsswb,P66+0x63
+enc_vec packssdw,P66+0x6b
+enc_vec paddd,P66+0xfe
+enc_vec pandn,P66+0xdf
+enc_vec pcmpeqb,P66+0x74
+enc_vec pcmpeqd,P66+0x76
+enc_vec pcmpgtd,P66+0x66
+enc_vec psubd,P66+0xfa
+enc_vec psubq,P66+0xfb
+enc_vec psrlq,P66+0xd3
+enc_vec unpcklps,0x14
+enc_vec cvtdq2pd,PF3+0xe6,8
+enc_row movhpd,M+8,X,0,P66+ESC+0x17,STORE
+enc_row movmskpd,4,X,0,P66+ESC+0x50,LOAD
+enc_row movmskps,4,X,0,ESC+0x50,LOAD
+enc_row pmovmskb,4,X,0,P66+ESC+0xd7,LOAD
+enc_row pextrw,4,X,I,P66+ESC+0xc5,LOAD,0,1
+enc_row psllw,X,I,0,P66+ESC+0x71,GROUP,6,1
+enc_row psrad,X,I,0,P66+ESC+0x72,GROUP,4,1
+enc_row psrlq,X,I,0,P66+ESC+0x73,GROUP,2,1
+enc_vec cmpneqpd,P66+0xc2,16,LIT4
+enc_vec cmpltsd,PF2+0xc2,8,LIT1
+enc_vec cmpneqsd,PF2+0xc2,8,LIT4
 enc_vec subpd,P66+0x5c
 enc_vec divpd,P66+0x5e
 enc_vec ucomiss,0x2e,4
@@ -257,8 +293,8 @@ enc_vec cvtss2sd,PF3+0x5a,4
     enc_vec cmpunord\suf,\p+0xc2,\w,LIT3
     enc_row cvtt\suf\()2si,4,X,0,\p+ESC+0x2c,LOAD
     enc_row cvtt\suf\()2si,8,X,0,\p+W+ESC+0x2c,LOAD
-    enc_row cvtsi2\suf,X,4,0,\p+ESC+0x2a,LOAD
-    enc_row cvtsi2\suf,X,8,0,\p+W+ESC+0x2a,LOAD
+    enc_load cvtsi2\suf,X,4,\p+ESC+0x2a
+    enc_load cvtsi2\suf,X,8,\p+W+ESC+0x2a
 .endm
 enc_scalar sd,PF2,8
 enc_scalar ss,PF3,4

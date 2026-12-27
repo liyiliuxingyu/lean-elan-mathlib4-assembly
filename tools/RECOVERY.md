@@ -216,6 +216,38 @@ build/decoder-check.exe build/linux-code.bin x86_64-unknown-linux-musl
 
 两边分别去重。每条指令都核对长度和 Intel 文本。启用 `TEST_ENCODER` 后还会对全部 167,405,416 条指令逐条重新编码，要求与原机器码完全一致。多字节填充用 `nop` 加长度表示，写出源码时生成 `.nops 长度`。每种编码还会把可读长度从零逐步增加到原长度减一，所有不完整输入均应失败。指令流的对照本身不检验 ELF 或 COFF 的符号重建。
 
+## 内核、运行时与求解器的指令
+
+[逐条回编函数](../lean4/amd64-render.inc)接收机器码，输出一行 Intel 指令。它会调用同一套手写编码器核对长度和每个字节。无法精确表达时返回失败，调用方不能把指令悄悄换成数据。开发测试可以单独运行，不需要下载 Lean 或 LLVM。
+
+```powershell
+as --64 --defsym LEANASM_COFF=1 lean4/amd64-decode.inc -o build/decoder.o
+as --64 --defsym LEANASM_COFF=1 lean4/amd64-encode.inc -o build/encoder.o
+as --64 --defsym LEANASM_COFF=1 lean4/amd64-render.inc -o build/render.o
+gcc -Wall -Wextra -Werror -O3 tests/export/render_check.c build/decoder.o build/encoder.o build/render.o -o build/render-check.exe
+build/render-check.exe
+```
+
+例如 `48 8B 80 00 00 00 00` 解码为 `mov rax, qword ptr [rax]`。去掉四个零字节后，普通汇编器也能表示相同的寻址方式。如果这里是供链接器填写的 COFF `SECREL` 字段，删掉四个字节就会破坏重定位。回编时使用 `{disp32} mov rax, qword ptr [rax]` 保留它。类似地，`rex64 jmp r12` 保留间接跳转的 REX.W 位。Linux 动态 TLS 的 `data16 lea` 与 `data16 data16 rex64 call` 保留链接器预期的指令长度。这里的数字跳转操作数表示相对于下一条指令的字节距离。
+
+要对照发布时的三个归档，把 `$assembly` 设为含 `Windows/Runtime`、`Windows/Solver` 和 `Linux/Runtime` 的目录。[提取器](../tests/export/runtime_sections.py)检查归档的 SHA-256，按单元读取非空可执行节。Linux 归档中的三个重复入口和单独的 Everything 示例不计入编译单元。
+
+```powershell
+python -B tests/export/runtime_sections.py $assembly build/runtime-code
+gcc -O3 -DTEST_ENCODER -DTEST_RENDER tests/export/decoder_check.c build/decoder.o build/encoder.o build/render.o $llvmLib -o build/runtime-check.exe
+build/runtime-check.exe build/runtime-code/lean.bin x86_64-w64-windows-gnu
+build/runtime-check.exe build/runtime-code/solver.bin x86_64-w64-windows-gnu
+build/runtime-check.exe build/runtime-code/elf.bin x86_64-unknown-linux-musl
+```
+
+| 归档 | 单元 | 非空代码节 | 代码字节 | 逐条回编 | 拒绝截断输入 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Windows Lean C++ | 77 | 3,687 | 818,174 | 221,106 | 116,132 |
+| Windows CaDiCaL | 92 | 2,642 | 1,156,272 | 293,149 | 207,523 |
+| Linux Lean、CaDiCaL、Platform.c | 170 | 4,511 | 1,877,683 | 484,505 | 276,185 |
+
+两个平台的 CaDiCaL 各有 3 个单元没有非空代码节。三个归档共核对 998,760 条指令，包括前缀和对齐填充。还用同一个 `runtime-check.exe` 复测了上面两批 Lean 指令流。这项测试只比较指令，整份目标文件还要核对节表、符号、重定位和异常处理数据。
+
 ## 验收范围
 
 | 已复核项目 | Windows AMD64 COFF | Linux x86-64 ELF |

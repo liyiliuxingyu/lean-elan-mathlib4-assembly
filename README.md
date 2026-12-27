@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 73 阶段 · 内核、运行时和求解器的指令回编
+
+Windows 的 77 个 Lean C++ 单元和 92 个 CaDiCaL 单元，加上 Linux 的 170 个单元，共有 10,840 个非空代码节。[手写汇编](lean4/amd64-render.inc)逐条解码和回编了其中的 998,760 条指令，机器码逐字节一致。也用相同方法复测了原来两批共 167,405,416 条 Lean 指令。
+
+[对照测试](tools/RECOVERY.md#内核运行时与求解器的指令)包括线程局部存储、原子操作、向量指令和需要保留位移宽度的重定位位置。没有完整输入时，运行[小型回归](tests/export/render_check.c)也能检查扩展的拼写和拒绝条件。这一阶段的计数只覆盖指令流。
 
 ## 第 72 阶段 · 在 Windows 窗口中编辑汇编并生成 EXE
 

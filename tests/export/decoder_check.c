@@ -55,10 +55,27 @@ typedef struct {
 extern __attribute__((sysv_abi)) int lean_asm_encode_x64(
     const char *, size_t, unsigned char *, Fixup *);
 
+#ifdef TEST_RENDER
+extern __attribute__((sysv_abi)) int lean_asm_render_x64(
+    const unsigned char *, size_t, char *, size_t);
+#endif
+
 static void encode(const uint8_t *p, unsigned len, const char *line) {
     char alt[256];
     unsigned char data[32];
     Fixup ref;
+#ifdef TEST_RENDER
+    memset(alt, 0x6f, sizeof alt);
+    if (lean_asm_render_x64(p, len, alt, 224) != (int)len) {
+        fprintf(stderr, "cannot render <%s>: ", line);
+        for (unsigned j = 0; j < len; ++j) fprintf(stderr, "%02x", p[j]);
+        fputc('\n', stderr);
+        exit(1);
+    }
+    CHECK(memchr(alt, 0, 224) != NULL && *alt == '\t');
+    CHECK(memcmp(alt + 224, "oooooooooooooooooooooooooooooooo", 32) == 0);
+    line = alt;
+#else
     /* Like the actual source writers, preserve the NOP size and force
      * a near branch when its target could also use a short encoding. */
     if (strstr(line, "nop")) {
@@ -69,6 +86,7 @@ static void encode(const uint8_t *p, unsigned len, const char *line) {
         snprintf(alt, sizeof alt, "\t{disp32} %.191s", line + 1);
         line = alt;
     }
+#endif
     memset(data, 0x6f, sizeof data);
     int n = lean_asm_encode_x64(line, strlen(line), data, &ref);
     CHECK(n == (int)len && ref.length == 0);

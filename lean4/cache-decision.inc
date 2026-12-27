@@ -110,8 +110,8 @@
     mov [rsp+32],eax
     mov rdi,[rsp]
     call lean_dec
-    cmp dword ptr [rsp+32],0
-    je .Ldc_wrong
+    cmp dword ptr [rsp+32],1            # exhausted conversion budget is not success
+    jne .Ldc_wrong
     mov ecx,[rsp+8]
     sub ecx,IX_DATA
     mov rax,[rsp+16]

@@ -281,6 +281,8 @@
     br_constructor 1,right
     inc qword ptr [rip+.Lbranches]
 .Lbr_pick:
+    cmp qword ptr [rbp+REQUIRE_RECORD],REQUIRE_DATA
+    je .Lbr_select                     # the caller also checks the descriptor
     cmp qword ptr [rbp+REQUIRE_RECORD],0
     je .Lbr_select
     cmp qword ptr [r12+BR_PARAMS],3

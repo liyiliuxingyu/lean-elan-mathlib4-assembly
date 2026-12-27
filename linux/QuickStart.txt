@@ -160,6 +160,14 @@ acrossFold 从另一个模块导入证明。两条命令都应静默成功，退
     bin/lean-v5-check examples/v5/VariantForward.olean acrossFold VariantTests=examples/v5/VariantTests.olean
 
 把第一条命令中的 VariantTests.mapped 改为 VariantTests.reversed 应返回 1。
+
+OperationTests 演示单字段结构中的运算、关系、比较函数和容器。compareBeta 会把比较函数应用到两个参数。
+wrapNeutral 检查字段类型依赖于模块中另一个已验证的数据类型时的消去规则。示例命令如下。
+
+    bin/lean-cache-check examples/OperationTests.olean OperationTests.compareBeta
+    bin/lean-v5-check examples/v5/OperationForward.olean acrossWrap OperationTests=examples/v5/OperationTests.olean
+
+把第一条命令中的 OperationTests.compareBeta 改为 OperationTests.higher 应返回 1。
 这个样例交换了链表构造器的两个字段，超出了当前检查器支持的形状。
 
 一次检查整个样例模块中的定理

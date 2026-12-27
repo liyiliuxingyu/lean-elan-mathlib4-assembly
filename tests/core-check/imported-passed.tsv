@@ -1,3 +1,4 @@
+Init.Core	Array.mk.inj
 Init.Core	Bool.of_not_eq_false
 Init.Core	Bool.of_not_eq_true
 Init.Core	Decidable.byContradiction
@@ -47,6 +48,7 @@ Init.Core	PSum.nonemptyRight
 Init.Core	PUnit.eq_punit
 Init.Core	PUnit.subsingleton
 Init.Core	Prod.eta
+Init.Core	Prod.lexLt_def
 Init.Core	Prod.map_apply
 Init.Core	Prod.map_fst
 Init.Core	Prod.map_snd
@@ -65,6 +67,7 @@ Init.Core	Sum.inl.inj
 Init.Core	Sum.inr.inj
 Init.Core	Sum.nonemptyLeft
 Init.Core	Sum.nonemptyRight
+Init.Core	Task.pure.inj
 Init.Core	ULift.up.inj
 Init.Core	cast_eq
 Init.Core	decidable_of_decidable_of_eq.proof_1
@@ -83,6 +86,8 @@ Init.Core	false_ne_true
 Init.Core	false_of_ne
 Init.Core	false_of_true_eq_false
 Init.Core	false_of_true_iff_false
+Init.Core	ge_iff_le
+Init.Core	gt_iff_lt
 Init.Core	heq_comm
 Init.Core	heq_of_eq
 Init.Core	heq_of_eqRec_eq
@@ -142,6 +147,10 @@ Init.Core	instSubsingletonEmpty
 Init.Core	instSubsingletonPEmpty
 Init.Core	instSubsingletonPUnit
 Init.Core	instSubsingletonProd
+Init.Core	le_of_eq_of_le
+Init.Core	le_of_le_of_eq
+Init.Core	lt_of_eq_of_lt
+Init.Core	lt_of_lt_of_eq
 Init.Core	mt
 Init.Core	ne_comm
 Init.Core	ne_false_of_self
@@ -217,6 +226,7 @@ Init.Prelude	id_eq
 Init.Prelude	instDecidableAnd.proof_1
 Init.Prelude	instDecidableAnd.proof_2
 Init.Prelude	instDecidableOr.proof_1
+Init.Prelude	instNonemptyOfInhabited
 Init.Prelude	ne_false_of_eq_true
 Init.Prelude	ne_true_of_eq_false
 Init.Prelude	of_decide_eq_false
@@ -394,6 +404,7 @@ Mathlib.Logic.Function.Basic	Function.update_self
 Mathlib.Logic.Lemmas	Eq.heq
 Mathlib.Logic.Lemmas	HEq.eq
 Mathlib.Logic.Nonempty	Nonempty.congr
+Mathlib.Logic.Nonempty	Nonempty.elim_to_inhabited
 Mathlib.Logic.Nonempty	Nonempty.exists
 Mathlib.Logic.Nonempty	Nonempty.forall
 Mathlib.Logic.Nonempty	Nonempty.imp
@@ -408,5 +419,9 @@ Mathlib.Logic.Nonempty	nonempty_sum
 Mathlib.Logic.Nonempty	nonempty_ulift
 Mathlib.Logic.Nonempty	not_nonempty_iff_imp_false
 Mathlib.Logic.Nonempty	subsingleton_of_not_nonempty
+Mathlib.Logic.Unique	PUnit.default_eq_unit
+Mathlib.Logic.Unique	Pi.default_apply
+Mathlib.Logic.Unique	Pi.default_def
+Mathlib.Logic.Unique	Unique.mk'._proof_1
 Mathlib.Logic.Unique	Unique.subtypeEq'._proof_10
 Mathlib.Logic.Unique	Unique.subtypeEq._proof_9

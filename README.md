@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 82 阶段 · 汇编内核检查单字段结构
+
+[Windows](windows/README.md) 和 [Linux](linux/README.md) 的缓存检查器共用[九种字段形状](lean4/cache-operation.inc)。包括默认值、一元与二元运算、谓词、关系、返回其他数据类型的函数和容器。可处理 `Inhabited`、`LE`、`LT`、`BEq` 和 `Array` 等声明。按类型和规则核验，投影时将实际参数代入字段类型。
+
+- Windows x64 对固定 4.39 快照运行 [`--library`](tests/v5/proofs.md#带导入的全库检查)，12,120 个模块中通过 **5,663 / 585,804** 条，保留旧版 4,818 条并新增 845 条。其余 580,141 条暂不支持。Mathlib 自身通过 3,130 / 478,189。这里仅统计手写内核的检查结果。[官方内核重放](windows/COMPLETE.md)另计。
+- 两端均对[单字段样本](tests/core-check/cache.md#单字段运算与谓词)执行 1,203 项检查，包括 996 处独立篡改。固定 4.19 样本通过 427 / 1,612 条。4.39 六个 Init 模块提供依赖后通过 257 / 662 条。不同配置可能重复检查同一条定理。
+- Windows 便携包启用两套缓存后共 237 项自测，另比对两份导入报告。现代 Windows 的 Lean、C、汇编和目标文件构建窗口见下一节。
 
 ## 第 81 阶段 · 在 Windows 窗口里从 Lean、C、汇编或目标文件开始
 

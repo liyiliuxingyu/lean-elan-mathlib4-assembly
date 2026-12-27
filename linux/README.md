@@ -98,6 +98,8 @@ cmp image.o examples/Demo.o
 
 [可选值、链表与和类型](../tests/core-check/cache.md#可选值、链表与和类型)使用 `branches.py --variant`。打包时传入 `VARIANT_FIXTURES="$PWD/build/variant"`。解压后可用 `bin/lean-v5-check examples/v5/VariantTests.olean VariantTests.mapped` 验证链表的右折叠。
 
+[单字段运算与谓词](../tests/core-check/cache.md#单字段运算与谓词)使用 `branches.py --operation`。按说明生成 `build/operation/v2` 和 `build/operation/v5` 后，打包时传入 `OPERATION_FIXTURES="$PWD/build/operation"`。解压后执行 `bin/lean-v5-check examples/v5/OperationTests.olean OperationTests.wrapNeutral` 验证容器字段的消去。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

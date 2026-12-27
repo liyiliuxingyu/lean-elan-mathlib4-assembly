@@ -23,6 +23,7 @@ PRODUCT = ("ProductTests", "ProductForward")
 DEPENDENT = ("DependentTests", "DependentForward")
 VARIANT = ("VariantTests", "VariantForward")
 PEANO = ("PeanoTests", "PeanoForward")
+OPERATION = ("OperationTests", "OperationForward")
 
 
 class V2(Module):
@@ -39,7 +40,16 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == VARIANT:
+    if stems == OPERATION:
+        good = ("defaultAt get useUnary useBinary usePred useRel twin nested levels beta betaRel "
+                "betaBinary eta etaRel recPoint recDefault recUnary recBinary recPred recRel "
+                "computed neutral two measured compared items maybe recMeasure recCompare recWrap "
+                "recFirst wrapEta wrapBeta compareBeta measureBeta wrapLevels wrapNeutral "
+                "compareNeutral").split()
+        unsupported = ("third", "extra", "higher", "high")
+        forwarded = ("acrossPoint", "acrossUnary", "acrossBinary", "acrossPred",
+                     "acrossRel", "acrossDefault", "acrossCompare", "acrossWrap", "acrossItems")
+    elif stems == VARIANT:
         good = ("optional absent present seqInd other empty head tail fold mapped neutral nested "
                 "split left right same general proofLeft proofRight multi paired alternate "
                 "useHead useBase stuck useLeft useRight useNone useSome").split()
@@ -159,8 +169,8 @@ def verify(exe, saved, work, split, stems):
         variant_changes(word, val, cv, bad, split)
     elif stems == PEANO:
         peano_changes(word, val, cv, bad, split)
-    elif stems in (PRODUCT, DEPENDENT):
-        product_changes(word, val, cv, bad, split, stems == DEPENDENT)
+    elif stems in (PRODUCT, DEPENDENT, OPERATION):
+        product_changes(word, val, cv, bad, split, stems)
     elif stems == SINGLETON:
         singleton_changes(word, val, cv, bad, split)
     elif stems == NULLARY:
@@ -176,13 +186,27 @@ def verify(exe, saved, work, split, stems):
           f"including {mutations} mutations")
 
 
-def product_changes(word, val, cv, bad, split, dependent):
+def product_changes(word, val, cv, bad, split, stems):
+    dependent = stems == DEPENDENT
+    operation = stems == OPERATION
+
     def after(tree, n, slot=24):
         for _ in range(n):
             tree = word(tree+slot)
         return tree
 
-    if dependent:
+    if operation:
+        families = (("Default", "recDefault", "Point", 1, False),
+                    ("Point", "recPoint", "Unary", 1, False),
+                    ("Unary", "recUnary", "Binary", 1, False),
+                    ("Binary", "recBinary", "Unary", 1, False),
+                    ("Pred", "recPred", "Rel", 1, False),
+                    ("Rel", "recRel", "Twin", 1, False),
+                    ("Measure", "recMeasure", "Compare", 1, False),
+                    ("Compare", "recCompare", "Measure", 1, False),
+                    ("Wrap", "recWrap", "First", 1, False),
+                    ("First", "recFirst", "Wrap", 1, False))
+    elif dependent:
         families = (("Bundle", "recursor", "Other", 2, True),
                     ("Total", "eliminate", "Bundle", 2, True),
                     ("Filtered", "select", "Wrong", 2, False))
@@ -198,7 +222,7 @@ def product_changes(word, val, cv, bad, split, dependent):
             bad(key, ty+offset, value)
         for off in range(56, 63 if split else 59):
             bad(key, ty+off, 1 ^ (word(ty+56) >> (8*(off-56)) & 255), 1)
-        bad(key, cv(name)+24, word(cv("TooHigh")+24))
+        bad(key, cv(name)+24, word(cv("High" if operation else "TooHigh")+24))
         bad(key, ctor+16, word(cv(other)+8))
         for offset, value in ((24, 3), (32, 1), (40, 1), (40, 7)):
             bad(key, ctor+offset, value)
@@ -248,6 +272,50 @@ def product_changes(word, val, cv, bad, split, dependent):
         if count == 2:
             bad(key, body+16, word(word(body+8)+16))
 
+        if operation and name in ("Compare", "Measure", "First", "Wrap"):
+            ctor_domain = word(after(word(cv(name+".mk")+24), 1)+16)
+            minor = word(after(word(cv(name+".rec")+24), 2)+16)
+            minor_domain = word(minor+16)
+            rhs_domain = word(after(word(rule+24), 3)+16)
+            for field in (ctor_domain, minor_domain, rhs_domain):
+                if name in ("Compare", "Measure"):
+                    result = after(field, 2 if name == "Compare" else 1)
+                    # No argument levels are allowed for a closed result.
+                    bad(key, result+16, word(cv(name)+16))
+                    bad(key, result+8, word(cv("Flag.on")+8))
+                    bad(key, result+8, word(cv("Rel")+8))
+                else:
+                    head = word(field+8)
+                    bad(key, field+16, head)
+                    bad(key, head+16, 1)
+                    # The record cannot use itself as its own parameter
+                    # family. Another record or a constructor also fails.
+                    for alien in (name, "Unary", "Maybe.full"):
+                        bad(key, head+8, word(cv(alien)+8))
+            dependency = {"Compare": "Flag", "Measure": "Counter",
+                          "First": "Maybe", "Wrap": "Seq"}[name]
+            bad(key, val(dependency)+40, 1)
+            bad(key, val(dependency)+57, 1, 1)
+        if operation and name in ("Unary", "Binary", "Pred", "Rel"):
+            # The same field is open over A at depths 0, 1, 2. Replacing
+            # even one binder by the motive, field or a fresh variable
+            # must fail, including a forged RHS with a valid minor type.
+            ctor_domain = word(after(word(cv(name+".mk")+24), 1)+16)
+            minor = word(after(word(cv(name+".rec")+24), 2)+16)
+            minor_domain = word(minor+16)
+            rhs_domain = word(after(word(rule+24), 3)+16)
+            for depth, field in enumerate((ctor_domain, minor_domain, rhs_domain)):
+                a = word(field+16)
+                require(word(a+8) == 2*depth+1, name, depth)
+                bad(key, a+8, 2*depth+3)
+                if name in ("Binary", "Rel"):
+                    inner = word(field+24)
+                    bad(key, inner+16, a)
+                if name in ("Pred", "Rel"):
+                    last = after(field, 1 if name == "Rel" else 0)
+                    bad(key, last+24, a)
+                else:
+                    bad(key, field+24, a)
         if dependent:
             # Change B x to B B or x x in the constructor, its minor and its
             # computational rule. The reifier must check all three telescopes.
@@ -265,7 +333,18 @@ def product_changes(word, val, cv, bad, split, dependent):
 
     # A projection is not a free selector. The subject, module and
     # checked ordinal have to agree for both inference and reduction.
-    if dependent:
+    if operation:
+        projections = (("Default.get", "defaultAt", 1, "Point"),
+                       ("Point.get", "get", 1, "Default"),
+                       ("Unary.run", "useUnary", 1, "Binary"),
+                       ("Binary.run", "useBinary", 1, "Unary"),
+                       ("Pred.test", "usePred", 1, "Rel"),
+                       ("Rel.test", "useRel", 1, "Twin"),
+                       ("Compare.run", "compared", 1, "Measure"),
+                       ("Measure.run", "measured", 1, "Compare"),
+                       ("First.item", "maybe", 1, "Wrap"),
+                       ("Wrap.items", "items", 1, "First"))
+    elif dependent:
         projections = (("Bundle.fst", "first", 2, "Other"), ("Bundle.snd", "second", 2, "Other"),
                        ("Total.snd", "total", 2, "Bundle"), ("Filtered.val", "property", 2, "Wrong"),
                        ("Filtered.property", "property", 2, "Wrong"))
@@ -279,6 +358,15 @@ def product_changes(word, val, cv, bad, split, dependent):
             bad(key, node+16, value)
         if count == 2:
             bad(key, node+16, 4-word(node+16))
+
+    if operation:
+        # r x y does not entail r x x or r y y. Both altered statements
+        # are well typed and must be rejected by the native kernel.
+        goal = after(word(cv("betaRel")+24), 5)
+        left = word(goal+8)
+        bad("betaRel", goal+16, word(left+16), core=True)
+        bad("betaRel", left+16, word(goal+16), core=True)
+        return
 
     # Keep both fields well typed but substitute the wrong component.
     # Only the kernel's equality test should reject this attempted eta.
@@ -820,6 +908,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--operation", action="store_true", help="test single-field operations and predicates")
     modes.add_argument("--variant", action="store_true", help="test options, lists and sums")
     modes.add_argument("--peano", action="store_true", help="test zero, successor and induction")
     modes.add_argument("--dependent", action="store_true", help="test dependent pairs and subtypes")
@@ -835,7 +924,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = (VARIANT if opts.variant else
+    stems = (OPERATION if opts.operation else VARIANT if opts.variant else
              PEANO if opts.peano else DEPENDENT if opts.dependent else
              PRODUCT if opts.product else
              SINGLETON if opts.singleton else

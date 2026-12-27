@@ -103,7 +103,7 @@ def baseline(toolchain, examples, checker):
                  "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
                  "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
                  "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
-                 "VariantTests", "VariantForward"):
+                 "VariantTests", "VariantForward", "OperationTests", "OperationForward"):
         original = "c"+stem[1:] if stem.startswith("Cache") else stem
         shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
         run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
@@ -121,6 +121,7 @@ def baseline(toolchain, examples, checker):
     run(checker, "DependentForward.olean", "acrossSecond", "--lean-path", cwd=examples, env=env)
     run(checker, "PeanoForward.olean", "importedStep", "--lean-path", cwd=examples, env=env)
     run(checker, "VariantForward.olean", "acrossFold", "--lean-path", cwd=examples, env=env)
+    run(checker, "OperationForward.olean", "acrossWrap", "--lean-path", cwd=examples, env=env)
     print("Lean 4.19.0: built and checked 25 local proof fixtures", flush=True)
 
 
@@ -255,6 +256,7 @@ def stage(out, root, work, lean419, nightly):
         dep = "bin/lean-cache-check.exe examples/DependentTests.olean DependentTests."
         peano = "bin/lean-cache-check.exe examples/PeanoTests.olean PeanoTests."
         variant = "bin/lean-cache-check.exe examples/VariantTests.olean VariantTests."
+        operation = "bin/lean-cache-check.exe examples/OperationTests.olean OperationTests."
         cases += [
             ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
             ("4.19 / reject missing dependency", root_check + middle, 1,
@@ -341,6 +343,21 @@ def stage(out, root, work, lean419, nightly):
              "bin/lean-cache-check.exe examples/VariantForward.olean acrossFold --lean-path", 0, b""),
             ("4.19 / reject reversed fields", variant+"reversed", 1,
              b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / default at Prop", operation+"defaultAt", 0, b""),
+            ("4.19 / binary operation", operation+"betaBinary", 0, b""),
+            ("4.19 / relation eta", operation+"etaRel", 0, b""),
+            ("4.19 / computed relation", operation+"computed", 0, b""),
+            ("4.19 / predicate recursor", operation+"recPred", 0, b""),
+            ("4.19 / boolean comparison", operation+"compareBeta", 0, b""),
+            ("4.19 / natural measure", operation+"measureBeta", 0, b""),
+            ("4.19 / neutral wrapper", operation+"wrapNeutral", 0, b""),
+            ("4.19 / wrapper levels", operation+"wrapLevels", 0, b""),
+            ("4.19 / imported wrapper",
+             "bin/lean-cache-check.exe examples/OperationForward.olean acrossWrap --lean-path", 0, b""),
+            ("4.19 / reject higher function", operation+"higher", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / reject extra operation", operation+"extra", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / induction", peano+"induction", 0, b""),
             ("4.19 / recursive base", peano+"base", 0, b""),
             ("4.19 / recursive step", peano+"step", 0, b""),
@@ -391,7 +408,7 @@ def stage(out, root, work, lean419, nightly):
                  "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
                  "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
                  "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
-                 "VariantTests", "VariantForward")
+                 "VariantTests", "VariantForward", "OperationTests", "OperationForward")
         prepare(tc, proofs, stems)
         (examples/"v5").mkdir()
         for stem in stems:
@@ -424,6 +441,7 @@ def stage(out, root, work, lean419, nightly):
         dep = command+"DependentTests.olean DependentTests."
         peano = command+"PeanoTests.olean PeanoTests."
         variant = command+"VariantTests.olean VariantTests."
+        operation = command+"OperationTests.olean OperationTests."
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -522,6 +540,21 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / imported fold",
              command+"VariantForward.olean acrossFold VariantTests=examples/v5/VariantTests.olean", 0, b""),
             ("4.39 / reject reversed fields", variant+"reversed", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / default at Prop", operation+"defaultAt", 0, b""),
+            ("4.39 / binary operation", operation+"betaBinary", 0, b""),
+            ("4.39 / relation eta", operation+"etaRel", 0, b""),
+            ("4.39 / computed relation", operation+"computed", 0, b""),
+            ("4.39 / predicate recursor", operation+"recPred", 0, b""),
+            ("4.39 / boolean comparison", operation+"compareBeta", 0, b""),
+            ("4.39 / natural measure", operation+"measureBeta", 0, b""),
+            ("4.39 / neutral wrapper", operation+"wrapNeutral", 0, b""),
+            ("4.39 / wrapper levels", operation+"wrapLevels", 0, b""),
+            ("4.39 / imported wrapper",
+             command+"OperationForward.olean acrossWrap OperationTests=examples/v5/OperationTests.olean", 0, b""),
+            ("4.39 / reject higher function", operation+"higher", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / reject extra operation", operation+"extra", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / induction", peano+"induction", 0, b""),
             ("4.39 / recursive base", peano+"base", 0, b""),

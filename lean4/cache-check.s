@@ -34,6 +34,7 @@
 .equ ARGS,PARAMS+64*8
 .equ TEMP_RESULT,ARGS+64*8
 .equ REQUIRE_RECORD,TEMP_RESULT+RESULT_BYTES
+.equ REQUIRE_DATA,3               # only a checked inductive, never a projection or definition
 .equ FRAME_SIZE,1152
 .if REQUIRE_RECORD+8 > FRAME_SIZE
 .error "reference frame overflow"

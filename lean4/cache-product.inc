@@ -204,6 +204,8 @@ bx_templates subtype,BX_SUBTYPE
     # Only try another complete telescope with the same parameter and
     # universe count. The last choices are PULift and PSigma respectively.
     mov rax,[r12+IX_FORM]
+    cmp rax,BX_PLIFT
+    je .Lop_type
     cmp rax,BX_ULIFT
     je .Lbx_retry
     cmp rax,BX_PROD
@@ -213,7 +215,10 @@ bx_templates subtype,BX_SUBTYPE
 .Lbx_retry:
     inc qword ptr [r12+IX_FORM]
     jmp .Lbx_last_type
+.include "cache-operation.inc"
 .Lbx_ctor:
+    cmp qword ptr [r12+IX_FORM],BX_DEFAULT
+    jae .Lop_ctor
     bx_select ctor
     jmp .Lix_ctor_ready
 
@@ -361,8 +366,12 @@ bx_templates subtype,BX_SUBTYPE
     cmp [rax+16],rcx
     jne .Lix_bad
     mov rsi,[rax+24]
+    cmp qword ptr [r12+IX_FORM],BX_DEFAULT
+    jae .Lop_rule
     bx_select rhs
     jmp .Lix_match_rule
 .Lbx_elim:
+    cmp qword ptr [r12+IX_FORM],BX_DEFAULT
+    jae .Lop_elim
     bx_select elim
     jmp .Lix_match_elim

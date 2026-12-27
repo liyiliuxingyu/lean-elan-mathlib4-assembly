@@ -29,18 +29,27 @@
 .equ IX_CTOR,40
 .equ IX_INDICES,48                    # tagged Nat, zero for a witness family
 .equ IX_PARAMS,56                     # tagged Nat, one or two parameters
-.equ IX_RELNAME,64                    # validated relation in a class field
+.equ IX_RELNAME,64                    # checked external type in a field
 .equ IX_REL,72                        # canonical constant at IX_LEVEL
 .equ IX_DOMAIN,80                     # field type, open over parameter #0
 .equ IX_LEVEL2,88                     # optional second concrete level
 .equ IX_FORM,96                       # nonzero for records and polymorphic alternatives
-.equ BX_SIGMA,6                       # from here onwards field 1 has type B (z.0)
+.equ BX_SIGMA,6                       # field 1 of dependent pairs has type B (z.0)
 .equ BX_PSIGMA,7
 .equ BX_SUBTYPE,8
-.equ VX_OPTION,9
-.equ VX_LIST,10
-.equ VX_SUM,11
-.equ VX_PSUM,12
+.equ BX_DEFAULT,9                     # A : Sort u, field A
+.equ BX_VALUE,10                      # A : Type u, field A
+.equ BX_UNARY,11
+.equ BX_BINARY,12
+.equ BX_PREDICATE,13
+.equ BX_RELATION,14
+.equ BX_MEASURE,15                    # A -> checked monomorphic data
+.equ BX_COMPARE,16                    # A -> A -> checked monomorphic data
+.equ BX_CONTAINER,17                  # checked unary data family applied to A
+.equ VX_OPTION,32
+.equ VX_LIST,33
+.equ VX_SUM,34
+.equ VX_PSUM,35
 .equ IX_ALTNAME,104                   # second constructor for VX_* only
 .equ IX_ALT,112
 .equ IX_BYTES,120

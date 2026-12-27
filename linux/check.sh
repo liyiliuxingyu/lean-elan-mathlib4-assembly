@@ -290,6 +290,30 @@ if [ -f examples/VariantForward.olean ]; then
     variant_checks bin/lean-cache-check examples
     variant_checks bin/lean-v5-check examples/v5
 fi
+operation_checks() {
+    checker=$1
+    folder=$2
+    for name in defaultAt get useUnary useBinary usePred useRel twin nested levels beta betaRel \
+        betaBinary eta etaRel recPoint recDefault recUnary recBinary recPred recRel computed \
+        neutral two measured compared items maybe recMeasure recCompare recWrap recFirst \
+        wrapEta wrapBeta compareBeta measureBeta wrapLevels wrapNeutral compareNeutral; do
+        "$checker" "$folder/OperationTests.olean" "OperationTests.$name"
+    done
+    for name in acrossPoint acrossUnary acrossBinary acrossPred acrossRel acrossDefault \
+        acrossCompare acrossWrap acrossItems; do
+        LEAN_PATH="$folder" "$checker" "$folder/OperationForward.olean" "$name" --lean-path
+    done
+    for name in third extra higher high; do
+        rc=0
+        "$checker" "$folder/OperationTests.olean" "OperationTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker operations, comparisons, predicates, imported containers and negative controls"
+}
+if [ -f examples/OperationForward.olean ]; then
+    operation_checks bin/lean-cache-check examples
+    operation_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

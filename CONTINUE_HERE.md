@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第八十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第八十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -80,9 +80,11 @@
 
 第 68 阶段验证[零与后继](tests/core-check/cache.md#零与后继)，执行 `branches.py --peano` 检查两种格式。修改递归规则时核对递归调用的声明、宇宙和参数顺序。补测变量、不同家族、部分应用和嵌套归约。回归基线包含两种版本的 `Nat.succ.inj` 和 4.39 的 `Nat.brecOn.eq`。
 
-第 79 阶段扩展了[可选值、链表与和类型](tests/core-check/cache.md#可选值、链表与和类型)。用 `branches.py --variant` 验证 v2 和 v5 的两条计算规则、递归尾部、形参层级及跨模块证明。变更核心归约后，核对 4.19 固定集合的 412 条及 v5 带导入的 247 条通过项。单模块结果见[明细](tests/v5/PROOF_RESULTS.tsv)。检查更大的真实模块时，先区分运算预算用尽和类型不符。`Init.Data.Option.Lemmas` 的 `Option.pbind_map` 可用于复验。
+第 79 阶段扩展了[可选值、链表与和类型](tests/core-check/cache.md#可选值、链表与和类型)。用 `branches.py --variant` 验证 v2 和 v5 的两条计算规则、递归尾部、形参层级及跨模块证明。当时的回归基线包括 4.19 固定集合的 412 条及 v5 带导入的 247 条通过项。单模块结果见[明细](tests/v5/PROOF_RESULTS.tsv)。检查更大的真实模块时，先区分运算预算用尽和类型不符。`Init.Data.Option.Lemmas` 的 `Option.pbind_map` 可用于复验。
 
-第 80 阶段的[全库对照](tests/v5/proofs.md#带导入的全库检查)需同时保留 `single`、`imports` 和 `library` 三种结果。`library.py --require` 可以查出旧报告中通过的条目是否丢失。固定快照的[全库摘要](tests/v5/LIBRARY_RESULTS.tsv)含 4,818 条通过、580,986 条暂不支持、零条内核拒绝。`Option.pbind_map` 已在原有十万次访问上限内通过。继续扩展归约时，可在已核查的单构造器实例上研究中性主参数的消去。保留空类型、不同实例及未导入同名声明的反例。`library_check.py --deep` 检查 1,050 层依赖和环，`branches.py --nullary`、`relations.py` 和 `proofs.py` 分别覆盖无字段 η 及普通、异构等式的转换。
+第 80 阶段的[全库对照](tests/v5/proofs.md#带导入的全库检查)需同时保留 `single`、`imports` 和 `library` 三种结果。`library.py --require` 可以查出旧报告中通过的条目是否丢失。首次全库检查有 4,818 条通过、580,986 条暂不支持、零条内核拒绝。`Option.pbind_map` 已在原有十万次访问上限内通过。继续扩展归约时，可在已核查的单构造器实例上研究中性主参数的消去。保留空类型、不同实例及未导入同名声明的反例。`library_check.py --deep` 检查 1,050 层依赖和环，`branches.py --nullary`、`relations.py` 和 `proofs.py` 分别覆盖无字段 η 及普通、异构等式的转换。
+
+第 82 阶段增加[单字段运算与谓词](tests/core-check/cache.md#单字段运算与谓词)。改动字段类型、实例化和投影时，运行 `branches.py --operation` 的 v2 原始与归档、v5 分片测试。保留外部类型的导入、层级、声明身份和循环反例。资源用尽时不能发布为已核查的字段。当前基线为 4.19 的 [427 条](tests/core-check/imported-passed.tsv)，4.39 的[单模块 78 条、六个 Init 带导入 257 条](tests/v5/PROOF_RESULTS.tsv)，带完整导入的[全库 5,663 条](tests/v5/LIBRARY_RESULTS.tsv)。继续处理多个参数共用一个字段的结构时，需把参数数与字段数分开核对，保留缺少参数与调换实例的反例。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 

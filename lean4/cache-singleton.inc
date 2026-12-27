@@ -83,7 +83,7 @@
 
 # Part of .Lix_expr, immediately after checking Expr.const. Only the
 # parent's single universe variable is allowed. Resolve imported names
-# from the owning view, specializing the relation at that exact level.
+# from the owning view, specializing the relation or container at that exact level.
 .Lss_relation:
     mov [rsp+16],rax
     mov rsi,[rax+16]
@@ -128,10 +128,13 @@
     dec rcx
     jmp .Lss_search
 .Lss_match:
+    cmp dword ptr [rsp+8],IX_CONTAINER
+    je .Lop_container
     cmp qword ptr [rdx+IX_PARAMS],5
     jne .Lix_expr_fail
     cmp qword ptr [rdx+IX_INDICES],3
     jne .Lix_expr_fail
+.Lss_keep:
     mov [r12+IX_REL],rax
     jmp .Lix_expr_done
 
@@ -142,8 +145,9 @@
     mov rdx,[rip+.Lrecords]
     cmp rdx,REC_LIMIT
     jae .Lix_bad
-    cmp qword ptr [r13+XI_KIND],J_PRODUCT
-    je .Lss_record                    # no nested family lookup, already in final slot
+    lea rdi,[r13+XI_LOCAL]
+    cmp r12,rdi
+    jne .Lss_record                   # no nested family lookup, already in final slot
     imul rax,IX_BYTES
     mov rsi,r12
     lea r12,[rip+.Lfamilies+8]

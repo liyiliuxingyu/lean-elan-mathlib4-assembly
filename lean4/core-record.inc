@@ -209,7 +209,7 @@
     mov rax,r10
     jmp .Lproj_plain
 .Lproj_class:
-    mov rsi,r10                       # instantiate A under both proof binders
+    mov rsi,r10                       # instantiate A under all field binders
     call lean_expr_instantiate1
     jmp .Lproj_missing
 

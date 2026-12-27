@@ -28,6 +28,8 @@
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
 .equ IX_ALTCTOR,29                    # right constructor of a polymorphic variant
+.equ IX_RESULT,31                     # checked monomorphic family
+.equ IX_CONTAINER,32                  # checked unary family at the parent level
 .equ IX_RECURSE,30                    # list rule, motive level followed by element level
 .equ IX_SELF,28                       # recursive head of a validated rule only
 .equ IX_SORTTREE,27                   # followed by a fixed level expression
@@ -241,6 +243,10 @@
     je .Lix_poly_const
     cmp dword ptr [rsp+8],IX_SELF
     je .Lpe_self
+    cmp dword ptr [rsp+8],IX_RESULT
+    je .Lop_result
+    cmp dword ptr [rsp+8],IX_CONTAINER
+    je .Lss_relation
     cmp dword ptr [rsp+8],IX_EQFIELD
     je .Lss_relation
     cmp dword ptr [rsp+8],IX_Z
@@ -629,6 +635,7 @@
     jz .Lix_bad
     cmp qword ptr [r13+XI_KIND],J_CLASS
     jne .Lix_insert_ctor
+.Lix_save_domain:
     mov rcx,[rax+24]                  # second Pi, then its domain
     mov rcx,[rcx+16]
     mov [r12+IX_DOMAIN],rcx

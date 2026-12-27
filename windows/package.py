@@ -18,7 +18,7 @@ from object_fixture import SOURCE, sample
 sys.path.insert(0, str(ROOT / "tools"))
 from elan_fixture import write as write_elan_example
 from pack_fixture import expected as expected_pack, write_example, write_images
-from image_fixture import reference as image_source
+from image_fixture import reference as image_source, vector_sample, write_vectors
 
 LEAN = b"lean-asm (partial Lean 4.19.0 port, Windows x86-64)\n"
 TOOLCHAIN = "assembly/lean:v4.19.0"
@@ -142,6 +142,7 @@ def stage(out, root, work, lean419, nightly):
     (examples / "Demo.o").write_bytes(sample())
     (examples / "Demo.s").write_bytes(SOURCE)
     (examples / "Image.s").write_bytes(image_source(sample(), True))
+    write_vectors(examples)
     pair = write_example("windows", examples / "Library")
     write_images("windows", examples / "Images")
     write_elan_example(examples / "Elan")
@@ -203,6 +204,10 @@ def stage(out, root, work, lean419, nightly):
          b"Unsupported lean-object source or unresolved fixup near line 1\r\n"),
         ("Image / dump", "bin/lean-object.exe --image examples/Demo.o -", 0, image_source(sample(), True)),
         ("Image / exact", "bin/lean-assemble.exe --check examples/Image.s examples/Demo.o", 0,
+         b"MATCH: identical object image.\r\n"),
+        ("Vectors / COFF text", "bin/lean-object.exe --image examples/Vector.obj -", 0,
+         vector_sample()[1]),
+        ("Vectors / COFF bytes", "bin/lean-assemble.exe --check examples/Vector.s examples/Vector.obj", 0,
          b"MATCH: identical object image.\r\n"),
         ("Library / index and assemble two modules", "bin/lean-pack.exe --check examples/Library", 0,
          expected_pack(pair)),

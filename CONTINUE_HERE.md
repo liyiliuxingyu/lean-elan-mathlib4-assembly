@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第八十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第八十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -103,6 +103,8 @@
 第 85 阶段加入[Windows 离线重建](windows/LEAN-REBUILD.md)。改动 `lean-pack.exe`、`ld.lld.exe`、运行时、模块汇编或九个入口后，先从已验收的原始版本重做参考数据，再复查[固定输入](windows/lean-rebuild.json)和[链接计划](windows/lean_rebuild.py)。输入校验要覆盖两个压缩包及源文件路径与内容的摘要。重建后，用 `tests/export/lean_rebuild_check.py --run` 从之前的报告交叉验证 25 项结果。含 `--lean-rebuild`、`--elan` 和 `--elan-rebuild` 的整合包验证七组测试。纯汇编驱动验证并启动工具，链接器和系统库仍由安装包提供。
 
 第 87 阶段的[汇编链接器](windows/COFF-LINK.md)使用固定布局。复验需跑 `tests/export/lean_layout_check.py`，在独立目录中重建布局与九个程序，再用第 85 阶段的清单核对结果。开发端的映射表、用户端的布局和本次新生成的可执行文件各有不同用途。扩展外部库的回编时要先核对归档成员偏移、短导入记录、库索引和预期文件摘要。保留导入跳转、无效重定位和额外代码的反例。
+
+第 88 阶段加入[链接依赖导出](windows/lean_inputs.py)。使用 `tests/export/lean_inputs_check.py --sources <目录>` 检查 3,041 个成员、全部区间和清单摘要。链接输入的 589 个纯数据成员和 10,371 个短导入记录不能当作机器指令。请对照原库索引、成员偏移和整文件哈希，并在九个程序上复验。
 
 先读 [Windows 验收与复验步骤](windows/README.md)。第 25 阶段在 Windows 11 x64 上增加了原生程序、图形界面、UInt64 的直接 COFF 输出、离线 Elan、v2 缓存检查和独立的 v5 元数据读取入口。原 Linux 工作流仍在下文。
 

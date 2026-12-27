@@ -60,6 +60,8 @@ cmp image.o examples/Demo.o
 
 [定长文本](../tools/RECOVERY.md#整份运行时目标文件的回编)支持本项目导出的 x64 ELF 与 COFF，重建时保留原有容器格式。可以等长修改机器指令。Linux 测试包括两个平台的示例、移走原文件后回编、单字节修改和错误输入。
 
+`sh check.sh` 还会把 `examples/Vector.obj` 导出成汇编，与 `examples/Vector.s` 比对后回编。这份 Windows COFF 示例只读写字节，不执行其中的向量或 x87 指令。见[链接依赖的指令与数据范围](../tools/RECOVERY.md#windows-链接依赖的指令和数据)。
+
 ## 从还原的汇编目录建库
 
 在便携包根目录试运行 `bin/lean-pack --check examples/Library`，再用 `bin/lean-pack examples/Library NewLibrary` 生成带索引的 `NewLibrary/libLeanAsm.a`。使用新目录名。这个静态程序不用外部汇编器和归档工具。`make -C linux test-linux-pack` 在源码树中测试。全库构建需另行解压该平台的 `PortableRecovery`，见[建库说明](../tools/PACK.md)与[全库结果](../tests/export/PACKED-LINUX.json)。

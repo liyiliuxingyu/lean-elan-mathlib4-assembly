@@ -25,12 +25,15 @@
 .equ LIT1,33
 .equ LIT3,35
 .equ LIT4,36
+.set _ev_len,0
+.set _ev_scale,0
+.set _ev_mask,0
 .macro enc_row name,a,b,c,opcode,mode=0,ext=0,tail=0,d=0
 1:  .ascii "\name"
     .zero 16-(.-1b)
     .byte \a,\b,\c,\d
     .short \opcode
-    .byte \mode,\ext,\tail,0,0,0
+    .byte \mode,\ext,\tail,_ev_len,_ev_scale,_ev_mask
 .endm
 .macro enc_group n,w,op,digit
     enc_row \n,\w,0,0,\op,GROUP,\digit
@@ -136,6 +139,7 @@ enc_alu cmp,7
         enc_row bswap,\w,0,0,_ex+ESC+0xc8,OPREG
     .endif
     enc_store btr,\w,_ex+ESC+0xb3
+    enc_store btc,\w,_ex+ESC+0xbb
     enc_store cmpxchg,\w,_ex+ESC+0xb1
     enc_store xadd,\w,_ex+ESC+0xc1
     enc_gimm bt,\w,_ex+ESC+0xba,4,1
@@ -178,6 +182,14 @@ enc_row prefetcht0,M+1,0,0,ESC+0x18,GROUP,1
 enc_row prefetcht1,M+1,0,0,ESC+0x18,GROUP,2
 enc_row prefetchnta,M+1,0,0,ESC+0x18,GROUP,0
 enc_store cmpxchg,1,ESC+0xb0
+enc_store xadd,1,ESC+0xc0
+enc_row jrcxz,I,0,0,0xe3,REL,0,SIGN8
+enc_row loop,I,0,0,0xe2,REL,0,SIGN8
+enc_row ldmxcsr,M+4,0,0,ESC+0xae,GROUP,2
+enc_row stmxcsr,M+4,0,0,ESC+0xae,GROUP,3
+enc_row clflush,M+1,0,0,ESC+0xae,GROUP,7
+enc_row rdrand,8,0,0,W+ESC+0xc7,GROUP,6
+enc_row rdseed,8,0,0,W+ESC+0xc7,GROUP,7
 enc_row cmpxchg16b,M+16,0,0,W+ESC+0xc7,GROUP,1
 enc_row cbw,0,0,0,P66+0x98
 enc_row cwde,0,0,0,0x98
@@ -244,6 +256,16 @@ enc_row movq,8,X,0,P66+W+ESC+0x7e,STORE
 enc_row movq,X,M+8,0,PF3+ESC+0x7e,LOAD
 enc_row movq,M+8,X,0,P66+ESC+0xd6,STORE
 enc_row pinsrw,X,4,I,P66+ESC+0xc4,LOAD,0,1
+enc_row pinsrw,X,M+2,I,P66+ESC+0xc4,LOAD,0,1
+enc_row movq,X,X,0,PF3+ESC+0x7e,LOAD
+enc_row movlps,X,M+8,0,ESC+0x12,LOAD
+enc_vec cmpunordps,0xc2,16,35
+enc_vec cmpnltps,0xc2,16,37
+enc_vec cmplepd,P66+0xc2,16,34
+enc_vec cmpunordpd,P66+0xc2,16,35
+enc_vec cmpnltpd,P66+0xc2,16,37
+enc_vec cmpnltsd,PF2+0xc2,8,37
+enc_vec cmpnltss,PF3+0xc2,4,37
 enc_vec shufps,0xc6,16,1
 enc_vec shufpd,P66+0xc6,16,1
 enc_vec pshufd,P66+0x70,16,1
@@ -361,6 +383,7 @@ enc_scalar ss,PF3,4
 .include "lean4/amd64-extended.inc"
 .purgem xa
 .purgem xa_row
+enc_row vzeroall,0,0,0,XAV+XAL+XA0+0x77
 enc_row vzeroupper,0,0,0,XAV+XA0+0x77
 enc_vec cmplesd,PF2+0xc2,8,34
 enc_vec cmpltss,PF3+0xc2,4,LIT1

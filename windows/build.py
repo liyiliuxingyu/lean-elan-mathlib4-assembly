@@ -136,8 +136,8 @@ def build(out, prefix, jobs, tests):
     target("bin/lean-u64-compile", u64)
     target("bin/lean-runtime-check", group(
         "lean4", "closure-test closure standalone-memory string-core hash utf8 nat-arith"))
-    target("bin/lean-object", [add("windows/lean-object")])
-    target("bin/lean-assemble", [add("windows/lean-assemble")])
+    target("bin/lean-object", [add("windows/lean-object"), add("mathlib4/sha256")])
+    target("bin/lean-assemble", [add("windows/lean-assemble"), add("mathlib4/sha256")])
     target("bin/lean-pack", [add("windows/lean-pack"), add("mathlib4/sha256")])
     target("bin/lean-math-check", [add("tests/export/leaf"), add("windows/lean-math")])
     m = lambda names: group("mathlib4", names)

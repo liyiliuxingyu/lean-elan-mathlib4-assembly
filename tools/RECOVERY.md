@@ -254,6 +254,25 @@ build/runtime-check.exe build/runtime-code/elf.bin x86_64-unknown-linux-musl
 
 [扩展表](../lean4/amd64-extended.inc)同时为[解码器](../lean4/amd64-decode-ext.inc)和[编码器](../lean4/amd64-encode-ext.inc)提供操作码、寄存器位置、内存宽度和立即数约束，包含两字节和三字节 VEX 编码。相同文本可能对应不同编码，只有重新编码后还原原字节的指令才能导出。`rep` 的显式字符串操作数和制表符需要保留。
 
+### Windows 链接依赖的指令和数据
+
+第 88 阶段逐个检查了[固定清单](../windows/lean-rebuild.json)中的 32 个启动对象和库。14,001 个成员中有 3,041 个含代码、589 个只含数据、10,371 个是短导入记录。含代码的成员有 8,700 个非空代码节，共 9,311,852 字节。这一数目包含嵌在代码节里的常量。全部 3,041 份 `.s` 在 Windows 重新写出后与原目标文件逐字节相同，包括时间戳。九个程序实际引用其中 1,142 个含代码的成员。其余成员也参加了回编。
+
+在项目根目录复验时将以下路径换成自己的物理副本。导出目录必须是新目录，`Toolchain` 指带有 `lib` 目录的配套工具链。开发脚本要用 Python，便携程序本身只用手写汇编。
+
+```powershell
+python -B windows/build.py --out build/win
+python -B windows/lean_inputs.py E:/Toolchain build/win/bin/lean-object.exe build/win/bin/lean-assemble.exe E:/Export/Code
+python -B tests/export/lean_inputs_check.py --sources E:/Export/Code
+```
+
+[导出器](../windows/lean_inputs.py)校验输入文件摘要，按归档顺序生成 `uNNNNN.s`、`CODE.tsv` 和 `CODE.json`。编号包含未导出的数据成员，因此存在空号。[结果记录](../tests/export/LINK-CODE.json)中 `instruction_rows` 是 2,299,517 行可回编的指令文本，包含对齐和单列的前缀。它不能直接用作 CPU 执行的指令数。`typed_rows` 是附加的 600 行内嵌数据。`--image` 不接受以 `.hex` 代写未识别指令的做法。
+
+- [x87 表](../lean4/amd64-x87.inc)、[隐含操作数](../lean4/amd64-literals.inc)和[扩展表](../lean4/amd64-extended.inc)覆盖了这批输入中的 x87、MMX、SSE、BMI、XOP 和 VEX 指令。`addr32`、`ds`、`data16` 和 `{disp8}` 保留部分等价编码的前缀和位移宽度。
+- [EVEX 表](../lean4/amd64-evex.inc)按位宽、掩码类型和内存操作数约束选择编码。`{evex}` 明确指定 EVEX。部分 `vmovq` 内存操作用 `{load}` 或 `{store}` 选择另一个可用操作码。`{k1}` 至 `{k7}` 和 `{z}` 写在目标操作数后。按 [Intel SDM 第 2 卷第 2 章](https://cdrdv2-public.intel.com/843847/253666-sdm-vol-2a-dec-24.pdf#page=71)，这批形式按实际内存元组宽度缩放有符号八位位移。偏移不能整除或商超出范围时使用四字节位移。内嵌广播、舍入和 SAE 不在此表支持范围内。
+- [专用常量表](../lean4/image-inline.inc)只记录 14 个指定成员的长度、完整文件 SHA-256 和数据区间。7 个文件含说明文字，3 个含跳转表，4 个含浮点数。`.asciz` 表示以零结束的字符串，`.long` 表示表项，`.8byte` 和 `.tfloat` 逐位表示 64 位和 80 位常量，`.word` 表示两字节填充。这里的 `.tfloat` 直接写十六进制位型。14 个文件合计 2,913 字节此类数据。回编会同时核对区间、类型和完整文件摘要，因此这些文件不能改动。它们与原有可编辑的 MinGW `.quad` 规则分开。
+- 两个平台的 `examples/Vector.obj` 和 `examples/Vector.s` 使用同一组 16 行样例。只检查编码及文件，绝不执行样例。使用 `lean-assemble --check examples/Vector.s examples/Vector.obj` 可在不支持 AVX-512 的处理器上复核。生成的文本适用于本项目汇编器，不能直接假设 GAS 接受所有标记。
+
 ## 整份运行时目标文件的回编
 
 便携版有两种输出。普通模式为 Lean 导出的模块重建符号指令、局部标签和重定位。`--image` 模式针对本项目运行时使用的 x64 COFF 与 ELF 可重定位文件。它按文件偏移输出指令，原样保留节布局、符号、重定位、异常处理数据及 COFF 时间戳。两个平台均可处理这两种文件。输出格式仍与原目标文件相同。
@@ -276,7 +295,7 @@ Windows 也可把文件拖到 [Object-Image.cmd](../windows/Object-Image.cmd)。
 000000e1	mov	rax, qword ptr [rip]	# fixup 000000e4 REL32 item
 ```
 
-- 开头的 `.image64 COFF` 或 `.image64 ELF` 选择容器格式。列间为制表符。第一列是八位小写十六进制文件偏移。`.code` 后为节编号，`.endcode` 结束一节。每条指令可在原长度内等长替换。下一行的偏移必须精确对应。
+- 开头的 `.image64 COFF` 或 `.image64 ELF` 选择容器格式。列间为制表符。第一列是八位小写十六进制文件偏移。`.code` 后为节编号，`.endcode` 结束一节。除整文件锁定的 14 份混合数据样本外，指令可在原长度内等长替换。下一行的偏移必须精确对应。
 - 跳转位移按下一条指令计算。示例里的 `17` 是十进制字节数。`fixup` 注释给出重定位字段的文件偏移、类型及目标名称。修改注释不会改变实际重定位表。
 - `.hex` 每行保存至多 32 个非代码字节，涵盖目标文件头、节表、数据、字符串、符号和重定位等。`.end` 的偏移就是完整文件大小。禁止在指令区使用 `.hex`，禁止把可执行节伪装成数据行。汇编器完成后再次解析真实节表，逐节比对所有代码区间。遇到无法逐字节回编的机器指令时，导出会失败。
 - MinGW 某些 x87 函数在首个代码节里把浮点常量放在函数前。只有第一个节无重定位，符号表在文件记录后给出从零连续排列的 8 字节标签、外部函数入口和对应的首条 RIP 相对 `fld` 时，才将至多 64 字节的前缀输出为 `.quad 0x` 加 16 位十六进制数。汇编器只允许这些行出现在对应节的开头，并在写回后对照符号表和第一条指令重新检查长度。[测试](../tests/export/image_check.py)涵盖常量编辑、错误宽度和用指令替换常量的反例。

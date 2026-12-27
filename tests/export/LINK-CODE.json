@@ -1,0 +1,18 @@
+{
+  "code": 3041,
+  "code_bytes": 9311852,
+  "code_sections": 8700,
+  "data": 589,
+  "evex": 96926,
+  "files": 32,
+  "import": 10371,
+  "index_sha256": "6527aaf254146d2150f912bccd6e59caef3862788e1630e07e065d9e5365144f",
+  "inline_rejections": 14,
+  "input_bytes": 66062337,
+  "instruction_rows": 2299517,
+  "members": 14001,
+  "object_bytes": 26338273,
+  "schema": 1,
+  "text_bytes": 113084478,
+  "typed_rows": 600
+}

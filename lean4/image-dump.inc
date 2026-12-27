@@ -17,6 +17,11 @@ im_line:    .skip 224
 .endif
 im_hexchars: .ascii "0123456789abcdef"
 im_quad:    .asciz "\t.quad 0x"
+im_asciz:   .asciz "\t.asciz \""
+im_long:    .asciz "\t.long 0x"
+im_eight:   .asciz "\t.8byte 0x"
+im_tfloat:  .asciz "\t.tfloat 0x"
+im_word:    .asciz "\t.word 0x"
 im_note:    .asciz "\t# "
 im_field:   .asciz "\t# fixup "
 im_rel32:   .asciz " REL32 "
@@ -36,6 +41,7 @@ im_dtpoff:  .asciz " DTPOFF32 "
 lean_asm_image_dump:
     im_enter
     call .Lim_layout
+    call .Lim_identify
     mov rdi,[rip+im_dest]
     lea rsi,[rip+im_coff_tag]
     cmp dword ptr [rip+im_type],IM_COFF
@@ -114,6 +120,9 @@ lean_asm_image_dump:
     call .Lim_lf
     jmp .Lim_insn
 .Lim_instruction:
+    mov r8,[rip+im_next]
+    cmp [r8],ebx
+    je .Lim_iv_row
     mov [rip+im_cursor],rdi
     lea rdi,[r12+rbx]
     mov esi,[rip+im_boundary]
@@ -190,6 +199,9 @@ lean_asm_image_dump:
     dec r14d
     jmp .Lim_region
 .Lim_finish:
+    mov r8,[rip+im_next]
+    cmp dword ptr [r8],0
+    jne .Lim_bad
     im_put im_end
     call .Lim_lf
     mov rax,rdi
@@ -215,15 +227,88 @@ lean_asm_image_dump:
     stosb
     jmp .Lim_put
 1:  ret
+# Enumerate only the ranges of a positively identified object. Never
+# recover from a failed decode by printing bytes or an untyped literal.
+.Lim_iv_row:
+    mov r8,[rip+im_next]
+    mov r9d,[r8+4]
+    cmp ebx,r9d
+    jae .Lim_bad
+    cmp r9d,[rip+im_boundary]
+    ja .Lim_bad
+    mov eax,[r8+8]
+    cmp eax,IV_ASCII
+    je .Lim_ascii
+    cmp eax,IV_LONG
+    jne 1f
+    im_put im_long
+    mov eax,[r12+rbx]
+    call .Lim_u32
+    add ebx,4
+    jmp .Lim_iv_end
+1:  cmp eax,IV_PAD
+    jne 2f
+    im_put im_word
+    movzx eax,word ptr [r12+rbx]
+    call .Lim_u16
+    add ebx,2
+    jmp .Lim_iv_end
+2:  cmp eax,IV_EXT
+    jne 3f
+    im_put im_tfloat
+    movzx eax,word ptr [r12+rbx+8]
+    call .Lim_u16
+    jmp 4f
+3:  cmp eax,IV_QWORD
+    jne .Lim_bad
+    im_put im_eight
+4:  mov eax,[r12+rbx+4]
+    call .Lim_u32
+    mov eax,[r12+rbx]
+    call .Lim_u32
+    add ebx,8
+    cmp dword ptr [r8+8],IV_EXT
+    jne .Lim_iv_end
+    add ebx,2
+    jmp .Lim_iv_end
+.Lim_ascii:
+    im_put im_asciz
+1:  cmp ebx,r9d
+    jae .Lim_bad
+    mov al,[r12+rbx]
+    inc ebx
+    cmp rdi,[rip+im_limit]
+    jae .Lim_full
+    test al,al
+    jz 2f
+    stosb
+    jmp 1b
+2:  mov al,34
+    stosb
+.Lim_iv_end:
+    call .Lim_lf
+    cmp ebx,r9d
+    ja .Lim_bad
+    je 1f
+    call .Lim_at
+    jmp .Lim_iv_row
+1:  add qword ptr [rip+im_next],12
+    jmp .Lim_insn
+.Lim_u16:
+    shl eax,16
+    mov ecx,4
+    jmp .Lim_hex_number
+
 .Lim_at:
     mov eax,ebx
 .Lim_u32:
-    lea rdx,[rdi+8]
+    mov ecx,8
+.Lim_hex_number:
+    lea rdx,[rdi+rcx]
     cmp rdx,[rip+im_limit]
     ja .Lim_full
     mov edx,eax
     lea rsi,[rip+im_hexchars]
-    mov ecx,8
 1:  rol edx,4
     mov eax,edx
     and eax,15

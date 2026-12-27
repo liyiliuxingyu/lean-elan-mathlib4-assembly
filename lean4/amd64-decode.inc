@@ -28,7 +28,7 @@ dx_table high,ah,ch,dh,bh
 dx_table word,ax,cx,dx,bx,sp,bp,si,di,r8w,r9w,r10w,r11w,r12w,r13w,r14w,r15w
 dx_table dword,eax,ecx,edx,ebx,esp,ebp,esi,edi,r8d,r9d,r10d,r11d,r12d,r13d,r14d,r15d
 dx_table qword,rax,rcx,rdx,rbx,rsp,rbp,rsi,rdi,r8,r9,r10,r11,r12,r13,r14,r15,rip
-dx_table xmm,xmm0,xmm1,xmm2,xmm3,xmm4,xmm5,xmm6,xmm7,xmm8,xmm9,xmm10,xmm11,xmm12,xmm13,xmm14,xmm15
+dx_table xmm,xmm0,xmm1,xmm2,xmm3,xmm4,xmm5,xmm6,xmm7,xmm8,xmm9,xmm10,xmm11,xmm12,xmm13,xmm14,xmm15,xmm16,xmm17,xmm18,xmm19,xmm20,xmm21,xmm22,xmm23,xmm24,xmm25,xmm26,xmm27,xmm28,xmm29,xmm30,xmm31
 dx_table arith,add,or,adc,sbb,and,sub,xor,cmp
 dx_table shift,rol,ror,rcl,rcr,shl,shr,invalid,sar
 dx_table unary,test,invalid,not,neg,mul,imul,div,idiv
@@ -58,8 +58,13 @@ dx_table shift71,invalid,invalid,psrlw,invalid,psraw,invalid,psllw,invalid
 dx_table shift72,invalid,invalid,psrld,invalid,psrad,invalid,pslld,invalid
 dx_table shift73,invalid,invalid,psrlq,psrldq,invalid,invalid,psllq,pslldq
 dx_names cmplesd,cmpltss,cmpneqss
+dx_names cmpnltps,cmpunordps,cmplepd,cmpunordpd,cmpnltpd,cmpnltsd,cmpnltss
+dx_names jrcxz,loop,rdrand,rdseed,btc,clflush,ldmxcsr,stmxcsr
 dx_table hint,prefetchnta,prefetcht0,prefetcht1,prefetcht2
 .include "lean4/amd64-literals.inc"
+.Ldx_addrprefix: .asciz "addr32 "
+.Ldx_dsprefix: .asciz "ds "
+.Ldx_dataprefix: .asciz "data16 "
 .Ldx_byteptr:  .asciz "byte ptr "
 .Ldx_wordptr:  .asciz "word ptr "
 .Ldx_dwordptr: .asciz "dword ptr "
@@ -103,6 +108,9 @@ dx_table hint,prefetchnta,prefetcht0,prefetcht1,prefetcht2
 .equ DX_SEG,104                      # FS/GS memory override
 .equ DX_ADDR32,108
 .equ DX_V,112
+.equ DX_EV,116
+.equ DX_MASK,117
+.equ DX_EXTRA,118
 .equ DX_FRAME,120
 
 .macro dx_name name
@@ -114,6 +122,12 @@ dx_table hint,prefetchnta,prefetcht0,prefetcht1,prefetcht2
     add rbx,rax
 .endm
 .macro dx_put text
+    .ifc \text,comma
+        cmp byte ptr [rbp+DX_MASK],0
+        je .Ldx_comma_\@
+        call .Ldx_ev_decorate
+.Ldx_comma_\@:
+    .endif
     lea rsi,[rip+.Ldx_\text]
     call .Ldx_string
 .endm
@@ -159,6 +173,99 @@ lean_asm_decode_x64:
     mov r12,rbp
     xor r15d,r15d                    # REX byte, zero if absent
     mov r14d,4                       # default width in bytes
+    movzx eax,word ptr [rbp]
+    cmp ax,0xf366
+    je .Ldx_literal
+    cmp ax,0x66f3
+    je .Ldx_literal
+    cmp al,0xf3
+    jne 1f
+    and ah,0xfc
+    cmp ah,0x6c
+    je .Ldx_literal
+    mov ah,[rbp+1]
+1:  cmp al,0x66
+    jne 2f
+    cmp ah,0xed
+    je .Ldx_literal
+    cmp ah,0xef
+    je .Ldx_literal
+2:  mov ecx,eax
+    and cl,0xfc
+    cmp cl,0xec
+    je .Ldx_literal
+    mov ecx,eax
+    cmp al,0x44
+    jne 3f
+    mov cx,[rbp+1]
+3:  and cx,0xfdff
+    cmp cx,0x200f
+    je .Ldx_literal
+    cmp ax,0xc3f3
+    je .Ldx_literal
+    cmp ax,0xf066
+    je .Ldx_literal
+    cmp dword ptr [rbp],0xfa1e0ff3
+    je .Ldx_literal
+    cmp al,0x9c
+    je .Ldx_literal
+    cmp al,0x9d
+    je .Ldx_literal
+    cmp al,0xf5
+    je .Ldx_literal
+    and al,0xfe
+    cmp al,0xf8
+    je .Ldx_literal
+    cmp al,0xfc
+    je .Ldx_literal
+    movzx eax,word ptr [rbp]
+    # Keep the scheduling prefixes used by the pinned hand-written
+    # routines. Do not drop real address-size overrides on memory.
+    cmp al,0x67
+    jne .Ldx_ds_test
+    cmp ah,0x8d
+    je .Ldx_prefix
+    mov cl,ah
+    and cl,0xf0
+    cmp cl,0x40
+    jne .Ldx_extra_addr
+    cmp byte ptr [rbp+2],0x8d
+    je .Ldx_prefix
+.Ldx_extra_addr:
+    inc byte ptr [rbp+DX_EXTRA]
+    cmp byte ptr [rbp+DX_EXTRA],3
+    ja .Ldx_bad
+    dx_put addrprefix
+    inc r12
+    cmp byte ptr [r12],0x67
+    je .Ldx_extra_addr
+    jmp .Ldx_prefix
+.Ldx_ds_test:
+    cmp al,0x3e
+    jne .Ldx_data_test
+    dx_put dsprefix
+    jmp .Ldx_ignore_one
+.Ldx_data_test:
+    cmp al,0x66
+    jne .Ldx_prefix
+    cmp ah,0x66
+    jne 1f
+    mov ecx,[rbp+3]
+    and ecx,0xffffff
+    cmp ecx,0xf6380f
+    je 2f
+    jmp .Ldx_prefix
+1:  and ah,0xf8
+    cmp ah,0x48
+    jne .Ldx_prefix
+    cmp byte ptr [rbp+2],0x8b
+    je 2f
+    cmp byte ptr [rbp+2],3
+    jne .Ldx_prefix
+2:  dx_put dataprefix
+.Ldx_ignore_one:
+    mov byte ptr [rbp+DX_EXTRA],1
+    inc r12
 .Ldx_prefix:
     movzx r13d,byte ptr [r12]
     inc r12
@@ -188,8 +295,11 @@ lean_asm_decode_x64:
     inc r12
     jmp .Ldx_dispatch
 .Ldx_addr32:
+    cmp word ptr [rbp],0x6765
+    je 1f
     cmp byte ptr [rbp],0x67
     jne .Ldx_bad
+1:
     cmp dword ptr [rbp+DX_ADDR32],0
     jne .Ldx_bad
     mov dword ptr [rbp+DX_ADDR32],1
@@ -219,17 +329,23 @@ lean_asm_decode_x64:
     mov [rbp+DX_PFX],r13d
     jmp .Ldx_prefix
 .Ldx_dispatch:
+    cmp r13b,0x62
+    je .Ldx_evex
+    cmp r13b,0x8f
+    je .Ldx_vex
     cmp r13b,0xc4
     je .Ldx_vex
     cmp r13b,0xc5
     je .Ldx_vex
     cmp dword ptr [rbp+DX_ADDR32],0
     je 1f
+    cmp dword ptr [rbp+DX_SEG],0x65
+    je 2f
     cmp r13d,0x8d                   # 32-bit LEA base, no EIP-relative form
     jne .Ldx_bad
     cmp r14d,4
     jne .Ldx_bad
-    mov al,[r12]
+2:  mov al,[r12]
     and al,0xc7
     cmp al,5
     je .Ldx_bad
@@ -243,7 +359,15 @@ lean_asm_decode_x64:
     je .Ldx_literal
     cmp dword ptr [rbp+DX_SEG],0
     je 1f
-    # Segment-relative loads of the thread environment block.
+    cmp dword ptr [rbp+DX_ADDR32],0
+    je 2f
+    lea eax,[r13-0x88]               # GS-relative MOV via a 32-bit base
+    cmp eax,3
+    ja .Ldx_bad
+    cmp byte ptr [r12],0xc0
+    jae .Ldx_bad
+    jmp 1f
+2:  # Segment-relative loads of the thread environment block.
     cmp dword ptr [rbp+DX_PFX],0
     jne .Ldx_bad
     cmp r13d,0x8b
@@ -328,6 +452,10 @@ lean_asm_decode_x64:
     lea eax,[r13-0xd8]
     cmp eax,7
     jbe .Ldx_fpu
+    cmp r13d,0xe3
+    je .Ldx_loop
+    cmp r13d,0xe2
+    je .Ldx_loop
     cmp r13d,0xe8
     je .Ldx_call
     cmp r13d,0xe9
@@ -506,6 +634,13 @@ lean_asm_decode_x64:
     mov r14d,8
 1:  dx_select ff
     jmp .Ldx_single
+.Ldx_loop:
+    dx_name jrcxz
+    cmp r13d,0xe3
+    je 1f
+    dx_name loop
+1:  mov dword ptr [rbp+DX_IMM],1
+    jmp .Ldx_immediate
 .Ldx_ret:
     dx_name ret
     jmp .Ldx_one
@@ -536,7 +671,10 @@ lean_asm_decode_x64:
     jb 2b
     jmp .Ldx_bad
 3:  movzx edx,byte ptr [rbx+2]
-    mov [rbp+DX_MEMW],edx
+    test edx,edx
+    jnz 4f
+    dec edx                         # environment operand has no size prefix
+4:  mov [rbp+DX_MEMW],edx
     add rbx,3
     jmp .Ldx_single
 
@@ -626,6 +764,11 @@ lean_asm_decode_x64:
     inc r12
     cmp r13d,1
     je .Ldx_literal
+    cmp r13d,0x77
+    je .Ldx_literal
+    lea eax,[r13-0x30]
+    cmp eax,2
+    jbe .Ldx_literal
     cmp r13d,0x1f
     je .Ldx_nop_modrm
     cmp r13d,0xbd
@@ -653,7 +796,17 @@ lean_asm_decode_x64:
     jb .Ldx_near
     cmp r13d,0xa0
     jb .Ldx_set
-    cmp r13d,0xa2
+    cmp r13d,0xae
+    je .Ldx_env
+    cmp r13d,0xbb
+    jne 1f
+    dx_name btc
+    jmp .Ldx_binary
+1:  cmp r13d,0xc0
+    jne 1f
+    mov r14d,1
+    jmp .Ldx_xadd
+1:  cmp r13d,0xa2
     je .Ldx_cpuid
     cmp r13d,0xa3
     je .Ldx_bt
@@ -704,8 +857,36 @@ lean_asm_decode_x64:
     je .Ldx_bad
     dx_name bswap
     jmp .Ldx_opreg
+.Ldx_env:
+    cmp dword ptr [rbp+DX_PFX],0
+    jne .Ldx_bad
+    cmp byte ptr [r12],0xc0
+    jae .Ldx_literal
+    call .Ldx_modrm
+    mov r14d,4
+    dx_name ldmxcsr
+    cmp dword ptr [rbp+DX_EXT],2
+    je .Ldx_single
+    dx_name stmxcsr
+    cmp dword ptr [rbp+DX_EXT],3
+    je .Ldx_single
+    cmp dword ptr [rbp+DX_EXT],7
+    jne .Ldx_bad
+    mov r14d,1
+    dx_name clflush
+    jmp .Ldx_single
 .Ldx_cmpxchg16b:
+    cmp byte ptr [r12],0xf0
+    jb 1f
     cmp r14d,8
+    jne .Ldx_bad
+    call .Ldx_modrm
+    dx_name rdrand
+    cmp dword ptr [rbp+DX_EXT],6
+    je .Ldx_single
+    dx_name rdseed
+    jmp .Ldx_single
+1:  cmp r14d,8
     jne .Ldx_bad
     cmp byte ptr [r12],0xc0
     jae .Ldx_bad
@@ -819,6 +1000,7 @@ lean_asm_decode_x64:
     dx_sse 0,0x55,andnps
     dx_sse 0,0x56,orps
     dx_sse 0,0x57,xorps
+    dx_sse 0,0xc2,cmpunordps
     dx_sse 0,0xc6,shufps,1,16,16,16,-1
     dx_sse 1,0x10,movupd
     dx_sse 1,0x11,movupd,0
@@ -934,7 +1116,17 @@ lean_asm_decode_x64:
     dx_select shift73
     jmp .Ldx_single
 .Ldx_simd:
-    cmp r13b,0x16
+    cmp r13b,0x12
+    jne 2f
+    cmp dword ptr [rbp+DX_PFX],0
+    jne 2f
+    cmp byte ptr [r12],0xc0
+    jae 2f
+    dx_name movlps
+    mov dword ptr [rbp+DX_REGW],16
+    mov dword ptr [rbp+DX_MEMW],8
+    jmp .Ldx_reg_first
+2:  cmp r13b,0x16
     jne 1f
     cmp byte ptr [r12],0xc0
     jb .Ldx_extended_legacy
@@ -1006,11 +1198,38 @@ lean_asm_decode_x64:
     call .Ldx_modrm
     movzx eax,byte ptr [r12]
     inc r12
-    cmp dword ptr [rbp+DX_PFX],1
-    jne 1f
-    cmp eax,4                       # CMPNEQPD
+    mov edx,[rbp+DX_PFX]
+    cmp edx,1
+    ja .Ldx_cmp_scalar
+    test edx,edx
+    jnz 1f
+    dx_name cmpunordps
+    cmp eax,3
+    je .Ldx_pair
+    dx_name cmpnltps
+    cmp eax,5
     je .Ldx_pair
     jmp .Ldx_bad
+1:  cmp eax,4
+    je .Ldx_pair
+    dx_name cmplepd
+    cmp eax,2
+    je .Ldx_pair
+    dx_name cmpunordpd
+    cmp eax,3
+    je .Ldx_pair
+    dx_name cmpnltpd
+    cmp eax,5
+    je .Ldx_pair
+    jmp .Ldx_bad
+.Ldx_cmp_scalar:
+    cmp eax,5
+    jne 1f
+    dx_name cmpnltss
+    cmp edx,3
+    je .Ldx_pair
+    dx_name cmpnltsd
+    jmp .Ldx_pair
 1:  cmp dword ptr [rbp+DX_PFX],2
     jne 4f
     cmp eax,1
@@ -1095,13 +1314,20 @@ lean_asm_decode_x64:
 .Ldx_imm_number:
     call .Ldx_signed
 .Ldx_done:
-    sub r12,rbp
+    cmp byte ptr [rbp+DX_EXTRA],0
+    je 1f
+    cmp byte ptr [rbp],0x67
+    jne 1f
+    cmp dword ptr [rbp+DX_M],3
+    jne .Ldx_bad
+1:  sub r12,rbp
     cmp r12d,[rbp+DX_LEN]
     ja .Ldx_bad
     mov byte ptr [rdi],0
     mov eax,r12d
     jmp .Ldx_leave
 .Ldx_bad:
+    mov rsp,rbp                     # a nested register/field check may fail
     mov rdi,[rbp+DX_OUT]
     mov byte ptr [rdi],0
     xor eax,eax
@@ -1210,7 +1436,26 @@ lean_asm_decode_x64:
     test ecx,ecx
     cmovz ecx,r14d
     cmp ecx,8
-    je .Ldx_address_reg
+    ja .Ldx_non_gpr
+    cmp eax,16
+    jae .Ldx_bad
+    cmp ecx,8
+    lea rsi,[rip+.Ldx_tbl_qword]
+    je .Ldx_register_name
+.Ldx_non_gpr:
+    lea rsi,[rip+.Ldx_tbl_mask]
+    cmp ecx,XA_K
+    je .Ldx_small_reg
+    lea rsi,[rip+.Ldx_tbl_mmx]
+    cmp ecx,XA_MM
+    jne 1f
+.Ldx_small_reg:
+    cmp eax,8
+    jae .Ldx_bad
+    jmp .Ldx_register_name
+1:  lea rsi,[rip+.Ldx_tbl_zmm]
+    cmp ecx,XA_Z
+    je .Ldx_register_name
     lea rsi,[rip+.Ldx_tbl_ymm]
     cmp ecx,XA_Y
     je .Ldx_register_name
@@ -1251,6 +1496,9 @@ lean_asm_decode_x64:
     test ecx,ecx
     js .Ldx_bracket
     cmovz ecx,r14d
+    lea rsi,[rip+.Ldx_zmmptr]
+    cmp ecx,XA_Z
+    je 1f
     lea rsi,[rip+.Ldx_ymmptr]
     cmp ecx,XA_Y
     je 1f

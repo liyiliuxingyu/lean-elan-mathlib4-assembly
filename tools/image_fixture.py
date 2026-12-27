@@ -29,3 +29,54 @@ def reference(raw, coff):
     data(end, len(raw))
     source.append(f"{len(raw):08x}\t.end")
     return ("\n".join(source) + "\n").encode("ascii")
+
+
+def vector_sample():
+    """COFF data only for disassembly, never linked or executed."""
+    from struct import pack
+
+    rows = [
+        ("674901c3", "addr32 add\tr11, rax"),
+        ("660f38dd542400", "{disp8} aesenclast\txmm2, xmmword ptr [rsp]"),
+        ("620175c6effc", "{evex} vpxord\tzmm31 {k6} {z}, zmm17, zmm28"),
+        ("62a1d503efcf", "{evex} vpxorq\txmm17 {k3}, xmm21, xmm23"),
+        ("6201dd2afb44ac80", "{evex} vpsubq\tymm24 {k2}, ymm4, ymmword ptr [r12 + 4*r13 - 4096]"),
+        ("62c17d486f4d7f", "{evex} vmovdqa32\tzmm17, zmmword ptr [r13 + 8128]"),
+        ("62c17d486f8d00200000", "{evex} vmovdqa32\tzmm17, zmmword ptr [r13 + 8192]"),
+        ("62417f4b7fbb3f000000", "{evex} vmovdqu8\tzmmword ptr [r11 + 63] {k3}, zmm31"),
+        ("6272fd48594b80", "{evex} vpbroadcastq\tzmm9, qword ptr [rbx - 1024]"),
+        ("6291954073d615", "{evex} vpsrlq\tzmm29, zmm30, 21"),
+        ("62c1fd086e5001", "{evex} {load} vmovq\txmm18, qword ptr [r8 + 8]"),
+        ("62c1fd087e79ff", "{evex} {store} vmovq\tqword ptr [r9 - 8], xmm23"),
+        ("8fc878c2cd1b", "vprotd\txmm1, xmm13, 27"),
+        ("c443fbf0da03", "rorx\tr11, r10, 3"),
+        ("dff4", "fcomip\tst, st(4)"),
+        ("c3", "ret"),
+    ]
+    code = bytes.fromhex("".join(h for h, _ in rows))
+    end = 60 + len(code)
+    raw = (pack("<HHIIIHH", 0x8664, 1, 0, end, 1, 0, 0)
+           + pack("<8sIIIIIIHHI", b".text", 0, 0, len(code), 60, 0, 0, 0, 0, 0x60500020)
+           + code + pack("<8sIhHBBI", b"vector", 0, 1, 0x20, 2, 0, 4))
+    lines = [".image64 COFF", "00000000\t.hex " + raw[:32].hex(),
+             "00000020\t.hex " + raw[32:60].hex(), "0000003c\t.code 00000001\t# .text"]
+    pos = 60
+    for op, instruction in rows:
+        lines.append(f"{pos:08x}\t{instruction}")
+        pos += len(op) // 2
+    lines.extend([f"{end:08x}\t.endcode", f"{end:08x}\t.hex {raw[end:].hex()}",
+                  f"{len(raw):08x}\t.end"])
+    return raw, ("\n".join(lines) + "\n").encode("ascii")
+
+
+def write_vectors(folder):
+    raw, expected = vector_sample()
+    (folder / "Vector.obj").write_bytes(raw)
+    (folder / "Vector.s").write_bytes(expected)
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+    import sys
+
+    write_vectors(Path(sys.argv[1]))

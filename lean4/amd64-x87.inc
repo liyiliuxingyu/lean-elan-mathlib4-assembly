@@ -12,6 +12,18 @@ x87_mem fld,   0xdd,0,8
 x87_mem fst,   0xdd,2,8
 x87_mem fstp,  0xdd,3,8
 x87_mem fnstsw,0xdd,7,2
+x87_mem fild,  0xdb,0,4
+x87_mem fild,  0xdf,0,2
+x87_mem fild,  0xdf,5,8
+x87_mem fistp, 0xdb,3,4
+x87_mem fistp, 0xdf,3,2
+x87_mem fistp, 0xdf,7,8
+x87_mem fisttp,0xdb,1,4
+x87_mem fisttp,0xdd,1,8
+x87_mem fisttp,0xdf,1,2
+x87_mem fimul, 0xda,1,4
+x87_mem fldenv,0xd9,4,0
+x87_mem fnstenv,0xd9,6,0
 .macro x87_real code,width
     x87_mem fadd, \code,0,\width
     x87_mem fmul, \code,1,\width

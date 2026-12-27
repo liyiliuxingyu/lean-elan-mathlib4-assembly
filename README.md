@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,13 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 88 阶段 · Windows 链接依赖的汇编回编
+
+便携版在 Windows 和 Linux 上都能读取新增的 [x87 和向量指令](tools/RECOVERY.md#windows-链接依赖的指令和数据)。运行 `bin/lean-assemble --check examples/Vector.s examples/Vector.obj` 核对同一份样例。Windows 也可以直接双击 `Win7-Test.cmd`，本机通过 311 项自测和导入检查。
+
+- [导出与回编](windows/lean_inputs.py)逐个检查了第 87 阶段 32 个预编译依赖中的 3,041 个含代码成员。共 8,700 个代码节，回编的目标文件共 26,338,273 字节，与原件完全相同。包含 96,926 条 EVEX 指令。[覆盖记录](tests/export/LINK-CODE.json)可用 [复验脚本](tests/export/lean_inputs_check.py)核对。
+- 14 个成员的字符串、跳转表和浮点数使用特定类型的数据行，修改测试全部被拒绝。原有 12,120 个模块、174 份运行时等汇编和 785 份 Elan 源仍通过回编。纯数据成员、短导入记录和其余归档结构另计。
 
 ## 第 87 阶段 · Windows x64 手写汇编链接器
 

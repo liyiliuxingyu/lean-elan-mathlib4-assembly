@@ -44,6 +44,7 @@ if [ -n "${RELATION_FIXTURES:-}" ]; then
     done
 fi
 python3 -B linux/elf_fixture.py "$root/examples"
+python3 -B tools/image_fixture.py "$root/examples"
 python3 -B tools/pack_fixture.py linux "$root/examples/Library" "$root/examples/Images"
 python3 -B tools/elan_fixture.py "$root/examples/Elan"
 cp linux/check.sh linux/QuickStart.txt LICENSE "$root/"

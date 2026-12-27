@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / p) for p in ("tools", "linux", "windows")]
 from elf_fixture import sample as elf
-from image_fixture import reference
+from image_fixture import reference, vector_sample
 from object_fixture import sample as coff
 
 
@@ -27,6 +27,42 @@ def run(*args, status=0):
 
 def patch(data, offset, value):
     return data[:offset] + value + data[offset + len(value):]
+
+
+def verify_vectors(reader, assembler, folder):
+    raw, text = vector_sample()
+    obj, src, dst = (folder / f"vector.{ext}" for ext in ("obj", "s", "out"))
+    obj.write_bytes(raw)
+    check(run(reader, "--image", obj, "-") == text, "vector spelling")
+    src.write_bytes(text)
+    run(assembler, "--check", src, obj)
+    run(assembler, src, dst)
+    check(dst.read_bytes() == raw, "vector bytes")
+    dst.unlink()
+    # Changing k6 to k5 changes only the low three bits of P2.
+    src.write_bytes(text.replace(b"{k6}", b"{k5}"))
+    run(assembler, src, dst)
+    check(dst.read_bytes() == raw.replace(bytes.fromhex("620175c6effc"),
+                                          bytes.fromhex("620175c5effc")), "mask edit")
+    dst.unlink()
+    invalid = [
+        (b"{k6}", b"{k0}"), (b"{k6}", b"{k9}"), (b"{k6} ", b""),
+        (b"{k6}", b"{k6} {k1}"), (b"{k3}, zmm31", b"{k3} {z}, zmm31"),
+        (b"zmm31", b"zmm32"), (b"zmm17, zmm28", b"ymm17, zmm28"),
+        (b"{evex} vpxord", b"vpxord"), (b"{load}", b"{store}"),
+        (b"addr32 add\tr11, rax", b".long 0xc3014967"),  # identical bytes, wrong role
+        (b"addr32 add\tr11, rax", b".asciz \"ABC\""),
+        (b"addr32 add\tr11, rax", b".word 0x4967"),
+        (b"addr32 add\tr11, rax", b".tfloat 0x00000000000000000000"),
+        (b"{evex} vpsubq\tymm24 {k2}, ymm4, ymmword ptr [r12 + 4*r13 - 4096]",
+         b".8byte 0x80ac44fb2add0162"),
+    ]
+    for old, new in invalid:
+        check(old in text, old)
+        src.write_bytes(text.replace(old, new, 1))
+        run(assembler, src, dst, status=1)
+        check(not dst.exists(), "invalid vector or unapproved constant accepted")
+    print("COFF vectors: exact spellings, mask edit and", len(invalid), "rejections")
 
 
 def verify_x87(reader, assembler, folder):
@@ -86,6 +122,7 @@ def verify(reader, assembler, folder, windows):
         check(target.read_bytes() == raw, "not identical")
     if windows:
         verify_x87(reader, assembler, folder)
+        verify_vectors(reader, assembler, folder)
         # GNU as may emit records in a different order from the code.
         # Check the order of both the comments and the actual data bytes.
         reversed_rows = patch(raw, 247, raw[257:267] + raw[247:257])

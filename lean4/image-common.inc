@@ -3,6 +3,7 @@
 # RDI input, RSI size, RDX output, RCX capacity. RAX bytes or -1/-2.
 .intel_syntax noprefix
 .include "lean4/image-layout.inc"
+.include "lean4/image-inline.inc"
 .bss
 .balign 8
 im_dest:    .skip 8

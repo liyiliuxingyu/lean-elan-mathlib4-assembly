@@ -10,6 +10,7 @@
 .else
 .section .rodata
 .endif
+.Lxr_short: .asciz "{disp8} "
 .Lxr_disp: .asciz "{disp32} "
 .Lxr_rex:  .asciz "rex64 "
 .Lxr_lea:  .asciz "data16 "
@@ -127,6 +128,11 @@ lean_asm_render_x64:
     # when all placeholder bytes are zero. Only retry a plain spelling.
     cmp byte ptr [r15],0
     je .Lxr_long
+    lea rax,[rip+.Lxr_disp]
+    cmp r15,rax
+    jne .Lxr_bad
+    lea r15,[rip+.Lxr_short]
+    jmp .Lxr_line
 .Lxr_bad:
     mov byte ptr [r13],0
     xor eax,eax

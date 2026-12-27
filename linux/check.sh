@@ -31,6 +31,9 @@ echo 'PASS: indexed GNU library from recovered assembly'
 bin/lean-object --image examples/Demo.o "$tmp/FullImage.s"
 cmp "$tmp/FullImage.s" examples/Images/u015.s
 bin/lean-assemble --check "$tmp/FullImage.s" examples/Demo.o
+bin/lean-object --image examples/Vector.obj "$tmp/Vector.s"
+cmp "$tmp/Vector.s" examples/Vector.s
+bin/lean-assemble --check "$tmp/Vector.s" examples/Vector.obj
 bin/lean-pack --archive examples/Images "$tmp/images"
 cmp "$tmp/images/libImages.a" examples/ImageExpected.a
 echo 'PASS: image source and regenerated symbol index'

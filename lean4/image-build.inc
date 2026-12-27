@@ -6,6 +6,7 @@
 .bss
 .balign 16
 im_expected: .skip IM_NSEC*16
+im_marks:    .skip IV_BYTES
 im_encoded:  .skip 16
 im_reference:.skip 32
 im_nexp:     .skip 4
@@ -17,6 +18,11 @@ lean_asm_image_build:
     im_enter
     mov dword ptr [rip+lean_asm_error_line],1
     mov r12,rdi                      # source cursor
+    lea rdi,[rip+im_marks]
+    mov ecx,IV_BYTES/8
+    xor eax,eax
+    rep stosq
+    mov rdi,r12
     lea r13,[rdi+rsi]                # end of source
     mov r14,[rip+im_dest]            # next object byte
     mov dword ptr [rip+im_nexp],0
@@ -140,6 +146,127 @@ lean_asm_image_build:
     mov dword ptr [rip+im_active],1
     jmp .Lim_row
 .Lim_opcode:
+# Preserve the type and the exact interval of every inline-data row.
+# No row may bypass .code or alter the offsets of a different image.
+.Lim_inline_row:
+    cmp esi,10
+    jb .Lim_normal_op
+    mov r8,[rbx]
+    movabs rax,0x783020676e6f6c2e    # .long 0x
+    cmp r8,rax
+    je .Lim_long
+    movabs rax,0x78302064726f772e    # .word 0x
+    cmp r8,rax
+    je .Lim_word
+    movabs rax,0x302065747962382e    # .8byte 0x
+    cmp r8,rax
+    je .Lim_eight
+    movabs rax,0x2074616f6c66742e    # .tfloat 0x
+    cmp r8,rax
+    je .Lim_tfloat
+    movabs rax,0x22207a696373612e    # .asciz "
+    cmp r8,rax
+    jne .Lim_normal_op
+    cmp byte ptr [rbx+rsi-1],34
+    jne .Lim_bad
+    lea r9d,[rsi-8]                  # bytes between quotes, plus NUL
+    mov r8d,IV_ASCII
+    call .Lim_mark
+    lea rsi,[rbx+8]
+    lea ecx,[r9-1]
+    mov rdi,r14
+1:  lodsb
+    cmp al,32
+    jb .Lim_bad
+    cmp al,34
+    je .Lim_bad
+    cmp al,92
+    je .Lim_bad
+    stosb
+    dec ecx
+    jnz 1b
+    mov byte ptr [rdi],0
+    add r14,r9
+    jmp .Lim_row
+.Lim_word:
+    cmp esi,12
+    jne .Lim_bad
+    mov r9d,2
+    mov r8d,IV_PAD
+    call .Lim_mark
+    lea rsi,[rbx+8]
+    mov ecx,4
+    call .Lim_parse_hex
+    mov [r14],ax
+    add r14,2
+    jmp .Lim_row
+.Lim_long:
+    cmp esi,16
+    jne .Lim_bad
+    mov r9d,4
+    mov r8d,IV_LONG
+    call .Lim_mark
+    lea rsi,[rbx+8]
+    call .Lim_parse_u32
+    mov [r14],eax
+    add r14,4
+    jmp .Lim_row
+.Lim_eight:
+    cmp esi,25
+    jne .Lim_bad
+    cmp byte ptr [rbx+8],120
+    jne .Lim_bad
+    mov r9d,8
+    mov r8d,IV_QWORD
+    call .Lim_mark
+    lea rsi,[rbx+9]
+    jmp .Lim_two_words
+.Lim_tfloat:
+    cmp esi,30
+    jne .Lim_bad
+    cmp word ptr [rbx+8],0x7830
+    jne .Lim_bad
+    mov r9d,10
+    mov r8d,IV_EXT
+    call .Lim_mark
+    lea rsi,[rbx+10]
+    mov ecx,4
+    call .Lim_parse_hex
+    mov [r14+8],ax
+.Lim_two_words:
+    call .Lim_parse_u32
+    mov [r14+4],eax
+    call .Lim_parse_u32
+    mov [r14],eax
+    add r14,r9
+    jmp .Lim_row
+
+# R8D type, R9D size (nonzero). Coalesce only adjacent like-typed rows.
+.Lim_mark:
+    lea rax,[r14+r9]
+    cmp rax,[rip+im_limit]
+    ja .Lim_full
+    mov rdx,r14
+    sub rdx,[rip+im_dest]
+    lea rdi,[rip+im_marks]
+    mov ecx,IV_COUNT
+1:  cmp dword ptr [rdi+8],0
+    je 2f
+    cmp [rdi+8],r8d
+    jne 3f
+    cmp [rdi+4],edx
+    je 4f
+3:  add rdi,12
+    dec ecx
+    jnz 1b
+    jmp .Lim_bad
+2:  mov [rdi],edx
+    mov [rdi+8],r8d
+4:  add edx,r9d
+    mov [rdi+4],edx
+    ret
+
+.Lim_normal_op:
     cmp esi,24
     jne 1f
     movabs rax,0x783020646175712e    # .quad 0x
@@ -206,6 +333,12 @@ lean_asm_image_build:
     mov rsi,r14
     sub rsi,rdi
     call .Lim_layout
+    call .Lim_identify
+    mov rsi,[rip+im_next]
+    lea rdi,[rip+im_marks]
+    mov ecx,IV_BYTES
+    repe cmpsb
+    jne .Lim_bad
     mov eax,[rip+im_tag]
     cmp eax,[rip+im_type]
     jne .Lim_bad
@@ -232,8 +365,9 @@ lean_asm_image_build:
 2:  mov rax,[rip+im_size]
     jmp .Lim_leave
 .Lim_parse_u32:
-    xor edx,edx
     mov ecx,8
+.Lim_parse_hex:
+    xor edx,edx
 1:  call .Lim_nibble
     shl edx,4
     or edx,eax

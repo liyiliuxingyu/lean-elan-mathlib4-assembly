@@ -44,7 +44,9 @@
     cmp r9d,2
     jb 1f
     xor r9d,1
-1:  test edx,XAL
+1:  cmp byte ptr [rbp+E_EV],0
+    jne .Lenc_evex
+    test edx,XAL
     jz 2f
     or r9d,4
 2:  movzx ecx,byte ptr [rbp+E_V]
@@ -65,13 +67,21 @@
     stosb
     jmp .Lenc_op_byte
 .Lenc_vex3:
+    mov eax,edx
+    and eax,0x3000
+    cmp eax,0x3000
     mov al,0xc4
-    stosb
+    jne 1f
+    mov al,0x8f
+1:  stosb
     mov eax,edx
     shr eax,12
     and eax,3
     inc eax
-    mov r8d,ecx
+    cmp eax,4
+    jne 1f
+    mov eax,8
+1:  mov r8d,ecx
     not r8d
     shl r8d,5
     or al,r8b
@@ -80,5 +90,80 @@
     shl ecx,4
     or ecx,r9d
     mov al,cl
+    stosb
+    jmp .Lenc_op_byte
+
+# EVEX mask decorations are part of the first operand. A zeroing
+# decorator requires an explicit nonzero mask and an eligible form.
+.Lenc_ev_mask:
+    cmp byte ptr [rbp+E_EV],0
+    je .Lenc_bad
+    cmp dword ptr [rbp+E_N],1
+    jne .Lenc_bad
+    lea rax,[r12+4]
+    cmp rax,r13
+    jae .Lenc_bad
+    cmp word ptr [r12],0x6b7b
+    jne .Lenc_bad
+    cmp byte ptr [r12+3],125
+    jne .Lenc_bad
+    movzx eax,byte ptr [r12+2]
+    sub eax,49
+    cmp eax,6
+    ja .Lenc_bad
+    inc eax
+    mov [rbp+E_MASK],al
+    add r12,4
+    call .Lenc_space
+    cmp r12,r13
+    jae .Lenc_bad
+    cmp byte ptr [r12],123
+    jne .Lenc_ret
+    lea rax,[r12+3]
+    cmp rax,r13
+    jae .Lenc_bad
+    cmp word ptr [r12+1],0x7d7a
+    jne .Lenc_bad
+    or byte ptr [rbp+E_MASK],0x80
+    add r12,3
+    call .Lenc_space
+    cmp r12,r13
+    jae .Lenc_bad
+    ret
+
+# R9D contains pp. EVEX.R' and V' are complemented high register bits.
+.Lenc_evex:
+    mov al,0x62
+    stosb
+    movzx ecx,byte ptr [rbp+E_REX]
+    not ecx
+    mov eax,ecx
+    shl eax,5
+    and ecx,16
+    or eax,ecx
+    mov ecx,edx
+    shr ecx,12
+    and ecx,3
+    inc ecx
+    or eax,ecx
+    stosb
+    movzx ecx,byte ptr [rbp+E_V]
+    not ecx
+    mov eax,ecx
+    and eax,15
+    shl eax,3
+    or eax,r9d
+    or al,4
+    test edx,XAW
+    jz 1f
+    or al,0x80
+1:  stosb
+    movzx eax,byte ptr [rbp+E_LL]
+    dec eax
+    shl eax,5
+    and ecx,16
+    shr ecx,1
+    or eax,ecx
+    or al,[rbp+E_MASK]
     stosb
     jmp .Lenc_op_byte

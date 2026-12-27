@@ -56,6 +56,10 @@ def check(folder, out):
     if (folder / "Lean-Builder/lean-assemble.exe").is_file():
         require(b"PASS - COFF through handwritten assembly to the same EXE" in data,
                 "missing native COFF round trip")
+    if (folder / "Lean-Builder/LeanAsmStudio.exe").is_file():
+        require(b"PASS - generated C and restored assembly to the same EXE" in data and
+                b"PASS - Windows studio built Identity and previewed C, assembly and disassembly" in data,
+                "missing studio or native linker test")
     if with_elan:
         require(b"PASS - Elan local toolchain, Lean and Lake proxies" in data, "missing Elan result")
         require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")

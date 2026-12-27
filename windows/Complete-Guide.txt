@@ -16,7 +16,13 @@ LeanAsm · Windows x64 离线版
    仅含一个时为 five，不含这两项时为 four。
    测试会在相应目录留下结果。批处理可加 --batch 取得退出码。
 
-2. 将一个可信的 .lean 文件拖到 Lean-Builder\Build-File.cmd。
+2. 如果目录中有 Lean-Builder\LeanAsmStudio.exe，双击打开中文构建窗口。
+   选“有 main 的程序”，保持两项勾选，点“开始构建”。完成后可看 C 源码、汇编和反汇编。
+   点“打开输出目录”可找到 Program.exe。窗口只构建，不运行生成的程序。
+   也可选“无 main 的证明”，或拖入自己的 .lean、本包生成的 .c、.s、.o 或 .obj。
+   窗口默认通过目标文件还原汇编。对于 Clang 直接生成的 .s，请取消第一项。
+
+   也可将一个可信的 .lean 文件拖到 Lean-Builder\Build-File.cmd。
    按 1 生成 C、汇编、目标文件和反汇编。按 2 还会链接 EXE，源文件须提供 main。
    若菜单有 3 和 4，这两项先生成 Direct.obj，再用手写汇编还原 Program.s，写回 Program.o。
    按 3 在核对和生成清单后结束，按 4 还会从新目标文件链接 EXE。只有 2 和 4 要求 main。

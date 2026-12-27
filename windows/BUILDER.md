@@ -11,7 +11,24 @@
 3. 在新建的 `Build-数字-数字` 目录里查看各阶段文件。需要运行时自行启动 `Program.exe`。
 4. 手里已有同工具链生成的可信 `.o` 或 `.obj` 时，拖到 [Recover-Object.cmd](Recover-Object.cmd)。打开新建的 `Recovered-数字-数字`，查看 `Program.s` 和核对用的 `Program.o`。
 
-命令行用法如下。请在 `Lean-Builder` 目录内运行，每次指定一个新目录。
+## 在窗口里编译
+
+双击 `Lean-Builder\LeanAsmStudio.exe`，选“有 main 的程序”预览 `Probe.lean`。保留两个勾选，点“开始构建”。完成后点“汇编”查看可重新组装的 `Program.s`，点“反汇编”查看带重定位的指令清单。点“打开输出目录”可找到 `Program.exe`。可拖动边框放大预览，或最大化窗口。
+
+[中文窗口](studio.s)和[构建调度](studio-build.inc)使用 Win64 汇编。[对话框](studio-dialog.inc)在工作线程调用同目录的 `LeanAsmBuild.exe`，主线程更新日志和输出目录。它不通过 shell 解释文件名，也不自动运行构建结果。Lean 可在编译期间执行代码，只应编译可信输入。
+
+| 拖入或选择的一个文件 | 勾选第一项时 | 取消第一项时 |
+| --- | --- | --- |
+| `.lean` | Lean 生成 C，再从 COFF 还原汇编并重组 | Lean 生成 C，由 Clang 输出汇编并组装 |
+| 本包生成的 `.c` | 从 Clang 编译的 COFF 还原汇编并重组 | 用 Clang 生成汇编并组装 |
+| `.s` | 由手写的 `lean-assemble` 组装，适用于 `lean-object` 还原的格式 | 用 Clang 组装 Intel 语法汇编 |
+| `.o`、`.obj` | 手写读取器还原汇编，重组并核对原始文件 | 固定路线，不能取消或链接 |
+
+自己选文件时默认不链接。只有输入能提供 `main` 和所需依赖时才勾选“链接 Program.exe”。窗口也接受一个文件路径作为启动参数，预选后仍须由操作者点击构建。每次使用新的 `Build-…` 子目录。窗口内为[只读预览](studio-view.inc)，文件最多显示开头 1 MiB，日志最多显示最后 1 MiB。超过 90 分钟或捕获日志超过 4 MiB 会报告失败。请将包解压到可写的本地短路径，输入的绝对路径须短于 260 个 UTF-16 码元，生成的输出目录路径最多 236 个码元。
+
+## 命令行
+
+在 `Lean-Builder` 目录内运行，每次指定一个新目录。
 
 ```bat
 LeanAsmBuild.exe examples\Probe.lean Demo
@@ -23,6 +40,12 @@ LeanAsmBuild.exe --roundtrip Via\Direct.obj Round
 LeanAsmBuild.exe --object-only examples\Identity.lean Theory
 lean-v5-check.exe Theory\Program.olean --all
 LeanAsmBuild.exe --from-c Demo\Program.c FromC
+LeanAsmBuild.exe --from-c-only Theory\Program.c TheoryC
+LeanAsmBuild.exe --from-c-via-object Demo\Program.c ViaC
+LeanAsmBuild.exe --from-c-via-object-only Theory\Program.c TheoryViaC
+LeanAsmBuild.exe --assemble-native Via\Program.s FromNative
+LeanAsmBuild.exe --assemble-native-only TheoryVia\Program.s TheoryNative
+LeanAsmBuild.exe --assemble-only Theory\Program.s TheoryAsm
 LeanAsmBuild.exe --assemble Demo\Program.s FromAsm
 LeanAsmBuild.exe --disassemble Demo\Program.o Inspect
 LeanAsmBuild.exe --recover Demo\Direct.obj Restored
@@ -42,6 +65,12 @@ Program.lean → Program.c → Direct.obj → Program.s → Program.o → Progra
 `--via-object` 在新目录里把 Lean 编译成 C，让 Clang 用 `-c` 生成 `Direct.obj`。[手写 COFF 读取器](lean-object.s)恢复节、符号、指令和重定位。[手写汇编器](lean-assemble.s)独立计算指令与节布局，写出 `Program.o`。驱动在内存中核对两个文件，只忽略 COFF 时间戳。随后用 `llvm-objdump` 输出阅读清单，让 Clang 驱动 LLD 从新的 `Program.o` 链接程序。`--via-object-only` 到清单为止，适用于无 `main` 的模块。
 
 已有 `.o` 时，`--roundtrip` 只需同目录的 `LeanAsmBuild.exe`、`lean-object.exe` 和 `lean-assemble.exe`。输出为输入副本 `Direct.obj`、`Program.s` 和 `Program.o`，无需 Lean 或 LLVM。它只负责恢复、重组和比较，不链接、不运行。`--recover` 保留 LLVM 的对照路径。手写读写器遇到不支持的指令或布局时返回失败，并停止后续步骤。支持范围见[便携汇编器](../tools/RECOVERY.md#windows-便携汇编器)。
+
+## 直接输入 C 或汇编
+
+`--from-c-via-object` 与 `--from-c-via-object-only` 从本工具生成的 C 开始。两者都会恢复汇编并复核目标文件，后者省去链接。`--from-c-only` 使用 Clang 的 `-S` 路线，组装并核对后停止。`--assemble-only` 单独使用 Clang 组装并列出指令。
+
+`--assemble-native-only` 只需要 `LeanAsmBuild.exe` 和 `lean-assemble.exe`，将还原的汇编写成 `Program.o`。`--assemble-native` 还会调用 LLVM 生成清单并链接。单独输入汇编没有对照目标，成功只显示 `OK`，需要与已有目标核对时运行 `--compare`。每项带 `-only` 的操作都不会生成 EXE。
 
 ## 哪些结果能互相比较
 
@@ -66,11 +95,12 @@ Program.lean → Program.c → Direct.obj → Program.s → Program.o → Progra
 
 ## 从工作副本构建
 
-需要本机 GNU `as`、`ld`、Python、Clang 23.1.7 的 MSYS2 clang64 目录副本、同版 Lean 头文件、静态库和完整的[离线包](RUNTIME.md)。命令示范在仓库根目录运行。`--checker` 取自 `python -B windows/build.py --tests` 的输出，同目录还要有该次构建的 `lean-object.exe` 和 `lean-assemble.exe`。整合打包时，驱动和便携包内的两个转换程序须分别匹配。按本机情况调整输入路径，避免在原安装目录编译。
+需要本机 GNU `as`、`ld`、`windres` 及其 C 预处理器、Python、Clang 23.1.7 的 MSYS2 clang64 目录副本、同版 Lean 头文件、静态库和完整的[离线包](RUNTIME.md)。命令示范在仓库根目录运行。`--checker` 取自 `python -B windows/build.py --tests` 的输出，同目录还要有该次构建的 `lean-object.exe` 和 `lean-assemble.exe`。整合打包时，驱动和便携包内的两个转换程序须分别匹配。按本机情况调整输入路径，避免在原安装目录编译。
 
 ```powershell
 python -B windows/builder.py --out build/drop/Lean-Builder --kit build/drop/Lean-4.39 --native build/native-win --support build/Support --toolchain ../copy/tc --llvm ../copy/clang64 --checker build/windows/bin/lean-v5-check.exe
 python -B windows/builder.py --verify build/drop/Lean-Builder
+python -B tests/export/studio_check.py --bin build/windows/bin --release build/drop/Lean-Builder
 python -B tests/export/builder_check.py build/drop/Lean-Builder --out build/probe-check
 python -B tests/export/builder_check.py build/drop/Lean-Builder --everything --out build/everything-check
 python -B windows/builder.py --pack build/drop/Lean-Builder --archive build/Lean-Builder-Windows-x64.zip
@@ -80,6 +110,8 @@ python -B windows/builder.py --pack build/drop/Lean-Builder --archive build/Lean
 
 [打包器](builder.py)通过 `lean.h` 和带入口的 C 文件使用的 `windows.h` 收集所需头文件。预置了当前 Lean 后端、目标和静态链接所需的 LLVM 文件。没有提供完整的通用 C/C++ 开发环境。打包时按 `BUILDER.json` 列出的文件写入 ZIP，再读回所有成员校验 SHA-256。额外的编译产物不会进入压缩包。
 
+[窗口测试](../tests/export/studio_check.py)使用带测试选项的临时程序，按进程 ID 查找隐藏的对话框，触发示例、选项、构建、日志和预览控件。指定 `--release` 时还要逐字节比较两份正式程序。发布窗口的 `--smoke 新目录` 固定编译 `Identity.lean`，依次读取 C、汇编、反汇编并检查预览控件。自测可在不打开可见窗口的情况下运行。
+
 ## 本机结果
 
-[检查脚本](../tests/export/builder_check.py)分别运行 [Probe](../tests/export/Probe.lean) 和含完整 `import Mathlib` 的 [Everything](../tests/export/Everything.lean)。每组 59 次进程调用。直接编译 Lean、从 C 开始构建、重新组装编译器汇编、重组经 LLVM 还原的汇编以及 `--via-object` 五条路径在同组内生成的 EXE 逐字节一致。另在只有三个 EXE 且 PATH 为空的目录验证 `--roundtrip`，故意缺少写回器时必须失败。每条路径的 262 个输入都与离线包的参考程序输出一致。检查包括中文和带空格路径、拒绝覆盖已有目录、错误证明、损坏的 COFF、短文件、跨 64 KiB 分块的比较及时间戳变更。详见[大小与摘要](../tests/export/BUILDER.tsv)。更改编译器版本或链接选项时应重新比较。
+[检查脚本](../tests/export/builder_check.py)分别运行 [Probe](../tests/export/Probe.lean) 和含完整 `import Mathlib` 的 [Everything](../tests/export/Everything.lean)。每组 77 次进程调用。七条路线在同组内生成的 EXE 逐字节一致。其中两条从 Lean 开始，两条从 C 开始，另三条分别用 Clang 组装编译器汇编、用 Clang 组装恢复出的汇编和用手写汇编器组装恢复出的汇编。另在只有三个 EXE 且 PATH 为空的目录验证 `--roundtrip`，故意缺少写回器时必须失败。每条路径的 262 个输入都与离线包的参考程序输出一致。检查包括中文和带空格路径、拒绝覆盖已有目录、错误证明、损坏的 COFF、短文件、跨 64 KiB 分块的比较及时间戳变更。详见[大小与摘要](../tests/export/BUILDER.tsv)。更改编译器版本或链接选项时应重新比较。

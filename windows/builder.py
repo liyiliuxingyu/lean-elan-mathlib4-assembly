@@ -69,6 +69,28 @@ def build_driver(dst, utf8=False):
         require(b"LeanAsmBuild / Windows x64" in smoke, "driver failed to start")
 
 
+def build_studio(dst, *, test=False):
+    """Link the Win64 dialog. Test-only switches never enter a shipped binary."""
+    name = "LeanAsmStudio.exe"
+    with tempfile.TemporaryDirectory(dir=dst) as work:
+        tmp = Path(work)
+        # Some MinGW tools cannot open absolute Unicode output paths.
+        for name_in in ("studio.rc", "application.manifest"):
+            shutil.copyfile(HERE/name_in, tmp/name_in)
+        subprocess.run(["windres", "--codepage=65001", "--target=pe-x86-64", "-i", "studio.rc",
+                        "-O", "coff", "-o", "dialog.o"], cwd=tmp, check=True)
+        flags = ["--defsym", "STUDIO_TEST=1"] if test else []
+        subprocess.run(["as", "--64", "-I", HERE, *flags, HERE/"studio.s", "-o", "studio.o"],
+                       cwd=tmp, check=True)
+        subprocess.run(["ld", "-m", "i386pep", "--subsystem", "windows:6.2", "--major-os-version",
+                        "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
+                        "--nxcompat", "--high-entropy-va", "-s", "-e", "win_start", "studio.o",
+                        "dialog.o", "-lkernel32", "-luser32", "-lgdi32", "-lshell32", "-lcomdlg32",
+                        "-o", name], cwd=tmp, check=True)
+        with (dst/name).open("xb") as output:
+            output.write((tmp/name).read_bytes())
+
+
 def headers(llvm, tc, dst):
     """Include the headers used by both library modules and the Windows main shim."""
     with tempfile.TemporaryDirectory(dir=dst) as folder:
@@ -140,6 +162,7 @@ def assemble(args, dst):
         require(hash_path(lib / "utf8.o") == history["files"]["utf8.o"],
                 "manifest object differs from the compiler")
     build_driver(dst, utf8)
+    build_studio(dst)
     version, extra = headers(llvm, tc, dst)
     print("Driver built,", len(extra), "required Clang/CRT headers", flush=True)
     for name, expected in archive["headers"].items():
@@ -198,7 +221,7 @@ def assemble(args, dst):
         (dst / name).write_bytes(data)
     files = {p.relative_to(dst).as_posix(): hash_path(p) for p in sorted(dst.rglob("*")) if p.is_file()}
     info = dict(schema=1, target=TRIPLE_WIN, clang=version, compiler=offline["files"]["bin/lean.exe"],
-                sdk=SDK, recovery=1, via_object=1, flags=options(utf8), files=files)
+                sdk=SDK, recovery=1, via_object=1, studio=1, flags=options(utf8), files=files)
     (dst / MANIFEST).write_bytes(canonical(info))
     print("Prepared", len(files), "files", flush=True)
 
@@ -216,6 +239,10 @@ def validate(info):
     if "via_object" in info:
         require(info["via_object"] == 1 and {"lean-object.exe", "lean-assemble.exe"} <= files.keys(),
                 "missing native COFF converters")
+    if "studio" in info or "LeanAsmStudio.exe" in files:
+        require(info.get("studio") == info.get("via_object") == 1 and
+                {"LeanAsmStudio.exe", "examples/Probe.lean", "examples/Identity.lean"} <= files.keys(),
+                "incomplete offline dialog")
     if "lib/SOLVER.json" in files:
         require({"examples/Solver.lean", "lib/libcadical.a"} <= files.keys(), "incomplete solver files")
     for name in files:

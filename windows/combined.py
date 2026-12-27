@@ -227,6 +227,11 @@ def package(args, target, replay):
                 tools.get(name) and tools[name] == build.sums.get(PORTABLE + "bin/" + name)
                 for name in ("lean-object.exe", "lean-assemble.exe")),
                 "builder and portable COFF converters differ")
+        if "studio" in config or "LeanAsmStudio.exe" in tools:
+            require(config.get("studio") == config.get("via_object") == 1 and
+                    {"LeanAsmStudio.exe", "examples/Probe.lean", "examples/Identity.lean"} <= tools.keys()
+                    and tools.get("lean-v5-check.exe") == build.sums.get(PORTABLE + "bin/lean-v5-check.exe"),
+                    "incomplete studio or mismatched proof checker")
         shell = metadata(args.kit, "", "reports/shell.json")
         require(kit.get("reports/SOLVER.json") == tools.get("lib/SOLVER.json") ==
                 link.get("solver_build_sha256") == shell.get("solver_build_sha256") and

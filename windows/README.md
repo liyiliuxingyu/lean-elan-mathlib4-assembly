@@ -2,7 +2,7 @@
 
 本目录把上游汇编移植工程的三个部分编成原生 64 位 Windows 命令，另外提供中文窗口和离线自测。主程序、窗口、自测和 COFF 写入器都用 GNU 汇编实现。Python 负责构建和开发测试。`compare.py` 中的 C 程序只用于调用两条路线生成的函数。
 
-现代 Windows x64 建议从[离线整合包](COMPLETE.md)开始。完整解压后可双击 `Test-All.cmd`。把自己的 Lean 文件拖到 `Lean-Builder\Build-File.cmd` 可以生成 C、汇编、目标文件和本机程序。把同工具链生成的可信 `.o` 或 `.obj` 拖到 [Recover-Object.cmd](Recover-Object.cmd)，可还原汇编并重新组装核对。`Kernel-Replay` 可以用重建的上游内核重新检查证明体。Windows 7 的兼容检查只覆盖其中的 `LeanAsm-Windows-x64` 便携目录。
+现代 Windows x64 建议从[离线整合包](COMPLETE.md)开始。完整解压后可双击 `Test-All.cmd`。打开 [Lean-Builder\\LeanAsmStudio.exe](BUILDER.md#在窗口里编译) 可拖入一个 `.lean`、`.c`、`.s`、`.o` 或 `.obj` 文件，选择构建方式，在同一个窗口读源码、汇编和反汇编。也可以把自己的 Lean 文件拖到 `Lean-Builder\Build-File.cmd`，生成 C、汇编、目标文件和本机程序。把同工具链生成的可信 `.o` 或 `.obj` 拖到 [Recover-Object.cmd](Recover-Object.cmd)，可还原汇编并重新组装核对。`Kernel-Replay` 可以用重建的上游内核重新检查证明体。Windows 7 的兼容检查只覆盖其中的 `LeanAsm-Windows-x64` 便携目录。
 
 使用完整包的 [Build-File.cmd](Build-File.cmd) 时，选 **3** 从 Clang 直接编译的 `Direct.obj` 生成可组装的 `Program.s`，再生成并比较 `Program.o`。选 **4** 还会用这个新目标文件生成 `Program.exe`。选 **1** 和 **2** 可查看编译器直接输出的汇编。四种模式和已有目标文件的处理方式见[构建说明](BUILDER.md)。
 
@@ -20,7 +20,7 @@ bin\lean-assemble.exe --check restored.s examples\Demo.o
 
 需要建库时，把 `examples\Library` 文件夹拖到 [Build-Library.cmd](Build-Library.cmd)。`bin\lean-pack.exe --check examples\Library` 只做内存复核。也可指定新的输出目录，详见[完整输入与复验方法](../tools/PACK.md)。
 
-处理现有 Lean 项目和完整 Mathlib 导入时，可按[第 40 阶段说明](RUNTIME.md)生成现代 Windows x64 离线工具包。它包括通过 C++ 汇编重建的上游 Lean 内核和运行时。需要把单个源文件编成 EXE 时，在旁边解压 [Lean-Builder](BUILDER.md)，拖动源码到 `Build-File.cmd`，或使用 `LeanAsmBuild.exe`。
+处理现有 Lean 项目和完整 Mathlib 导入时，可按[第 40 阶段说明](RUNTIME.md)生成现代 Windows x64 离线工具包。它包括通过 C++ 汇编重建的上游 Lean 内核和运行时。需要把单个源文件编成 EXE 时，在旁边解压 [Lean-Builder](BUILDER.md)，使用 `LeanAsmStudio.exe`、`Build-File.cmd` 或命令行 `LeanAsmBuild.exe`。
 
 [从源码重编 SDK](BOOTSTRAP.md)说明如何让汇编链接的编译器在空目录中重建 2,890 个模块，再从新生成的 C 重建汇编、COFF 和编译器。也列出了源构建、缓存文件比较与证明重放的不同结果。
 

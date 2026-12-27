@@ -5,6 +5,7 @@
 | 想做什么 | 入口 |
 | --- | --- |
 | 在现代 Windows 上检查安装 | 双击 `Test-All.cmd`。脚本按顺序运行四组基础自测和可选的 Elan 自测，任一失败都会返回非零状态。命令行用 `Test-All.cmd --batch` |
+| 在窗口中查看编译结果 | 双击 `Lean-Builder\LeanAsmStudio.exe`，选示例并点“开始构建”。可分别查看 C、可组装的汇编和反汇编清单。支持把可信的 `.lean`、生成的 `.c`、`.s`、`.o` 或 `.obj` 拖进窗口。见[路线说明](BUILDER.md#在窗口里编译) |
 | 从自己的源码得到汇编 | 把单个 `.lean` 文件拖到 `Lean-Builder\Build-File.cmd`。按 1 生成 C、汇编、COFF 和反汇编，有 `main` 时按 2 可再链接 EXE。见[编译指南](BUILDER.md) |
 | 从 C 先生成 COFF，再还原汇编 | 新版菜单按 3 生成 `Direct.obj`、`Program.s`、复核过的 `Program.o` 和清单。按 4 再用新目标文件链接 EXE。 |
 | 只用三个程序往返 | 在 `Lean-Builder` 内执行 `LeanAsmBuild.exe --roundtrip 输入.o 新目录`。同目录须有 `lean-object.exe` 和 `lean-assemble.exe`。 |
@@ -97,6 +98,6 @@ python -B tests/export/builder_check.py "$root\Lean-Builder" --out ..\probe
 python -B tests/export/builder_check.py "$root\Lean-Builder" --everything --out ..\everything
 ```
 
-验收时清空 PATH，设置无效的外部 Lean 路径，检查程序是否仍能定位同包工具。所有自测结束后，对照清单重新计算全部原始文件的哈希。编译器专项测试同时覆盖拒绝错误证明、保护现有输出目录、中文路径和三种输入下生成的程序。
+验收时清空 PATH，设置无效的外部 Lean 路径，检查程序是否仍能定位同包工具。所有自测结束后，对照清单重新计算全部原始文件的哈希。编译器专项测试同时覆盖拒绝错误证明、保护现有输出目录、中文路径和三种输入下的七条链接路线。含窗口的新包还会在后台构建 `Identity.lean`，检查三份预览内容，并验证从 C 和还原的汇编生成的程序与原路线逐字节一致。
 
 [第 43 阶段四组自测记录](../tests/export/COMPLETE.json)记录 ZIP、入口程序、示例程序和 Init 复核的摘要。复现 Init 记录可将 `--case all` 改为 `--case Init`。Init 共 687 个模块和 49,313 条定理记录。两次构建的复核程序分别带有和不带 UTF-8 资源，生成的 Init 明细逐字节相同。

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,18 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 81 阶段 · 在 Windows 窗口里从 Lean、C、汇编或目标文件开始
+
+现代 Windows x64 使用[离线整合包](windows/COMPLETE.md)。在 `Lean-Builder` 目录双击 [`LeanAsmStudio.exe`](windows/BUILDER.md#在窗口里编译)，选“有 main 的程序”，保持两项勾选并点击“开始构建”。从“C 源码”“汇编”“反汇编”分别查看生成文件。用“打开输出目录”找到 `Program.exe`。窗口不会启动生成的程序。请只处理可信输入，Lean 可以在编译时运行代码。
+
+`Lean → Program.c → Direct.obj → Program.s → Program.o → Program.exe`
+
+[窗口](windows/studio.s)及[命令行驱动](windows/builder.s)由手写汇编实现。Lean 的 C 后端和 Clang 负责前两步。`lean-object` 还原符号、指令和重定位，`lean-assemble` 将汇编重组为 COFF。目标文件只忽略四字节时间戳，其余字节必须相同。LLVM 生成阅读清单并完成链接。只有证明或库定义时可取消链接。
+
+已经有本工具生成的 `.o` 或 `.obj` 时，拖进窗口即可还原、组装和核对。还原的 `.s` 可交给手写汇编器继续构建。用 Clang 直接生成的 `.s` 请取消第一项。要使用手写 UInt64 子集编辑器或进行 Windows 7 x64 自测，见[便携版](windows/README.md#先运行便携包)。
+
+[两组本机测试](tests/export/BUILDER.tsv)使用 `Probe.lean` 和完整导入 Mathlib 的 `Everything.lean`。每组运行 77 次进程检查，七条构建路线产生的 EXE 在同一组内逐字节一致。每条路线的 262 个输入都得到与离线参考程序相同的输出。
 
 ## 第 80 阶段 · 手写内核按导入关系检查整份模块清单
 

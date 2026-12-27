@@ -2,8 +2,26 @@ LeanAsmBuild · Windows x64 本机编译工具
 
 需要现代 Windows x64。把两个压缩包完整解压到同一个父目录，形成并列的 Lean-4.39 和 Lean-Builder。
 请保留各自目录内的文件布局。工具直接调用随包的 Lean、Clang、LLVM 和静态库，不调用系统的 Elan、Python 或 leanc。
-先双击 Lean-Builder 目录的 Builder-Test.cmd。脚本会在新目录中构建并运行随包的 Probe 示例，比较两次程序输出。
+图形窗口
+
+双击 LeanAsmStudio.exe。先选“有 main 的程序”，确认两项都已勾选，点击“开始构建”。
+窗口会显示 Lean → C → Direct.obj → 汇编 → Program.o → Program.exe 的进度和结果。
+点“C 源码”“汇编”“反汇编”分别查看文件，点“日志”回到构建输出。
+预览区可以随窗口放大。文件只预览前 1 MiB，长日志只预览最后 1 MiB。
+点“打开输出目录”查看保存的完整文件。每次使用新的 Build-… 目录，不会自动运行 Program.exe。
+选择“无 main 的证明”会生成可复核的模块、C、汇编和目标文件，省去链接步骤。
+
+可将一个可信文件拖进窗口，或拖到 LeanAsmStudio.exe 上。核对文件与路线后再点“开始构建”。
+.lean 和 Lean 生成的 .c 默认先生成目标文件，再用手写汇编还原、组装和核对。取消第一项改用 Clang 生成汇编。
+.s 默认交给手写汇编器，适用于 lean-object 还原的格式。由 Clang 生成的汇编请取消第一项，交给 Clang 组装。
+.o 和 .obj 固定走还原、组装和核对路线，不链接。自己选择的文件默认不勾选链接，有 main 时可以手动勾选。
+Lean 在编译期间可执行代码，请只处理可信输入。这个窗口是单文件构建工具，支持随包的 Lean 与 Mathlib。
+
+离线自测和拖放脚本
+
+双击 Lean-Builder 目录的 Builder-Test.cmd。脚本会在新目录中构建并运行随包的 Probe 示例，比较两次程序输出。
 还会把 Solver.lean 编译成 EXE，检查临时假设、模型和空子句，预期输出为 UNSAT SAT SAT UNSAT。
+窗口自测会在后台编译 Identity.lean 并打开三项预览，还会从生成的 C 和还原的汇编再次得到相同的 Probe 程序。
 测试可能需要几分钟，生成的 EXE 较大。输出目录留作检查。运行自己编写的程序前请先确认来源可信。
 
 也可以直接把一个 .lean 文件拖到 Build-File.cmd 上。按 1 生成目标文件，按 2 还会链接带 main 的程序。
@@ -16,6 +34,8 @@ LeanAsmBuild · Windows x64 本机编译工具
 打开新建的 Recovered-数字-数字 文件夹。Program.s 是可重新组装的汇编，Direct.obj 保留输入副本。
 该模式会检查新生成的 Program.o 与输入是否一致，不会执行目标文件。只在看到 MATCH 和 OK 后采用结果。
 
+命令行用法
+
 在 Lean-Builder 文件夹打开命令提示符，每次指定一个尚不存在的输出目录。
 
   LeanAsmBuild.exe examples\Probe.lean Demo
@@ -26,6 +46,12 @@ LeanAsmBuild · Windows x64 本机编译工具
   LeanAsmBuild.exe --object-only examples\Identity.lean Theory
   lean-v5-check.exe Theory\Program.olean --all
   LeanAsmBuild.exe --from-c Demo\Program.c FromC
+  LeanAsmBuild.exe --from-c-only Theory\Program.c TheoryC
+  LeanAsmBuild.exe --from-c-via-object Demo\Program.c FromCObject
+  LeanAsmBuild.exe --from-c-via-object-only Theory\Program.c TheoryCObject
+  LeanAsmBuild.exe --assemble-native Via\Program.s FromNative
+  LeanAsmBuild.exe --assemble-native-only TheoryVia\Program.s TheoryNative
+  LeanAsmBuild.exe --assemble-only Theory\Program.s TheoryAsm
   LeanAsmBuild.exe --assemble Demo\Program.s FromAsm
   LeanAsmBuild.exe --disassemble Demo\Program.o Inspect
   LeanAsmBuild.exe --recover Demo\Program.o Recovered
@@ -52,6 +78,10 @@ LeanAsmBuild · Windows x64 本机编译工具
 输入已有的可信 COFF，输出 Direct.obj 副本、符号汇编 Program.s 和复核过的 Program.o，不调用 LLVM。
 --via-object 与 --via-object-only 还用 Lean 编译源文件、Clang 生成 COFF、llvm-objdump 输出清单。
 --via-object 用 Clang 驱动 LLD 链接，不会运行用户程序。只有生成汇编和写回目标文件两步可脱离 LLVM。
+--from-c-via-object 与 --from-c-via-object-only 直接从本包生成的 C 起步，省去 Lean 编译。
+--from-c-only 与 --assemble-only 用 Clang 编译或组装后保留目标文件和清单，均不链接。
+--assemble-native-only 仅用驱动和 lean-assemble.exe 把还原的 .s 写成 Program.o，无须 Lean 或 LLVM。
+--assemble-native 还会调用 LLVM 生成清单并链接。单独输入 .s 时没有对照目标文件，如需核对请显式运行 --compare。
 --recover 提供另一条借助 LLVM 的交叉检查路径。两种恢复方式都只面向本项目保存符号和重定位表的 AMD64 COFF 模块。
 EXE、DLL、任意 .o 或 Linux ELF 不在这里的支持范围内。
 恢复的局部跳转名和数据指令可能不同，仍可重新生成原文件。恢复的库模块没有 main 时不能单独链接为 EXE。

@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第八十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第八十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -19,6 +19,8 @@
 [运行时模式](tools/RECOVERY.md#整份运行时目标文件的回编)使用 `lean-object --image`。改动 [image-layout.inc](lean4/image-layout.inc) 时，在 Windows 和 Linux 上用 [image_check.py](tests/export/image_check.py) 验证两种格式、单字节改动及错误输入。用 [runtime_images.py](tools/runtime_images.py) 对照 [346 个原始输入的验收结果](tests/export/IMAGE-RESULTS.json)。普通模式仍需运行原有模块回归。
 
 改动 [x64 解码器](lean4/amd64-decode.inc)和[编码表](lean4/amd64-forms.inc)时，用 [render_check.c](tests/export/render_check.c) 验证精确拼写。完整验收还要以 `TEST_RENDER`、`TEST_ENCODER` 运行[五组对照](tools/RECOVERY.md#内核运行时与求解器的指令)。保留 COFF 的 `SECREL` 位移和 ELF 动态 TLS 前缀，禁止用原始字节代替无法回编的指令。
+
+[现代 Windows 编译窗口](windows/BUILDER.md#在窗口里编译)使用 `Lean-Builder` 内的驱动。修改 [Studio](windows/studio.s)、资源、[构建路线](windows/studio-build.inc)或 [CLI](windows/builder.s) 时，运行 [studio_check.py](tests/export/studio_check.py) 并用 `--release` 比对正式程序，再跑两次 [builder_check.py](tests/export/builder_check.py) 和新版 `Builder-Test.cmd --batch`。对照 [七条路线](tests/export/BUILDER.tsv) 的 EXE、每条路线的 262 个输入、三种预览和拒绝覆盖测试。整合包的 `combined_check.py` 会查找自测标志。Windows 7 的检查只在下面的便携目录进行。
 
 [Windows 窗口](windows/desktop.s)中上方 Lean 源码和下方[汇编编辑框](windows/desktop_assembly.inc)是两份独立的内容。修改命令、保存逻辑或控件时，使用 `windows/package.py` 执行[保存和重新打开文件的测试](tests/uint64/desktop-files.inc)，再用 `windows/check_package.py` 复验隔离的便携目录。`LeanAsm.exe --smoke` 和 `Win7-Test.cmd` 只检查程序字节，不会执行用户编辑的内容。
 

@@ -32,6 +32,17 @@ LeanAsmBuild.exe --roundtrip "%RUN%\Via\Direct.obj" "%RUN%\Only" || goto failed
 fc.exe /b "%RUN%\Only\Program.s" "%RUN%\Via\Program.s" >nul || goto failed
 fc.exe /b "%RUN%\Only\Program.o" "%RUN%\Via\Program.o" >nul || goto failed
 echo PASS - COFF through handwritten assembly to the same EXE
+LeanAsmBuild.exe --from-c-via-object-only "%RUN%\Via\Program.c" "%RUN%\FromC" || goto failed
+fc.exe /b "%RUN%\FromC\Program.s" "%RUN%\Via\Program.s" >nul || goto failed
+LeanAsmBuild.exe --assemble-native "%RUN%\FromC\Program.s" "%RUN%\FromAsm" || goto failed
+fc.exe /b "%RUN%\FromAsm\Program.o" "%RUN%\Via\Program.o" >nul || goto failed
+fc.exe /b "%RUN%\FromAsm\Program.exe" "%RUN%\Via\Program.exe" >nul || goto failed
+echo PASS - generated C and restored assembly to the same EXE
+start "" /wait "%CD%\LeanAsmStudio.exe" --smoke "%RUN%\Studio"
+if errorlevel 1 goto failed
+LeanAsmBuild.exe --compare "%RUN%\Studio\Program.o" "%RUN%\Theory\Program.o" || goto failed
+if exist "%RUN%\Studio\Program.exe" goto failed
+echo PASS - Windows studio built Identity and previewed C, assembly and disassembly
 LeanAsmBuild.exe --object-only examples\Rejected.lean "%RUN%\Reject" >"%RUN%\Rejected.txt" 2>&1
 if not "%errorlevel%"=="1" goto failed
 findstr.exe /c:"Type mismatch" "%RUN%\Rejected.txt" >nul || goto failed

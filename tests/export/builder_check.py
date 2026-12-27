@@ -182,6 +182,60 @@ def exercise(folder, out, everything=False):
                           executable=builder.hash_path(via / "Program.exe"),
                           converters={k: manifest["files"][k] for k in
                                       ("lean-object.exe", "lean-assemble.exe")})
+        if manifest.get("studio") == 1:
+            studio = folder / "LeanAsmStudio.exe"
+            gui = out / "离线窗口 & 预览"
+            run("studio build and preview", studio, "--smoke", gui)
+            check(not (gui / "Program.exe").exists() and same_object(gui) ==
+                  (via_theory / "Program.o").read_bytes(), "wrong studio output")
+            for name in ("Program.lean", "Program.c", "Program.s", "Program.disasm.txt"):
+                check((gui / name).read_bytes() == (via_theory / name).read_bytes(), name)
+            run("studio refuses existing directory", studio, "--smoke", gui, status=2)
+            run("no test switches in distribution", studio, "--test", "0", source,
+                out / "disabled", status=2)
+            check(not (out / "disabled").exists(), "test mode enabled")
+            c_obj = out / "C 经目标文件"
+            log = run("C via direct COFF", tool, "--from-c-via-object", via / "Program.c",
+                      c_obj, required=b"MATCH")
+            check(b"LEAN   " not in log and b"ASM    " not in log and
+                  all(step in log for step in steps[1:]) and same_object(c_obj) == via_obj and
+                  (c_obj / "Program.s").read_bytes() == (via / "Program.s").read_bytes(),
+                  "unexpected route from C")
+            asm_obj = out / "手写汇编器 & 链接"
+            log = run("native writer then link", tool, "--assemble-native", c_obj / "Program.s",
+                      asm_obj, required=b"LINK   Program.o")
+            check(b"WRITE  " in log and b"MATCH" not in log and b"ASM    " not in log and
+                  (asm_obj / "Program.o").read_bytes() == via_obj, "unexpected native route")
+            comparisons += [c_obj.name, asm_obj.name]
+            routes += [("C via COFF", c_obj), ("native assembly", asm_obj)]
+            for i, (flag, src, stage) in enumerate((
+                    ("--from-c-only", via / "Program.c", b"ASM    "),
+                    ("--from-c-via-object-only", via / "Program.c", b"WRITE  "),
+                    ("--assemble-only", target / "Program.s", b"ASM    "),
+                    ("--assemble-native-only", via / "Program.s", b"WRITE  "))):
+                path = out / ("未链接 " + str(i))
+                log = run(flag, driver if i == 3 else tool, flag, src, path, required=stage)
+                check(b"LINK   " not in log and not (path / "Program.exe").exists() and
+                      (b"MATCH" in log) == (i < 2) and
+                      normalize((path / "Program.o").read_bytes(), "windows") == via_obj,
+                      "bad object-only route", flag)
+                if i < 2:
+                    same_object(path)
+                if i == 3:
+                    check({p.name for p in path.iterdir()} == {"Program.s", "Program.o"} and
+                          (path / "Program.o").read_bytes() == via_obj, "native only output")
+                else:
+                    comparisons.append(path.name)
+            invalid = out / "invalid.s"
+            invalid.write_bytes(b"not supported\n")
+            run("native writer refuses invalid input", driver, "--assemble-native-only",
+                invalid, "bad-native", status=1)
+            check(not (out / "bad-native/Program.o").exists(), "rejected input produced an object")
+            run("native writer refuses overwrite", driver, "--assemble-native-only",
+                via / "Program.s", asm_obj, status=1)
+            check((asm_obj / "Program.o").read_bytes() == via_obj, "existing target changed")
+            via_result["studio"] = manifest["files"][studio.name]
+            via_result["linked_routes"] = len(routes)
     for path in [out / mode for mode in comparisons]:
         run("compare " + path.name, tool, "--compare", target / "Program.o", path / "Program.o",
             required=b"MATCH")

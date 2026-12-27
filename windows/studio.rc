@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: Apache-2.0
+#pragma code_page(65001)
+#include <windows.h>
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+1 RT_MANIFEST "application.manifest"
+
+100 DIALOGEX 0, 0, 474, 298
+STYLE DS_CENTER | DS_SETFONT | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "LeanAsm   ·   离线编译与汇编     /     Windows x64"
+FONT 9, "Microsoft YaHei UI", 400, 0, 1
+BEGIN
+    LTEXT      "输入文件", -1, 12, 11, 54, 12
+    RTEXT      "支持 .lean、.c、.s、.o 和 .obj，也可拖入一个文件", 117, 118, 11, 344, 12
+    EDITTEXT   101, 12, 27, 377, 17, ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON "选择文件…", 102, 394, 26, 68, 19
+    LTEXT      "随包示例", -1, 12, 54, 46, 13
+    PUSHBUTTON "有 main 的程序", 103, 64, 50, 91, 19
+    PUSHBUTTON "无 main 的证明", 104, 160, 50, 91, 19
+    RTEXT      "只编译可信文件。编译期间可执行代码。", 118, 260, 54, 202, 14
+    GROUPBOX   "构建方式", 119, 12, 74, 450, 54
+    AUTOCHECKBOX "先生成目标文件，再用手写汇编还原并重组", 105, 22, 88, 236, 14, WS_TABSTOP
+    AUTOCHECKBOX "链接 Program.exe（需要 main）", 106, 274, 88, 178, 14, WS_TABSTOP
+    LTEXT      "", 107, 23, 108, 425, 14, SS_NOPREFIX
+    DEFPUSHBUTTON "开始构建", 108, 12, 135, 76, 21
+    PUSHBUTTON "日志", 109, 106, 136, 44, 19
+    PUSHBUTTON "C 源码", 110, 154, 136, 49, 19
+    PUSHBUTTON "汇编", 111, 207, 136, 49, 19
+    PUSHBUTTON "反汇编", 112, 260, 136, 49, 19
+    PUSHBUTTON "打开输出目录", 113, 375, 136, 87, 19
+    EDITTEXT   114, 12, 162, 450, 88, ES_MULTILINE | ES_WANTRETURN | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_HSCROLL | WS_VSCROLL
+    LTEXT      "", 115, 12, 256, 450, 14, SS_NOPREFIX
+    LTEXT      "输出", 120, 12, 275, 27, 13
+    EDITTEXT   116, 41, 272, 421, 16, ES_READONLY | ES_AUTOHSCROLL
+END

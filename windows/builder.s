@@ -15,6 +15,12 @@
 .equ MODE_VIA,7
 .equ MODE_VIA_ONLY,8
 .equ MODE_ROUNDTRIP,9
+.equ MODE_NATIVE,10
+.equ MODE_NATIVE_ONLY,11
+.equ MODE_ASM_ONLY,12
+.equ MODE_C_ONLY,13
+.equ MODE_C_VIA,14
+.equ MODE_C_VIA_ONLY,15
 .equ CAP,1024
 .equ CHUNK,65536
 .bss
@@ -45,6 +51,7 @@ right:      .skip CHUNK
 input_names:
     .quad input_lean,input_lean,input_s,input_o,0,input_c,direct_o
     .quad input_lean,input_lean,direct_o
+    .quad input_s,input_s,input_s,input_c,input_c,input_c
 inherit: .long 24,0
          .quad 0
          .long 1,0
@@ -54,9 +61,15 @@ opt_dump:    .asciz "--disassemble"
 opt_compare: .asciz "--compare"
 opt_recover: .asciz "--recover"
 opt_c:       .asciz "--from-c"
+opt_c_only:  .asciz "--from-c-only"
+opt_c_via:   .asciz "--from-c-via-object"
+opt_c_via_only: .asciz "--from-c-via-object-only"
 opt_via:     .asciz "--via-object"
 opt_via_only:.asciz "--via-object-only"
 opt_round:   .asciz "--roundtrip"
+opt_native:  .asciz "--assemble-native"
+opt_native_only: .asciz "--assemble-native-only"
+opt_asm_only: .asciz "--assemble-only"
 opt_help:    .asciz "--help"
 usage:
     .ascii "LeanAsmBuild / Windows x64\r\n"
@@ -66,7 +79,13 @@ usage:
     .ascii "  LeanAsmBuild --via-object-only source.lean NEW_DIR stop before linking\r\n"
     .ascii "  LeanAsmBuild --roundtrip file.o NEW_DIR    COFF -> ASM -> COFF, no LLVM\r\n"
     .ascii "  LeanAsmBuild --from-c source.c NEW_DIR     start at generated C\r\n"
-    .ascii "  LeanAsmBuild --assemble source.s NEW_DIR   assemble, list and link\r\n"
+    .ascii "  LeanAsmBuild --from-c-only source.c NEW_DIR     stop before linking\r\n"
+    .ascii "  LeanAsmBuild --from-c-via-object source.c NEW_DIR   COFF -> ASM -> COFF -> EXE\r\n"
+    .ascii "  LeanAsmBuild --from-c-via-object-only source.c NEW_DIR   stop before linking\r\n"
+    .ascii "  LeanAsmBuild --assemble source.s NEW_DIR   assemble with Clang, list and link\r\n"
+    .ascii "  LeanAsmBuild --assemble-only source.s NEW_DIR    Clang assembly and listing\r\n"
+    .ascii "  LeanAsmBuild --assemble-native restored.s NEW_DIR   lean-assemble, list and link\r\n"
+    .ascii "  LeanAsmBuild --assemble-native-only restored.s NEW_DIR    write COFF without LLVM\r\n"
     .ascii "  LeanAsmBuild --disassemble file.o NEW_DIR  inspect an AMD64 object\r\n"
     .ascii "  LeanAsmBuild --recover file.o NEW_DIR      restore Intel ASM and check COFF\r\n"
     .ascii "  LeanAsmBuild --compare A.o B.o             ignore only COFF timestamps\r\n"
@@ -166,10 +185,16 @@ win_start:
     option opt_dump,MODE_DUMP
     option opt_compare,MODE_CMP
     option opt_c,MODE_C
+    option opt_c_only,MODE_C_ONLY
+    option opt_c_via,MODE_C_VIA
+    option opt_c_via_only,MODE_C_VIA_ONLY
     option opt_recover,MODE_RECOVER
     option opt_via,MODE_VIA
     option opt_via_only,MODE_VIA_ONLY
     option opt_round,MODE_ROUNDTRIP
+    option opt_native,MODE_NATIVE
+    option opt_native_only,MODE_NATIVE_ONLY
+    option opt_asm_only,MODE_ASM_ONLY
     jmp .Lusage
 .Largs:
     mov eax,[rip+argc]
@@ -252,10 +277,22 @@ win_start:
     je .Lrecover
     cmp r12d,MODE_ROUNDTRIP
     je .Lportable_round
+    cmp r12d,MODE_NATIVE
+    je .Lnative_input
+    cmp r12d,MODE_NATIVE_ONLY
+    je .Lnative_input
+    cmp r12d,MODE_ASM_ONLY
+    je .Lassemble
     cmp r12d,MODE_ASM
     je .Lassemble
     cmp r12d,MODE_C
     je .Lcompile
+    cmp r12d,MODE_C_ONLY
+    je .Lcompile
+    cmp r12d,MODE_C_VIA
+    je .Lvia_object
+    cmp r12d,MODE_C_VIA_ONLY
+    je .Lvia_object
     say step_lean
     tool lean_tool,lean_flags
     cmp r12d,MODE_VIA
@@ -269,8 +306,14 @@ win_start:
     # No fallback to Clang's assembler. Only the new object may be linked.
     say step_restore
     tool reader_tool,read_flags
+.Lnative_input:
     say step_portable
     tool writer_tool,write_flags
+    # A standalone .s input has no reference COFF. Do not claim a MATCH.
+    cmp r12d,MODE_NATIVE_ONLY
+    je .Lround_done
+    cmp r12d,MODE_NATIVE
+    je .Ldump
     jmp .Lverify_object
 .Lcompile:
     say step_c
@@ -278,6 +321,8 @@ win_start:
 .Lassemble:
     say step_as
     tool cc_tool,asm_flags
+    cmp r12d,MODE_ASM_ONLY
+    je .Ldump
     cmp r12d,MODE_ASM
     je .Ldump
     cmp r12d,MODE_RECOVER
@@ -291,6 +336,7 @@ win_start:
     say ok_pair
     cmp r12d,MODE_ROUNDTRIP
     jne .Ldump
+.Lround_done:
     say ok_round
     jmp .Lok
 .Ldump:
@@ -310,9 +356,15 @@ win_start:
     mov rcx,[rip+h_output]
     call CloseHandle
     mov qword ptr [rip+h_output],0
+    cmp r12d,MODE_ASM_ONLY
+    je .Lobject
     cmp r12d,MODE_COMPILE
     je .Lobject
     cmp r12d,MODE_VIA_ONLY
+    je .Lobject
+    cmp r12d,MODE_C_ONLY
+    je .Lobject
+    cmp r12d,MODE_C_VIA_ONLY
     je .Lobject
     cmp r12d,MODE_DUMP
     je .Lobject

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# RDX = eliminator applied to the motive and both alternatives (and
+# RDX = eliminator applied to the motive and all alternatives (and
 # parameters if present). RSI = major premise. RCX = exact rule entry.
 # Only the proof-erased v5 Prop eliminator lacks rules and stays neutral.
 .Lbranch_reduce:
@@ -17,6 +17,10 @@
     mov qword ptr [rsp+24],0
     cmp qword ptr [rcx+J_KIND],J_VARIANT
     je .Lvx_reduce
+    cmp qword ptr [r8+BR_SHAPE],BR_ENUM
+    je .Lbr_three
+    cmp qword ptr [r8+BR_SHAPE],BR_PAYLOAD
+    je .Lbr_payload
     cmp qword ptr [r8+BR_RECURSIVE],1
     je .Lpe_reduce
     cmp qword ptr [rcx+J_ARITY],4
@@ -40,6 +44,22 @@
 .Lbr_last_param:
     cmp byte ptr [rax+7],5
     jne .Lbr_neutral
+    mov rax,[rax+8]
+    jmp .Lbr_choose
+.Lbr_three:
+    # rdx = rec M left middle right. Drop the last minor if either
+    # of the first two constructors is selected.
+    cmp rax,[r8+BR_THIRD]
+    je .Lbr_take
+    mov rdx,[rdx+8]
+    jmp .Lbr_choose
+.Lbr_payload:
+    # Only the field follows the constructor. Keep the major alive
+    # until the selected minor has acquired its own field reference.
+    cmp byte ptr [rax+7],5
+    jne .Lbr_neutral
+    mov rcx,[rax+16]
+    mov [rsp+24],rcx
     mov rax,[rax+8]
 .Lbr_choose:
     cmp rax,[r8+BR_LEFT]

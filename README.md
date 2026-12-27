@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 84 阶段 · 三分支枚举与同类型字段
+
+[手写汇编检查器](lean4/cache-alternatives.inc)能处理 `Ordering` 的三种情况和 `Int.ofNat`、`Int.negSucc` 这样的构造器对。检查器先核对声明、每个字段和消去规则，再按已知的构造器归约。主项是变量时保留原来的分支表达式。详见[支持范围](tests/core-check/cache.md#三分支枚举与同类型字段)。
+
+- Windows x64 [带导入的全库检查](tests/v5/proofs.md#带导入的全库检查)通过 **7,131 / 585,804** 条。原有的 6,753 条全部保留，76 个模块增加 378 条，包含 `Int.ofNat.inj` 和 `Int.negSucc.inj`。仍有 578,673 条暂不支持。只从 `Mathlib.olean` 开始，11,542 个模块中的 581,541 条判定与全库逐项一致。
+- [两个版本的分支用例](tests/core-check/AlternativeTests.lean)和[跨模块用例](tests/core-check/AlternativeForward.lean)共 920 项，764 处独立篡改都未通过。4.19 的固定样本仍通过 432 / 1,612 条。
+- [Windows 便携包](windows/README.md)含两套缓存时有 285 项自测，另比较两份导入报告。[Linux 便携包](linux/README.md)也能运行这组分支样例。Windows 7 x64 只做了静态兼容检查，实机自测入口是 `Win7-Test.cmd`。
 
 ## 第 83 阶段 · 成员关系、映射和双参数运算
 

@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第八十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第八十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -86,7 +86,9 @@
 
 第 82 阶段增加[单字段运算与谓词](tests/core-check/cache.md#单字段运算与谓词)。改动字段类型、实例化和投影时，运行 `branches.py --operation` 的 v2 原始与归档、v5 分片测试。保留外部类型的导入、层级、声明身份和循环反例。资源用尽时不能发布为已核查的字段。当时的基线为 4.19 的 [427 条](tests/core-check/imported-passed.tsv)，4.39 的[单模块 78 条、六个 Init 带导入 257 条](tests/v5/PROOF_RESULTS.tsv)，带完整导入的[全库 5,663 条](tests/v5/LIBRARY_RESULTS.tsv)。
 
-第 83 阶段加入[双参数单字段结构](tests/core-check/cache.md#双参数单字段结构)。核对 `IX_PARAMS`、`IX_FIELDS` 与 `REC_FIELDS` 的编码和各自用途。修改投影、透明参数标记、同时代入或结构 η 后，执行 `branches.py --dual`。4.19 已通过 432 / 1,612 条，4.39 全库带依赖通过 6,753 / 585,804 条，`single` 和六个 Init 的 `imports` 结果不变。后续可检查三个无字段构造器的枚举和带自然数参数的两个构造器。每个分支都要检查构造器序号、规则右端、完全应用和中性主项。避免用名字判定归纳类型。
+第 83 阶段加入[双参数单字段结构](tests/core-check/cache.md#双参数单字段结构)。核对 `IX_PARAMS`、`IX_FIELDS` 与 `REC_FIELDS` 的编码和各自用途。修改投影、透明参数标记、同时代入或结构 η 后，执行 `branches.py --dual`。4.19 已通过 432 / 1,612 条，4.39 全库带依赖通过 6,753 / 585,804 条，`single` 和六个 Init 的 `imports` 结果不变。
+
+第 84 阶段支持[三分支枚举与同类型字段](tests/core-check/cache.md#三分支枚举与同类型字段)。4.39 全库带依赖通过 7,131 / 585,804 条。改动 `BR_SHAPE` 和布局时，分别测试 `BR_LEFT`、`IX_CTOR` 的访问。用 `branches.py --alternatives`、`proofs.py` 的 `computed` 和 `recSubsingleton` 回归，连同全库旧通过项逐条核对。下一步可研究 `Nat.LE` 的索引与证明消去。避免把类型相似或名称相同当作已验证的声明。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 

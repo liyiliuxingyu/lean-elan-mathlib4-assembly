@@ -28,6 +28,7 @@
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
 .equ IX_ALTCTOR,29                    # right constructor of a polymorphic variant
+.equ IX_THIRD,34                      # third constructor of a checked enumeration
 .equ IX_IDENTITY,33                   # identity at an exact universe expression
 .equ IX_RESULT,31                     # checked monomorphic family
 .equ IX_CONTAINER,32                  # checked unary family at the parent level
@@ -257,6 +258,16 @@
     cmp qword ptr [rax+16],1
     jne .Lix_expr_fail
     mov ecx,[rsp+8]
+    cmp ecx,IX_THIRD
+    jne 1f
+    cmp qword ptr [r12+BR_SHAPE],BR_ENUM
+    jne .Lix_expr_fail
+    mov rdi,[r12+BR_THIRD]
+    mov rcx,[r12+BR_THIRD_NAME]
+    cmp [rax+8],rcx
+    jne .Lix_expr_fail
+    jmp .Lix_retain
+1:
     cmp ecx,IX_MONO
     jae .Lz_constant
     cmp ecx,IX_DATA

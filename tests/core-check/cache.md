@@ -91,13 +91,29 @@ J : (A : Sort u) → (a : A) →
 - `T : Type` 有两个无参数构造器 `a b : T`。动机可以是任意 `M : T → Sort v`。消去器在 `a` 上返回第一个分支，在 `b` 上返回第二个分支。遇到无法归约的主参数，保持原表达式。
 - `S : Prop → Prop → Prop` 的两个构造器分别接收一个 `p` 或 `q` 的证明，返回 `S p q`。动机限于 `S p q → Prop`。4.19 的缓存保存两条规则，[归约器](../../lean4/core-branch.inc)把相应分支应用到证明字段。当前 4.39 快照在这个位置没有计算规则，只检查消去器的类型，不补造计算规则。
 
-检查声明时逐项核对参数、索引、构造器顺序、所属的归纳族、字段数量、安全标记、宇宙参数、动机、分支类型和已保存的规则体。只有形状相符的完整应用才会归约。三个构造器和两支都取相同证明字段的样例超出范围。
+检查声明时逐项核对参数、索引、构造器顺序、所属的归纳族、字段数量、安全标记、宇宙参数、动机、分支类型和已保存的规则体。只有形状相符的完整应用才会归约。两支都取相同证明字段的样例超出范围。`BranchTests.third` 由下一节的枚举规则处理。
 
 [正反样例](branches.py)在生成缓存后清空可执行文件搜索路径，使用独立副本篡改字段、规则与证明。原始样例见 [BranchTests.lean](BranchTests.lean) 和 [BranchForward.lean](BranchForward.lean)。包含压缩输入的 v2 测试共 134 次，含 88 个独立改动。v5 单条测试 112 次，含 89 个独立改动，另有一次模块批量检查。用 `--prepared 目录` 替代编译器和保存参数可直接复测，v5 仍需传 `--v5`。
 
 ```sh
 python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --lean /copy/lean419/bin/lean --leantar /copy/bin/leantar --save build/branches/v2
 python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --v5 --lean /copy/lean439/bin/lean --save build/branches/v5
+```
+
+## 三分支枚举与同类型字段
+
+[声明检查](../../lean4/cache-alternatives.inc)还支持两类无参数、无索引、非递归的 `Type`。要求每个构造器的顺序、名称、所属模块、字段类型和安全标记与声明一致。消去器和已存的每条规则分别验证。仅仅构造器个数相同不能共享常量。
+
+- 三个构造器均无字段，例如 `Ordering.lt`、`Ordering.eq`、`Ordering.gt`。[归约器](../../lean4/core-branch.inc)先核对声明身份，再从 `rec M a b c x` 选取 `a`、`b` 或 `c`。这也允许读入返回这种枚举的二元函数字段，例如 `Ord.compare`。
+- 两个构造器各有一个相同的外部数据字段，例如 `Int.ofNat`、`Int.negSucc` 都取一个 `Nat`。先保留未登记的描述符，在可达模块中核查该数据类型并核对其宇宙。两个字段必须指向同一个声明。`rec M f g (left n)` 归约到 `f n`，`rec M f g (right n)` 归约到 `g n`。分支保留字段后才能释放主项。
+
+两者都允许依赖动机。主项是变量时保持中性。四个构造器、混合字段、字段的循环依赖和用公理替代字段类型均不能通过。这些规则没有实现整数的全部运算。另见[可判定命题](#可判定命题)。其单构造器消去按 `BR_LEFT` 取已验证的常量，见证消去按 `IX_CTOR` 取常量，避免依赖两组字段偏移碰巧相同。
+
+[本地](AlternativeTests.lean)与[跨模块](AlternativeForward.lean)样例在 v2 上执行 476 项，通过 76 项，含 372 次独立修改。v5 执行 444 项，通过 38 项，含 392 次独立修改。修改后的声明、字段、规则与证明均未通过。v5 批量检查主模块时有 24 条通过、7 条暂不支持。
+
+```sh
+python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --alternatives --lean /copy/lean419/bin/lean --leantar /copy/bin/leantar --save build/alternatives/v2
+python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --alternatives --v5 --lean /copy/lean439/bin/lean --save build/alternatives/v5
 ```
 
 ## 见证与依赖字段
@@ -236,7 +252,7 @@ python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --variant --v5
 | 同上 | `A → B`、`A → A → B` | 返回自然数的度量、`BEq` |
 | 同上 | `C.{u} A` | 用链表存储元素的 `Array` |
 
-`B` 必须解析到已经检查的无宇宙参数、双构造器数据类型，例如 `Bool` 或 `Nat`。`C` 限于已检查的可选值或链表形状。准备外部字段时不登记尚未核查完的结构，禁止循环引用。投影时用实际的 `A` 实例化构造器记录的字段类型。结构 η 与中性值的消去复用[乘积规则](../../lean4/core-product.inc)。存在第二个字段、参数位置错误和更高阶字段时，这组规则不能应用。
+`B` 必须解析到已经检查的无宇宙参数、两个或三个构造器的数据类型，例如 `Bool`、`Nat` 或 `Ordering`。`C` 限于已检查的可选值或链表形状。准备外部字段时不登记尚未核查完的结构，禁止循环引用。投影时用实际的 `A` 实例化构造器记录的字段类型。结构 η 与中性值的消去复用[乘积规则](../../lean4/core-product.inc)。存在第二个字段、参数位置错误和更高阶字段时，这组规则不能应用。
 
 [本地测试](OperationTests.lean)和[跨模块测试](OperationForward.lean)同时检查合法输入、未支持的结构及被修改的文件。v2 原始文件和归档共 616 项，通过 112 项，含 478 次独立修改。v5 分片共 587 项，通过 56 项，含 518 次独立修改。所有修改均被拒绝或标为暂不支持。
 

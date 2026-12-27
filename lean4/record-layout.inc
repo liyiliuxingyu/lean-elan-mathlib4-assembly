@@ -85,20 +85,25 @@
 .equ J_BYTES,48
 .equ J_LIMIT,128
 
-# Two disjoint constructors. The serialized keys and rebuilt constants
-# occupy parallel triples so the expression templates can index them.
+# Families with disjoint constructors. The serialized keys and rebuilt constants
+# occupy parallel groups. A third constructor is exclusive to enumerations.
 .equ BR_VIEW,0
 .equ BR_NAME,8
 .equ BR_LEFT_NAME,16
 .equ BR_RIGHT_NAME,24
-.equ BR_TYPE,32
-.equ BR_LEFT,40
-.equ BR_RIGHT,48
-.equ BR_PARAMS,56                     # tagged count, 0 through 2 Prop parameters
-.equ BR_DATA_NAME,64                  # external constants, bound only after checking
-.equ BR_PRED_NAME,72
-.equ BR_DATA,80
-.equ BR_PRED,88
-.equ BR_RECURSIVE,96                  # only the checked zero/successor family
-.equ BR_BYTES,104
+.equ BR_THIRD_NAME,32
+.equ BR_TYPE,40
+.equ BR_LEFT,48
+.equ BR_RIGHT,56
+.equ BR_THIRD,64
+.equ BR_PARAMS,72                     # tagged count, 0 through 2 Prop parameters
+.equ BR_DATA_NAME,80                  # external constants, bound only after checking
+.equ BR_PRED_NAME,88
+.equ BR_DATA,96
+.equ BR_PRED,104
+.equ BR_RECURSIVE,112                 # only the checked zero/successor family
+.equ BR_SHAPE,120                     # zero for earlier two-way and decision rules
+.equ BR_ENUM,1                        # three nullary constructors
+.equ BR_PAYLOAD,2                     # two constructors, one common external field
+.equ BR_BYTES,128
 .equ BR_LIMIT,128

@@ -14,6 +14,7 @@ from relations import build
 sys.path.insert(0, str(HERE.parent/"v5"))
 from proofs import Module, prepare
 
+ALTERNATIVES = ("AlternativeTests", "AlternativeForward")
 BRANCH = ("BranchTests", "BranchForward")
 WITNESS = ("WitnessTests", "WitnessForward")
 DECISION = ("DecisionTests", "DecisionForward")
@@ -41,7 +42,15 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == DUAL:
+    if stems == ALTERNATIVES:
+        good = ("axis shade west center east neutral nested decide compose useCmp cmpBeta cmpRec "
+                "signed other either pos neg neutralSigned carry countZero useBoth usePayload "
+                "underBinder functional").split()
+        unsupported = ("rejectFour", "rejectOdd", "rejectMixed", "rejectMissing",
+                       "rejectRepeated", "rejectRecursive", "rejectUnknown")
+        forwarded = ("acrossCenter", "acrossAxis", "acrossSigned", "acrossBoth",
+                     "importedRec", "importedField", "importedOrd")
+    elif stems == DUAL:
         good = ("useHas useRel useAct usePow useMap useMember useCast useOut useFn propCast "
                 "propOut propFn actBeta powBeta memBeta mapEta memEta twice sameLevel underBinder "
                 "distinct distinctMaps product recHas recRel recAct recPow recMap recMember recCast recOut "
@@ -102,8 +111,8 @@ def verify(exe, saved, work, split, stems):
         forwarded = ("acrossPack", "acrossMap", "acrossWitness")
     else:
         good = ("inFirst inSecond parallel cases swap dependent "
-                "signal color lowBeta highBeta nested stuck").split()
-        unsupported = ("wrongShape", "third")
+                "signal color third lowBeta highBeta nested stuck").split()
+        unsupported = ("wrongShape",)
         forwarded = ("useSignal", "flipChoice", "useHigh")
     module = stems[0]
     folder = work/"分支 测试"
@@ -173,7 +182,9 @@ def verify(exe, saved, work, split, stems):
         finally:
             p.write_bytes(data)
 
-    if stems == VARIANT:
+    if stems == ALTERNATIVES:
+        alternative_changes(word, val, cv, bad, split)
+    elif stems == VARIANT:
         variant_changes(word, val, cv, bad, split)
     elif stems == PEANO:
         peano_changes(word, val, cv, bad, split)
@@ -792,6 +803,99 @@ def peano_changes(word, val, cv, bad, split):
         bad(key, rhs+16, word(rhs+8))
 
 
+def alternative_changes(word, val, cv, bad, split):
+    for a, b in (("west", "center"), ("center", "east"), ("east", "west"),
+                 ("pos", "neg"), ("neg", "pos"), ("axis", "shade"), ("signed", "other")):
+        # In particular the selected branch proof must not be reused
+        # for another branch with a different result.
+        bad(a, val(a)+16, word(val(b)+16), core=True)
+
+    def after(node, depth):
+        for _ in range(depth):
+            node = word(node+24)
+        return node
+
+    for name, ctors, other, other_ctor in (
+            ("Axis", ("west", "center", "east"), "Shade", "red"),
+            ("Shade", ("red", "green", "blue"), "Axis", "west"),
+            ("Signed", ("pos", "neg"), "Other", "pos"),
+            ("Other", ("pos", "neg"), "Signed", "neg"),
+            ("Either", ("left", "right"), "Signed", "pos")):
+        key = name.lower()
+        ty, rec = val(name), val(name+".rec")
+        three = len(ctors) == 3
+        for off, value in ((16, 3), (24, 3), (32, word(val(other)+32)),
+                           (40, word(val(other)+40)), (48, 3)):
+            bad(key, ty+off, value)
+        for off in range(56, 63 if split else 59):
+            bad(key, ty+off, 1 ^ (word(ty+56) >> (8*(off-56)) & 255), 1)
+        bad(key, cv(name)+24, word(cv("Compare")+24))
+        bad(key, cv(name)+16, word(cv(name+".rec")+16))
+        for off, value in ((16, word(val(other+".rec")+16)), (24, 3),
+                           (32, 3), (40, 1), (48, 5 if three else 7), (56, 1)):
+            bad(key, rec+off, value)
+        for off in (64, 65):
+            bad(key, rec+off, 1, 1)
+        bad(key, cv(name+".rec")+16, 1)
+        bad(key, cv(name+".rec")+24, word(cv(other+".rec")+24))
+        names, rules = word(ty+40), word(rec+56)
+        first_name, first_rule = names, rules
+        rule_rows = []
+        for i, short in enumerate(ctors):
+            label = name+"."+short
+            ctor = val(label)
+            for off, value in ((16, word(cv(other)+8)), (24, 1 if i else 3),
+                               (32, 3), (40, 3 if three else 1), (40, 5)):
+                bad(key, ctor+off, value)
+            bad(key, ctor+48, 1, 1)
+            bad(key, cv(label)+16, word(cv(name+".rec")+16))
+            bad(key, cv(label)+24, word(cv(other+"."+other_ctor)+24))
+            # Neither list may be truncated, cyclic or repeat a member.
+            bad(key, names+16, first_name)
+            bad(key, rules+16, first_rule)
+            if i:
+                bad(key, names+8, word(first_name+8))
+                bad(key, rules+8, word(first_rule+8))
+            if i+1 < len(ctors):
+                bad(key, names+16, 1)
+                bad(key, rules+16, 1)
+            row = word(rules+8)
+            rule_rows.append(row)
+            bad(key, row+8, word(cv(other+"."+other_ctor)+8))
+            bad(key, row+16, 3 if three else 1)
+            bad(key, row+16, 5)
+            # All saved right sides have four lambdas. The enumeration
+            # returns one of three variables. A payload minor applies a
+            # different variable to the only field.
+            rhs = word(row+24)
+            body = after(rhs, 4)
+            if three:
+                require(word(body+8) == 5-2*i, key, i)
+                bad(key, body+8, 3 if i != 1 else 5)
+            else:
+                require(word(word(body+8)+8) == 5-2*i, key, i)
+                bad(key, body+8, word(body+16))
+                bad(key, body+16, word(body+8))
+                for field in (word(word(cv(label)+24)+16), word(after(rhs, 3)+16)):
+                    # A cyclic reference to an unfinished family is not
+                    # a valid external field. Constructor names and extra
+                    # universe arguments are not valid field types either.
+                    bad(key, field+8, word(cv(name)+8))
+                    bad(key, field+8, word(cv("Count.next")+8))
+                    bad(key, field+16, word(cv(name+".rec")+16))
+            names, rules = word(names+16), word(rules+16)
+        for i, row in enumerate(rule_rows):
+            other_row = rule_rows[(i+1) % len(rule_rows)]
+            bad(key, row+8, word(other_row+8))
+            bad(key, row+24, word(other_row+24))
+        if not three:
+            # Change only the second constructor's field while leaving
+            # the common external constant intact.
+            domain = word(cv(name+"."+ctors[1])+24)
+            foreign = "Signed.pos" if name == "Either" else "Either.left"
+            bad(key, domain+16, word(word(cv(foreign)+24)+16))
+
+
 def branch_changes(word, val, cv, bad, split):
     for key, other in (("lowBeta", "highBeta"), ("highBeta", "lowBeta"),
                        ("signal", "color"), ("inFirst", "parallel"),
@@ -982,6 +1086,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--alternatives", action="store_true", help="test enumerations and common fields")
     modes.add_argument("--dual", action="store_true", help="test two-parameter, one-field records")
     modes.add_argument("--operation", action="store_true", help="test single-field operations and predicates")
     modes.add_argument("--variant", action="store_true", help="test options, lists and sums")
@@ -999,7 +1104,8 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = (DUAL if opts.dual else OPERATION if opts.operation else VARIANT if opts.variant else
+    stems = (ALTERNATIVES if opts.alternatives else DUAL if opts.dual else
+             OPERATION if opts.operation else VARIANT if opts.variant else
              PEANO if opts.peano else DEPENDENT if opts.dependent else
              PRODUCT if opts.product else
              SINGLETON if opts.singleton else

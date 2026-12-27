@@ -41,7 +41,12 @@
     cmp byte ptr [rax+7],5             # A
     jne .Lw_neutral
     mov rax,[rax+8]
-    cmp rax,[r8+IX_CTOR]
+    # J_REFLECT carries a branch descriptor, not an IX family. The
+    # layouts are independent even though both have a single constructor.
+    mov rdx,[r8+IX_CTOR]
+    cmp qword ptr [rcx+J_KIND],J_REFLECT
+    cmove rdx,[r8+BR_LEFT]
+    cmp rax,rdx
     jne .Lw_neutral
     mov rdx,[rsp]
     mov rdi,[rdx+16]

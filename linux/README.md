@@ -102,6 +102,8 @@ cmp image.o examples/Demo.o
 
 [双参数单字段结构](../tests/core-check/cache.md#双参数单字段结构)使用 `branches.py --dual`。生成两个版本的样例后，打包时传入 `DUAL_FIXTURES="$PWD/build/dual"`。解压后执行 `LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/DualForward.olean foreignRec --lean-path` 可复验跨模块的成员关系。
 
+[三分支枚举与同类型字段](../tests/core-check/cache.md#三分支枚举与同类型字段)使用 `branches.py --alternatives`。打包时传入 `ALTERNATIVE_FIXTURES="$PWD/build/alternatives"`。解压后执行 `bin/lean-v5-check examples/v5/AlternativeTests.olean AlternativeTests.useBoth` 可复验两类分支的嵌套消去。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

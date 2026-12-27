@@ -268,6 +268,14 @@ foreignRec 从另一个模块导入参数标记的定义，并检查消去规则
   bin\lean-v5-check.exe examples\v5\DualForward.olean foreignRec DualTests=examples/v5/DualTests.olean
 
 把第一条命令中的 DualTests.memBeta 改为 DualTests.extra 应返回 1。
+
+AlternativeTests 使用三个无字段构造器，或两个带同类型字段的构造器。
+useBoth 先选择分支再取出字段。importedField 的字段类型来自另一个模块。
+
+  bin\lean-cache-check.exe examples\AlternativeTests.olean AlternativeTests.useBoth
+  bin\lean-v5-check.exe examples\v5\AlternativeForward.olean importedField AlternativeTests=examples/v5/AlternativeTests.olean
+
+把第一条命令中的 AlternativeTests.useBoth 改为 AlternativeTests.rejectMixed 应返回 1。
 这个样例交换了链表构造器的两个字段，超出了当前检查器支持的形状。
 
 一次检查整个样例模块中的定理

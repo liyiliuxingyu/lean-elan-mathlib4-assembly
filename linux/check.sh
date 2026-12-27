@@ -119,7 +119,7 @@ fi
 branch_checks() {
     checker=$1
     folder=$2
-    for name in dependent lowBeta highBeta nested stuck; do
+    for name in dependent third lowBeta highBeta nested stuck; do
         "$checker" "$folder/BranchTests.olean" "BranchTests.$name"
     done
     for name in flipChoice useSignal useHigh; do
@@ -338,6 +338,29 @@ dual_checks() {
 if [ -f examples/DualForward.olean ]; then
     dual_checks bin/lean-cache-check examples
     dual_checks bin/lean-v5-check examples/v5
+fi
+
+
+alternative_checks() {
+    checker=$1
+    folder=$2
+    for name in axis shade west center east neutral nested decide compose useCmp cmpBeta cmpRec \
+        signed other either pos neg neutralSigned carry countZero useBoth usePayload underBinder functional; do
+        "$checker" "$folder/AlternativeTests.olean" "AlternativeTests.$name"
+    done
+    for name in acrossCenter acrossAxis acrossSigned acrossBoth importedRec importedField importedOrd; do
+        LEAN_PATH="$folder" "$checker" "$folder/AlternativeForward.olean" "$name" --lean-path
+    done
+    for name in rejectFour rejectOdd rejectMixed rejectMissing rejectRepeated rejectRecursive rejectUnknown; do
+        rc=0
+        "$checker" "$folder/AlternativeTests.olean" "AlternativeTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker three constructors, shared payloads, dependent elimination and negative controls"
+}
+if [ -f examples/AlternativeForward.olean ]; then
+    alternative_checks bin/lean-cache-check examples
+    alternative_checks bin/lean-v5-check examples/v5
 fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"

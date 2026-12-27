@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Two finite, nonrecursive declarations and a zero/successor family.
+# Finite nonrecursive declarations and a zero/successor family.
 # T : Type                      A B : T
 # S : Prop -> Prop -> Prop      L : P -> S P Q   R : Q -> S P Q
 # Rebuild the complete telescopes. No name identifies a built-in type.
@@ -91,7 +91,7 @@
     mov [r12+\slot],rax
 .endm
 
-.macro br_constructor index,side
+.macro br_constructor_info index
     mov rsi,[r12+BR_LEFT_NAME+8*\index]
     call .Lunique_member
     test rax,rax
@@ -118,10 +118,46 @@
     cmp byte ptr [rax+48],0
     jne .Lix_bad
     mov rsi,[rdx+24]
+.endm
+
+.macro br_constructor index,side
+    br_constructor_info \index
     lea rbx,[rip+.Lbr_bit_ctor]
     cmp rcx,1
     jne 1f
+.if \index == 0
+    cmp qword ptr [rax+40],3
+    jne 6f
+    cmp qword ptr [r12+BR_SHAPE],0
+    jne .Lix_bad
+    cmp qword ptr [r12+BR_RECURSIVE],0
+    jne .Lix_bad
+    cmp qword ptr [rip+.Lchecking_field],0
+    jne .Lix_bad
+    # A nested lookup may consume this global slot. Keep the candidate
+    # private until both field telescopes agree on an external data type.
+    mov r10,rsi
+    mov rsi,r12
+    lea r12,[r13+XI_LOCAL]
+    mov rdi,r12
+    mov ecx,BR_BYTES/8
+    rep movsq
+    mov rsi,r10
+    mov qword ptr [r12+BR_SHAPE],BR_PAYLOAD
+    mov qword ptr [r12+BR_DATA_NAME],0
+    mov qword ptr [r12+BR_DATA],0
+    lea rbx,[rip+.Lpayload_ctor]
+    jmp 2f
+6:
+.endif
 .if \index == 1
+    cmp qword ptr [r12+BR_SHAPE],BR_PAYLOAD
+    jne 6f
+    cmp qword ptr [rax+40],3
+    jne .Lix_bad
+    lea rbx,[rip+.Lpayload_ctor]
+    jmp 2f
+6:
     cmp qword ptr [r12+BR_RECURSIVE],1
     jne 5f
     cmp qword ptr [rax+40],3
@@ -227,6 +263,9 @@
     jae .Lix_bad
     mov [r12+BR_VIEW],r14
     mov [r12+BR_NAME],rcx
+    mov qword ptr [r12+BR_SHAPE],0
+    mov qword ptr [r12+BR_THIRD_NAME],0
+    mov qword ptr [r12+BR_THIRD],0
     cmp qword ptr [rax+24],1         # no indices
     jne .Lix_bad
     cmp qword ptr [rax+48],1         # no nested inductives
@@ -271,7 +310,8 @@
     mov rsi,[rax+40]
     call .Lbr_pair
     test rax,rax
-    jz .Lix_bad
+    jz .Lthree_try
+.Lbr_named:
     mov [r12+BR_LEFT_NAME],rax
     mov [r12+BR_RIGHT_NAME],rdx
     mov rax,[r13+XI_IND_CV]
@@ -279,6 +319,11 @@
     br_publish BR_TYPE
     br_constructor 0,left
     br_constructor 1,right
+    cmp qword ptr [r12+BR_SHAPE],BR_PAYLOAD
+    je .Ldc_commit
+    cmp qword ptr [r12+BR_SHAPE],BR_ENUM
+    je .Lthree_ctor
+.Lbr_commit:
     inc qword ptr [rip+.Lbranches]
 .Lbr_pick:
     cmp qword ptr [rbp+REQUIRE_RECORD],REQUIRE_DATA
@@ -303,6 +348,11 @@
     je .Lix_done
     mov rax,[r12+BR_RIGHT]
     cmp rcx,[r12+BR_RIGHT_NAME]
+    je .Lix_done
+    cmp qword ptr [r12+BR_SHAPE],BR_ENUM
+    jne .Lix_bad
+    mov rax,[r12+BR_THIRD]
+    cmp rcx,[r12+BR_THIRD_NAME]
     jne .Lix_bad
     jmp .Lix_done
 
@@ -333,9 +383,12 @@
     mov rax,[rbp+ARGS]
     mov [r13+XI_V],rax
     mov qword ptr [r13+XI_ARITY],4
+    cmp qword ptr [r12+BR_SHAPE],BR_ENUM
+    jne .Lix_intern
+    mov qword ptr [r13+XI_ARITY],5
     jmp .Lix_intern
 
-.macro br_match_rule index,side
+.macro br_rule_header index
     mov rdi,r14
     mov edx,32
     call mathlib_olean_object
@@ -347,6 +400,17 @@
     cmp rcx,[r12+BR_LEFT_NAME+8*\index]
     jne .Lix_bad
     mov rsi,[rax+24]
+.endm
+
+.macro br_match_rule index,side
+    br_rule_header \index
+    cmp qword ptr [r12+BR_SHAPE],BR_PAYLOAD
+    jne 5f
+    cmp qword ptr [rax+16],3
+    jne .Lix_bad
+    lea rbx,[rip+.Lpayload_\side]
+    jmp 2f
+5:
     lea rbx,[rip+.Lbr_bit_\side]
     cmp qword ptr [r12+BR_RECURSIVE],1
     jne 4f
@@ -389,9 +453,11 @@
     jne .Lix_bad
     cmp qword ptr [rbx+40],3
     jne .Lix_bad
-    cmp qword ptr [rbx+48],5
-    jne .Lix_bad
     cmp word ptr [rbx+64],0
+    jne .Lix_bad
+    cmp qword ptr [r12+BR_SHAPE],BR_ENUM
+    je .Lthree_elim
+    cmp qword ptr [rbx+48],5
     jne .Lix_bad
     mov rsi,[rbx+56]
 .ifdef CACHE_V5
@@ -413,6 +479,9 @@
 .Lbr_match_type:
     mov rax,[r13+XI_CV]
     mov rsi,[rax+24]
+    lea rbx,[rip+.Lpayload_elim]
+    cmp qword ptr [r12+BR_SHAPE],BR_PAYLOAD
+    je .Lix_match_elim
     lea rbx,[rip+.Lpe_elim]
     cmp qword ptr [r12+BR_RECURSIVE],1
     je .Lix_match_elim

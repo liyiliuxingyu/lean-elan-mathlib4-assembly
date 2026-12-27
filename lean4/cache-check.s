@@ -1100,6 +1100,7 @@ _start:
 .include "cache-record.inc"
 .include "cache-indexed.inc"
 .include "cache-branch.inc"
+.include "cache-alternatives.inc"
 .include "cache-peano.inc"
 .include "cache-witness.inc"
 .include "cache-singleton.inc"

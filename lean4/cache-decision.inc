@@ -68,6 +68,10 @@
     mov rdi,rax
     mov esi,255
     xor edx,edx
+    cmp qword ptr [r12+BR_SHAPE],BR_PAYLOAD
+    jne 1f
+    mov edx,REQUIRE_DATA
+1:
     mov qword ptr [rip+.Lchecking_field],1
     call .Lreference
     mov qword ptr [rip+.Lchecking_field],0
@@ -135,6 +139,7 @@
     mov [r12+BR_NAME],rcx
     mov qword ptr [r12+BR_PARAMS],3
     mov qword ptr [r12+BR_RECURSIVE],0
+    mov qword ptr [r12+BR_SHAPE],0
     mov qword ptr [r12+BR_RIGHT],0
     mov qword ptr [r12+BR_DATA],0
     mov qword ptr [r12+BR_DATA_NAME],0

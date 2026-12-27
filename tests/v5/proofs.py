@@ -313,7 +313,7 @@ def verify(checker, reader, work, saved=None, sdk=None):
                               ("Core", "imp_intro Iff.mp Iff.mpr id_def proof_irrel cast_eq "
                                "trivial apply_eqRec HEq.symm HEq.trans HEq.subst false_ne_true "
                                "Option.some.inj List.cons.inj Sum.inr.inj PSum.nonemptyLeft "
-                               "Array.mk.inj gt_iff_lt ge_iff_le Task.pure.inj")):
+                               "Array.mk.inj gt_iff_lt ge_iff_le Task.pure.inj recSubsingleton")):
             for name in names.split():
                 run(checker, [sdk/"Init"/(module+".olean"), name, "--lean-path"], 0, environment=le)
     print("lean-v5-check:", sum(counts.values()), "tests,", counts[0], "accepted,", counts[1],

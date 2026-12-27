@@ -104,7 +104,7 @@ def baseline(toolchain, examples, checker):
              "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
              "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
              "VariantTests", "VariantForward", "OperationTests", "OperationForward",
-             "DualTests", "DualForward")
+             "DualTests", "DualForward", "AlternativeTests", "AlternativeForward")
     for stem in stems:
         original = "c"+stem[1:] if stem.startswith("Cache") else stem
         shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
@@ -125,6 +125,7 @@ def baseline(toolchain, examples, checker):
     run(checker, "VariantForward.olean", "acrossFold", "--lean-path", cwd=examples, env=env)
     run(checker, "OperationForward.olean", "acrossWrap", "--lean-path", cwd=examples, env=env)
     run(checker, "DualForward.olean", "foreignRec", "--lean-path", cwd=examples, env=env)
+    run(checker, "AlternativeForward.olean", "importedField", "--lean-path", cwd=examples, env=env)
     print(f"Lean 4.19.0: built and checked {len(stems)} local proof fixtures", flush=True)
 
 
@@ -261,6 +262,7 @@ def stage(out, root, work, lean419, nightly):
         variant = "bin/lean-cache-check.exe examples/VariantTests.olean VariantTests."
         operation = "bin/lean-cache-check.exe examples/OperationTests.olean OperationTests."
         dual = "bin/lean-cache-check.exe examples/DualTests.olean DualTests."
+        alt = "bin/lean-cache-check.exe examples/AlternativeTests.olean AlternativeTests."
         cases += [
             ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
             ("4.19 / reject missing dependency", root_check + middle, 1,
@@ -377,6 +379,21 @@ def stage(out, root, work, lean419, nightly):
              b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / reject extra field", dual+"extra", 1,
              b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / third alternative", branch+"third", 0, b""),
+            ("4.19 / enum left", alt+"west", 0, b""),
+            ("4.19 / enum middle", alt+"center", 0, b""),
+            ("4.19 / enum right", alt+"east", 0, b""),
+            ("4.19 / left payload", alt+"pos", 0, b""),
+            ("4.19 / right payload", alt+"neg", 0, b""),
+            ("4.19 / neutral payload", alt+"neutralSigned", 0, b""),
+            ("4.19 / nested alternatives", alt+"useBoth", 0, b""),
+            ("4.19 / ordering field", alt+"cmpBeta", 0, b""),
+            ("4.19 / imported payload",
+             "bin/lean-cache-check.exe examples/AlternativeForward.olean importedField --lean-path", 0, b""),
+            ("4.19 / reject different fields", alt+"rejectMixed", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / reject four constructors", alt+"rejectFour", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / induction", peano+"induction", 0, b""),
             ("4.19 / recursive base", peano+"base", 0, b""),
             ("4.19 / recursive step", peano+"step", 0, b""),
@@ -428,7 +445,7 @@ def stage(out, root, work, lean419, nightly):
                  "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
                  "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
                  "VariantTests", "VariantForward", "OperationTests", "OperationForward",
-                 "DualTests", "DualForward")
+                 "DualTests", "DualForward", "AlternativeTests", "AlternativeForward")
         prepare(tc, proofs, stems)
         (examples/"v5").mkdir()
         for stem in stems:
@@ -463,6 +480,7 @@ def stage(out, root, work, lean419, nightly):
         variant = command+"VariantTests.olean VariantTests."
         operation = command+"OperationTests.olean OperationTests."
         dual = command+"DualTests.olean DualTests."
+        alt = command+"AlternativeTests.olean AlternativeTests."
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -591,6 +609,21 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / reject reversed map", dual+"reverse", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / reject extra field", dual+"extra", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / third alternative", branch+"third", 0, b""),
+            ("4.39 / enum left", alt+"west", 0, b""),
+            ("4.39 / enum middle", alt+"center", 0, b""),
+            ("4.39 / enum right", alt+"east", 0, b""),
+            ("4.39 / left payload", alt+"pos", 0, b""),
+            ("4.39 / right payload", alt+"neg", 0, b""),
+            ("4.39 / neutral payload", alt+"neutralSigned", 0, b""),
+            ("4.39 / nested alternatives", alt+"useBoth", 0, b""),
+            ("4.39 / ordering field", alt+"cmpBeta", 0, b""),
+            ("4.39 / imported payload",
+             command+"AlternativeForward.olean importedField AlternativeTests=examples/v5/AlternativeTests.olean", 0, b""),
+            ("4.39 / reject different fields", alt+"rejectMixed", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / reject four constructors", alt+"rejectFour", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / induction", peano+"induction", 0, b""),
             ("4.39 / recursive base", peano+"base", 0, b""),

@@ -17,6 +17,11 @@
 .equ UI_SAVE_OBJ, 124
 .equ UI_COPY, 125
 .equ UI_RECOVER, 126
+.equ UI_SAVE_EXE, 127
+.equ UI_OPEN_ASM, 128
+.equ UI_WRITE_OBJ, 129
+.equ UI_LINK_EXE, 130
+.equ UI_CAPTION, 113
 
 .bss
 .balign 16
@@ -32,18 +37,22 @@ ui_n: .skip 4
 ui_argc: .skip 4
 ui_smoke: .skip 4
 ui_status: .skip 4
+ui_editable: .skip 4
+ui_linking: .skip 4
+ui_smoke_size: .skip 4
+ui_smoke_data: .skip 8192
 ui_recovered_len: .skip 4
 ui_recovered_data: .skip WA_CAP
 .section .rdata,"dr"
 ui_qtitle: .asciz "LeanAsm"
 ui_qtext: .asciz "有尚未保存的修改。要放弃这些修改吗？"
 ui_head: .asciz "从上面选择示例，或在源码框中输入 Lean 代码。"
-ui_hint: .asciz "点“生成汇编”查看代码，或点“另存 .o”生成 Windows 目标文件。"
+ui_hint: .asciz "点“生成汇编”查看代码，或直接生成 .o 和 .exe。"
 ui_hint_proof: .asciz "点“检查证明”查看结果。错误示例会报告类型不匹配。"
-ui_asm_done: .asciz "已生成 Windows x64 汇编。可以复制结果或另存为 .s 文件。"
+ui_asm_done: .asciz "下方是可编辑的独立副本。修改后可以另存 .s、组装 .o 或链接 .exe。"
 ui_obj_done: .asciz "已保存 Windows x64 COFF 目标文件，可链接调用 lean_u64_eval。"
-ui_recovered: .asciz "已从 .o 还原汇编。上方源码未改变。点“另存 .s”保存下方结果。"
-ui_edited: .asciz "源码已修改。点“生成汇编”预览新结果，或点“另存 .s”编译当前源码。"
+ui_recovered: .asciz "已从 .o 还原汇编。下方可以直接编辑，上方的 Lean 源码不变。"
+ui_edited: .asciz "源码已修改。下方的汇编仍是独立副本，点“生成汇编”才会更新。"
 ui_no_object: .asciz "只能反汇编本工具直接生成的 Windows x64 .o 文件。请检查文件是否完整。"
 ui_cancel_open: .asciz "已取消打开目标文件。"
 ui_saved: .asciz "文件已保存。"
@@ -57,12 +66,27 @@ ui_io: .asciz "无法读写文件。请检查路径、文件权限和磁盘空�
 ui_encoding: .asciz "请使用 UTF-8 编码的 .lean 文件，大小不超过 1 MiB。"
 ui_worker: .asciz "无法启动程序或读取结果。请完整解压到较短的本地目录。"
 ui_empty: .asciz "请先输入 Lean 源码或载入示例。"
+ui_modified_asm: .asciz "已编辑汇编。用下方的“组装 .o”或“链接 .exe”构建。上方的源码不变。"
+ui_asm_warning: .asciz "下方的汇编有尚未保存的修改。要放弃这些修改吗？"
+ui_caption_asm: .asciz "汇编（可编辑）"
+ui_caption_output: .asciz "输出（只读）"
+ui_bad_asm: .asciz "组装失败。请检查指令、缩进和标签。这里只接受本工具生成的 UInt64 汇编。"
+ui_bad_source: .asciz "编译失败。请用“生成汇编”检查上方的 UInt64 源码。"
+ui_need_asm: .asciz "请先生成汇编、打开 .s 或反汇编 .o。"
+ui_asm_encoding: .asciz "请使用 UTF-8 汇编文本，换行规范化后不超过 4 MiB。"
+ui_exe_done: .asciz "已保存独立程序。请在命令提示符中按最后一个定义的参数顺序运行。"
+ui_exe_new: .asciz "未保存程序。请使用新文件名，并检查路径和写入权限。"
 ui_error: .asciz "操作未完成。"
 ui_working: .asciz "正在运行…"
 ui_check_cmd: .asciz "bin/lean.exe -"
 ui_asm_cmd: .asciz "bin/lean.exe --compile-u64 -"
 ui_obj_cmd: .asciz "bin/lean.exe --compile-u64-o - -"
 ui_recover_cmd: .asciz "bin/lean.exe --disassemble-u64-o -"
+ui_exe_cmd: .asciz "bin/lean.exe --compile-u64-exe - -"
+ui_assemble_cmd: .asciz "bin/lean.exe --assemble-u64 - -"
+ui_link_cmd: .asciz "bin/lean.exe --link-u64-o - -"
+ui_digit5: .short 53,0
+ui_invalid_digit: .short 103,0
 ui_smoke_obj: .asciz "examples/Mix.o"
 ui_smoke_asm: .incbin "Mix-reference.s"
 .equ SMOKE_ASM_SIZE,.-ui_smoke_asm
@@ -93,6 +117,8 @@ ui_empty_string: .short 0
 ui_ext_lean: .short 108,101,97,110,0
 ui_ext_s: .short 115,0
 ui_ext_o: .short 111,0
+ui_ext_exe: .short 101,120,101,0
+ui_filter_exe: .short 69,88,69,32,40,42,46,101,120,101,41,0,42,46,101,120,101,0,0
 ui_filter_lean: .short 76,101,97,110,32,40,42,46,108,101,97,110,41,0,42,46,108,101,97,110,0,0
 ui_filter_s: .short 65,83,77,32,40,42,46,115,41,0,42,46,115,0,0
 ui_filter_o: .short 67,79,70,70,32,40,42,46,111,41,0,42,46,111,0,0
@@ -182,9 +208,15 @@ ui_message:
     mov edx, UI_STATUS
     jmp ui_set
 ui_output:
-    mov dword ptr [rip+ui_recovered_len], 0
-    mov edx, UI_RESULT
-    jmp ui_set
+    sub rsp,40
+    mov [rsp+32],rcx
+    xor edx,edx
+    call ui_editor_mode
+    mov rcx,[rsp+32]
+    mov edx,UI_RESULT
+    call ui_set
+    add rsp,40
+    ret
 
 # A callback can be reentered by Windows. Preserve all non-volatile registers
 # used by our private helpers and align every call to the Win64 boundary.
@@ -206,14 +238,20 @@ ui_dialog:
     jne .Lui_unhandled
     movzx r12d, r8w
     shr r8d, 16
-    cmp r12d, UI_SOURCE
+    cmp r8d,0x300                  # EN_CHANGE
     jne 1f
-    cmp r8d, 0x300                  # EN_CHANGE: save assembly from the edited source again
-    jne .Lui_unhandled
-    cmp dword ptr [rip+ui_recovered_len], 0
+    cmp dword ptr [rip+ui_editable],0
     je .Lui_unhandled
-    mov dword ptr [rip+ui_recovered_len], 0
-    lea rcx, [rip+ui_edited]
+    cmp r12d,UI_RESULT
+    jne .Lui_source_change
+    mov dword ptr [rip+ui_recovered_len],0
+    lea rcx,[rip+ui_modified_asm]
+    call ui_message
+    jmp .Lui_unhandled
+.Lui_source_change:
+    cmp r12d,UI_SOURCE
+    jne .Lui_unhandled
+    lea rcx,[rip+ui_edited]
     call ui_message
     jmp .Lui_unhandled
 1:  test r8d, r8d
@@ -229,6 +267,14 @@ ui_dialog:
     cmp r12d, UI_TEST
     je .Lui_execute
     cmp r12d, UI_RECOVER
+    je .Lui_execute
+    cmp r12d, UI_OPEN_ASM
+    je .Lui_open_asm
+    cmp r12d, UI_SAVE_EXE
+    je .Lui_execute
+    cmp r12d, UI_WRITE_OBJ
+    je .Lui_execute
+    cmp r12d, UI_LINK_EXE
     je .Lui_execute
     cmp r12d, UI_COPY
     je .Lui_clipboard
@@ -342,7 +388,18 @@ ui_dialog:
     call ui_sample
     jmp .Lui_handled
 .Lui_execute:
-    call ui_run
+    cmp r12d,UI_CHECK
+    je 1f
+    cmp r12d,UI_ASM
+    je 1f
+    cmp r12d,UI_TEST
+    je 1f
+    cmp r12d,UI_RECOVER
+    jne 2f
+1:  call ui_guard_asm
+    test eax,eax
+    jz .Lui_handled
+2:  call ui_run
     jmp .Lui_handled
 .Lui_clipboard:
     mov rcx, rbx
@@ -400,6 +457,9 @@ ui_clean:
 
 ui_discard:
     sub rsp, 40
+    call ui_guard_asm
+    test eax,eax
+    jz 2f
     mov rcx, rbx
     mov edx, UI_SOURCE
     mov r8d, 0xb8                   # EM_GETMODIFY
@@ -425,4 +485,8 @@ ui_discard:
 2:  add rsp, 40
     ret
 
+.include "desktop_assembly.inc"
 .include "desktop_io.inc"
+.ifdef TEST_UI_FILES
+.include "desktop-files.inc"
+.endif

@@ -46,6 +46,9 @@ def check(folder, out):
                 "missing solver tests")
     if (folder / "LeanAsm-Windows-x64/Build-UInt64.cmd").is_file():
         require(b"PASS - standalone UInt64 compiler and linker" in data, "missing native program test")
+        wrapper = folder / "LeanAsm-Windows-x64/Win7-Test.cmd"
+        if b"LeanAsm.exe" in wrapper.read_bytes():
+            require(b"PASS - desktop assembly edit and link" in data, "missing desktop test")
     if (folder / "Lean-Builder/Recover-Object.cmd").is_file():
         require(b"PASS - recovered symbolic assembly" in data, "missing object recovery test")
     if (folder / "Lean-Builder/lean-assemble.exe").is_file():

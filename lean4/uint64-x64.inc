@@ -21,7 +21,7 @@ native_program_path: .quad 0
 .section .rodata
 .Le_output: .ascii "lean: cannot create object (use a new filename or a redirected pipe)\n"
 .equ output_msg_len,.-.Le_output
-.Lprogram_message: .ascii "lean: cannot create executable (choose a new filename, not -)\n"
+.Lprogram_message: .ascii "lean: cannot write executable (use a new filename or a redirected pipe)\n"
 .equ PROGRAM_ERRLEN,.-.Lprogram_message
 
 .text
@@ -343,6 +343,7 @@ native_fragment mod_op
     mov rdi, [rip+native_object_path]
     cmp word ptr [rdi], 45        # "-" writes only to a pipe / file
     jne .Lcreate
+.Lbinary_pipe:
     call .Lcheck_stdout
     test eax, eax
     jnz .Lcreate_error
@@ -350,13 +351,13 @@ native_fragment mod_op
     jmp .Lbegin_output
 .Lpublish_program:
     mov rdi,[rip+native_program_path]
-    cmp word ptr [rdi],45
-    je .Lprogram_error
     mov [rip+native_object_path],rdi
     # This path is reached only after validating the source or the entire
     # object envelope, all instructions and the last function's signature.
     call .Lprogram_format
     mov rdi,[rip+native_program_path]
+    cmp word ptr [rdi],45
+    je .Lbinary_pipe
     mov edx,0755
     jmp .Lopen_output
 .Lcreate:

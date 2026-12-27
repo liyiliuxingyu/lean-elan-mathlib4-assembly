@@ -39,7 +39,15 @@ mkdir "%dir%" || goto program_error
 del /q "%dir%\Mix.exe" "%dir%\Six.exe" "%dir%\Six.o" || goto program_error
 rmdir "%dir%" || goto program_error
 echo PASS - standalone UInt64 compiler and linker
+"%~dp0LeanAsm.exe" --smoke
+if errorlevel 1 goto editor_error
+if not "%errorlevel%"=="0" goto editor_error
+echo PASS - desktop assembly edit and link
 exit /b 0
+:editor_error
+echo FAIL - desktop assembly edit and link.
+set "rc=1"
+exit /b 1
 :program_error
 echo FAIL - standalone UInt64 compiler or linker. Check the TEMP folder.
 set "rc=1"

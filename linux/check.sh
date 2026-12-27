@@ -258,6 +258,8 @@ for n in Mix Six; do
     bin/lean --compile-u64-exe "examples/$n.lean" "$tmp/$n"
     bin/lean --link-u64-o "$tmp/$n-rebuilt.o" "$tmp/$n-linked"
     cmp "$tmp/$n" "$tmp/$n-linked"
+    bin/lean --link-u64-o - - < "$tmp/$n.o" > "$tmp/streamed-$n"
+    cmp "$tmp/$n" "$tmp/streamed-$n"
     cmp "$tmp/$n" "examples/$n"
 done
 test "$(examples/Mix 7 2)" = 22

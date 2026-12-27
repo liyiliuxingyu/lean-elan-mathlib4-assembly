@@ -6,9 +6,21 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 1. 完整解压到较短的本地目录，例如 C:\LeanAsm。请保留 bin、elan 和 examples 目录。
 2. 双击 LeanAsm.exe。启动时显示 mix 的源码和汇编。修改上面的表达式，点“生成汇编”查看结果。
 3. 选择“命题证明”并点“载入示例”，然后点“检查证明”。正确样例应通过，类型错误样例应报告 proof type mismatch。
-4. “另存 .s”生成 GNU as 的 Intel 语法源码。“另存 .o”直接生成 Windows x64 COFF 目标文件。目标文件还需要链接，不能双击运行。
-5. 点“反汇编 .o”打开 examples\Mix.o。上方的源码保留，下面显示还原的汇编。点“另存 .s”可直接保存。编辑源码或切换输出后会清除这份还原结果。
+4. 上方是 Lean 源码。点“生成 .o”可直接保存目标文件，点“生成 .exe”可保存独立程序。运行程序需要按顺序给出十进制参数。
+5. 下方是独立的汇编编辑框。“打开 .s”可读取本工具的规范文本，“反汇编 .o”可打开 examples\Mix.o。点“另存 .s”保存文本，“组装 .o”写回目标文件，“链接 .exe”保存独立程序。修改下方的汇编不会改动上方源码。
 6. 要检查这台电脑，双击 WinCheck.exe。程序会核对退出码、输出和两段实际机器码的结果，结束后显示通过或失败。可写目录中会生成 WinCheck-开头的报告。
+
+在窗口试改一次
+--------------
+
+载入“UInt64 · 两个参数”，点“生成汇编”。在下方找到 movabs rax, 0x0000000000000003，只把最后一位改成 5，点下方的“链接 .exe”，保存为 Edited.exe。再点上方的“生成 .exe”，保存为 Original.exe。两个程序请用不同的新文件名。
+
+在保存目录的地址栏输入 cmd，按回车后运行
+
+  Original.exe 7 2
+  Edited.exe 7 2
+
+预期分别输出 22 和 32。再次点“生成汇编”会用上方源码更新下方内容。下方有修改时窗口会先提示。遇到组装错误可以直接修正文本。
 
 把 UInt64 文件编译为独立 EXE
 ------------------------------
@@ -72,7 +84,7 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 Windows 7 复测
 
 目标为 64 位 Windows 7，建议使用 SP1。此版本已做静态兼容检查，尚未在真正的 Windows 7 上运行。
-在目标电脑上请双击 Win7-Test.cmd。它会记录 Windows 版本、系统架构、自测各项和退出码。看到 “PASS   All tests passed on this computer.” 和退出码 0 才表示这台电脑通过了自测。
+在目标电脑上请双击 Win7-Test.cmd。它会记录 Windows 版本、系统架构、自测各项和退出码。请核对 WinCheck exit code 0、PASS - standalone UInt64 compiler and linker 和 PASS - desktop assembly edit and link 三项。
 若系统无法启动 EXE，请保留 WinCheck-OS-开头的报告和系统错误提示。Win7-PE.txt 列出本包程序的哈希、导入函数和微软文档。
 自测报告中 TIMEOUT 表示单次命令在 180 秒后仍未退出。等机器空闲后再运行自测，保留两次报告供比较。
 此包不需要 Python、WSL、Visual C++ 运行库、网络或管理员安装。32 位 Windows 无法使用本包。运行时不修改系统 PATH。

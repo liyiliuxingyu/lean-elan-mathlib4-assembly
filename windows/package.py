@@ -46,13 +46,43 @@ def table(work, tests):
     (work / "cases.inc").write_bytes(("\n".join(lines) + "\n").encode("ascii"))
 
 
-def gui(exe, source, work, objects=(), libs=()):
+def gui(exe, source, work, objects=(), libs=(), *, file_test=False):
     obj = work / (exe.stem + ".o")
-    run("as", "--64", "-I", WIN, "-I", ROOT / "examples", "-I", work, "-o", obj, WIN / source, cwd=work)
+    args = ["-I", ROOT/"tests/uint64", "--defsym", "TEST_UI_FILES=1"] if file_test else []
+    run("as", "--64", "-I", WIN, "-I", ROOT / "examples", "-I", work, *args, "-o", obj, WIN / source, cwd=work)
     run("ld", "-m", "i386pep", "--subsystem", "windows:6.1", "--major-os-version", "6",
         "--minor-os-version", "1", "--no-insert-timestamp", "--dynamicbase", "--nxcompat",
         "--disable-high-entropy-va", "-s", "-e", "win_start", "-o", exe, obj,
         *objects, "-lkernel32", "-luser32", "-lshell32", *libs, cwd=work)
+
+
+def desktop_files(work, res, lean, examples):
+    """Drive the editor's real save and reopen paths with a noninteractive file picker."""
+    sandbox = work / "editor files"
+    (sandbox/"bin").mkdir(parents=True)
+    (sandbox/"examples").mkdir()
+    shutil.copyfile(lean, sandbox/"bin/lean.exe")
+    shutil.copyfile(examples/"Mix.o", sandbox/"examples/Mix.o")
+    kept = sandbox/"已有 文件.exe"
+    kept.write_bytes(b"keep")
+    exe = sandbox/"EditorTest.exe"
+    gui(exe, "desktop.s", work, (res,), ("-lgdi32", "-lcomdlg32"), file_test=True)
+    env = dict(os.environ, TEMP=str(sandbox), TMP=str(sandbox), PATH=os.environ["SystemRoot"]+r"\System32")
+    run(exe, "--smoke", cwd=work, env=env)
+    edited = (examples/"Mix.lean").read_bytes().replace(b"* 3", b"* 5")
+    raw = {}
+    for flag in ("--compile-u64", "--compile-u64-o", "--compile-u64-exe"):
+        args = [lean, flag, "-"] + ([] if flag == "--compile-u64" else ["-"])
+        raw[flag] = run(*args, input=edited, cwd=work, env=env, stdout=subprocess.PIPE).stdout
+    for name, flag in [("编辑 汇编.s", "--compile-u64"), ("编辑 目标.o", "--compile-u64-o"),
+                       ("编辑 程序.exe", "--compile-u64-exe")]:
+        if (sandbox/name).read_bytes() != raw[flag]:
+            raise ValueError("Desktop output differs from compiler: " + name)
+    if kept.read_bytes() != b"keep" or list(sandbox.glob("LAS*.tmp")):
+        raise ValueError("Desktop overwrite or cleanup failure")
+    if run(sandbox/"编辑 程序.exe", "7", "2", cwd=work, env=env, stdout=subprocess.PIPE).stdout != b"32\n":
+        raise ValueError("Incorrect result from edited assembly")
+    print("Desktop: saved edited .s and .o, reopened .s, linked EXE returned 32, kept existing file", flush=True)
 
 
 def baseline(toolchain, examples, checker):
@@ -159,6 +189,10 @@ def stage(out, root, work, lean419, nightly):
          expected_pack(pair)),
         ("Library / reject missing manifest", "bin/lean-pack.exe --check examples", 1,
          b"Cannot read the complete input file.\nNATIVE.json\n"),
+        ("UInt64 / stream EXE", "bin/lean.exe --compile-u64-exe examples/Mix.lean -", 0,
+         (examples/"Mix.exe").read_bytes()),
+        ("UInt64 / stream linked EXE", "bin/lean.exe --link-u64-o examples/Six.o -", 0,
+         (examples/"Six.exe").read_bytes()),
         ("UInt64 / assemble Mix", "bin/lean.exe --assemble-u64 examples/Mix.s -", 0,
          (examples/"Mix.o").read_bytes()),
         ("UInt64 / assemble Six", "bin/lean.exe --assemble-u64 examples/Six.s -", 0,
@@ -298,15 +332,15 @@ def stage(out, root, work, lean419, nightly):
         tc = nightly.resolve()
         env = dict(os.environ, LEAN_PATH=str(tc / "lib/lean"), LEAN_SYSROOT=str(tc),
                    TEMP=str(work), TMP=str(work), HOME=str(work), ELAN_HOME=str(work/"home"))
-        lean = tc / "bin/lean.exe"
-        if run(lean, "--githash", env=env, cwd=work, stdout=subprocess.PIPE).stdout.strip() != (
+        fixture_lean = tc / "bin/lean.exe"
+        if run(fixture_lean, "--githash", env=env, cwd=work, stdout=subprocess.PIPE).stdout.strip() != (
                 b"d633083e56e123dccdbeb6ca4e392fa47ad54e5a"):
             raise ValueError("--nightly must point to the copied 2026-12-19 Windows development build")
         shutil.copyfile(examples / "Mix.lean", work / "Mix.lean")
-        run(lean, "-j1", "-o", "Mix.olean", "Mix.lean", cwd=work, env=env)
+        run(fixture_lean, "-j1", "-o", "Mix.olean", "Mix.lean", cwd=work, env=env)
         shutil.copyfile(work / "Mix.olean", examples / "Mix-v5.olean")
         shutil.copyfile(ROOT / "tests/v5/PartExample.lean", work / "PartExample.lean")
-        run(lean, "-j1", "-o", "PartExample.olean", "PartExample.lean", cwd=work, env=env)
+        run(fixture_lean, "-j1", "-o", "PartExample.olean", "PartExample.lean", cwd=work, env=env)
         for ext in ("lean", "olean", "olean.server", "olean.private"):
             src = work / ("PartExample." + ext)
             shutil.copyfile(src, examples / src.name)
@@ -445,6 +479,7 @@ def stage(out, root, work, lean419, nightly):
     gui(root / "LeanAsm.exe", "desktop.s", work, (res,), ("-lgdi32", "-lcomdlg32"))
     env = dict(os.environ, TEMP=str(work), TMP=str(work))
     run(root / "LeanAsm.exe", "--smoke", cwd=work, env=env)
+    desktop_files(work, res, root / "bin/lean.exe", examples)
     print("Desktop: checked both outputs, valid and invalid proofs and dependent example", flush=True)
     print(f"WinCheck: {len(cases)+2} cases", flush=True)
 

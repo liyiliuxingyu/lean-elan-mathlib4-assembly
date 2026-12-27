@@ -111,40 +111,55 @@ ui_temp_input:
     add rsp, 72
     ret
 
-# UI_CHECK, UI_ASM, UI_SAVE_ASM, UI_SAVE_OBJ, UI_RECOVER and UI_TEST.
+# Dispatch fixed commands with either editor as stdin.
 ui_run:
-    sub rsp, 40
-    mov dword ptr [rip+ui_status], -1
-    lea rcx, [rip+ui_working]
+    sub rsp,40
+    mov dword ptr [rip+ui_status],-1
+    mov dword ptr [rip+ui_linking],0
+    lea rcx,[rip+ui_working]
     call ui_message
-    cmp r12d, UI_TEST
+    cmp r12d,UI_TEST
     je .Lui_test
-    cmp r12d, UI_RECOVER
+    cmp r12d,UI_RECOVER
     je .Lui_read_object
-    cmp r12d, UI_SAVE_ASM
-    jne .Lui_from_source
-    cmp dword ptr [rip+ui_recovered_len], 0
-    je .Lui_from_source
-    call ui_restore_bytes
-    mov dword ptr [rip+ui_status], 0
-    jmp .Lui_save_bytes
-.Lui_from_source:
+    cmp r12d,UI_SAVE_ASM
+    je .Lui_from_asm
+    cmp r12d,UI_WRITE_OBJ
+    je .Lui_from_asm
+    cmp r12d,UI_LINK_EXE
+    je .Lui_from_asm
     call ui_source_bytes
-    test eax, eax
+    test eax,eax
     jz .Lui_result_end
     call ui_temp_input
-    test rax, rax
+    test rax,rax
     jz .Lui_run_io
-    mov r14, rax
-    mov rdx, rax
-    lea rcx, [rip+ui_asm_cmd]
-    cmp r12d, UI_CHECK
+    lea rcx,[rip+ui_asm_cmd]
+    cmp r12d,UI_CHECK
     jne 1f
-    lea rcx, [rip+ui_check_cmd]
-1:  cmp r12d, UI_SAVE_OBJ
+    lea rcx,[rip+ui_check_cmd]
+1:  cmp r12d,UI_SAVE_OBJ
     jne 2f
-    lea rcx, [rip+ui_obj_cmd]
-2:
+    lea rcx,[rip+ui_obj_cmd]
+2:  cmp r12d,UI_SAVE_EXE
+    jne .Lui_child_input
+    lea rcx,[rip+ui_exe_cmd]
+    jmp .Lui_child_input
+.Lui_from_asm:
+    call ui_asm_bytes
+    test eax,eax
+    jz .Lui_result_end
+    cmp r12d,UI_SAVE_ASM
+    jne 1f
+    mov dword ptr [rip+ui_status],0
+    jmp .Lui_save_bytes
+1:  call ui_temp_input
+    test rax,rax
+    jz .Lui_run_io
+    lea rcx,[rip+ui_assemble_cmd]
+.Lui_child_input:
+    mov r14,rax
+    mov rdx,rax
 .Lui_run_child:
     call wa_run
     mov [rip+ui_status], eax
@@ -194,35 +209,55 @@ ui_run:
     jne .Lui_transport
     cmp dword ptr [rip+ui_status], 0
     jne .Lui_rejected
-    cmp r12d, UI_CHECK
+    cmp r12d,UI_CHECK
     je .Lui_checked
-    cmp r12d, UI_SAVE_OBJ
+    cmp r12d,UI_SAVE_OBJ
     je .Lui_obj
-    lea rcx, [rip+wa_buffer]
-    call ui_output
-    cmp r12d, UI_RECOVER
-    je .Lui_recovered
-    cmp r12d, UI_SAVE_ASM
-    je .Lui_save_bytes
-    lea rcx, [rip+ui_asm_done]
-    cmp r12d, UI_TEST
+    cmp r12d,UI_WRITE_OBJ
+    je .Lui_obj
+    cmp r12d,UI_SAVE_EXE
+    je .Lui_exe
+    cmp r12d,UI_LINK_EXE
+    je .Lui_link
+    cmp r12d,UI_TEST
+    je .Lui_test_done
+    call ui_show_asm
+    test eax,eax
+    jz .Lui_transport
+    lea rcx,[rip+ui_asm_done]
+    cmp r12d,UI_RECOVER
     jne .Lui_run_message
-    lea rcx, [rip+ui_tested]
+    lea rcx,[rip+ui_recovered]
     jmp .Lui_run_message
-.Lui_recovered:
-    # Keep the original LF bytes, independent of CRLF display conversion
-    # and operations on the source editor that share wa_buffer.
-    mov ecx, [rip+wa_length]
-    mov [rip+ui_recovered_len], ecx
-    lea rsi, [rip+wa_buffer]
-    lea rdi, [rip+ui_recovered_data]
-    rep movsb
-    lea rcx, [rip+ui_recovered]
+.Lui_test_done:
+    lea rcx,[rip+wa_buffer]
+    call ui_output
+    lea rcx,[rip+ui_tested]
     jmp .Lui_run_message
-.Lui_obj:
-    cmp word ptr [rip+wa_buffer], 0x8664
+.Lui_link:
+    cmp dword ptr [rip+ui_linking],0
+    jne .Lui_exe
+    cmp word ptr [rip+wa_buffer],0x8664
     jne .Lui_transport
-    cmp dword ptr [rip+ui_smoke], 0
+    mov dword ptr [rip+ui_linking],1
+    call ui_temp_input
+    test rax,rax
+    jz .Lui_run_io
+    lea rcx,[rip+ui_link_cmd]
+    jmp .Lui_child_input
+.Lui_exe:
+    cmp dword ptr [rip+wa_length],4096
+    jbe .Lui_transport
+    cmp word ptr [rip+wa_buffer],0x5a4d
+    jne .Lui_transport
+    cmp dword ptr [rip+wa_buffer+64],0x4550
+    jne .Lui_transport
+    jmp .Lui_binary
+.Lui_obj:
+    cmp word ptr [rip+wa_buffer],0x8664
+    jne .Lui_transport
+.Lui_binary:
+    cmp dword ptr [rip+ui_smoke],0
     jne .Lui_result_end
 .Lui_save_bytes:
     call ui_save_bytes
@@ -233,18 +268,27 @@ ui_run:
     lea rcx, [rip+ui_note]
     jmp .Lui_run_message
 .Lui_rejected:
-    lea rcx, [rip+wa_buffer]
+    # Failed builds leave both editors untouched.
+    lea rcx,[rip+ui_bad_asm]
+    cmp r12d,UI_WRITE_OBJ
+    je .Lui_run_message
+    cmp r12d,UI_LINK_EXE
+    je .Lui_run_message
+    lea rcx,[rip+ui_bad_source]
+    cmp r12d,UI_SAVE_EXE
+    je .Lui_run_message
+    cmp r12d,UI_SAVE_OBJ
+    je .Lui_run_message
+    lea rcx,[rip+ui_no_object]
+    cmp r12d,UI_RECOVER
+    je .Lui_run_message
+    lea rcx,[rip+wa_buffer]
     call ui_output
-    lea rcx, [rip+ui_failed]
-    cmp r12d, UI_RECOVER
-    jne .Lui_run_message
-    lea rcx, [rip+ui_no_object]
+    lea rcx,[rip+ui_failed]
     jmp .Lui_run_message
 .Lui_transport:
-    mov dword ptr [rip+ui_status], -1
-    lea rcx, [rip+ui_worker]
-    call ui_output
-    lea rcx, [rip+ui_error]
+    mov dword ptr [rip+ui_status],-1
+    lea rcx,[rip+ui_worker]
     jmp .Lui_run_message
 .Lui_run_io:
     lea rcx, [rip+ui_io]
@@ -265,6 +309,9 @@ ui_restore_bytes:
 
 # OPENFILENAMEW (Win64). OFN_NOCHANGEDIR keeps the worker base stable.
 ui_pick:
+.ifdef TEST_UI_FILES
+    jmp ui_test_pick
+.endif
     sub rsp, 40
     lea rdi, [rip+ui_file]
     mov ecx, 19
@@ -279,37 +326,60 @@ ui_pick:
     mov dword ptr [rip+ui_file+56], 260
     lea rax, [rip+ui_filter_lean]
     lea rdx, [rip+ui_ext_lean]
-    cmp r12d, UI_SAVE_ASM
-    jne 1f
-    lea rax, [rip+ui_filter_s]
-    lea rdx, [rip+ui_ext_s]
-1:  cmp r12d, UI_SAVE_OBJ
-    je 3f
-    cmp r12d, UI_RECOVER
+    cmp r12d,UI_SAVE_ASM
+    je 1f
+    cmp r12d,UI_OPEN_ASM
     jne 2f
-3:
-    lea rax, [rip+ui_filter_o]
-    lea rdx, [rip+ui_ext_o]
-2:  mov [rip+ui_file+24], rax
-    mov [rip+ui_file+104], rdx
-    lea rcx, [rip+ui_file]
-    cmp r12d, UI_OPEN
-    je 4f
-    cmp r12d, UI_RECOVER
+1:  lea rax,[rip+ui_filter_s]
+    lea rdx,[rip+ui_ext_s]
+    jmp 6f
+2:  cmp r12d,UI_SAVE_EXE
+    je 3f
+    cmp r12d,UI_LINK_EXE
+    jne 4f
+3:  lea rax,[rip+ui_filter_exe]
+    lea rdx,[rip+ui_ext_exe]
+    jmp 6f
+4:  cmp r12d,UI_SAVE_OBJ
+    je 5f
+    cmp r12d,UI_WRITE_OBJ
+    je 5f
+    cmp r12d,UI_RECOVER
+    jne 6f
+5:  lea rax,[rip+ui_filter_o]
+    lea rdx,[rip+ui_ext_o]
+6:  mov [rip+ui_file+24],rax
+    mov [rip+ui_file+104],rdx
+    lea rcx,[rip+ui_file]
+    cmp r12d,UI_OPEN
+    je 7f
+    cmp r12d,UI_OPEN_ASM
+    je 7f
+    cmp r12d,UI_RECOVER
     jne .Lui_save_pick
-4:
+7:
     mov dword ptr [rip+ui_file+96], 0x8180c
     call GetOpenFileNameW
     jmp .Lui_pick_end
 .Lui_save_pick:
-    mov dword ptr [rip+ui_file+96], 0x8080e
+    mov eax,0x8080e
+    cmp r12d,UI_SAVE_EXE
+    je 1f
+    cmp r12d,UI_LINK_EXE
+    jne 2f
+1:  and eax,-3                       # Executable destinations must be new.
+2:  mov [rip+ui_file+96],eax
     call GetSaveFileNameW
 .Lui_pick_end:
     add rsp, 40
     ret
 
+.Lui_open_asm:
+    call ui_guard_asm
+    jmp .Lui_open_pick
 .Lui_open:
     call ui_discard
+.Lui_open_pick:
     test eax, eax
     jz .Lui_handled
     call ui_pick
@@ -328,8 +398,11 @@ ui_pick:
     mov r14, rax
     mov rcx, rax
     lea rdx, [rip+wa_buffer]
-    mov r8d, INPUT_LIMIT+1
-    lea r9, [rip+ui_n]
+    mov r8d,INPUT_LIMIT+1
+    cmp r12d,UI_OPEN_ASM
+    jne 1f
+    mov r8d,WA_CAP+1
+1:  lea r9,[rip+ui_n]
     mov qword ptr [rsp+32], 0
     call ReadFile
     mov r15d, eax
@@ -338,8 +411,13 @@ ui_pick:
     test r15d, r15d
     jz .Lui_open_error
     mov ecx, [rip+ui_n]
-    cmp ecx, INPUT_LIMIT
+    mov eax,INPUT_LIMIT
+    cmp r12d,UI_OPEN_ASM
+    jne 1f
+    mov eax,WA_CAP
+1:  cmp ecx,eax
     ja .Lui_open_format
+    mov [rip+wa_length],ecx
     lea rdi, [rip+wa_buffer]
     mov byte ptr [rdi+rcx], 0
     test ecx, ecx
@@ -347,7 +425,15 @@ ui_pick:
     xor eax, eax
     repne scasb
     je .Lui_open_format
-1:  lea rcx, [rip+wa_buffer]
+1:  cmp r12d,UI_OPEN_ASM
+    jne 2f
+    call ui_show_asm
+    test eax,eax
+    jz .Lui_open_format
+    lea rcx,[rip+ui_asm_done]
+    call ui_message
+    jmp .Lui_handled
+2:  lea rcx, [rip+wa_buffer]
     mov edx, UI_SOURCE
     call ui_set
     test eax, eax
@@ -359,7 +445,11 @@ ui_pick:
     call ui_message
     jmp .Lui_handled
 .Lui_open_format:
-    lea rcx, [rip+ui_encoding]
+    lea rcx,[rip+ui_encoding]
+    cmp r12d,UI_OPEN_ASM
+    jne 1f
+    lea rcx,[rip+ui_asm_encoding]
+1:
     call ui_message
     jmp .Lui_handled
 .Lui_open_error:
@@ -426,31 +516,91 @@ ui_save_bytes:
     jz .Lui_unlink
     lea rcx, [rip+ui_tmp]
     lea rdx, [rip+ui_name]
-    mov r8d, 9                      # REPLACE_EXISTING | WRITE_THROUGH
-    call MoveFileExW
+    mov r8d,8                       # WRITE_THROUGH, executable requires a new name
+    cmp r12d,UI_SAVE_EXE
+    je 1f
+    cmp r12d,UI_LINK_EXE
+    je 1f
+    or r8d,1                        # other formats allow confirmed replacement
+1:  call MoveFileExW
     test eax, eax
     jz .Lui_unlink
     cmp r12d, UI_SAVE
     jne 2f
     call ui_clean
-2:  lea rcx, [rip+ui_saved]
-    cmp r12d, UI_SAVE_OBJ
-    jne .Lui_save_message
-    lea rcx, [rip+ui_obj_done]
-    call ui_output
-    lea rcx, [rip+ui_saved]
+2:  lea rcx,[rip+ui_obj_done]
+    cmp r12d,UI_SAVE_OBJ
+    je .Lui_save_message
+    cmp r12d,UI_WRITE_OBJ
+    je .Lui_save_message
+    lea rcx,[rip+ui_exe_done]
+    cmp r12d,UI_LINK_EXE
+    je .Lui_save_message
+    cmp r12d,UI_SAVE_EXE
+    je .Lui_save_message
+    cmp r12d,UI_SAVE_ASM
+    jne 3f
+    call ui_clean_asm
+3:  lea rcx,[rip+ui_saved]
     jmp .Lui_save_message
 .Lui_unlink:
     lea rcx, [rip+ui_tmp]
     call DeleteFileW
 .Lui_save_error:
-    lea rcx, [rip+ui_io]
+    lea rcx,[rip+ui_exe_new]
+    cmp r12d,UI_SAVE_EXE
+    je .Lui_save_message
+    cmp r12d,UI_LINK_EXE
+    je .Lui_save_message
+    lea rcx,[rip+ui_io]
     jmp .Lui_save_message
 .Lui_cancel_save:
     lea rcx, [rip+ui_cancel]
 .Lui_save_message:
     call ui_message
     add rsp, 72
+    ret
+
+# Private, bounded smoke-test snapshots. Compare all bytes, no execution.
+ui_smoke_keep:
+    mov ecx,[rip+wa_length]
+    xor eax,eax
+    cmp ecx,8192
+    ja 1f
+    mov [rip+ui_smoke_size],ecx
+    lea rsi,[rip+wa_buffer]
+    lea rdi,[rip+ui_smoke_data]
+    rep movsb
+    inc eax
+1:  ret
+ui_smoke_same:
+    xor eax,eax
+    mov ecx,[rip+wa_length]
+    cmp ecx,[rip+ui_smoke_size]
+    jne 1f
+    lea rsi,[rip+wa_buffer]
+    lea rdi,[rip+ui_smoke_data]
+    repe cmpsb
+    sete al
+1:  ret
+ui_smoke_replace:
+    sub rsp,56
+    mov [rsp+40],rdx
+    mov rcx,rbx
+    mov edx,UI_RESULT
+    mov r8d,0xb1                    # EM_SETSEL
+    mov r9d,r13d
+    lea eax,[r13+1]
+    mov [rsp+32],rax
+    call SendDlgItemMessageW
+    mov rcx,rbx
+    mov edx,UI_RESULT
+    mov r8d,0xc2                    # EM_REPLACESEL
+    mov r9d,1
+    mov rax,[rsp+40]
+    mov [rsp+32],rax
+    call SendDlgItemMessageW
+    add rsp,56
     ret
 
 # Run the actual controls and compiler pipes during WM_INITDIALOG. End
@@ -468,6 +618,100 @@ ui_save_bytes:
     jnz .Lui_smoke_bad
     cmp word ptr [rip+wa_buffer], 0x8664
     jne .Lui_smoke_bad
+    call ui_smoke_keep
+    test eax,eax
+    jz .Lui_smoke_bad
+    mov r12d,UI_WRITE_OBJ
+    call ui_run
+    test eax,eax
+    jnz .Lui_smoke_bad
+    call ui_smoke_same
+    test eax,eax
+    jz .Lui_smoke_bad
+    mov r12d,UI_SAVE_EXE
+    call ui_run
+    test eax,eax
+    jnz .Lui_smoke_bad
+    call ui_smoke_keep
+    test eax,eax
+    jz .Lui_smoke_bad
+    mov r12d,UI_LINK_EXE
+    call ui_run
+    test eax,eax
+    jnz .Lui_smoke_bad
+    call ui_smoke_same
+    test eax,eax
+    jz .Lui_smoke_bad
+    # Edit the real control, so EN_CHANGE and UTF-16 -> UTF-8 are covered.
+    mov rcx,rbx
+    mov edx,UI_RESULT
+    lea r8,[rip+ui_lines]
+    mov r9d,WA_CAP*2+1
+    call GetDlgItemTextW
+    test eax,eax
+    jz .Lui_smoke_bad
+    mov r13d,eax
+    mov ecx,eax
+    lea rdi,[rip+ui_lines]
+    mov eax,51                      # digit 3 occurs once in Mix.s
+    repne scasw
+    jne .Lui_smoke_bad
+    sub r13d,ecx
+    dec r13d
+    lea rdx,[rip+ui_digit5]
+    call ui_smoke_replace
+    cmp dword ptr [rip+ui_recovered_len],0
+    jne .Lui_smoke_bad
+    call ui_run
+    test eax,eax
+    jnz .Lui_smoke_bad
+    # Locate the movabs literal in the original body's code. Only that one
+    # byte may change in the program generated from the edited text.
+    lea rsi,[rip+ui_smoke_data+4096]
+    mov ecx,[rip+ui_smoke_size]
+    sub ecx,4105
+    jbe .Lui_smoke_bad
+1:  cmp word ptr [rsi],0xb848
+    jne 2f
+    cmp qword ptr [rsi+2],3
+    je 3f
+2:  inc rsi
+    dec ecx
+    jnz 1b
+    jmp .Lui_smoke_bad
+3:  lea r15,[rsi+2]
+    mov byte ptr [r15],5
+    call ui_smoke_same
+    test eax,eax
+    jz .Lui_smoke_bad
+    mov byte ptr [r15],3
+    mov r12d,UI_SAVE_EXE
+    call ui_run
+    test eax,eax
+    jnz .Lui_smoke_bad
+    call ui_smoke_same
+    test eax,eax
+    jz .Lui_smoke_bad
+    # Refuse a bad edit while retaining the user's text for correction.
+    mov r12d,UI_WRITE_OBJ
+    lea rdx,[rip+ui_invalid_digit]
+    call ui_smoke_replace
+    call ui_run
+    cmp eax,1
+    jne .Lui_smoke_bad
+    cmp dword ptr [rip+ui_editable],1
+    jne .Lui_smoke_bad
+    lea rdx,[rip+ui_digit5]
+    call ui_smoke_replace
+    call ui_run
+    test eax,eax
+    jnz .Lui_smoke_bad
+.ifdef TEST_UI_FILES
+    call ui_test_files
+    test eax,eax
+    jz .Lui_smoke_bad
+.endif
+    call ui_clean_asm
     mov r12d, UI_RECOVER
     call ui_run
     test eax, eax

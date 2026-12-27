@@ -47,6 +47,9 @@ def verify(archive, scratch):
         check(b"WinCheck exit code 0" in result.stdout, result.stdout[-400:])
         check(len(list(root.glob("WinCheck-OS-*.txt"))) == 1)
         check(b"PASS - standalone UInt64 compiler and linker" in result.stdout)
+        check(b"PASS - desktop assembly edit and link" in result.stdout)
+        log, = root.glob("WinCheck-OS-*.txt")
+        check(b"PASS - desktop assembly edit and link" in log.read_bytes())
         shell = Path(system) / "System32/cmd.exe"
         for name, ext, args, answer in [
                 ("Mix", ".lean", [7, 2], b"22\n"), ("Six", ".o", [2, 3, 5, 7, 11, 13], b"184\n"),

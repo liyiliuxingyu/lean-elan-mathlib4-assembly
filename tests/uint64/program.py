@@ -133,13 +133,14 @@ def test(lean, root):
         run(lean, flag, "-", target, data=payload)
         run(lean, flag, "-", target, data=payload, status=2)
         check(target.read_bytes() == prog.read_bytes())
-        run(lean, flag, "-", "-", data=payload, status=2)
+        run(lean, flag, "-", "-", data=payload, out=prog.read_bytes())
         run(lean, flag, "-", data=payload, status=2)
         run(lean, flag, "absent", root/"unwritten", status=2)
     bad = root / "unwritten"
     for invalid in [b"", raw[:start], raw[:-1], raw+b"\0", b"\0"+raw[1:],
                     raw[:start]+b"\x90"+raw[start+1:], prog.read_bytes()]:
         run(lean, LINK, "-", bad, data=invalid, status=1)
+        run(lean, LINK, "-", "-", data=invalid, status=1)
         check(not bad.exists())
     run(lean, COMPILE, "-", bad, data=b"def f : UInt64 := missing\n", status=1)
     check(not bad.exists() and not (root/"-").exists() and not (root/"unused").exists())

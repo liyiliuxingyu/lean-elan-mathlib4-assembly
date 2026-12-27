@@ -46,7 +46,9 @@ LeanAsm · Windows x64 离线版
 直接生成独立程序
 ----------------
 
-把 LeanAsm-Windows-x64\examples\Mix.lean 拖到 LeanAsm-Windows-x64\Build-UInt64.cmd。
+打开 LeanAsm-Windows-x64\LeanAsm.exe。上方的“生成 .exe”使用 Lean 源码。
+下方可编辑汇编，点“链接 .exe”使用编辑后的内容。保存时请使用新的文件名。
+也可以把 LeanAsm-Windows-x64\examples\Mix.lean 拖到 LeanAsm-Windows-x64\Build-UInt64.cmd。
 打开新生成的 UInt64-数字-数字 目录，可看到 Program.o、Program.s 和 Program.exe。
 在这个目录打开命令提示符，运行 Program.exe 7 2 应输出 22。
 也可把 Program.o 或 Program.s 拖到同一脚本。试把 Program.s 里的
@@ -59,7 +61,8 @@ Windows 7 x64 兼容检查
 
 只复制 LeanAsm-Windows-x64 整个目录。双击其中的 Win7-Test.cmd，
 在同一目录查看 WinCheck-OS-数字-数字.txt，确认 WinCheck exit code 0，
-并确认 PASS - standalone UInt64 compiler and linker。
+并确认 PASS - standalone UInt64 compiler and linker
+和 PASS - desktop assembly edit and link。
 也可打开 LeanAsm.exe 查看中文窗口、示例和汇编输出。这是手写汇编子集。
 已在现代 Windows x64 上自测，并对这个便携目录执行 Windows 7 静态兼容检查。
 仍需在真实的 Windows 7 x64 系统上验证。其余目录和 Test-All.cmd 面向现代系统。

@@ -17,8 +17,8 @@
 .set disasm_len,.-.Ldisasm
 .Lusage:
     .ascii "usage: lean [--compile-u64] [FILE|-]\n"
-    .ascii "  --compile-u64-exe INPUT OUTPUT: write a new standalone console program\n"
-    .ascii "  --link-u64-o INPUT OUTPUT: link one validated --compile-u64-o file\n"
+    .ascii "  --compile-u64-exe INPUT OUTPUT: standalone console image (- for a pipe)\n"
+    .ascii "  --link-u64-o INPUT OUTPUT: link a checked UInt64 object (- for a pipe)\n"
     .ascii "  theorem files: propositional and tactic subset\n"
     .ascii "  example and def files: dependent core subset\n"
     .ascii "  --compile-u64: emit x86-64 GNU assembly for UInt64 definitions\n"

@@ -96,14 +96,15 @@
 .equ BR_LEFT,48
 .equ BR_RIGHT,56
 .equ BR_THIRD,64
-.equ BR_PARAMS,72                     # tagged count, 0 through 2 Prop parameters
+.equ BR_PARAMS,72                     # tagged count, 0 through 2 parameters
 .equ BR_DATA_NAME,80                  # external constants, bound only after checking
 .equ BR_PRED_NAME,88
 .equ BR_DATA,96
 .equ BR_PRED,104
-.equ BR_RECURSIVE,112                 # only the checked zero/successor family
+.equ BR_RECURSIVE,112                 # Peano data or indexed proofs over it
 .equ BR_SHAPE,120                     # zero for earlier two-way and decision rules
 .equ BR_ENUM,1                        # three nullary constructors
 .equ BR_PAYLOAD,2                     # two constructors, one common external field
+.equ BR_ORDER,3                       # fixed first parameter, varying Peano index
 .equ BR_BYTES,128
 .equ BR_LIMIT,128

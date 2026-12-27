@@ -35,6 +35,7 @@
 .equ TEMP_RESULT,ARGS+64*8
 .equ REQUIRE_RECORD,TEMP_RESULT+RESULT_BYTES
 .equ REQUIRE_DATA,3               # only a checked inductive, never a projection or definition
+.equ REQUIRE_CTOR,5               # only an actual constructor of a verified type
 .equ REQUIRE_IDENTITY,4           # check the body of a transparent parameter annotation
 .equ FRAME_SIZE,1152
 .if REQUIRE_RECORD+8 > FRAME_SIZE
@@ -693,6 +694,13 @@ _start:
     mov rax,[rsp+RESULT_KIND]
     cmp qword ptr [rsp+REQUIRE_RECORD],REQUIRE_IDENTITY
     je .Ldual_identity
+    cmp qword ptr [rsp+REQUIRE_RECORD],REQUIRE_CTOR
+    jne 1f
+    cmp rax,6
+    jne .Lref_fail
+    mov qword ptr [rsp+REQUIRE_RECORD],0
+    jmp .Lref_record
+1:
     cmp rax,5
     je .Lref_record
     cmp qword ptr [rsp+REQUIRE_RECORD],0
@@ -1102,6 +1110,7 @@ _start:
 .include "cache-branch.inc"
 .include "cache-alternatives.inc"
 .include "cache-peano.inc"
+.include "cache-order.inc"
 .include "cache-witness.inc"
 .include "cache-singleton.inc"
 .include "cache-product.inc"

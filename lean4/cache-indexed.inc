@@ -28,6 +28,9 @@
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
 .equ IX_ALTCTOR,29                    # right constructor of a polymorphic variant
+.equ IX_NAT,35                        # structurally checked Peano domain
+.equ IX_SUCC,36                       # that domain's second constructor
+.equ IX_LE_SELF,37                    # v2 recursive proof rule
 .equ IX_THIRD,34                      # third constructor of a checked enumeration
 .equ IX_IDENTITY,33                   # identity at an exact universe expression
 .equ IX_RESULT,31                     # checked monomorphic family
@@ -258,6 +261,14 @@
     cmp qword ptr [rax+16],1
     jne .Lix_expr_fail
     mov ecx,[rsp+8]
+    cmp ecx,IX_NAT
+    je .Lle_nat
+    cmp ecx,IX_SUCC
+    je .Lle_succ
+.ifndef CACHE_V5
+    cmp ecx,IX_LE_SELF
+    je .Lle_self
+.endif
     cmp ecx,IX_THIRD
     jne 1f
     cmp qword ptr [r12+BR_SHAPE],BR_ENUM

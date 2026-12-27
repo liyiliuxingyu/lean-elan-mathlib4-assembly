@@ -201,6 +201,9 @@ Init.Prelude	List.hasDecEq.proof_6
 Init.Prelude	List.hasDecEq.proof_7
 Init.Prelude	List.hasDecEq.proof_8
 Init.Prelude	List.hasDecEq.proof_9
+Init.Prelude	Nat.le_refl
+Init.Prelude	Nat.le_step
+Init.Prelude	Nat.le_succ
 Init.Prelude	Nonempty.elim
 Init.Prelude	Or.elim
 Init.Prelude	Or.intro_left

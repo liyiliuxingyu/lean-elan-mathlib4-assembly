@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 86 阶段 · 自然数索引上的证明
+
+[手写汇编检查器](lean4/cache-order.inc)支持 `Nat.le` 和 `Nat.LE` 这类有起点和终点的递归命题。它检查起点、后继所属的自然数类型、两条构造器和依赖消去器。4.19 的两个计算规则校验通过后才能归约。4.39 的 v5 缓存没有保存这两条规则，检查器只使用核对过的类型。详见[范围和反例](tests/core-check/cache.md#自然数索引上的证明)。
+
+- Windows x64 [带导入的全库检查](tests/v5/proofs.md#带导入的全库检查)通过 **7,169 / 585,804** 条。保留此前 7,131 条，14 个模块新增 38 条，包含 `Nat.le_of_eq` 和 `PiNat.mem_cylinder_iff`。仍有 578,635 条暂不支持。`Mathlib.olean` 导入闭包里的 581,541 条与全库逐项一致。
+- [索引关系样例](tests/core-check/OrderTests.lean)和[跨模块样例](tests/core-check/OrderForward.lean)在两种缓存格式上共 883 项，740 处独立篡改均被拒绝。4.19 固定样本通过 435 / 1,612 条。
+- [Windows 便携包](windows/README.md)带齐两种缓存时有 309 项自测，另比较两份导入报告。[Linux 便携包](linux/README.md)也提供索引关系样例。Windows 7 x64 仅完成静态兼容检查，实机入口为 `Win7-Test.cmd`。
 
 ## 第 85 阶段 · Windows 一键从汇编重建 Lean
 

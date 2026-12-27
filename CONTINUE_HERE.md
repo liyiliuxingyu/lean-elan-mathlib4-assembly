@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第八十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第八十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -88,7 +88,9 @@
 
 第 83 阶段加入[双参数单字段结构](tests/core-check/cache.md#双参数单字段结构)。核对 `IX_PARAMS`、`IX_FIELDS` 与 `REC_FIELDS` 的编码和各自用途。修改投影、透明参数标记、同时代入或结构 η 后，执行 `branches.py --dual`。4.19 已通过 432 / 1,612 条，4.39 全库带依赖通过 6,753 / 585,804 条，`single` 和六个 Init 的 `imports` 结果不变。
 
-第 84 阶段支持[三分支枚举与同类型字段](tests/core-check/cache.md#三分支枚举与同类型字段)。4.39 全库带依赖通过 7,131 / 585,804 条。改动 `BR_SHAPE` 和布局时，分别测试 `BR_LEFT`、`IX_CTOR` 的访问。用 `branches.py --alternatives`、`proofs.py` 的 `computed` 和 `recSubsingleton` 回归，连同全库旧通过项逐条核对。下一步可研究 `Nat.LE` 的索引与证明消去。避免把类型相似或名称相同当作已验证的声明。
+第 84 阶段支持[三分支枚举与同类型字段](tests/core-check/cache.md#三分支枚举与同类型字段)。4.39 全库带依赖通过 7,131 / 585,804 条。改动 `BR_SHAPE` 和布局时，分别测试 `BR_LEFT`、`IX_CTOR` 的访问。用 `branches.py --alternatives`、`proofs.py` 的 `computed` 和 `recSubsingleton` 回归，连同全库旧通过项逐条核对。
+
+第 86 阶段加入[自然数索引上的证明](tests/core-check/cache.md#自然数索引上的证明)，4.39 全库带依赖通过 7,169 / 585,804 条。执行 `branches.py --order` 时要测试两个版本，注意区分 v2 有计算规则和 v5 无计算规则的情形。保留 `OrderTests.aliasCtor` 和跳过一次后继的反例。处理数值字面量前，应先核对内建自然数类型及定义等价，防止把任意同形类型视作 `Nat`。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 

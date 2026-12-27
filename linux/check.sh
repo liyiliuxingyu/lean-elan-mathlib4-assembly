@@ -362,6 +362,29 @@ if [ -f examples/AlternativeForward.olean ]; then
     alternative_checks bin/lean-cache-check examples
     alternative_checks bin/lean-v5-check examples/v5
 fi
+
+
+order_checks() {
+    checker=$1
+    folder=$2
+    for name in start same next twice both first dependent induct trans lift fromZero anyStep atBase atStep \
+        toCopy viaCopy parallel backward; do
+        "$checker" "$folder/OrderTests.olean" "OrderTests.$name"
+    done
+    for name in localStart localStep localInduct importedInduct importedNext importedTrans importedZero; do
+        LEAN_PATH="$folder" "$checker" "$folder/OrderForward.olean" "$name" --lean-path
+    done
+    for name in skip fixed identity one extra aliasCtor; do
+        rc=0
+        "$checker" "$folder/OrderTests.olean" "OrderTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker indexed proofs, dependent induction and negative controls"
+}
+if [ -f examples/OrderForward.olean ]; then
+    order_checks bin/lean-cache-check examples
+    order_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

@@ -109,6 +109,9 @@ fi
 if [ -n "${ALTERNATIVE_FIXTURES:-}" ]; then
     copy_schemas "$ALTERNATIVE_FIXTURES" Alternative
 fi
+if [ -n "${ORDER_FIXTURES:-}" ]; then
+    copy_schemas "$ORDER_FIXTURES" Order
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"

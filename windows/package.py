@@ -104,7 +104,7 @@ def baseline(toolchain, examples, checker):
              "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
              "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
              "VariantTests", "VariantForward", "OperationTests", "OperationForward",
-             "DualTests", "DualForward", "AlternativeTests", "AlternativeForward")
+             "DualTests", "DualForward", "AlternativeTests", "AlternativeForward", "OrderTests", "OrderForward")
     for stem in stems:
         original = "c"+stem[1:] if stem.startswith("Cache") else stem
         shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
@@ -126,6 +126,7 @@ def baseline(toolchain, examples, checker):
     run(checker, "OperationForward.olean", "acrossWrap", "--lean-path", cwd=examples, env=env)
     run(checker, "DualForward.olean", "foreignRec", "--lean-path", cwd=examples, env=env)
     run(checker, "AlternativeForward.olean", "importedField", "--lean-path", cwd=examples, env=env)
+    run(checker, "OrderForward.olean", "localInduct", "--lean-path", cwd=examples, env=env)
     print(f"Lean 4.19.0: built and checked {len(stems)} local proof fixtures", flush=True)
 
 
@@ -263,6 +264,7 @@ def stage(out, root, work, lean419, nightly):
         operation = "bin/lean-cache-check.exe examples/OperationTests.olean OperationTests."
         dual = "bin/lean-cache-check.exe examples/DualTests.olean DualTests."
         alt = "bin/lean-cache-check.exe examples/AlternativeTests.olean AlternativeTests."
+        order = "bin/lean-cache-check.exe examples/OrderTests.olean OrderTests."
         cases += [
             ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
             ("4.19 / reject missing dependency", root_check + middle, 1,
@@ -394,6 +396,21 @@ def stage(out, root, work, lean419, nightly):
              b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / reject four constructors", alt+"rejectFour", 1,
              b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / order base", order+"start", 0, b""),
+            ("4.19 / order step", order+"next", 0, b""),
+            ("4.19 / dependent order", order+"dependent", 0, b""),
+            ("4.19 / transitive order", order+"trans", 0, b""),
+            ("4.19 / lift order", order+"lift", 0, b""),
+            ("4.19 / order induction", order+"fromZero", 0, b""),
+            ("4.19 / parallel order", order+"parallel", 0, b""),
+            ("4.19 / indexed copy", order+"viaCopy", 0, b""),
+            ("4.19 / reverse induction", order+"backward", 0, b""),
+            ("4.19 / imported order",
+             "bin/lean-cache-check.exe examples/OrderForward.olean localInduct --lean-path", 0, b""),
+            ("4.19 / reject changed index", order+"skip", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / reject successor alias", order+"aliasCtor", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / induction", peano+"induction", 0, b""),
             ("4.19 / recursive base", peano+"base", 0, b""),
             ("4.19 / recursive step", peano+"step", 0, b""),
@@ -445,7 +462,7 @@ def stage(out, root, work, lean419, nightly):
                  "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
                  "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
                  "VariantTests", "VariantForward", "OperationTests", "OperationForward",
-                 "DualTests", "DualForward", "AlternativeTests", "AlternativeForward")
+                 "DualTests", "DualForward", "AlternativeTests", "AlternativeForward", "OrderTests", "OrderForward")
         prepare(tc, proofs, stems)
         (examples/"v5").mkdir()
         for stem in stems:
@@ -481,6 +498,7 @@ def stage(out, root, work, lean419, nightly):
         operation = command+"OperationTests.olean OperationTests."
         dual = command+"DualTests.olean DualTests."
         alt = command+"AlternativeTests.olean AlternativeTests."
+        order = command+"OrderTests.olean OrderTests."
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -624,6 +642,21 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / reject different fields", alt+"rejectMixed", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / reject four constructors", alt+"rejectFour", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / order base", order+"start", 0, b""),
+            ("4.39 / order step", order+"next", 0, b""),
+            ("4.39 / dependent order", order+"dependent", 0, b""),
+            ("4.39 / transitive order", order+"trans", 0, b""),
+            ("4.39 / lift order", order+"lift", 0, b""),
+            ("4.39 / order induction", order+"fromZero", 0, b""),
+            ("4.39 / parallel order", order+"parallel", 0, b""),
+            ("4.39 / indexed copy", order+"viaCopy", 0, b""),
+            ("4.39 / reverse induction", order+"backward", 0, b""),
+            ("4.39 / imported order",
+             command+"OrderForward.olean localInduct OrderTests=examples/v5/OrderTests.olean", 0, b""),
+            ("4.39 / reject changed index", order+"skip", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / reject successor alias", order+"aliasCtor", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / induction", peano+"induction", 0, b""),
             ("4.39 / recursive base", peano+"base", 0, b""),

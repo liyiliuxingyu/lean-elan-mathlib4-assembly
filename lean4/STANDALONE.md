@@ -64,6 +64,8 @@ as --64 /tmp/word.s -o /tmp/word.o
 
 带有两个构造器时，[声明表](cache-branch.inc)分别记录类型、两侧构造器以及模块视图。`J_KIND` 区分分支、见证和已有的单支规则，`J_ARITY` 决定是否计算。无字段数据类型的四参应用和旧版命题的六参应用可触发[分支归约](core-branch.inc)。未完全应用、变量和未保存计算规则的情况保持中性。详见[样例和约束](../tests/core-check/cache.md#两个构造器的分支)。
 
+[自然数索引上的证明](cache-order.inc)由 `BR_ORDER` 标记。验证关系前先核对索引所属的零与后继类型。两个分支共享同一个起点，递归分支的终点只允许应用一次原类型的后继。消去器只返回命题。[计算](core-peano.inc)还要求缓存给出并通过两条规则的检查。详见[样例与版本差异](../tests/core-check/cache.md#自然数索引上的证明)。
+
 [三分支枚举与同类型字段](cache-alternatives.inc)由分支描述符中的 `BR_SHAPE` 区分。前者要求三条无字段规则，后者让两支各接收同一外部数据类型的一个值。只有完整应用能计算。[见证归约](core-witness.inc)区分 `J_REFLECT` 使用的分支表和一般见证使用的索引表，两者分别按各自声明的偏移取构造器。详见[案例和反例](../tests/core-check/cache.md#三分支枚举与同类型字段)。
 
 [见证声明](cache-witness.inc)使用单独的 `J_WITNESS` 标记。4.19 的 `J_ARITY` 为 4 或 5，[执行分支](core-witness.inc)取得一个字段或两个依赖字段。4.39 的相应消去器没有保存规则，`J_ARITY` 为 0。详见[见证与依赖字段](../tests/core-check/cache.md#见证与依赖字段)。

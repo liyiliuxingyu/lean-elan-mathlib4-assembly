@@ -266,6 +266,8 @@
     mov qword ptr [r12+BR_SHAPE],0
     mov qword ptr [r12+BR_THIRD_NAME],0
     mov qword ptr [r12+BR_THIRD],0
+    cmp qword ptr [rax+24],3
+    je .Lle_new
     cmp qword ptr [rax+24],1         # no indices
     jne .Lix_bad
     cmp qword ptr [rax+48],1         # no nested inductives
@@ -360,7 +362,11 @@
     mov rax,[r13+XI_CV]
     mov rsi,[rax+16]
     cmp qword ptr [r12+BR_PARAMS],3
-    je .Ldc_rec
+    jne 1f
+    cmp qword ptr [r12+BR_SHAPE],BR_ORDER
+    je .Lle_rec
+    jmp .Ldc_rec
+1:
     cmp qword ptr [r12+BR_PARAMS],1
     je .Lbr_bit_rec
     cmp qword ptr [rbp+NARGS],0      # Prop motives only
@@ -449,6 +455,8 @@
     mov rcx,[r12+BR_PARAMS]
     cmp [rbx+24],rcx
     jne .Lix_bad
+    cmp qword ptr [r12+BR_SHAPE],BR_ORDER
+    je .Lle_rules
     cmp qword ptr [rbx+32],1
     jne .Lix_bad
     cmp qword ptr [rbx+40],3

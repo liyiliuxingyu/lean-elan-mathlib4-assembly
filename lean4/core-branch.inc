@@ -21,6 +21,8 @@
     je .Lbr_three
     cmp qword ptr [r8+BR_SHAPE],BR_PAYLOAD
     je .Lbr_payload
+    cmp qword ptr [r8+BR_SHAPE],BR_ORDER
+    je .Lle_reduce
     cmp qword ptr [r8+BR_RECURSIVE],1
     je .Lpe_reduce
     cmp qword ptr [rcx+J_ARITY],4

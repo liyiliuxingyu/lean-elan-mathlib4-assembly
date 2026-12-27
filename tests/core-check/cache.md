@@ -218,6 +218,33 @@ python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --peano --l
 python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --peano --v5 --lean /copy/lean439/bin/lean --save build/peano/v5
 ```
 
+## 自然数索引上的证明
+
+[汇编读取器](../../lean4/cache-order.inc)识别一种递归命题 `R : N → N → Prop`，其中 `N` 必须通过[零与后继](#零与后继)的检查。固定参数是起点 `n`，变化的索引是终点 `k`。两个构造器必须具有下列类型。类型名与构造器名可变，后继必须来自同一个 `N` 的第二个构造器。即使只用第一支，整个声明也要检查。
+
+```text
+base : ∀ n, R n n
+more : ∀ n k, R n k → R n (succ k)
+```
+
+对给定起点 `n`，归纳命题 `M : ∀ k, R n k → Prop` 可以依赖终点和证明本身。检查器核对消去器的参数、两个分支、主证明及返回类型。对 4.19 的原始缓存和压缩缓存，还要核对两个规则的完整右端，再允许[内核](../../lean4/core-peano.inc)执行以下计算。主证明未知时保持原式。
+
+```text
+rec n M b s n (base n)     ↦ b
+rec n M b s (succ k) (more n k h) ↦ s k h (rec n M b s k h)
+```
+
+4.39 的这类 v5 缓存没有保存计算规则。该路径要求规则表为空，只用通过检查的消去器类型，不能依赖上面两条计算等式。此处仅支持向 `Prop` 的消去。
+
+[OrderTests.lean](OrderTests.lean)涵盖传递性、依赖归纳、反向推理和两个不同的自然数类型。每步跳两次、起点固定为零、原地递归、缺少或增加构造器、用普通定义代替后继的六例均不接受。[OrderForward.lean](OrderForward.lean)另测七条跨模块证明，包含在本地为外部 `N` 定义关系与互相转换两个关系。按[分支测试](branches.py)使用 `--order` 选择该组。
+
+```sh
+python3 tests/core-check/branches.py --order build/lean4/lean-cache-check --prepared build/order/v2
+python3 tests/core-check/branches.py --order build/lean4/lean-v5-check --v5 --prepared build/order/v5
+```
+
+4.19 共 499 项，64 次通过，435 次拒绝或不支持，含 409 次独立篡改。4.39 共 384 项，32 次通过，352 次拒绝或不支持，含 331 次独立篡改。两组的改坏样本均未通过。调用次数包含不同输入格式及不同依赖配置下的复验。
+
 ## 可选值、链表与和类型
 
 [汇编读取器](../../lean4/cache-variant.inc)对照类型、两个构造器、消去器和两条计算规则的完整表达式。表中使用常见的类型名说明形状。自定义类型即使同名，也要通过相同检查。
@@ -302,10 +329,10 @@ LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/Relatio
 
 [imported.py](imported.py) 从固定的六个 Mathlib 归档恢复模块，另指定 Lean 4.19.0 的 Init、Init.Prelude、Init.Core 和 Init.PropLemmas。对每个根只传入其余九个模块的映射。Init 提供导入边，计数覆盖另外九个模块。通过集合[逐条锁定](imported-passed.tsv)，仅用于回归测试。该清单不进入产品。
 
-| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 | 第 45 阶段 | 第 46 阶段 | 第 51 阶段 | 第 52 阶段 | 第 60 阶段 | 第 67 阶段 | 第 68 阶段 | 第 79 阶段 | 第 82 阶段 | 第 83 阶段 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 | 79 / 817 | 91 / 817 | 94 / 817 | 95 / 817 | 97 / 817 | 105 / 817 | 105 / 817 | 108 / 817 | 113 / 817 | 116 / 817 |
-| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 | 203 / 795 | 234 / 795 | 239 / 795 | 250 / 795 | 266 / 795 | 273 / 795 | 274 / 795 | 304 / 795 | 314 / 795 | 316 / 795 |
+| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 | 第 45 阶段 | 第 46 阶段 | 第 51 阶段 | 第 52 阶段 | 第 60 阶段 | 第 67 阶段 | 第 68 阶段 | 第 79 阶段 | 第 82 阶段 | 第 83 阶段 | 第 86 阶段 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 | 79 / 817 | 91 / 817 | 94 / 817 | 95 / 817 | 97 / 817 | 105 / 817 | 105 / 817 | 108 / 817 | 113 / 817 | 116 / 817 | 116 / 817 |
+| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 | 203 / 795 | 234 / 795 | 239 / 795 | 250 / 795 | 266 / 795 | 273 / 795 | 274 / 795 | 304 / 795 | 314 / 795 | 316 / 795 | 319 / 795 |
 
 第 44 阶段中，Mathlib.Logic.Basic 通过 35 条，Equiv.Defs 通过 7 条，Function.Basic 通过 5 条，Lemmas 通过 2 条。Nonempty 和 Unique 尚无通过项。817 条记录在原始和压缩输入上的判定全部一致。该测试只给出十个固定模块。自动搜索完整导入图和不提供外部依赖的结果另计。
 
@@ -328,6 +355,8 @@ LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/Relatio
 第 82 阶段保留此前的 412 条，新增 15 条，通过 427 / 1,612。Mathlib 新增 `Nonempty.elim_to_inhabited`、`PUnit.default_eq_unit`、`Pi.default_apply`、`Pi.default_def` 和 `Unique.mk'._proof_1`。Init 新增 10 条，包括 `Array.mk.inj` 和 `Task.pure.inj`。六个 Mathlib 模块的 817 对原始与归档结果仍一致。不提供外部依赖时仅通过 4 条。
 
 第 83 阶段通过 432 / 1,612 条，保留原有 427 条。新增 `Init.PropLemmas` 中的 `ne_of_mem_of_not_mem`、`ne_of_mem_of_not_mem'` 和 `Mathlib.Logic.Basic` 中的 `Membership.mem.ne_of_not_mem`、`Membership.mem.ne_of_not_mem'`、`forall_mem_comm`。
+
+第 86 阶段通过 435 / 1,612 条，保留原有 432 条。新增 `Init.Prelude` 中的 `Nat.le_refl`、`Nat.le_step`、`Nat.le_succ`。
 
 [native.py](native.py) 用官方 Lean 4.19 编译[结构样例](RecordTests.lean)、[跨模块样例](RecordForward.lean)等，再清空可执行文件搜索路径，独立验证 81 次。36 次通过，39 次拒绝或不支持，6 次输入错误。包括 72 个模块的跨位图字边界测试、传递导入、包优先级、循环和重名，以及对索引、类型、构造器、结构元数据、定义体的 28 项单独修改。两平台可共用同一份样例。
 

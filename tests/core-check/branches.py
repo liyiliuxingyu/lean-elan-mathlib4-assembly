@@ -14,6 +14,7 @@ from relations import build
 sys.path.insert(0, str(HERE.parent/"v5"))
 from proofs import Module, prepare
 
+ORDER = ("OrderTests", "OrderForward")
 ALTERNATIVES = ("AlternativeTests", "AlternativeForward")
 BRANCH = ("BranchTests", "BranchForward")
 WITNESS = ("WitnessTests", "WitnessForward")
@@ -42,7 +43,16 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == ALTERNATIVES:
+    if stems == ORDER:
+        good = ("start same next twice both first dependent induct trans lift fromZero "
+                "anyStep atBase atStep toCopy viaCopy parallel backward").split()
+        unsupported = ("skip", "fixed", "identity", "one", "extra", "aliasCtor")
+        if split:
+            unsupported += tuple(k+".brecOn" for k in
+                                 ("From", "Copy", "Other", "Extra", "Alias", "Fixed", "NoStep", "Skip"))
+        forwarded = ("localStart", "localStep", "localInduct", "importedInduct",
+                     "importedNext", "importedTrans", "importedZero")
+    elif stems == ALTERNATIVES:
         good = ("axis shade west center east neutral nested decide compose useCmp cmpBeta cmpRec "
                 "signed other either pos neg neutralSigned carry countZero useBoth usePayload "
                 "underBinder functional").split()
@@ -182,7 +192,9 @@ def verify(exe, saved, work, split, stems):
         finally:
             p.write_bytes(data)
 
-    if stems == ALTERNATIVES:
+    if stems == ORDER:
+        order_changes(word, val, cv, bad, split)
+    elif stems == ALTERNATIVES:
         alternative_changes(word, val, cv, bad, split)
     elif stems == VARIANT:
         variant_changes(word, val, cv, bad, split)
@@ -803,6 +815,91 @@ def peano_changes(word, val, cv, bad, split):
         bad(key, rhs+16, word(rhs+8))
 
 
+def order_changes(word, val, cv, bad, split):
+    for left, right in (("start", "same"), ("same", "start"), ("next", "twice"),
+                        ("twice", "start"), ("trans", "lift"), ("toCopy", "viaCopy"),
+                        ("dependent", "induct"), ("parallel", "next")):
+        bad(left, val(left)+16, word(val(right)+16), core=True)
+    extra_levels = word(cv("Count.rec")+16)
+    # Explore the trusted telescope once per test target. Change each
+    # bound variable, head, and binder/app shape independently.
+    def tree(key, node, seen):
+        if node in seen:
+            return
+        seen.add(node)
+        tag = word(node) >> 56
+        if tag == 0:
+            bad(key, node+8, word(node+8)+2)
+        elif tag == 3:
+            require(word(node+8) == 1, key, node)
+            bad(key, node+7, 2, 1)
+        elif tag == 4:
+            bad(key, node+16, extra_levels)
+            # In particular neither another family's successor, an
+            # ordinary definition of the right type, nor a self-reference
+            # can replace a validated constant.
+            bad(key, node+8, word(cv("NoStep")+8))
+            if word(node+8) == word(cv("Count.next")+8):
+                for name in ("Count.zero", "Twin.after", "aliasNext", "From.more"):
+                    bad(key, node+8, word(cv(name)+8))
+            if word(node+8) == word(cv("Count")+8):
+                for name in ("Twin", "From", "Count.next"):
+                    bad(key, node+8, word(cv(name)+8))
+        else:
+            require(tag in (5, 6, 7), key, tag)
+            bad(key, node+7, 6 if tag == 7 else 7, 1)
+            for offset in ((8, 16) if tag == 5 else (16, 24)):
+                tree(key, word(node+offset), seen)
+
+    for name, other, key in (("From", "Copy", "dependent"), ("Copy", "From", "viaCopy"),
+                             ("Other", "Copy", "parallel")):
+        seen = set()
+        ty, rec = val(name), val(name+".rec")
+        for off, value in ((16, 1), (24, 1), (24, 5), (32, word(val(other)+32)),
+                           (40, word(val(other)+40)), (48, 3)):
+            bad(key, ty+off, value)
+        for off in range(56, 63 if split else 59):
+            bad(key, ty+off, 1 ^ (word(ty+56) >> (8*(off-56)) & 255), 1)
+        bad(key, cv(name)+16, extra_levels)
+        tree(key, word(cv(name)+24), seen)
+        for off, value in ((16, word(val(other+".rec")+16)), (24, 1), (32, 1),
+                           (40, 5), (48, 3), (56, 1 if not split else word(val("Count.rec")+56))):
+            bad(key, rec+off, value)
+        for off in (64, 65):
+            bad(key, rec+off, 1, 1)
+        bad(key, cv(name+".rec")+16, extra_levels)
+        bad(key, cv(name+".rec")+24, word(cv(other+".rec")+24))
+        tree(key, word(cv(name+".rec")+24), seen)
+        names, rules = word(ty+40), word(rec+56)
+        for i, short in enumerate(("base", "more")):
+            label = name+"."+short
+            ctor = val(label)
+            for off, value in ((16, word(cv(other)+8)), (24, 1 if i else 3),
+                               (32, 1), (40, 1 if i else 5), (40, 3)):
+                bad(key, ctor+off, value)
+            bad(key, ctor+48, 1, 1)
+            bad(key, cv(label)+16, extra_levels)
+            bad(key, cv(label)+24, word(cv(other+"."+short)+24))
+            tree(key, word(cv(label)+24), seen)
+            bad(key, names+16, word(ty+40))
+            bad(key, names+8, word(cv(name+(".base" if i else ".more"))+8))
+            if not i:
+                bad(key, names+16, 1)
+            names = word(names+16)
+            if split:
+                require(rules == 1, name)
+                continue
+            bad(key, rules+16, word(rec+56))
+            if not i:
+                bad(key, rules+16, 1)
+            row = word(rules+8)
+            bad(key, row+8, word(cv(other+"."+short)+8))
+            bad(key, row+16, 1 if i else 5)
+            bad(key, row+16, 3)
+            tree(key, word(row+24), seen)
+            rules = word(rules+16)
+
+
 def alternative_changes(word, val, cv, bad, split):
     for a, b in (("west", "center"), ("center", "east"), ("east", "west"),
                  ("pos", "neg"), ("neg", "pos"), ("axis", "shade"), ("signed", "other")):
@@ -1086,6 +1183,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--order", action="store_true", help="test indexed proofs on Peano data")
     modes.add_argument("--alternatives", action="store_true", help="test enumerations and common fields")
     modes.add_argument("--dual", action="store_true", help="test two-parameter, one-field records")
     modes.add_argument("--operation", action="store_true", help="test single-field operations and predicates")
@@ -1104,7 +1202,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = (ALTERNATIVES if opts.alternatives else DUAL if opts.dual else
+    stems = (ORDER if opts.order else ALTERNATIVES if opts.alternatives else DUAL if opts.dual else
              OPERATION if opts.operation else VARIANT if opts.variant else
              PEANO if opts.peano else DEPENDENT if opts.dependent else
              PRODUCT if opts.product else

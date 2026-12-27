@@ -316,6 +316,11 @@ def verify(checker, reader, work, saved=None, sdk=None):
                                "Array.mk.inj gt_iff_lt ge_iff_le Task.pure.inj recSubsingleton")):
             for name in names.split():
                 run(checker, [sdk/"Init"/(module+".olean"), name, "--lean-path"], 0, environment=le)
+        order = sdk/"Init/Data/Nat/Basic.olean"
+        if order.is_file():
+            for name in ("Nat.le.refl", "Nat.le.step", "Nat.le_of_eq", "Nat.succ_le_iff",
+                         "Nat.lt.base", "Nat.lt.step", "Nat.lt_of_succ_le", "Nat.lt_succ_of_lt"):
+                run(checker, [order, name, "--lean-path"], 0, environment=le)
     print("lean-v5-check:", sum(counts.values()), "tests,", counts[0], "accepted,", counts[1],
           "rejected or unsupported,", counts[2], "input errors,", mutations, "independent changes")
     print("batch checks:", batches, "commands, including", many, "streamed roots")

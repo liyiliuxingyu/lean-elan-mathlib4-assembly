@@ -276,6 +276,13 @@ useBoth 先选择分支再取出字段。importedField 的字段类型来自另�
   bin\lean-v5-check.exe examples\v5\AlternativeForward.olean importedField AlternativeTests=examples/v5/AlternativeTests.olean
 
 把第一条命令中的 AlternativeTests.useBoth 改为 AlternativeTests.rejectMixed 应返回 1。
+
+OrderTests 验证自然数上的归纳关系。trans 证明传递性，localInduct 使用导入的自然数类型。
+
+  bin\lean-cache-check.exe examples\OrderTests.olean OrderTests.trans
+  bin\lean-v5-check.exe examples\v5\OrderForward.olean localInduct OrderTests=examples/v5/OrderTests.olean
+
+把第一条命令中的 OrderTests.trans 改为 OrderTests.aliasCtor 应返回 1。
 这个样例交换了链表构造器的两个字段，超出了当前检查器支持的形状。
 
 一次检查整个样例模块中的定理

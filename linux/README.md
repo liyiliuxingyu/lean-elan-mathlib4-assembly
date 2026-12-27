@@ -104,6 +104,8 @@ cmp image.o examples/Demo.o
 
 [三分支枚举与同类型字段](../tests/core-check/cache.md#三分支枚举与同类型字段)使用 `branches.py --alternatives`。打包时传入 `ALTERNATIVE_FIXTURES="$PWD/build/alternatives"`。解压后执行 `bin/lean-v5-check examples/v5/AlternativeTests.olean AlternativeTests.useBoth` 可复验两类分支的嵌套消去。
 
+[自然数索引上的证明](../tests/core-check/cache.md#自然数索引上的证明)使用 `branches.py --order`。打包时传入 `ORDER_FIXTURES="$PWD/build/order"`。解压后执行 `bin/lean-cache-check examples/OrderTests.olean OrderTests.trans` 检查传递性。换成 `OrderTests.aliasCtor` 时应拒绝。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

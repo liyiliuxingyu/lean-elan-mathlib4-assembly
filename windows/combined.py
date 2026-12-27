@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Build and verify a relocatable Windows ZIP64 archive, optionally including Elan."""
 import argparse
-import contextlib
 import hashlib
 import io
 import json
@@ -47,9 +46,20 @@ def validate_name(name):
                 for p in parts), "invalid Windows member " + repr(name))
 
 
-def transfer(src, dst=None):
+def headroom(reserve_mib):
+    if reserve_mib:
+        require(reserve_mib > 0 and os.name == "nt", "use --reserve-mib on Windows only")
+        from rebuild_sdk import wait_memory
+        wait_memory(reserve_mib)
+
+
+def transfer(src, dst=None, reserve_mib=0):
     h = hashlib.sha256()
-    for chunk in iter(lambda: src.read(1 << 20), b""):
+    while True:
+        headroom(reserve_mib)
+        chunk = src.read(256 << 10)
+        if not chunk:
+            break
         h.update(chunk)
         if dst is not None:
             dst.write(chunk)
@@ -87,7 +97,8 @@ def addon(driver, modules, dest):
 
 
 class Archive:
-    def __init__(self, target):
+    def __init__(self, target, reserve_mib=0):
+        self.reserve_mib = reserve_mib
         self.target = target
         self.sums = {}
         self.seen = set()
@@ -103,7 +114,7 @@ class Archive:
         # All individual files in the snapshot are below 2 GiB. The central
         # directory uses ZIP64 because there are more than 65535 members.
         with self.target.open(item, "w") as dst:
-            checksum = transfer(src, dst)
+            checksum = transfer(src, dst, self.reserve_mib)
         if expected is not None:
             require(checksum == expected, "file differs from manifest: " + name)
         self.sums[name] = checksum
@@ -155,7 +166,7 @@ def metadata(path, prefix, name):
 
 def package(args, target, replay):
     with zipfile.ZipFile(target, "x", allowZip64=True, compression=zipfile.ZIP_DEFLATED) as archive:
-        build = Archive(archive)
+        build = Archive(archive, getattr(args, "reserve_mib", 0))
         build.add("README.txt", io.BytesIO(text_file("Complete-Guide.txt")))
         build.add("Test-All.cmd", io.BytesIO(text_file("Test-All.cmd")))
         kit = build.loaded(args.kit, "", OFFLINE, "OFFLINE.json")
@@ -219,32 +230,83 @@ def manifest(z):
     return files
 
 
-def check(path, expected=None, extract=None):
+def extraction_root(path, digest, resume):
+    # A marker ties a partial extraction to one manifest. Only our own
+    # temporary files go here. Existing installed files are never replaced.
+    path = Path(os.path.abspath(path))
+    require(not path.is_symlink() and path.resolve() == path, "use a physical extraction directory")
+    marker = path / (".leanasm-" + digest)
+    if path.exists():
+        require(resume and path.is_dir(), "use a fresh directory or --check --resume")
+        require(marker.is_dir() and marker.resolve() == marker,
+                "no interrupted extraction for this manifest")
+    else:
+        path.mkdir(parents=True)
+        marker.mkdir()
+    return path, marker
+
+
+def install(src, out, expected, marker, reserve_mib):
+    """Leave a complete, verified file or no file at its final name."""
+    require(out.resolve() == out and not out.is_symlink(), "redirected output " + str(out))
+    if out.exists():
+        require(out.is_file(), "expected a file " + str(out))
+        with out.open("rb") as stream:
+            require(transfer(stream, reserve_mib=reserve_mib) == expected,
+                    "existing file differs " + str(out))
+        # Existing output cannot vouch for a damaged archive.
+        require(transfer(src, reserve_mib=reserve_mib) == expected, "bad entry " + str(out))
+        return True
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = tempfile.NamedTemporaryFile(prefix="entry-", dir=marker, delete=False)
+    staged = Path(tmp.name)
+    try:
+        with tmp:
+            require(transfer(src, tmp, reserve_mib) == expected, "bad entry " + str(out))
+        # Windows rename and POSIX link both fail if a target appeared.
+        if os.name == "nt":
+            staged.rename(out)
+        else:
+            os.link(staged, out)
+    finally:
+        staged.unlink(missing_ok=True)
+    return False
+
+
+def check(path, expected=None, extract=None, *, resume=False, reserve_mib=0):
+    require(not resume or extract is not None, "--resume needs --extract")
+    headroom(reserve_mib)
     with zipfile.ZipFile(path) as z:
         files = manifest(z)
         require(expected is None or files == expected, "archive and inputs differ")
-        total = 0
+        total = reused = 0
         if extract:
-            extract = extract.resolve()
-            extract.mkdir(parents=True)
+            extract, marker = extraction_root(extract, files[LIST], resume)
         for i, info in enumerate(z.infolist(), 1):
             name = info.filename[len(FOLDER):]
-            if extract:
-                out = extract / info.filename
-                require(out.resolve().is_relative_to(extract), "output escape")
-                out.parent.mkdir(parents=True, exist_ok=True)
-            with z.open(info) as src, (out.open("xb") if extract else contextlib.nullcontext()) as dst:
-                require(transfer(src, dst) == files[name], "bad content " + name)
+            with z.open(info) as src:
+                if extract:
+                    reused += install(src, extract / info.filename, files[name], marker, reserve_mib)
+                else:
+                    require(transfer(src, reserve_mib=reserve_mib) == files[name], "bad content " + name)
             total += info.file_size
             if i % 10000 == 0:
                 print("Checked", i, flush=True)
-    signature = sha(path)
+    with path.open("rb") as stream:
+        signature = transfer(stream, reserve_mib=reserve_mib)
+    if extract:
+        # Do not remove unknown leftovers after a forced termination.
+        if not any(marker.iterdir()):
+            marker.rmdir()
+        print("Rechecked", reused, "existing files, installed", len(files) - reused, flush=True)
     print("Verified", len(files), "files,", total, "bytes uncompressed, ZIP", path.stat().st_size,
           signature, flush=True)
     return signature
 
 
 def build(args):
+    reserve = getattr(args, "reserve_mib", 0)
+    headroom(reserve)
     archive = args.archive.resolve()
     require(archive.suffix.lower() == ".zip" and not archive.exists(), "choose a new ZIP")
     if args.addon:
@@ -260,10 +322,14 @@ def build(args):
         addon(args.replay, args.modules, folder)
         dest = Path(scratch) / archive.name
         expected = package(args, dest, folder)
-        value = check(dest, expected, args.extract)
+        value = check(dest, expected, reserve_mib=reserve)
         if args.addon:
             folder.rename(args.addon)
         os.link(dest, archive)
+    # A later extraction failure must not discard a verified multi-GB ZIP.
+    if args.extract:
+        require(check(archive, expected, args.extract, reserve_mib=reserve) == value,
+                "verified ZIP changed during extraction")
     return value
 
 
@@ -272,14 +338,23 @@ if __name__ == "__main__":
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--check", action="store_true", help="check an existing archive only")
     parser.add_argument("--extract", type=Path, help="also unpack to a fresh directory")
+    parser.add_argument("--resume", action="store_true",
+                        help="continue an interrupted --check --extract, checking existing files")
+    parser.add_argument("--reserve-mib", type=int, default=0,
+                        help="on Windows wait below this physical and commit headroom")
     parser.add_argument("--addon", type=Path, help="keep the replay subdirectory beside the base kit")
     parser.add_argument("--elan", type=Path, help="optional verified Elan-4.2.4 directory or kit ZIP")
     inputs = ("kit", "builder", "portable", "replay", "modules")
     for key in inputs:
         parser.add_argument("--" + key, type=Path)
     options = parser.parse_args()
+    if options.resume and not (options.check and options.extract):
+        parser.error("--resume needs --check --extract DIRECTORY")
+    if options.reserve_mib < 0 or (options.reserve_mib and os.name != "nt"):
+        parser.error("--reserve-mib needs Windows and a nonnegative value")
     if options.check:
-        check(options.archive, extract=options.extract)
+        check(options.archive, extract=options.extract, resume=options.resume,
+              reserve_mib=options.reserve_mib)
     elif all(getattr(options, key) for key in inputs):
         build(options)
     else:

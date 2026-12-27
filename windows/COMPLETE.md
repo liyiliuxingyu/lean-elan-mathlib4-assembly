@@ -66,9 +66,26 @@ python -B windows/combined.py @optional --kit "$d\Lean-4.39" --builder "$d\Lean-
 
 [打包脚本](combined.py)对本地目录只复制清单内的文件，核对编译器、库和 [UTF-8 清单资源](utf8.s)是否一致。打包后先读回所有条目验证，再发布 ZIP。压缩包内第一层目录是 `LeanAsm`。选用 `--check --archive 路径` 可只复验已存在的整合包。
 
+### 中断后继续解压
+
+已有完整 ZIP 时，可在源码目录使用下列命令。首次选择一个不存在的解压目录。若解压中断，保留该目录和里面的 `.leanasm-…` 标记目录，再运行同一条命令。`--resume` 也允许首次解压。
+
+```powershell
+python -B windows/combined.py --check --archive $a --extract '..\中文 测试' --resume --reserve-mib 4096
+```
+
+每个文件先写入临时位置，按清单验证后再发布。恢复时，脚本会读取已解压文件和对应 ZIP 条目，分别验证 SHA-256。清单不同、文件被改动或目录重定向时停止。它不会覆盖已有文件。自行解压的目录或旧脚本留下的半成品没有对应标记，请另选新目录。完成后若想复测已安装内容，使用下方的 `combined_check.py`。
+
+`--reserve-mib` 是可选的 Windows 参数。指定后，脚本在分块传输前检查可用物理内存和剩余提交额度，有一项低于指定的 MiB 数就等待。默认 0 表示不等待。应选取机器有能力长期满足的值。这项检查无法阻止其他进程在读取过程中占用内存。
+
+重新构建时，`--archive` 指定的新 ZIP 会在通过内容检查后保留。若随后解压失败，直接对这份 ZIP 运行上面的恢复命令，省去再次压缩的时间。
+
+### 整合包回归测试
+
 ```powershell
 $root = '..\中文 测试\LeanAsm'
 python -B tests/export/replay_check.py
+python -B tests/export/combined_resume.py
 python -B tests/export/combined_check.py $root --out ..\suite-log
 python -B tests/export/offline_check.py "$root\Lean-4.39" --report ..\offline.json
 python -B tests/export/builder_check.py "$root\Lean-Builder" --out ..\probe

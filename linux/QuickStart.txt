@@ -52,6 +52,17 @@ bin/lean-pack 把已解压的 Linux PortableRecovery 源码目录直接组装成
 
 定长格式也支持 Windows Elan 的目标文件。例如从单独解压的 Elan-Windows-Images/UNITS.tsv 查找 src/elan_init，用 bin/lean-assemble 处理对应的 Images/eNNN.s，输出仍为 Windows COFF。样例 examples/Images/s009.s 含 vpxor，测试只读写该指令。
 
+还可直接重建 Windows Elan 的静态库。在便携包根目录试跑
+
+    bin/lean-pack --check-elan examples/Elan
+    bin/lean-pack --elan examples/Elan example-libs
+
+示例只用于验证归档。完整输入另见含 ELAN.tsv 的 Elan-Windows-Images 源码包。
+
+    bin/lean-pack --elan ../Elan-Windows-Images elan-link
+
+这会生成 160 个 Rust 库、2 个导入库、4 个独立目标文件和 link.rsp。复制到 Windows 链接时一并保留源码包里的 LICENSES。工具本身不会调用链接器。详见项目 tools/PACK.md。
+
 local.s 是 GNU 汇编源码，local.o 是可链接的 ELF64 目标文件，导出 lean_u64_eval。
 编译目标文件不用安装汇编器。指定文件必须是新文件。已有的 examples/Mix.o 可供对照。
 --disassemble-u64-o 只支持本程序直接生成的 ELF64，可从文件或标准输入 - 还原 GNU 汇编。

@@ -17,7 +17,11 @@ pack_help:
     .ascii "       lean-pack --images RUNTIME_IMAGES NEW_DIRECTORY\n"
     .ascii "       lean-pack --check-images RUNTIME_IMAGES\n"
     .ascii "       lean-pack --archive MEMBER_DIRECTORY NEW_DIRECTORY\n"
+    .ascii "       lean-pack --elan ELAN_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-pack --check-elan ELAN_IMAGES\n"
     .asciz "Only use trusted LeanAsm exports. See tools/PACK.md.\n"
+pack_elan: .asciz "--elan"
+pack_verify_elan: .asciz "--check-elan"
 pack_images: .asciz "--images"
 pack_archive: .asciz "--archive"
 pack_verify_images: .asciz "--check-images"
@@ -56,8 +60,14 @@ _start:
     lea rsi,[rip+pack_archive]
     mov ecx,10
     repe cmpsb
-    jne .Lpk_usage
     mov eax,2
+    je 1f
+    mov rdi,[rsp+16]
+    lea rsi,[rip+pack_elan]
+    mov ecx,7
+    repe cmpsb
+    jne .Lpk_usage
+    mov eax,3
 1:  mov [rip+rp_mode],eax
     mov rdi,[rsp+32]
     cmp byte ptr [rdi],0
@@ -70,9 +80,16 @@ _start:
     lea rsi,[rip+pack_verify_images]
     mov ecx,15
     repe cmpsb
+    mov eax,1
+    je 1f
+    mov rdi,[rsp+16]
+    lea rsi,[rip+pack_verify_elan]
+    mov ecx,13
+    repe cmpsb
     jne .Lrp_normal
-    mov dword ptr [rip+pk_check],1
-    mov dword ptr [rip+rp_mode],1
+    mov eax,3
+1:  mov dword ptr [rip+pk_check],1
+    mov [rip+rp_mode],eax
     mov rdi,[rsp+24]
     jmp .Lpk_open_base
 .Lrp_normal:

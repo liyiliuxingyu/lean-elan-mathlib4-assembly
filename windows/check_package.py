@@ -13,6 +13,7 @@ from check import check, run, ROOT
 import sys
 sys.path.insert(0, str(ROOT / "tools"))
 from object_fixture import SOURCE, sample
+from elan_fixture import fixture as elan_fixture
 from pack_fixture import fixture as library_fixture, image_fixture
 from image_fixture import reference as image_source
 
@@ -142,6 +143,14 @@ def verify(archive, scratch):
         second, = set(root.glob("Library-*-*")) - {built}
         check((second / "libImages.a").read_bytes() == indexed)
         print("Image archive: Win7 wrapper, fixed-layout members and symbol index passed.")
+        samples, elibs = elan_fixture()
+        src = root / "examples/Elan"
+        check(all((src / k).read_bytes() == data for k, data in samples.items()))
+        run(shell, "/d", "/c", "Build-Library.cmd", src, "--batch", cwd=root, env=env)
+        elib, = set(root.glob("Library-*-*")) - {built, second}
+        check({p.relative_to(elib).as_posix(): p.read_bytes() for p in elib.rglob("*")
+               if p.is_file()} == elibs)
+        print("Elan libraries: Win7 wrapper, COFF, import and GNU indexes verified.")
         # These edits are confined to our new disposable copy. A false positive
         # would be worse than a hard failure on an older system.
         proof = root / "examples/Proof.lean"

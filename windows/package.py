@@ -16,6 +16,7 @@ from fixtures import fixture
 from object_fixture import SOURCE, sample
 
 sys.path.insert(0, str(ROOT / "tools"))
+from elan_fixture import write as write_elan_example
 from pack_fixture import expected as expected_pack, write_example, write_images
 from image_fixture import reference as image_source
 
@@ -135,6 +136,7 @@ def stage(out, root, work, lean419, nightly):
     (examples / "Image.s").write_bytes(image_source(sample(), True))
     pair = write_example("windows", examples / "Library")
     write_images("windows", examples / "Images")
+    write_elan_example(examples / "Elan")
     shutil.copyfile(WIN / "lean-math.s", examples / "LeanMath.s")
     shutil.copyfile(ROOT / "tests/export/leaf.s", examples / "LeanMathTest.s")
     for folder, files in (
@@ -198,6 +200,10 @@ def stage(out, root, work, lean419, nightly):
          expected_pack(pair)),
         ("Library / reject missing manifest", "bin/lean-pack.exe --check examples", 1,
          b"Cannot read the complete input file.\nNATIVE.json\n"),
+        ("Elan / rebuild libraries", "bin/lean-pack.exe --check-elan examples/Elan", 0,
+         b"MATCH: Elan plan, sources, COFF objects, library indexes and link.rsp verified.\n"),
+        ("Elan / missing plan", "bin/lean-pack.exe --check-elan examples", 1,
+         b"Cannot read the complete input file.\nELAN.tsv\n"),
         ("UInt64 / stream EXE", "bin/lean.exe --compile-u64-exe examples/Mix.lean -", 0,
          (examples/"Mix.exe").read_bytes()),
         ("UInt64 / stream linked EXE", "bin/lean.exe --link-u64-o examples/Six.o -", 0,

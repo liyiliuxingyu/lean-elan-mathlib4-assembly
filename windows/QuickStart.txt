@@ -111,6 +111,16 @@ Windows 的 609 份 Elan 目标文件也能按上述定长格式转换。解压 
 
 第一行只做检查。第二行将三份静态库、程序入口和元数据写进新目录，用于后续链接。也支持 Linux-Runtime-Images，目标格式以目录为准。完整链接还需要相应平台的模块库、启动文件、系统库和链接器。
 
+重建 Windows Elan 的链接输入
+
+把 examples\Elan 目录拖到 Build-Library.cmd 可测试三种归档格式。示例只测试建库，不会生成可运行的 Elan。
+另有含 ELAN.tsv 的完整 Elan-Windows-Images 源码包。解压到便携包旁边，拖入含 ELAN.tsv 的目录，或在 cmd 里运行
+
+  bin\lean-pack.exe --check-elan ..\Elan-Windows-Images
+  bin\lean-pack.exe --elan ..\Elan-Windows-Images ElanLink
+
+第一行只做检查。第二行生成 160 个 Rust 库、2 个导入库、4 个独立目标文件和 link.rsp。请保留源码包内的 LICENSES。链接到 elan.exe 另需配套 MinGW，详见项目 tools/PACK.md。Elan 4.2.4 的重建版只在现代系统上验证过。
+
 Windows 7 复测
 
 目标为 64 位 Windows 7，建议使用 SP1。此版本已做静态兼容检查，尚未在真正的 Windows 7 上运行。

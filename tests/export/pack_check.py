@@ -98,8 +98,61 @@ def check_images(exe, base):
         print(platform, "image archive: exact index, renamed symbol, mixed targets and invalid rows checked")
 
 
+def check_elan(exe, base):
+    from elan_fixture import fixture, write
+
+    src = base / "小型 Elan"
+    dst = base / "重建 Elan"
+    write(src)
+    original, expected = fixture()
+    check(b"MATCH: Elan" in run(exe, "--check-elan", src).stdout)
+    run(exe, "--elan", src, dst)
+
+    def outputs():
+        return {p.relative_to(dst).as_posix(): p.read_bytes() for p in dst.rglob("*") if p.is_file()}
+
+    check(outputs() == expected)
+    run(exe, "--elan", src, dst, fail=True)
+    check(outputs() == expected)
+    bad = base / "never created"
+
+    def reject():
+        run(exe, "--check-elan", src, fail=True)
+        run(exe, "--elan", src, bad, fail=True)
+        check(not bad.exists())
+
+    for name, raw in original.items():
+        path = src / name
+        path.unlink()
+        reject()
+        path.write_bytes(raw + b"\n")
+        reject()
+        path.write_bytes(raw)
+    plan = src / "ELAN.tsv"
+    for old, new in [(b"start.o", b"../xy.o"), (b"e000.o", b"e001.o"),
+                     (b"libproject.rlib", b"link.rsp"), (b"\t", b" ")]:
+        plan.write_bytes(original["ELAN.tsv"].replace(old, new, 1))
+        reject()
+    plan.write_bytes(original["ELAN.tsv"])
+    # Even a legitimate new assembly file with matching updated SHA in
+    # an edited recipe must not silently replace the pinned input.
+    source = src / "Images/e000.s"
+    raw = source.read_bytes()
+    changed = raw.replace(b"\tje\t", b"\tjne\t")
+    check(raw != changed)
+    source.write_bytes(changed)
+    plan.write_bytes(plan.read_bytes().replace(digest(raw).encode(), digest(changed).encode()))
+    reject()
+    source.write_bytes(raw)
+    plan.write_bytes(original["ELAN.tsv"])
+    check(outputs() == expected)
+    run(exe, "--check-elan", src)
+    print("Elan pack: empty index, long names, sorted COFF second linker member and 17 rejections")
+
+
 def verify(exe, base):
     check_images(exe, base)
+    check_elan(exe, base)
     platform = "windows" if os.name == "nt" else "linux"
     check(b"Usage" in run(exe, "--help").stdout)
     run(exe, fail=True)

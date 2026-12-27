@@ -57,6 +57,34 @@ python -B windows/elan_images.py export $inspect --reader "$bin\lean-object.exe"
 
 [导出器](elan_images.py)检查原构建清单和目标文件摘要。它在临时目录逐个调用 `lean-object --image`，移走原件后只用 `lean-assemble` 写回，再逐字节核对。`UNITS.tsv` 提供单元名和文件编号的对应关系，`IMAGES.json` 列出每份文本、每个对象的摘要和指令统计。目录还含参考清单、组库规则和许可。只有汇编和元数据，不含 `.o`、`.rlib`、`.a` 或可执行文件。
 
+### 直接用汇编程序组库
+
+第 77 阶段的 `Elan-Windows-Images` 已有 `ELAN.tsv` 和 `link.rsp`。第 76 阶段导出的旧目录可以用 [elan_pack.py](elan_pack.py) 生成一个带清单的新副本。`$images` 原目录保持原样。
+
+```powershell
+python -B windows/elan_pack.py prepare $images ..\Elan-Windows-Images
+```
+
+使用含清单的可信源码包，在仓库根目录运行。先把 `$bin` 指向便携版的 `bin`，`$gcc` 指向配套 MinGW 的 `bin`，`$kit` 指向对应的 `Lean-4.39`。下面只在 `lean-pack` 成功时才开始链接。参数文件使用相对路径，链接器须从新建的输出目录启动。
+
+```powershell
+$src = '..\Elan-Windows-Images'
+$out = '..\ElanLink'
+$driver = (Resolve-Path "$gcc\x86_64-w64-mingw32-gcc.exe").Path
+& "$bin\lean-pack.exe" --elan $src $out
+if ($LASTEXITCODE -ne 0) { throw 'Elan library build failed' }
+Push-Location $out
+try {
+    & $driver '@link.rsp'
+    if ($LASTEXITCODE -ne 0) { throw 'Elan link failed' }
+} finally { Pop-Location }
+Get-FileHash "$out\elan.exe" -Algorithm SHA256
+python -B tests/export/elan_check.py --exe "$out\elan.exe" --kit $kit --out ..\ElanTests
+python -B tests/export/elan_pack_check.py --source $src --result $out --tests ..\ElanTests\TESTS.json
+```
+
+[归档实现](../tools/PACK.md#重建-windows-elan-的链接输入)在 Windows 和 Linux 下都从 609 份汇编得到同一套 [167 个文件](../tools/elan-inputs.json)。汇编和组库不需要 Python、Rust、LLVM、GNU as 或 ar。最后的 MinGW 驱动只链接这些文件和工具链里的启动对象、运行库、系统导入库。结果对应 [regenerated](../tests/export/ELAN-IMAGES.json) 的 `executable`，同样保留最初 Cargo 版与标准库重建版的区别。另请保留输入目录中的所有许可。
+
 ### 生成新目标文件或链接 EXE
 
 在仓库根目录执行。前一条只生成目标文件与两份 Windows 导入库。后面三条会从头重新组装、链接和测试，使用上文的 `$llvm` 和 `$gcc` 变量，另将 `$kit` 指向相配的 `Lean-4.39`。测试在独立目录运行，不接触用户的 Elan 配置。

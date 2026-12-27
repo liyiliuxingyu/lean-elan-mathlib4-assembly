@@ -55,7 +55,8 @@ $(runtime)/lean-pack.o: linux/lean-pack.s linux/elf-assemble.inc linux/elf-direc
     lean4/amd64-extended.inc lean4/amd64-encode-ext.inc lean4/amd64-encode.inc \
     lean4/asm-names.inc lean4/asm-strings.inc lean4/pack-modules.inc lean4/pack-index.inc \
     lean4/pack-catalog.inc lean4/pack-manifest.inc lean4/image-build.inc lean4/image-common.inc \
-    lean4/image-layout.inc lean4/pack-images.inc lean4/pack-profiles.inc | $(runtime)
+    lean4/image-layout.inc lean4/pack-images.inc lean4/pack-profiles.inc \
+    lean4/pack-elan.inc lean4/pack-coff-index.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
 $(runtime)/pack-sha256.o: mathlib4/sha256.s | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"

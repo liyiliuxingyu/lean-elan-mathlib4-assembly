@@ -6,14 +6,14 @@
 .include "lean4/image-build.inc"
 .bss
 .balign 8
-rp_mode:      .skip 4                 # 1 runtime, 2 single library
+rp_mode:      .skip 4                 # 1 runtime, 2 single library, 3 Windows Elan
 rp_target:    .skip 4                 # actual COFF/ELF tag, independent of host
 rp_record:    .skip 8
 rp_dirs:      .skip 8
 rp_folder:    .skip 8
 rp_held:      .skip 4
 rp_num:       .skip 4
-rp_files:     .skip 24*24             # name, pointer, size
+rp_files:     .skip 167*24             # name, pointer, size
 rp_seen:      .skip 2000              # u000..u999 and s000..s999
 .ifdef LEANASM_COFF
 .section .rdata,"dr"
@@ -43,6 +43,8 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
     call .Lpk_commit
     cmp dword ptr [rip+rp_mode],2
     je .Lrp_single
+    cmp dword ptr [rip+rp_mode],3
+    je .Lep_start
     lea rdi,[rip+rp_info]
     lea rsi,[rip+pk_meta]
     mov edx,8
@@ -127,7 +129,10 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
 .Lrp_publish:
     mov qword ptr [rip+pk_file],0
     lea rsi,[rip+rp_match]
-    call .Lpk_say
+    cmp dword ptr [rip+rp_mode],3
+    jne 3f
+    lea rsi,[rip+ep_match]
+3:  call .Lpk_say
     cmp dword ptr [rip+pk_check],0
     jne .Lpk_done
     lea rdi,[rip+pk_empty]
@@ -147,7 +152,10 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
     dec ebx
     jnz 2b
     lea rsi,[rip+rp_written]
-    call .Lpk_say
+    cmp dword ptr [rip+rp_mode],3
+    jne 3f
+    lea rsi,[rip+ep_written]
+3:  call .Lpk_say
     jmp .Lpk_done
 
 .Lrp_single:
@@ -167,28 +175,32 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
 # Compare and retain one complete output. Names come from literal profiles
 # rather than input text. Reuse the reserved driver region of lean-pack.
 .Lrp_keep:
+    mov rdx,[rip+rp_record]
+    lea rcx,[rdx+64]
+    mov rax,rcx
+1:  cmp byte ptr [rax],0
+    lea rax,[rax+1]
+    jne 1b
+    mov [rip+rp_record],rax
+# RDI data, RSI size, RDX expected SHA-256, RCX pinned destination name.
+.Lrp_hold:
     push rbx
     push r12
     push r13
     mov r12,rdi
     mov r13,rsi
-    mov rdx,[rip+rp_record]
+    mov rbx,rcx
     call .Lpk_hash
     jne .Lrp_wrong
     mov eax,[rip+rp_num]
-    cmp eax,24
+    cmp eax,167
     jae .Lpk_full
     inc dword ptr [rip+rp_num]
     imul eax,eax,24
-    lea rbx,[rip+rp_files]
-    add rbx,rax
-    mov rax,[rip+rp_record]
-    add rax,64
-    mov [rbx],rax
-1:  cmp byte ptr [rax],0
-    lea rax,[rax+1]
-    jne 1b
-    mov [rip+rp_record],rax
+    lea rcx,[rip+rp_files]
+    add rax,rcx
+    mov [rax],rbx
+    mov rbx,rax
     mov eax,[rip+rp_held]
     lea rdx,[rax+r13]
     cmp rdx,PK_AREA-PK_PROGRAMS
@@ -324,7 +336,17 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
     lea rsi,[rip+pk_source]
     mov edx,PK_SOURCE
     call .Lpk_read
+    cmp dword ptr [rip+rp_mode],3
+    jne 1f
+    # The pinned Elan rows carry a source hash before the object name.
+    mov r12,rax
+    lea rdx,[r13-72]
     mov rsi,rax
+    lea rdi,[rip+pk_source]
+    call .Lpk_hash
+    jne .Lrp_wrong
+    mov rax,r12
+1:  mov rsi,rax
     lea rdi,[rip+pk_source]
     lea rdx,[rip+pk_object]
     mov ecx,PK_OBJECT
@@ -437,3 +459,5 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
 .Lrp_wrong:
     lea rsi,[rip+rp_checksum]
     jmp .Lpk_stop
+
+.include "lean4/pack-elan.inc"

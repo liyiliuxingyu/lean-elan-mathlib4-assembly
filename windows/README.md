@@ -36,6 +36,8 @@ bin\lean-assemble.exe --check restored.s examples\Demo.o
 
 要同时重建内核、运行时和求解器，解压单独的 `Windows-Runtime-Images`，把含 `TARGET.txt` 的目录拖到 `Build-Library.cmd`。或执行 `bin\lean-pack.exe --images ..\Windows-Runtime-Images NewSupport`。可先拖入便携包的 `examples\Images`，将生成的 `libImages.a` 与 `examples\ImageExpected.a` 比较。`Win7-Test.cmd` 也会自动比较。见[用汇编重建运行时库](../tools/PACK.md#从运行时汇编直接建库)。
 
+同一脚本也能读取 `examples\Elan`，以及含 `ELAN.tsv` 的 [Elan 完整归档输入](../tools/PACK.md#重建-windows-elan-的链接输入)。`lean-pack` 从 COFF 符号生成 162 份库的目录，不调用 `llvm-ar`。
+
 ## 先运行便携包
 
 想弄清 Lean 生成 C、汇编和目标文件之间的关系，可以先读 [Lean 编译对照实验](LAB.md)。文中用同一个函数逐条解释两套工具的实际输出。
@@ -151,7 +153,7 @@ python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
 python -B windows/audit.py build/LeanAsm-Windows-x64
 ```
 
-基础包带 40 项自测，含 7 项独立程序用例、3 项 UInt64 汇编写回用例、[闭包与惰性求值](../lean4/closure.md)、字符串、两份 UInt64 目标文件还原、COFF 双向转换、整文件回编、静态库索引、拒绝错误输入以及标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的二十三个缓存样本后增加六十七项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的十九个 v5 证明样本后增加七十项，含公开、完整和私有声明查询、表达式图遍历、单条与批量证明复核、宇宙层级等价和版本隔离。两套样例都覆盖空命题、单元素命题、异构相等、[双分支样例](../tests/core-check/cache.md#两个构造器的分支)、[见证与依赖字段](../tests/core-check/cache.md#见证与依赖字段)、[可判定命题](../tests/core-check/cache.md#可判定命题)、[空类型与单元素类型](../tests/core-check/cache.md#空类型与单元素类型)、[单个全称证明字段](../tests/core-check/cache.md#单个全称证明字段)、[乘积与提升类型](../tests/core-check/cache.md#乘积与提升类型)、[依赖对与子类型](../tests/core-check/cache.md#依赖对与子类型)和[零与后继](../tests/core-check/cache.md#零与后继)。第 74 阶段便携包启用了全部 177 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+基础包带 42 项自测（包括 Elan 归档及缺少清单的拒绝测试），含 7 项独立程序用例、3 项 UInt64 汇编写回用例、[闭包与惰性求值](../lean4/closure.md)、字符串、两份 UInt64 目标文件还原、COFF 双向转换、整文件回编、静态库索引、拒绝错误输入以及标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的二十三个缓存样本后增加六十七项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的十九个 v5 证明样本后增加七十项，含公开、完整和私有声明查询、表达式图遍历、单条与批量证明复核、宇宙层级等价和版本隔离。两套样例都覆盖空命题、单元素命题、异构相等、[双分支样例](../tests/core-check/cache.md#两个构造器的分支)、[见证与依赖字段](../tests/core-check/cache.md#见证与依赖字段)、[可判定命题](../tests/core-check/cache.md#可判定命题)、[空类型与单元素类型](../tests/core-check/cache.md#空类型与单元素类型)、[单个全称证明字段](../tests/core-check/cache.md#单个全称证明字段)、[乘积与提升类型](../tests/core-check/cache.md#乘积与提升类型)、[依赖对与子类型](../tests/core-check/cache.md#依赖对与子类型)和[零与后继](../tests/core-check/cache.md#零与后继)。第 77 阶段便携包启用了全部 179 项。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
 
 附加的[缓存验证套件](../tests/core-check/cache.md)从官方 Lean 4.19 的副本生成缓存，随后在清空 PATH 的子进程中运行。`--save` 可保存跨平台复验用的输入。目标目录应为空。
 

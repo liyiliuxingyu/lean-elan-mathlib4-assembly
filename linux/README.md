@@ -66,6 +66,8 @@ cmp image.o examples/Demo.o
 
 先运行 `bin/lean-pack --archive examples/Images new-images` 和 `cmp examples/ImageExpected.a new-images/libImages.a` 试验定长文本建库。然后用 `bin/lean-pack --images ../Linux-Runtime-Images Support` 从单独的运行时汇编包生成三份静态库、五个独立目标文件及配套元数据。见[完整步骤](../tools/PACK.md#从运行时汇编直接建库)。
 
+用 `bin/lean-pack --check-elan examples/Elan` 检查归档样例。`--elan` 还能在 Linux 直接生成 [Windows Elan 的全部链接输入](../tools/PACK.md#重建-windows-elan-的链接输入)，最终产物仍是 Windows COFF 格式。
+
 ## 从 Lean 标准库和 Mathlib 取出的函数
 
 `make -C linux test-exported` 单独组装[十二个函数](lean-math.s)和[测试程序](../tests/export/leaf.s)，静态链接后核对 133,136 个结果。发布包可直接运行 `bin/lean-math-check`。`examples/LeanMath.s` 和 `examples/LeanMathTest.s` 分别为函数与调用者。需要完整模块的汇编时，按[批量工具说明](../tools/README.md)指定 `--platform linux`。

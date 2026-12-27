@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 77 阶段 · 用手写汇编重建 Elan 的全部链接输入
+
+把 Windows 便携版的 `examples\Elan` 文件夹拖到 [Build-Library.cmd](windows/Build-Library.cmd) 可试验四个小样例。Linux 用 `bin/lean-pack --check-elan examples/Elan`。这项测试已加入两端便携包。Windows 全量包的 WinCheck 现有 179 项。
+
+[完整输入](tools/PACK.md#重建-windows-elan-的链接输入)使用带 `ELAN.tsv` 的 `Elan-Windows-Images`。`lean-pack --elan Elan-Windows-Images ElanLink` 从 609 份定长汇编直接生成 160 个 Rust 库、2 份导入库、4 个独立目标和 `link.rsp`。GNU 符号目录、COFF 第二张索引和长名称表均由汇编代码生成。这一步可以离线执行，无须 Python、Rust、LLVM 或其他归档器。
+
+Windows 和 Linux 上均已对照[全部 167 个摘要](tools/elan-inputs.json)。用 MinGW 链接后，`elan.exe` 与第 76 阶段重建版逐字节一致，28 项离线测试均通过。[链接和复验](windows/ELAN-ASSEMBLY.md#直接用汇编程序组库)另需安装相应工具。此处处理的是 Windows 目标文件。Windows 7 的兼容检查仅针对便携工具。
 
 ## 第 76 阶段 · 从 609 份定长汇编重新生成 Windows Elan
 

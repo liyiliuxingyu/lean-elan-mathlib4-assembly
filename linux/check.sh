@@ -34,6 +34,10 @@ bin/lean-assemble --check "$tmp/FullImage.s" examples/Demo.o
 bin/lean-pack --archive examples/Images "$tmp/images"
 cmp "$tmp/images/libImages.a" examples/ImageExpected.a
 echo 'PASS: image source and regenerated symbol index'
+bin/lean-pack --check-elan examples/Elan
+bin/lean-pack --elan examples/Elan "$tmp/elan-libs"
+cmp examples/Elan/link.rsp "$tmp/elan-libs/link.rsp"
+echo 'PASS: GNU, COFF and Windows import archives from source images'
 if bin/lean-object examples/Proof.lean "$tmp/bad.s" 2>/dev/null; then exit 1; fi
 test ! -e "$tmp/bad.s"
 echo 'PASS: standalone ELF recovery, GOT, PLT, local branches and no overwrite'

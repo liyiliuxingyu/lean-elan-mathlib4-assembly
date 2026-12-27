@@ -45,6 +45,7 @@ if [ -n "${RELATION_FIXTURES:-}" ]; then
 fi
 python3 -B linux/elf_fixture.py "$root/examples"
 python3 -B tools/pack_fixture.py linux "$root/examples/Library" "$root/examples/Images"
+python3 -B tools/elan_fixture.py "$root/examples/Elan"
 cp linux/check.sh linux/QuickStart.txt LICENSE "$root/"
 if [ -n "${V5_FIXTURES:-}" ]; then
     for ext in lean olean olean.server olean.private; do
@@ -108,7 +109,8 @@ done
     cd "$root"
     {
         sha256sum bin/* elan/* lib/* check.sh QuickStart.txt LICENSE
-        for item in examples/* examples/v5/* examples/Images/* examples/Library/* examples/Library/src/Demo/*; do
+        for item in examples/* examples/v5/* examples/Images/* examples/Elan/* \
+                    examples/Elan/Images/* examples/Library/* examples/Library/src/Demo/*; do
             if [ -f "$item" ]; then sha256sum "$item"; fi
         done
     } > SHA256SUMS

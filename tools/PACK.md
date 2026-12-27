@@ -58,6 +58,23 @@ bin/lean-pack --images ../Linux-Runtime-Images Support
 python -B tests/export/runtime_pack.py --exe build/windows/bin/lean-pack.exe Windows-Runtime-Images Linux-Runtime-Images
 ```
 
+## 重建 Windows Elan 的链接输入
+
+把带有 `ELAN.tsv` 的 `Elan-Windows-Images` 文件夹拖到 Windows 便携版的 [Build-Library.cmd](../windows/Build-Library.cmd)，或者在命令行运行以下命令。PowerShell 下可用 `bin\lean-pack.exe`，Linux 下用 `bin/lean-pack`。第一对命令只使用四个随包的示例对象，验证空索引、长名称、归档顺序和第二张索引。它们不生成可用的 Elan。第二对使用完整输入。
+
+```sh
+bin/lean-pack --check-elan examples/Elan
+bin/lean-pack --elan examples/Elan Sample
+bin/lean-pack --check-elan ../Elan-Windows-Images
+bin/lean-pack --elan ../Elan-Windows-Images ElanLink
+```
+
+`--check-elan` 只在内存中重建并比较。`--elan` 确认所有结果都匹配后才新建输出目录。两个宿主系统均输出 Windows AMD64 COFF，含 160 个 Rust 库、两份导入库、四个独立目标文件和 `link.rsp`，共 167 个文件。保留源码包里的 `LICENSES`。重建这些文件只需 `lean-pack`。最终 EXE 的链接和 28 项离线测试见 [Elan 重建步骤](../windows/ELAN-ASSEMBLY.md#直接用汇编程序组库)。
+
+- [归档计划](../lean4/pack-elan.inc)只接受这两个已记录摘要的输入。`G`、`C`、`I` 分别开始项目库、标准库和导入库。`M` 指定成员，`O` 是独立对象，`R` 是参数文件。清单中只有标记、文件名和摘要。609 个对象中两个 C 来源的对象各进两个库，合计组装 611 次。
+- [符号目录](../lean4/pack-coff-index.inc)从新生成的 COFF 读取已定义外部符号。148 个项目库中有 29 个没有外部定义。12 个标准库各有大端偏移目录和按名称排序的小端目录，后者的成员号从 1 开始。两个导入库还有 `//` 长名称表。样例独立生成[期望的库字节](elan_fixture.py)，另有 17 组拒绝测试。
+- 单个库在此模式下最多 512 个成员、2,048 个符号、32 KiB 长名称。计划同时校验源文件与产物。任何不匹配都应停止。自行编辑单个 `.s` 可使用 `lean-assemble` 和新的输出路径，详见[整文件回编](RECOVERY.md#整份运行时目标文件的回编)。请先核对来源和发布摘要。程序不执行参数文件，也不读取许可和其他说明文件。
+
 ## 实现边界
 
 - [清单解析](../lean4/pack-manifest.inc)只处理当前导出格式。模块名限 200 个 ASCII 字节，由字母、数字、下划线和单引号组成的非空段以点分隔。输出路径来自固定名称和受限编号。外层文件路径可以有中文或空格。

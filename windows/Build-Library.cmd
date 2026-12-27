@@ -14,10 +14,16 @@ set /a TRIES+=1 >nul
 if %TRIES% GTR 32 goto failed
 set "RUN=Library-%RANDOM%-%RANDOM%"
 if exist "%RUN%" goto choose
+if exist "%SRC%\ELAN.tsv" goto elan
 if exist "%SRC%\TARGET.txt" goto images
 if exist "%SRC%\MEMBERS.tsv" goto archive
 "%CD%\bin\lean-pack.exe" "%SRC%" "%RUN%" || goto failed
 echo New library in %RUN%\libLeanAsm.a
+goto ok
+:elan
+"%CD%\bin\lean-pack.exe" --elan "%SRC%" "%RUN%" || goto failed
+echo Verified Elan link inputs in %RUN%
+echo Keep the accompanying licenses. The example is for library tests only.
 goto ok
 :images
 "%CD%\bin\lean-pack.exe" --images "%SRC%" "%RUN%" || goto failed
@@ -30,13 +36,13 @@ echo New library in %RUN%\libImages.a
 set "code=0"
 goto done
 :failed
-echo Use a trusted PortableRecovery, Runtime-Images or image members folder.
+echo Use a trusted PortableRecovery, Runtime-Images, Elan or image members folder.
 set "code=1"
 :done
 popd
 goto finish
 :usage
-echo Drop an extracted PortableRecovery, Runtime-Images or image members folder here.
+echo Drop an extracted PortableRecovery, Runtime-Images, Elan or image members folder here.
 echo Try the examples\Library folder for a small offline build.
 :finish
 if /i not "%~2"=="--batch" pause

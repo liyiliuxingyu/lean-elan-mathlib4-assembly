@@ -49,6 +49,18 @@ def verify(reader, assembler, folder, windows):
         run(assembler, src, target, status=1)
         check(target.read_bytes() == raw, "not identical")
     if windows:
+        # GNU as may emit records in a different order from the code.
+        # Check the order of both the comments and the actual data bytes.
+        reversed_rows = patch(raw, 247, raw[257:267] + raw[247:257])
+        obj.write_bytes(reversed_rows)
+        lines = run(reader, "--image", obj, "-")
+        check(lines == reference(reversed_rows, True), "reordered COFF fixups")
+        src.write_bytes(lines)
+        run(assembler, "--check", src, obj)
+        flagged = patch(raw, 18, b"\x04\0")
+        obj.write_bytes(flagged)
+        src.write_bytes(run(reader, "--image", obj, "-"))
+        run(assembler, "--check", src, obj)
         changed = patch(raw, 4, b"\x11\x22\x33\x44")
         obj.write_bytes(changed)
         run(assembler, "--check", src, obj, status=1)
@@ -101,10 +113,12 @@ def verify(reader, assembler, folder, windows):
     broken = [raw[:1], raw[:20], raw[:start], raw[:-1], raw+b"x", patch(raw, 0, bytes(4)),
               patch(raw, start, b"\x62")]
     if windows:
-        broken.extend([patch(raw, 2, b"\xff\xff"), patch(raw, 8, b"\xff"*4),
+        broken.extend([patch(raw, 16, b"\x01\0"), patch(raw, 18, b"\x05\0"),
+                       patch(raw, 18, b"\x02\0"), patch(raw, 2, b"\xff\xff"), patch(raw, 8, b"\xff"*4),
                        patch(raw, 12, b"\xff"*4), patch(raw, 156, b"\xff"*4),
                        patch(raw, 160, pack("<I", 20)), patch(raw, 164, pack("<I", 220)),
                        patch(raw, 176, b"\x20\0\0\0"), patch(raw, 247, pack("<I", 25)),
+                       patch(raw, 247, pack("<I", 18)), patch(raw, 247, pack("<I", 19)),
                        patch(raw, 251, b"\xff"*4), patch(raw, 255, b"\xff\xff")])
     else:
         broken.extend([patch(raw, 40, b"\xff"*8), patch(raw, 60, b"\xff"*2),

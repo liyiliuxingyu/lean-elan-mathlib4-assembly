@@ -44,7 +44,33 @@ int main(void) {
     CASE("ud2", "\x0f\x0b");
     CASE(".nops 2", "\x66\x90");
     CASE("{disp32} jmp\t0", "\xe9\0\0\0\0");
+    CASE("rep\t\tmovsq\tqword ptr es:[rdi], qword ptr [rsi]", "\xf3\x48\xa5");
+    CASE("lea\tr9d, [edx + 1]", "\x67\x44\x8d\x4a\x01");
+    CASE("shld\tr14, rbx, cl", "\x49\x0f\xa5\xde");
+    CASE("xchg\tr9, rbx", "\x4c\x87\xcb");
+    CASE("bswap\tr8", "\x49\x0f\xc8");
+    CASE("cmpxchg16b\txmmword ptr [r9]", "\x49\x0f\xc7\x09");
+    CASE("pslld\txmm0, 8", "\x66\x0f\x72\xf0\x08");
+    CASE("psrldq\txmm0, 8", "\x66\x0f\x73\xd8\x08");
+    CASE("blendvps\txmm3, xmm5, xmm0", "\x66\x0f\x38\x14\xdd");
+    CASE("vzeroupper", "\xc5\xf8\x77");
+    CASE("vmovdqa\txmm6, xmm14", "\xc5\x79\x7f\xf6");
+    CASE("vmovdqa\tymm7, ymm15", "\xc5\x7d\x7f\xff");
+    CASE("vmovups\tymmword ptr [r8 + 32], ymm1", "\xc4\xc1\x7c\x11\x48\x20");
+    CASE("vpcmpeqb\txmm2, xmm0, xmmword ptr [r10 + rsi]", "\xc4\xc1\x79\x74\x14\x32");
+    CASE("vpsrlq\tymm1, ymm13, 1", "\xc4\xc1\x75\x73\xd5\x01");
+    CASE("vinserti128\tymm1, ymm1, xmm2, 1", "\xc4\xe3\x75\x38\xca\x01");
+    CASE("vblendvps\tymm3, ymm6, ymm7, ymm3", "\xc4\xe3\x4d\x4a\xdf\x30");
+    CASE("vpmaskmovd\tymmword ptr [rax], ymm1, ymm0", "\xc4\xe2\x75\x8e\x00");
+    CASE("vpbroadcastw\tymm2, word ptr [rip + 64]", "\xc4\xe2\x7d\x79\x15\x40\0\0\0");
+    CASE("shrx\trcx, r10, rcx", "\xc4\xc2\xf3\xf7\xca");
+    CASE("rorx\tebx, ebx, 1", "\xc4\xe3\x7b\xf0\xdb\x01");
     const char *bad[] = {
+        "shld eax, esi, dl", "lea r9d, [edx + rsi]", "rep movsb", "vzeroupper xmm0",
+        "blendvps xmm3, xmm5, xmm1", "vpxor xmm0, ymm1, xmm2", "shrx eax, ecx, rdx",
+        "vpsrlq ymm1, dword ptr [rdi], 1", "vpslld ymm0, ymm1, 256",
+        "vblendvps ymm0, ymm1, ymm2, xmm3", "vblendvps ymm0, ymm1, ymm2, ymm3, ymm4",
+        "vpbroadcastw ymm2, dword ptr [rip + 64]", "vextracti128 ymm1, ymm2, 0",
         "rex64 ret", "rex64 inc rax", "rex64 jmp 0", "rex64 .nops 3",
         "data16 ret", "data16 data16 call 0", "data16 lea rdi, [rbx]",
         "data16 data16 rex64 jmp 0", "data16 data16 rex64 .nops 8",
@@ -64,8 +90,9 @@ int main(void) {
     /* Ignored REX in a NOP or an unknown CMP predicate must not silently
      * change an instruction. Reject even when a decoder can name it. */
     const unsigned char unknown[][5] = {
+        {0xc4,0xe0,0x79,0x6f,0xc0}, {0xc5,0xe9,0x6f,0xc0}, {0xc5,0xff,0x77},
         {0x48,0x90}, {0x65,0x48,0x8b,0xc0}, {0x66,0x0f,0xc2,0xe8,0x05},
-        {0x66,0x0f,0x72,0xf0,0x08}, {0x0f,0x18,0xd9},
+        {0x66,0x0f,0x72,0xe8,0x08}, {0x0f,0x18,0xd9},
         {0x66,0x0f,0xd7,0x10}, {0x66,0x0f,0x17,0xca},
     };
     char line[224];

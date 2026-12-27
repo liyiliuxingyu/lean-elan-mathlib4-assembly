@@ -80,6 +80,10 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 
 试着把 image.s 中的 je 改成 jne。保存后把文件拖到 Asm-To-Object.cmd，即可生成只改动一个字节的新 .o。与原文件比较时会显示 MISMATCH。请保留每条指令的字节长度和文件偏移。该文本使用本项目专用语法。注释中的函数名便于阅读，改注释不会改动重定位。该模式不转换平台，也不执行目标文件。
 
+单独的 Elan 4.2.4 汇编包
+
+Windows 的 609 份 Elan 目标文件也能按上述定长格式转换。解压 Elan-Windows-Images 后打开 UNITS.tsv，查找 src/elan_init，把对应的 Images\eNNN.s 拖到 Asm-To-Object.cmd。该命令只重新组装，不运行代码。上游 Elan 及其链接步骤面向现代 Windows，和此便携包内的手写 Elan 子集分开使用。
+
 从汇编源码目录生成静态库
 --------------------------
 
@@ -95,7 +99,7 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 用内核、运行时和求解器的汇编建库
 ----------------------------------
 
-把 examples\Images 拖到 Build-Library.cmd。它会生成带符号索引的 libImages.a。也可在便携包根目录执行下列两行，比较结果与随包参考库。
+把 examples\Images 拖到 Build-Library.cmd。样例 s009.s 含 vpxor 和顺序颠倒的重定位记录，测试只读写这些指令。脚本会生成带符号索引的 libImages.a。也可在便携包根目录执行下列两行，比较结果与随包参考库。
 
   bin\lean-pack.exe --archive examples\Images NewImages
   fc /b examples\ImageExpected.a NewImages\libImages.a

@@ -79,7 +79,21 @@ def image_fixture(platform):
     table = []
     for i, (name, symbol) in enumerate([("u015", b"demo"), ("s009", b"demq")]):
         raw = obj.sample().replace(b"demo", symbol)
-        files[name + ".s"] = reference(raw, platform == "windows").replace(b"demo", symbol)
+        if i:
+            # Exercise VEX encoding without ever executing an AVX instruction.
+            # The two COFF fixups deliberately appear in reverse order.
+            original = raw
+            start = 220 if platform == "windows" else 64
+            raw = raw[:start+22] + b"\xc5\xf9\xef\xc0" + raw[start+26:]
+            if platform == "windows":
+                raw = raw[:18] + b"\x04\0" + raw[20:247] + raw[257:267] + raw[247:257] + raw[267:]
+            if expected.count(original) != 1:
+                raise ValueError("missing example object")
+            expected = expected.replace(original, raw)
+        text = reference(raw, platform == "windows").replace(b"demo", symbol)
+        if i:
+            text = text.replace(b"\tpxor\txmm0, xmm0", b"\tvpxor\txmm0, xmm0, xmm0")
+        files[name + ".s"] = text
         table.append(f"{name}.o\t{digest(raw)}\n")
         expected = expected.replace(f"m{i:06}.o/".encode(), (name + ".o/   ").encode())
     files["MEMBERS.tsv"] = "".join(table).encode("ascii")

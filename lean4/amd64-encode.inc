@@ -17,6 +17,7 @@
 .section .rodata
 .endif
 .include "lean4/amd64-forms.inc"
+.include "lean4/amd64-literals.inc"
 
 # Register or operand-width tokens. Each name occupies a full little-endian
 # word so a prefix match (e.g. r8 in r8d) can never select a register.
@@ -42,6 +43,7 @@ enc_regs 4,eax,ecx,edx,ebx,esp,ebp,esi,edi,r8d,r9d,r10d,r11d,r12d,r13d,r14d,r15d
 enc_regs 1,al,cl,dl,bl,spl,bpl,sil,dil,r8b,r9b,r10b,r11b,r12b,r13b,r14b,r15b
 enc_regs 2,ax,cx,dx,bx,sp,bp,si,di,r8w,r9w,r10w,r11w,r12w,r13w,r14w,r15w
 enc_regs X,xmm0,xmm1,xmm2,xmm3,xmm4,xmm5,xmm6,xmm7,xmm8,xmm9,xmm10,xmm11,xmm12,xmm13,xmm14,xmm15
+enc_regs XA_Y,ymm0,ymm1,ymm2,ymm3,ymm4,ymm5,ymm6,ymm7,ymm8,ymm9,ymm10,ymm11,ymm12,ymm13,ymm14,ymm15
 enc_token ah,1,4,2
 enc_token ch,1,5,2
 enc_token dh,1,6,2
@@ -51,6 +53,7 @@ enc_token word,M+2,0
 enc_token dword,M+4,0
 enc_token qword,M+8,0
 enc_token xmmword,M+16,0
+enc_token ymmword,M+XA_Y,0
 .Lenc_names_end:
 
 # LLVM's +fast-15bytenop patterns. Non-padding data is not encoded here.
@@ -64,8 +67,8 @@ enc_token xmmword,M+16,0
     .byte 0x0f,0x1f,0x84,0,0,0,0,0
     .byte 0x66,0x0f,0x1f,0x84,0,0,0,0,0
 
-# Scratch offsets. Bytes 0..15 are the key (as in amd64-forms.inc).
-.equ E_N,16
+# Scratch offsets. Bytes 0..19 are the key (as in amd64-forms.inc).
+.equ E_N,104
 .equ E_REG,20
 .equ E_BASE,24                      # 16 RIP, 17 absent
 .equ E_INDEX,28                     # 16 absent
@@ -92,7 +95,9 @@ enc_token xmmword,M+16,0
 .equ E_DATA16,93                   # 1 = TLS LEA, 2 = padded TLS CALL
 .equ E_REX64,94                    # retain REX.W on indirect jumps
 .equ E_SAVED,96
-.equ E_FRAME,104
+.equ E_ADDR32,108
+.equ E_V,109
+.equ E_FRAME,120
 
 .text
 .globl lean_asm_encode_x64
@@ -135,6 +140,40 @@ lean_asm_encode_x64:
     call .Lenc_space
     cmp r12,r13
     jae .Lenc_bad
+    # Explicit string lines for implicit pointers must match in full.
+    mov r9,r13
+    sub r9,r12
+    cmp r9,6
+    jb .Lenc_prefix
+    cmp dword ptr [r12],0x09706572   # rep + tab
+    je .Lenc_literal
+    cmp dword ptr [r12],0x74656778   # xget
+    je .Lenc_literal
+    cmp dword ptr [r12],0x73766f6d   # movs
+    jne .Lenc_prefix
+    cmp byte ptr [r12+4],98
+    jne .Lenc_prefix
+.Lenc_literal:
+    lea rbx,[rip+.Lx64_literals]
+1:  cmp byte ptr [rbx],0
+    je .Lenc_bad
+    movzx r8d,byte ptr [rbx+1]
+    cmp r8,r9
+    jne 2f
+    mov rsi,r12
+    lea rdi,[rbx+6]
+    mov ecx,r8d
+    repe cmpsb
+    je 3f
+2:  lea rbx,[rbx+r8+7]
+    jmp 1b
+3:  movzx eax,byte ptr [rbx]
+    mov ecx,eax
+    mov rdi,r14
+    lea rsi,[rbx+2]
+    rep movsb
+    jmp .Lenc_leave
+.Lenc_prefix:
     # Only accept the extra prefix combinations used in the exported code.
     # Spot exact tokens including their trailing space without reading
     # beyond the caller's line.
@@ -194,7 +233,7 @@ lean_asm_encode_x64:
     je 2f
     cmp al,9
     je 2f
-    cmp ecx,11
+    cmp ecx,15
     jae .Lenc_bad
     test al,al
     jz .Lenc_bad
@@ -211,7 +250,7 @@ lean_asm_encode_x64:
     jne .Lenc_arg
     cmp dword ptr [rbp+4],115
     jne .Lenc_bad
-    cmp dword ptr [rbp+8],0
+    cmp qword ptr [rbp+8],0
     jne .Lenc_bad
     cmp byte ptr [rbp+E_LONG],0
     jne .Lenc_bad
@@ -248,7 +287,7 @@ lean_asm_encode_x64:
     jmp .Lenc_leave
 
 .Lenc_arg:
-    cmp dword ptr [rbp+E_N],3
+    cmp dword ptr [rbp+E_N],4
     jae .Lenc_bad
     cmp r12,r13
     jae .Lenc_bad
@@ -286,7 +325,7 @@ lean_asm_encode_x64:
     xor edx,edx
 .Lenc_arg_done:
     mov ecx,[rbp+E_N]
-    mov [rbp+rcx+12],al
+    mov [rbp+rcx+16],al
     mov [rbp+rcx+E_REG],dl
     inc dword ptr [rbp+E_N]
     call .Lenc_space
@@ -454,9 +493,11 @@ lean_asm_encode_x64:
     jmp 1f
 .Lenc_bare_mem:
     mov byte ptr [rbp+E_MEM],M
-1:  cmp dword ptr [rbp+E_N],1
+1:  cmp dword ptr [rbp+E_N],2
     ja .Lenc_bad
-    cmp byte ptr [rbp+12],M
+    cmp byte ptr [rbp+16],M
+    jae .Lenc_bad
+    cmp byte ptr [rbp+17],M
     jae .Lenc_bad
     cmp r12,r13
     jae .Lenc_bad
@@ -480,8 +521,15 @@ lean_asm_encode_x64:
     jmp .Lenc_abs
 2:  call .Lenc_register
     cmp eax,8
+    je 4f
+    cmp eax,4
     jne .Lenc_bad
-    mov [rbp+E_BASE],edx
+    cmp dword ptr [rbp],0x61656c    # lea
+    jne .Lenc_bad
+    cmp byte ptr [rbp+16],4
+    jne .Lenc_bad
+    mov byte ptr [rbp+E_ADDR32],1
+4:  mov [rbp+E_BASE],edx
     call .Lenc_space
     cmp r12,r13
     jae .Lenc_bad
@@ -523,7 +571,11 @@ lean_asm_encode_x64:
     cmp dword ptr [rbp+E_BASE],16
     je .Lenc_bad
     call .Lenc_register
-    cmp eax,8
+    mov ecx,8
+    cmp byte ptr [rbp+E_ADDR32],0
+    je 1f
+    mov ecx,4
+1:  cmp eax,ecx
     jne .Lenc_bad
     cmp edx,16
     jae .Lenc_bad
@@ -565,7 +617,7 @@ lean_asm_encode_x64:
     jmp .Lenc_arg_done
 
 # Open addressing keeps alternatives for a key in declaration order.
-# Always compare both words of the key, including every operand class.
+# Compare the complete mnemonic and all four operand classes.
 .Lenc_hash:
     mov eax,[rsi]
     rol eax,11
@@ -574,6 +626,8 @@ lean_asm_encode_x64:
     xor eax,[rsi+8]
     rol eax,13
     xor eax,[rsi+12]
+    rol eax,11
+    xor eax,[rsi+16]
     imul eax,eax,0x9e3779b1
     shr eax,20
     ret
@@ -588,7 +642,7 @@ lean_asm_encode_x64:
     and eax,4095
     jmp 2b
 3:  mov [rdi+rax*8],rsi
-    add rsi,24
+    add rsi,28
     cmp rsi,r8
     jb 1b
     mov dword ptr [rip+.Lenc_ready],1
@@ -613,7 +667,10 @@ lean_asm_encode_x64:
     mov rax,[rbx+8]
     cmp rax,[rbp+8]
     jne .Lenc_try
-    movzx edx,byte ptr [rbx+18]
+    mov eax,[rbx+16]
+    cmp eax,[rbp+16]
+    jne .Lenc_try
+    movzx edx,byte ptr [rbx+22]
     cmp edx,ACC
     jne 1f
     cmp byte ptr [rbp+E_REG],0
@@ -633,7 +690,7 @@ lean_asm_encode_x64:
     jmp .Lenc_tail_size
 .Lenc_branch:
     mov byte ptr [rbp+E_ISREL],1
-    cmp byte ptr [rbx+20],SIGN8
+    cmp byte ptr [rbx+24],SIGN8
     jne .Lenc_tail_size
     cmp byte ptr [rbp+E_LONG],0
     jne .Lenc_try
@@ -648,7 +705,7 @@ lean_asm_encode_x64:
     jne .Lenc_try
 
 .Lenc_tail_size:
-    movzx ecx,byte ptr [rbx+20]
+    movzx ecx,byte ptr [rbx+24]
     mov rax,[rbp+E_IMM]
     test ecx,ecx
     jz .Lenc_plan
@@ -697,12 +754,12 @@ lean_asm_encode_x64:
     mov [rbp+E_IMMN],ecx
 
 .Lenc_plan:
-    movzx eax,word ptr [rbx+16]
+    movzx eax,word ptr [rbx+20]
     mov [rbp+E_OPCODE],eax
     test eax,W
     jz 1f
     mov byte ptr [rbp+E_REX],8
-1:  movzx eax,byte ptr [rbx+18]
+1:  movzx eax,byte ptr [rbx+22]
     test eax,eax
     jz .Lenc_emit
     cmp eax,ACC
@@ -719,23 +776,48 @@ lean_asm_encode_x64:
     or [rbp+E_OPCODE],dl
     jmp .Lenc_emit
 2:  mov byte ptr [rbp+E_HASMOD],1
-    movzx ecx,byte ptr [rbx+19]
+    movzx ecx,byte ptr [rbx+23]
     xor r8d,r8d
-    cmp eax,STORE
+    cmp eax,XA_MID
+    jae .Lenc_extended
+    cmp eax,SHIFTCL
+    jne 8f
+    cmp byte ptr [rbp+E_REG+2],1
+    jne .Lenc_bad
+    jmp 4f
+8:  cmp eax,STORE
     je 4f
     cmp eax,LOAD
-    jne 6f
+    jne .Lenc_digit
+    # vmovdqa low, high: reverse the ModR/M fields and use 7F to
+    # put the high register in R instead of B, saving a prefix byte.
+    mov edx,[rbp+E_OPCODE]
+    and edx,0x7fff
+    cmp edx,XAV+XA0+XA66+0x6f
+    jne .Lenc_load
+    cmp byte ptr [rbp+17],M
+    jae .Lenc_load
+    cmp byte ptr [rbp+E_REG],8
+    jae .Lenc_load
+    cmp byte ptr [rbp+E_REG+1],8
+    jb .Lenc_load
+    mov byte ptr [rbp+E_OPCODE],0x7f
+    jmp 4f
+.Lenc_load:
     inc r8d                         # r/m is the second operand
     movzx ecx,byte ptr [rbp+E_REG]
     jmp 5f
 4:  movzx ecx,byte ptr [rbp+E_REG+1]
-5:  test ecx,8
-    jz 6f
+5:
+.Lenc_reg_bits:
+    test ecx,8
+    jz .Lenc_digit
     or byte ptr [rbp+E_REX],4
-6:  and ecx,7
+.Lenc_digit:
+    and ecx,7
     shl ecx,3
     mov [rbp+E_MOD],ecx
-    cmp byte ptr [rbp+r8+12],M
+    cmp byte ptr [rbp+r8+16],M
     jae .Lenc_address
     movzx eax,byte ptr [rbp+r8+E_REG]
     test eax,8
@@ -745,6 +827,8 @@ lean_asm_encode_x64:
     or eax,0xc0
     or [rbp+E_MOD],eax
     jmp .Lenc_emit
+
+.include "lean4/amd64-encode-ext.inc"
 
 .Lenc_address:
     mov eax,[rbp+E_BASE]
@@ -837,10 +921,19 @@ lean_asm_encode_x64:
     je 3f
     cmp edx,0xff
     jne .Lenc_bad
-    cmp byte ptr [rbx+19],4
+    cmp byte ptr [rbx+23],4
     jne .Lenc_bad
 3:  or byte ptr [rbp+E_REX],8
 .Lenc_standard:
+    test edx,XAV
+    jnz .Lenc_vex
+    cmp byte ptr [rbp+E_ADDR32],0
+    je 1f
+    cmp edx,0x8d
+    jne .Lenc_bad
+    mov al,0x67
+    stosb
+1:
     mov ecx,edx
     and ecx,0xc00
     jz .Lenc_rex
@@ -866,7 +959,16 @@ lean_asm_encode_x64:
     jz 3f
     mov al,0x0f
     stosb
-3:  mov al,dl
+    test edx,0x3000
+    jz .Lenc_op_byte
+    mov al,0x38
+    test edx,0x1000
+    jnz 4f
+    mov al,0x3a
+4:  stosb
+3:
+.Lenc_op_byte:
+    mov al,dl
     stosb
     cmp byte ptr [rbp+E_HASMOD],0
     je .Lenc_immediate

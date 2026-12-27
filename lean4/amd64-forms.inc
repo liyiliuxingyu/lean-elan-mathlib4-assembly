@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-# Intel assembly forms used in the fixed x86-64 Lean object exports.
-# Operand sizes are bytes. M+size denotes memory, X XMM and I an immediate
-# (or a pending relative branch). Each 24-byte row starts with a 16-byte
-# key: mnemonic padded to 12, three operand classes and one zero byte.
+# Intel assembly forms used in the fixed Lean and Elan x86-64 objects.
+# M+size denotes memory, X XMM and I an immediate or relative branch.
+# A row is 28 bytes. The first 20 form the key: a 16-byte padded mnemonic
+# and four operand classes. Unused operand slots are zero.
 .equ M,32
 .equ X,16
 .equ I,64
@@ -20,14 +20,15 @@
 .equ CLCOUNT,7                     # r/m, cl
 .equ SIGN8,9
 .equ SIGN32,12
+.equ SHIFTCL,8                     # r/m, reg, cl
 .equ LIT0,32                       # implicit compare predicate
 .equ LIT1,33
 .equ LIT3,35
 .equ LIT4,36
-.macro enc_row name,a,b,c,opcode,mode=0,ext=0,tail=0
+.macro enc_row name,a,b,c,opcode,mode=0,ext=0,tail=0,d=0
 1:  .ascii "\name"
-    .zero 12-(.-1b)
-    .byte \a,\b,\c,0
+    .zero 16-(.-1b)
+    .byte \a,\b,\c,\d
     .short \opcode
     .byte \mode,\ext,\tail,0,0,0
 .endm
@@ -96,6 +97,7 @@
     enc_row test,\w,I,0,_ex+0xa8+_nz,ACC,0,_wide
     enc_gimm test,\w,_ex+0xf6+_nz,0,_wide
     enc_row xchg,M+\w,\w,0,_ex+0x86+_nz,STORE
+    enc_row xchg,\w,\w,0,_ex+0x86+_nz,LOAD
     enc_group inc,\w,_ex+0xfe+_nz,0
     enc_group dec,\w,_ex+0xfe+_nz,1
     enc_group not,\w,_ex+0xf6+_nz,2
@@ -128,14 +130,23 @@ enc_alu cmp,7
     enc_store bt,\w,_ex+ESC+0xa3
     enc_store bts,\w,_ex+ESC+0xab
     enc_load bsr,\w,\w,_ex+ESC+0xbd
+    enc_load bsf,\w,\w,_ex+ESC+0xbc
+    .if \w!=2
+        enc_load lzcnt,\w,\w,_ex+PF3+ESC+0xbd
+        enc_row bswap,\w,0,0,_ex+ESC+0xc8,OPREG
+    .endif
     enc_store btr,\w,_ex+ESC+0xb3
     enc_store cmpxchg,\w,_ex+ESC+0xb1
     enc_store xadd,\w,_ex+ESC+0xc1
     enc_gimm bt,\w,_ex+ESC+0xba,4,1
     enc_gimm bts,\w,_ex+ESC+0xba,5,1
+    enc_gimm btr,\w,_ex+ESC+0xba,6,1
+    enc_gimm btc,\w,_ex+ESC+0xba,7,1
     .irp m,0,M
         enc_row shld,\m+\w,\w,I,_ex+ESC+0xa4,STORE,0,1
         enc_row shrd,\m+\w,\w,I,_ex+ESC+0xac,STORE,0,1
+        enc_row shld,\m+\w,\w,1,_ex+ESC+0xa5,SHIFTCL
+        enc_row shrd,\m+\w,\w,1,_ex+ESC+0xad,SHIFTCL
         enc_row imul,\w,\m+\w,I,_ex+0x6b,LOAD,0,SIGN8
         enc_row imul,\w,\m+\w,I,_ex+0x69,LOAD,0,_wide
     .endr
@@ -161,6 +172,15 @@ enc_shift sar,7
 # Control flow. Local long branches are explicitly marked {disp32}.
 enc_row ret,0,0,0,0xc3
 enc_row int3,0,0,0,0xcc
+enc_row int,I,0,0,0xcd,0,0,1
+enc_row cpuid,0,0,0,ESC+0xa2
+enc_row prefetcht0,M+1,0,0,ESC+0x18,GROUP,1
+enc_row prefetcht1,M+1,0,0,ESC+0x18,GROUP,2
+enc_row prefetchnta,M+1,0,0,ESC+0x18,GROUP,0
+enc_store cmpxchg,1,ESC+0xb0
+enc_row cmpxchg16b,M+16,0,0,W+ESC+0xc7,GROUP,1
+enc_row cbw,0,0,0,P66+0x98
+enc_row cwde,0,0,0,0x98
 enc_row ud2,0,0,0,ESC+0x0b
 enc_row pause,0,0,0,PF3+0x90
 enc_row prefetcht2,M+1,0,0,ESC+0x18,GROUP,3
@@ -298,4 +318,55 @@ enc_vec cvtss2sd,PF3+0x5a,4
 .endm
 enc_scalar sd,PF2,8
 enc_scalar ss,PF3,4
+# Form expansion for a single direct or memory r/m argument.
+.macro xa_row name,code,mode,r,b,v,imm,digit
+    .set _tailkey,0
+    .if \imm
+        .set _tailkey,I
+    .endif
+    .if \mode==XA_LOAD
+        enc_row \name,\r,\b,_tailkey,\code,LOAD,0,\imm
+    .elseif \mode==XA_STORE
+        enc_row \name,\b,\r,_tailkey,\code,STORE,0,\imm
+    .elseif \mode==XA_MID
+        enc_row \name,\r,\v,\b,\code,XA_MID,0,\imm,_tailkey
+    .elseif \mode==XA_LAST
+        enc_row \name,\r,\b,\v,\code,XA_LAST
+    .elseif \mode==XA_MASK_STORE
+        enc_row \name,\b,\v,\r,\code,XA_MASK_STORE
+    .elseif \mode==XA_SHIFT
+        enc_row \name,\v,\b,I,\code,XA_SHIFT,\digit,1
+    .elseif \mode==XA_ZERO
+        enc_row \name,\r,\b,X,\code,XA_ZERO
+    .elseif \mode==XA_BLEND
+        enc_row \name,\r,\v,\b,\code,XA_BLEND,0,0,\r
+    .else
+        .error "unsupported extended x64 form"
+    .endif
+.endm
+.macro xa name,code,mode=XA_LOAD,reg=16,rm=16,mem=16,v=0,imm=0,ext=0
+    .if \rm
+        xa_row \name,\code,\mode,\reg,\rm,\v,\imm,\ext
+    .endif
+    .if \mem
+        xa_row \name,\code,\mode,\reg,M+(\mem),\v,\imm,\ext
+    .endif
+.endm
+.include "lean4/amd64-extended.inc"
+.purgem xa
+.purgem xa_row
+enc_row vzeroupper,0,0,0,XAV+XA0+0x77
+enc_vec cmplesd,PF2+0xc2,8,34
+enc_vec cmpltss,PF3+0xc2,4,LIT1
+enc_vec cmpneqss,PF3+0xc2,4,LIT4
+enc_row psrlw,X,I,0,P66+ESC+0x71,GROUP,2,1
+enc_row psraw,X,I,0,P66+ESC+0x71,GROUP,4,1
+enc_row psrld,X,I,0,P66+ESC+0x72,GROUP,2,1
+enc_row pslld,X,I,0,P66+ESC+0x72,GROUP,6,1
+enc_row psrldq,X,I,0,P66+ESC+0x73,GROUP,3,1
+enc_row psllq,X,I,0,P66+ESC+0x73,GROUP,6,1
+enc_row pslldq,X,I,0,P66+ESC+0x73,GROUP,7,1
 .Lenc_forms_end:
+.if ((.Lenc_forms_end-.Lenc_forms)/28)>=4096
+    .error "x64 form index is full"
+.endif

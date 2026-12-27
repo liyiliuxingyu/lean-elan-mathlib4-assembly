@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Export executable sections of the recorded C++/C builds for decoder_check.c."""
+"""Export executable sections of the recorded native builds for decoder_check.c."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -22,6 +22,9 @@ INPUTS = {
     "elf": ("Linux/Runtime/Runtime.zip",
             "d6df7685055e3824e5461c4eb537158d3d15b4ab2b4e15ccc1b03bbe6c71ef51",
             170, 4511, 1877683),
+    "elan": ("Windows/Elan/Sources/Elan-Windows-x64-Inspect.zip",
+             "a3d8ed9abcce7fb40bbb60738d0072a323bc4764dde0b722a4c9c667675a6a52",
+             609, 2449, 6584302),
 }
 
 
@@ -62,11 +65,14 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("assembly_root", type=Path)
     cli.add_argument("out", type=Path)
+    cli.add_argument("--elan", action="store_true", help="include the separate Elan inspection archive")
     args = cli.parse_args()
     root = args.assembly_root.resolve(strict=True)
     require(not args.out.resolve().is_relative_to(root), "keep output outside the input tree")
     args.out.mkdir(parents=True, exist_ok=False)
     for group in INPUTS:
+        if group == "elan" and not args.elan:
+            continue
         export(root, args.out / (group + ".bin"), group)
 
 

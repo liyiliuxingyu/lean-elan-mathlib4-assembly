@@ -33,15 +33,17 @@ test-exported: $(runtime)/lean-math-check
 	"$<"
 
 $(runtime)/lean-object.o: linux/lean-object.s linux/recover-elf.inc linux/recover-symbols.inc \
-    linux/recover-sections.inc lean4/recover-text.inc lean4/recover-x64.inc lean4/amd64-decode.inc \
-    lean4/amd64-encode.inc lean4/amd64-forms.inc lean4/amd64-render.inc lean4/image-dump.inc \
+    linux/recover-sections.inc lean4/recover-text.inc lean4/recover-x64.inc lean4/amd64-decode.inc lean4/amd64-decode-ext.inc \
+    lean4/amd64-encode.inc lean4/amd64-forms.inc lean4/amd64-literals.inc \
+    lean4/amd64-extended.inc lean4/amd64-encode-ext.inc lean4/amd64-render.inc lean4/image-dump.inc \
     lean4/image-common.inc lean4/image-layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
 $(runtime)/lean-object: $(runtime)/lean-object.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) -o "$@" $^
 
 $(runtime)/lean-assemble.o: linux/lean-assemble.s linux/elf-assemble.inc linux/elf-directives.inc \
-    linux/elf-fixups.inc linux/elf-layout.inc lean4/amd64-forms.inc lean4/amd64-encode.inc \
+    linux/elf-fixups.inc linux/elf-layout.inc lean4/amd64-forms.inc lean4/amd64-literals.inc \
+    lean4/amd64-extended.inc lean4/amd64-encode-ext.inc lean4/amd64-encode.inc \
     lean4/asm-names.inc lean4/asm-strings.inc lean4/image-build.inc lean4/image-common.inc \
     lean4/image-layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
@@ -49,7 +51,8 @@ $(runtime)/lean-assemble: $(runtime)/lean-assemble.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) -o "$@" $^
 
 $(runtime)/lean-pack.o: linux/lean-pack.s linux/elf-assemble.inc linux/elf-directives.inc \
-    linux/elf-fixups.inc linux/elf-layout.inc lean4/amd64-forms.inc lean4/amd64-encode.inc \
+    linux/elf-fixups.inc linux/elf-layout.inc lean4/amd64-forms.inc lean4/amd64-literals.inc \
+    lean4/amd64-extended.inc lean4/amd64-encode-ext.inc lean4/amd64-encode.inc \
     lean4/asm-names.inc lean4/asm-strings.inc lean4/pack-modules.inc lean4/pack-index.inc \
     lean4/pack-catalog.inc lean4/pack-manifest.inc lean4/image-build.inc lean4/image-common.inc \
     lean4/image-layout.inc lean4/pack-images.inc lean4/pack-profiles.inc | $(runtime)

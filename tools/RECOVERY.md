@@ -248,6 +248,12 @@ build/runtime-check.exe build/runtime-code/elf.bin x86_64-unknown-linux-musl
 
 两个平台的 CaDiCaL 各有 3 个单元没有非空代码节。三个归档共核对 998,760 条指令，包括前缀和对齐填充。还用同一个 `runtime-check.exe` 复测了上面两批 Lean 指令流。这项测试只比较指令，整份目标文件还要核对节表、符号、重定位和异常处理数据。
 
+### Elan 和向量指令
+
+要复测 Elan 的指令，给 `runtime_sections.py` 增加 `--elan` 并使用新的输出目录。它还会读取 `Windows/Elan/Sources/Elan-Windows-x64-Inspect.zip`。对 `elan.bin` 运行相同的 `runtime-check.exe`，目标为 `x86_64-w64-windows-gnu`。这批文件有 2,449 个非空代码节、6,584,302 个代码字节、1,589,777 条指令，拒绝了 1,035,275 个截断输入。测试只解码和写回字节，不执行被检查的向量指令。
+
+[扩展表](../lean4/amd64-extended.inc)同时为[解码器](../lean4/amd64-decode-ext.inc)和[编码器](../lean4/amd64-encode-ext.inc)提供操作码、寄存器位置、内存宽度和立即数约束，包含两字节和三字节 VEX 编码。相同文本可能对应不同编码，只有重新编码后还原原字节的指令才能导出。`rep` 的显式字符串操作数和制表符需要保留。
+
 ## 整份运行时目标文件的回编
 
 便携版有两种输出。普通模式为 Lean 导出的模块重建符号指令、局部标签和重定位。`--image` 模式针对本项目运行时使用的 x64 COFF 与 ELF 可重定位文件。它按文件偏移输出指令，原样保留节布局、符号、重定位、异常处理数据及 COFF 时间戳。两个平台均可处理这两种文件。输出格式仍与原目标文件相同。
@@ -294,6 +300,8 @@ python -B tools/runtime_images.py --target windows --support "$res/Support" `
 | Linux ELF | 172 | 4,529 | 486,107 | 49,153 | 5,895,944 |
 
 每个平台都含核心库 41 个、运行时库 34 个、CaDiCaL 92 个成员。另有 Windows 7 个、Linux 5 个单独输入。相对前面的 339 个编译单元，新增了 Windows 的 Everything、ReplayModules、Solver、replay_budget 和 utf8，以及 Linux 的 Everything 和 dso-handle。总共 8 个文件没有非空代码节。Windows 本机与 Alpine x86-64 虚拟机分别验证了 346 份文本和目标文件，结果逐字节相同。指令数已含前一阶段的 998,760 条。
+
+[Elan 的定长文本](../windows/ELAN-ASSEMBLY.md#从-coff-定长汇编重新组装)另有 609 个 COFF 文件、114,311 处代码重定位。GNU 汇编器可能按生成顺序写入重定位。读取器只在临时空间对乱序表排序以匹配指令，文件内记录顺序保持原样。重叠字段依然报错。Windows 和 Linux 已独立验证这 609 个文件和上表 346 个文件，共 955 个文件。两端生成的同一目标文件的文本和回编结果分别逐字节相同。用 Linux 工具组装 Windows 的这些输入，输出仍是 Windows COFF。
 
 ## 验收范围
 

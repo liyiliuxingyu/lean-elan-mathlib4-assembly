@@ -106,8 +106,16 @@ im_used:    .skip IM_MAX
 
 .Lim_coff:
     mov dword ptr [rip+im_type],IM_COFF
-    cmp dword ptr [r12+16],0        # no optional header or image flags
+    # Clang objects use zero flags. MinGW import objects can indicate
+    # stripped line numbers (4) and, for empty descriptors, no relocations (5).
+    mov eax,[r12+16]
+    test eax,eax
+    jz 1f
+    cmp eax,0x00040000
+    je 1f
+    cmp eax,0x00050000
     jne .Lim_bad
+1:
     movzx eax,word ptr [r12+2]
     test eax,eax
     jz .Lim_bad
@@ -180,6 +188,8 @@ im_used:    .skip IM_MAX
     movzx edx,word ptr [r13+32]
     test edx,edx
     jz .Lim_coff_next
+    test byte ptr [r12+18],1
+    jnz .Lim_bad
     imul edx,edx,10
     mov eax,[r13+24]
     call .Lim_claim
@@ -399,6 +409,89 @@ im_used:    .skip IM_MAX
     jnz .Lim_bad
     ret
 
+# GNU as can leave the COFF relocation records out of address order.
+# The source retains their original order in .hex. Only the annotation
+# and validation cursor uses this ordered view. All payload spans have
+# already been claimed, so the corresponding bytes in im_used are free.
+# The 10-byte records fit their own checked range in this scratch buffer.
+.Lim_order_coff:
+    cmp ebx,2
+    jb .Lim_sorted
+    mov rsi,r13
+    mov ecx,ebx
+    dec ecx
+1:  mov eax,[rsi]
+    cmp eax,[rsi+10]
+    ja .Lim_copy_rels
+    add rsi,10
+    dec ecx
+    jnz 1b
+.Lim_sorted:
+    ret
+.Lim_copy_rels:
+    mov rsi,r13
+    sub r13,[rip+im_in]
+    lea rax,[rip+im_used]
+    add r13,rax
+    mov [r15+IS_REL],r13
+    mov rdi,r13
+    imul ecx,ebx,10
+    rep movsb
+    # Heap sort by VirtualAddress. Equal or overlapping fields are
+    # rejected in the common validation pass just like ordered input.
+    mov r9d,ebx                     # exclusive end
+    mov r8d,ebx
+    shr r8d,1                       # first leaf
+.Lim_heapify:
+    dec r8d
+    mov ecx,r8d
+    call .Lim_sift
+    test r8d,r8d
+    jnz .Lim_heapify
+.Lim_pop:
+    dec r9d
+    imul eax,r9d,10
+    lea rsi,[r13+rax]
+    mov rdi,r13
+    call .Lim_swap_rel
+    xor ecx,ecx
+    call .Lim_sift
+    cmp r9d,1
+    ja .Lim_pop
+    ret
+.Lim_sift:
+    lea edx,[rcx+rcx+1]
+    cmp edx,r9d
+    jae .Lim_sorted
+    imul eax,edx,10
+    lea rsi,[r13+rax]
+    lea eax,[rdx+1]
+    cmp eax,r9d
+    jae 1f
+    mov eax,[rsi+10]
+    cmp eax,[rsi]
+    jbe 1f
+    inc edx
+    add rsi,10
+1:  imul eax,ecx,10
+    lea rdi,[r13+rax]
+    mov eax,[rdi]
+    cmp eax,[rsi]
+    jae .Lim_sorted
+    call .Lim_swap_rel
+    mov ecx,edx
+    jmp .Lim_sift
+.Lim_swap_rel:
+    mov rax,[rdi]
+    mov r10,[rsi]
+    mov [rdi],r10
+    mov [rsi],rax
+    mov ax,[rdi+8]
+    mov r10w,[rsi+8]
+    mov [rdi+8],r10w
+    mov [rsi+8],ax
+    ret
+
 # Validate every relocation that points into an executable span.
 .Lim_validate_rels:
     lea r15,[rip+im_sections]
@@ -407,7 +500,10 @@ im_used:    .skip IM_MAX
     jz 4f
     mov r13,[r15+IS_REL]
     mov ebx,[r15+IS_NREL]
-    xor ebp,ebp
+    cmp dword ptr [rip+im_type],IM_COFF
+    jne 5f
+    call .Lim_order_coff
+5:  xor ebp,ebp
 2:  test ebx,ebx
     jz 3f
     call .Lim_fixup

@@ -40,6 +40,37 @@ python -B windows/elan_sources.py restore $src @common --listings --out "$dest\s
 
 [实测记录](../tests/export/ELAN-ASSEMBLY.json)保留两条路线各自的结果。`reference` 使用前四类共 587 份汇编和校验过的 20 个原始 Rust 运行库，EXE 与同一次 Cargo 产物逐字节相同。`regenerated` 使用全部 609 份汇编，标准库从 LLVM 位码重新生成，机器码和最终 EXE 摘要与 Cargo 版有差异。两者各通过 28 项离线命令和代理测试，测试记录的退出码及输出摘要一致。没有据此推断任意输入都等价。
 
+## 从 COFF 定长汇编重新组装
+
+[定长文本工具](../tools/RECOVERY.md#整份运行时目标文件的回编)也覆盖本次 Windows 构建的全部 609 个 Elan 输入。若已有 `Elan-Windows-Images` 目录，可跳过导出。单文件示例使用其中的 `Images\e473.s`，对应 `src/elan_init`。每次输出都选新的路径。
+
+```powershell
+$bin = 'build\windows\bin'
+$images = 'build\Elan-Windows-Images'
+$inspect = '..\exports\Windows\Elan\Sources\Elan-Windows-x64-Inspect.zip'
+python -B windows/elan_images.py export $inspect --reader "$bin\lean-object.exe" `
+    --assembler "$bin\lean-assemble.exe" --out $images
+& "$bin\lean-assemble.exe" "$images\Images\e473.s" build\entry.o
+& "$bin\lean-object.exe" --image build\entry.o build\entry.s
+& "$bin\lean-assemble.exe" --check build\entry.s build\entry.o
+```
+
+[导出器](elan_images.py)检查原构建清单和目标文件摘要。它在临时目录逐个调用 `lean-object --image`，移走原件后只用 `lean-assemble` 写回，再逐字节核对。`UNITS.tsv` 提供单元名和文件编号的对应关系，`IMAGES.json` 列出每份文本、每个对象的摘要和指令统计。目录还含参考清单、组库规则和许可。只有汇编和元数据，不含 `.o`、`.rlib`、`.a` 或可执行文件。
+
+### 生成新目标文件或链接 EXE
+
+在仓库根目录执行。前一条只生成目标文件与两份 Windows 导入库。后面三条会从头重新组装、链接和测试，使用上文的 `$llvm` 和 `$gcc` 变量，另将 `$kit` 指向相配的 `Lean-4.39`。测试在独立目录运行，不接触用户的 Elan 配置。
+
+```powershell
+python -B windows/elan_images.py objects $images --assembler "$bin\lean-assemble.exe" --out build\Elan-Objects
+python -B windows/elan_images.py restore $images --assembler "$bin\lean-assemble.exe" `
+    --llvm $llvm --mingw $gcc --out build\Elan-Linked
+python -B tests/export/elan_check.py --kit $kit --exe build\Elan-Linked\regenerated\elan.exe --out build\Elan-Tests
+python -B tests/export/elan_image_check.py $images build\Elan-Linked build\Elan-Tests\TESTS.json
+```
+
+[逐项复验](../tests/export/elan_image_check.py)比对全部 609 个对象、160 份 `.rlib`、2 个导入库、4 个独立对象、链接参数、EXE 和 28 项测试的报告。这里的 167 个链接输入包括归档、入口与参数文件，不重复累计归档成员。手写汇编程序直接生成 COFF。Python 负责清单、调度和项目归档，标准库归档使用 `llvm-ar`，最终由 MinGW 链接，`llvm-readobj` 复核 DLL。可执行程序属于 [regenerated](../tests/export/ELAN-ASSEMBLY.json) 路线，与对应参考版逐字节相同，仍有上文所述的 Cargo 差异。完整参考值见[验收清单](../tests/export/ELAN-IMAGES.json)。
+
 ## 在工作副本中重建源码 ZIP
 
 从头复现时先按 [Elan 构建步骤](ELAN.md#在隔离的工作目录复现)生成 `$d\native`、`$d\notices` 和 `$d\link.txt`。这里使用 Rust 1.100.1 GNU 工具链的副本。组装已生成的源码包则不需要这些输入。归档包含许可和构建清单。部分汇编的字符串中可能有本地构建路径，分享前应自行核对。

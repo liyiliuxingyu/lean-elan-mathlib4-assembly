@@ -50,6 +50,8 @@ bin/lean-pack 把已解压的 Linux PortableRecovery 源码目录直接组装成
 
 第一行只检查。第二行把三份静态库、程序入口及元数据写入新目录。也可读取 Windows-Runtime-Images，目标格式随输入确定。链接仍需同平台的模块库、启动文件、系统库和链接器。
 
+定长格式也支持 Windows Elan 的目标文件。例如从单独解压的 Elan-Windows-Images/UNITS.tsv 查找 src/elan_init，用 bin/lean-assemble 处理对应的 Images/eNNN.s，输出仍为 Windows COFF。样例 examples/Images/s009.s 含 vpxor，测试只读写该指令。
+
 local.s 是 GNU 汇编源码，local.o 是可链接的 ELF64 目标文件，导出 lean_u64_eval。
 编译目标文件不用安装汇编器。指定文件必须是新文件。已有的 examples/Mix.o 可供对照。
 --disassemble-u64-o 只支持本程序直接生成的 ELF64，可从文件或标准输入 - 还原 GNU 汇编。

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 76 阶段 · 从 609 份定长汇编重新生成 Windows Elan
+
+[Elan 4.2.4 的重建步骤](windows/ELAN-ASSEMBLY.md#从-coff-定长汇编重新组装)从 `Elan-Windows-Images` 目录开始。可先把 `Images\e473.s` 拖到 [Asm-To-Object.cmd](windows/Asm-To-Object.cmd) 生成一个 COFF。完整流程用 `lean-assemble` 重建 609 个目标文件，借助 Python、LLVM 和 MinGW 组库并链接。全部 167 个链接输入及 `elan.exe` 与重新生成标准库的同版参考构建逐字节一致，28 项离线测试均通过。原始 Cargo 构建的标准库代码有差异，两个版本的程序摘要分列在[对照记录](tests/export/ELAN-ASSEMBLY.json)中。
+
+手写的 x86-64 读写器增加了 VEX、YMM、BMI 等指令形式。Elan 的 [2,449 个代码段](tests/export/ELAN-IMAGES.json)含 1,589,777 条指令和 114,311 条代码重定位。Linux 和 Windows 上均实测了 Elan 加前两阶段的运行时共 955 个输入，全部可以转成定长文本再恢复到原始字节。测试只读写 AVX 编码，不要求宿主运行 AVX 指令。
 
 ## 第 75 阶段 · 用手写汇编重建内核、运行时和求解器的静态库
 

@@ -1,0 +1,25 @@
+{
+  "executable": "cf8c1fdcc323a0b27360a2881a7da6809ab9fb2f6b6482ecfa22f5850e780fdc",
+  "format": "COFF",
+  "images": "65d10a0b0eac42b632e9742ccaf4106e637cdf23b1ce2882db7e6da5b9c293de",
+  "index": "210c5353e09a0a5284d2f6955b391a2fc70c674b205e3d7901da9e9cb86636d5",
+  "link_inputs": 167,
+  "link_inputs_sha256": "f222a73f2bab7bf40ef50508df7d99ad19315bbf1a5d50d6ef46b83eeedccc67",
+  "objects": 609,
+  "offline_checks": 28,
+  "schema": 1,
+  "target": "x86_64-pc-windows-gnu",
+  "tests": "e7e3a1ae0c030921a48506c37e42c216f4743580b2b4eca8099802e941bd4d05",
+  "totals": {
+    "code_bytes": 6584302,
+    "code_relocations": 114311,
+    "instructions": 1589777,
+    "object_bytes": 19853592,
+    "sections": 2449,
+    "source_bytes": 82103757
+  },
+  "truncations_rejected": 1035275,
+  "unique_instructions": 181143,
+  "version": "4.2.4",
+  "without_code": 74
+}

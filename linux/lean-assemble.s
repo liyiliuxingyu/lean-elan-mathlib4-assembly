@@ -3,8 +3,10 @@
 # calls only. Never execute the input, or replace a previous output file.
 .intel_syntax noprefix
 .include "linux/elf-assemble.inc"
+.include "lean4/image-build.inc"
 .bss
 check_mode: .skip 1
+image_mode: .skip 1
 line_buffer:.skip 16
 
 .section .rodata
@@ -33,6 +35,12 @@ different:
 same:
     .ascii "MATCH: assembled ELF is identical to the reference.\n"
 .equ SAME_N,.-same
+image_same:
+    .ascii "MATCH: identical object image.\n"
+.equ IMAGE_SAME_N,.-image_same
+image_different:
+    .ascii "MISMATCH: object image differs from the reference.\n"
+.equ IMAGE_DIFF_N,.-image_different
 
 .text
 .globl _start
@@ -107,8 +115,16 @@ _start:
     mov rdx,rax
     mov rsi,r13
     mov rdi,r12
-    call lean_asm_elf_x64
-    cmp rax,-2
+    cmp rsi,8
+    jb 1f
+    movabs rax,0x34366567616d692e     # .image64
+    cmp [rdi],rax
+    jne 1f
+    mov byte ptr [rip+image_mode],1
+    call lean_asm_image_build
+    jmp 2f
+1:  call lean_asm_elf_x64
+2:  cmp rax,-2
     je .Lspace
     test rax,rax
     jle .Linvalid
@@ -150,11 +166,19 @@ _start:
     mov rcx,rdx
     repe cmpsb
     jne .Lmismatch
+    lea rsi,[rip+image_same]
+    mov edx,IMAGE_SAME_N
+    cmp byte ptr [rip+image_mode],0
+    jne 1f
     lea rsi,[rip+same]
     mov edx,SAME_N
-    mov edi,1
+1:  mov edi,1
     jmp .Lwrite
 .Lmismatch:
+    lea rsi,[rip+image_different]
+    mov edx,IMAGE_DIFF_N
+    cmp byte ptr [rip+image_mode],0
+    jne .Lerror
     lea rsi,[rip+different]
     mov edx,DIFFERENT_N
     jmp .Lerror

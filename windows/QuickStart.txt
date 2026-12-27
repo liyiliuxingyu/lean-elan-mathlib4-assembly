@@ -69,6 +69,17 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 
 请只使用本项目 Lean-Builder 生成的可信 Windows x64 模块和由 lean-object 还原的规范文本。保留制表符、段名、标签和指令格式，可用 UTF-8、LF 或 CRLF。任意编译器生成的 .s 和桌面示例 Mix.s 不适用。桌面界面的 Mix.o 仍用“反汇编 .o”打开。
 
+内核、运行时和求解器目标文件
+----------------------------
+
+将本项目导出的可信 .o 拖到 Object-Image.cmd。该模式能读两种 x64 目标文件，Windows 的 COFF 和 Linux 的 ELF。出现 MATCH 后打开 Image-数字-数字.s。左栏为十六进制文件偏移，.code 到 .endcode 之间是指令，.hex 保存文件头、符号表和数据等内容。
+
+  bin\lean-object.exe --image examples\Demo.o image.s
+  bin\lean-assemble.exe --check image.s examples\Demo.o
+  bin\lean-assemble.exe image.s rebuilt-image.o
+
+试着把 image.s 中的 je 改成 jne。保存后把文件拖到 Asm-To-Object.cmd，即可生成只改动一个字节的新 .o。与原文件比较时会显示 MISMATCH。请保留每条指令的字节长度和文件偏移。该文本使用本项目专用语法。注释中的函数名便于阅读，改注释不会改动重定位。该模式不转换平台，也不执行目标文件。
+
 从汇编源码目录生成静态库
 --------------------------
 

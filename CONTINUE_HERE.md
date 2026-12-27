@@ -1,12 +1,14 @@
 # 接续说明
 
-当前基线是第七十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第七十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
 [Linux](linux/README.md) 和 [Windows](windows/README.md) 分目录维护构建、目标格式和发布。两边复用根目录下的实现和样例。提交共用内核改动前，在 Linux 运行 `make -C linux -j4 test`，在 Windows 运行 `python -B windows/build.py --tests` 和 `python -B windows/check.py`。程序通过 `--compile-u64-o` 直接生成对应平台的目标文件。
 
 `--disassemble-u64-o` 从同平台的直接输出恢复 GNU 汇编。改动指令选择、栈布局或封装格式时，同步检查 [编码器](lean4/uint64-x64.inc)、[读取器](lean4/uint64-decode.inc) 和[往返测试](tests/uint64/recover.py)。两端都应先核对汇编文本，再实际链接并运行。
+
+[运行时模式](tools/RECOVERY.md#整份运行时目标文件的回编)使用 `lean-object --image`。改动 [image-layout.inc](lean4/image-layout.inc) 时，在 Windows 和 Linux 上用 [image_check.py](tests/export/image_check.py) 验证两种格式、单字节改动及错误输入。用 [runtime_images.py](tools/runtime_images.py) 对照 [346 个原始输入的验收结果](tests/export/IMAGE-RESULTS.json)。普通模式仍需运行原有模块回归。
 
 改动 [x64 解码器](lean4/amd64-decode.inc)和[编码表](lean4/amd64-forms.inc)时，用 [render_check.c](tests/export/render_check.c) 验证精确拼写。完整验收还要以 `TEST_RENDER`、`TEST_ENCODER` 运行[五组对照](tools/RECOVERY.md#内核运行时与求解器的指令)。保留 COFF 的 `SECREL` 位移和 ELF 动态 TLS 前缀，禁止用原始字节代替无法回编的指令。
 

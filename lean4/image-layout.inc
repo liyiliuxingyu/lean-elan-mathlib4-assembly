@@ -1,0 +1,488 @@
+# SPDX-License-Identifier: Apache-2.0
+# Scan the file layout of an AMD64 COFF or little-endian x86-64 ELF object.
+# No OS calls. Private single-threaded state shared by the two image modes.
+# Executable spans are derived from the actual section headers on both paths.
+# This is a reader for the pinned compiler outputs, not a general linker.
+.intel_syntax noprefix
+.equ IM_MAX,16777216
+.equ IM_NSEC,32767
+.equ IM_COFF,1
+.equ IM_ELF,2
+.equ IS_START,0
+.equ IS_SIZE,4
+.equ IS_ID,8
+.equ IS_NREL,12
+.equ IS_REL,16
+.equ IS_NAME,24
+.equ IS_LENGTH,32
+.equ IS_BYTES,40
+.bss
+.balign 16
+im_saved:   .skip 8
+im_in:      .skip 8
+im_size:    .skip 8
+im_sym:     .skip 8
+im_str:     .skip 8
+im_strend:  .skip 8
+im_table:   .skip 8
+im_nsym:    .skip 4
+im_nsec:    .skip 4
+im_type:    .skip 4
+im_count:   .skip 4
+im_sections:.skip IM_NSEC*IS_BYTES
+im_map:     .skip (IM_NSEC+1)*8
+im_used:    .skip IM_MAX
+.text
+
+# RDI base, RSI object length. Reject overlapping section or table payloads.
+.Lim_layout:
+    cmp rsi,20
+    jb .Lim_bad
+    cmp rsi,IM_MAX
+    ja .Lim_full
+    mov [rip+im_in],rdi
+    mov [rip+im_size],rsi
+    mov r12,rdi
+    mov dword ptr [rip+im_count],0
+    xor eax,eax
+    mov ecx,esi
+    lea rdi,[rip+im_used]
+    rep stosb
+    mov ecx,IM_NSEC+1
+    lea rdi,[rip+im_map]
+    rep stosq
+    cmp word ptr [r12],0x8664
+    je .Lim_coff
+    cmp dword ptr [r12],0x464c457f
+    je .Lim_elf
+    jmp .Lim_bad
+
+# RAX file offset, RDX size. Require an unclaimed, bounded span.
+.Lim_claim:
+    mov rcx,[rip+im_size]
+    sub rcx,rax
+    jb .Lim_bad
+    cmp rcx,rdx
+    jb .Lim_bad
+    test edx,edx
+    jz 1f
+    lea rdi,[rip+im_used]
+    add rdi,rax
+    mov rsi,rdi
+    mov ecx,edx
+    xor eax,eax
+    repe scasb
+    jne .Lim_bad
+    mov rdi,rsi
+    mov ecx,edx
+    inc eax
+    rep stosb
+1:  ret
+
+# Record one nonempty executable section. Input: EAX start, EDX size,
+# R14D section index. R15 returns the new slot. Code must be in file order.
+.Lim_add:
+    mov ecx,[rip+im_count]
+    cmp ecx,IM_NSEC
+    jae .Lim_bad
+    imul esi,ecx,IS_BYTES
+    lea r15,[rip+im_sections]
+    add r15,rsi
+    test ecx,ecx
+    jz 1f
+    mov esi,[r15-IS_BYTES+IS_START]
+    add esi,[r15-IS_BYTES+IS_SIZE]
+    cmp eax,esi
+    jb .Lim_bad
+1:  inc dword ptr [rip+im_count]
+    lea rsi,[rip+im_map]
+    mov [rsi+r14*8],r15
+    mov [r15+IS_START],eax
+    mov [r15+IS_SIZE],edx
+    mov [r15+IS_ID],r14d
+    mov dword ptr [r15+IS_NREL],0
+    mov qword ptr [r15+IS_REL],0
+    ret
+
+.Lim_coff:
+    mov dword ptr [rip+im_type],IM_COFF
+    cmp dword ptr [r12+16],0        # no optional header or image flags
+    jne .Lim_bad
+    movzx eax,word ptr [r12+2]
+    test eax,eax
+    jz .Lim_bad
+    cmp eax,IM_NSEC
+    ja .Lim_bad
+    mov [rip+im_nsec],eax
+    imul edx,eax,40
+    add edx,20
+    xor eax,eax
+    call .Lim_claim
+    mov eax,[r12+8]
+    mov ecx,[r12+12]
+    mov [rip+im_nsym],ecx
+    imul rdx,rcx,18
+    lea rsi,[rax+rdx+4]
+    cmp rsi,[rip+im_size]
+    ja .Lim_bad
+    lea rcx,[r12+rax]
+    mov [rip+im_sym],rcx
+    add rcx,rdx
+    mov [rip+im_str],rcx
+    mov ecx,[rcx]
+    cmp ecx,4
+    jb .Lim_bad
+    add rdx,rcx
+    lea rsi,[rax+rdx]
+    cmp rsi,[rip+im_size]
+    jne .Lim_bad
+    add rsi,r12
+    mov [rip+im_strend],rsi
+    call .Lim_claim
+    lea r13,[r12+20]
+    mov r14d,1
+.Lim_coff_loop:
+    cmp qword ptr [r13+8],0
+    jne .Lim_bad
+    cmp dword ptr [r13+28],0
+    jne .Lim_bad
+    cmp word ptr [r13+34],0
+    jne .Lim_bad
+    mov ebx,[r13+36]
+    test ebx,0x01000000             # extended relocation count
+    jnz .Lim_bad
+    mov eax,ebx
+    and eax,0x20000020
+    jz 1f
+    cmp eax,0x20000020              # executable code must carry both flags
+    jne .Lim_bad
+1:  mov edx,[r13+16]
+    test edx,edx
+    jz .Lim_coff_rel
+    mov eax,[r13+20]
+    test eax,eax
+    jnz 2f
+    test ebx,0x20000020
+    jnz .Lim_bad
+    test ebx,0x80                   # uninitialized data
+    jz .Lim_bad
+    jmp .Lim_coff_rel
+2:  call .Lim_claim
+    test ebx,0x20
+    jz .Lim_coff_rel
+    mov eax,[r13+20]
+    call .Lim_add
+    mov rsi,r13
+    call .Lim_coff_name
+    mov [r15+IS_NAME],rsi
+    mov [r15+IS_LENGTH],ecx
+.Lim_coff_rel:
+    movzx edx,word ptr [r13+32]
+    test edx,edx
+    jz .Lim_coff_next
+    imul edx,edx,10
+    mov eax,[r13+24]
+    call .Lim_claim
+    test ebx,0x20
+    jz .Lim_coff_next
+    cmp dword ptr [r13+16],0
+    je .Lim_bad
+    movzx eax,word ptr [r13+32]
+    mov [r15+IS_NREL],eax
+    mov eax,[r13+24]
+    add rax,r12
+    mov [r15+IS_REL],rax
+.Lim_coff_next:
+    add r13,40
+    inc r14d
+    cmp r14d,[rip+im_nsec]
+    jbe .Lim_coff_loop
+    jmp .Lim_validate_rels
+
+# COFF section names can contain a slash and a string table offset.
+.Lim_coff_name:
+    cmp byte ptr [rsi],47
+    jne .Lim_inline
+    mov ecx,1
+    xor eax,eax
+1:  movzx edx,byte ptr [rsi+rcx]
+    test edx,edx
+    jz 2f
+    sub edx,48
+    cmp edx,9
+    ja .Lim_bad
+    imul eax,eax,10
+    add eax,edx
+    inc ecx
+    cmp ecx,8
+    jb 1b
+2:  cmp eax,4
+    jb .Lim_bad
+    jmp .Lim_string
+.Lim_inline:
+    lea rdx,[rsi+8]
+    mov r8d,1
+    jmp .Lim_name
+.Lim_string:
+    xor r8d,r8d
+    mov rsi,[rip+im_str]
+    add rsi,rax
+    mov rdx,[rip+im_strend]
+    cmp rsi,rdx
+    jae .Lim_bad
+.Lim_name:
+    xor ecx,ecx
+1:  lea rax,[rsi+rcx]
+    cmp rax,rdx
+    jae 2f
+    movzx eax,byte ptr [rax]
+    test eax,eax
+    jz 3f
+    cmp eax,32
+    jb .Lim_bad
+    cmp eax,126
+    ja .Lim_bad
+    inc ecx
+    cmp ecx,4096
+    ja .Lim_bad
+    jmp 1b
+2:  test r8d,r8d                    # inline names have no required terminator
+    jz .Lim_bad
+3:  ret
+
+.Lim_elf:
+    mov dword ptr [rip+im_type],IM_ELF
+    cmp qword ptr [rip+im_size],64
+    jb .Lim_bad
+    cmp word ptr [r12+4],0x0102
+    jne .Lim_bad
+    cmp byte ptr [r12+6],1
+    jne .Lim_bad
+    cmp dword ptr [r12+16],0x003e0001
+    jne .Lim_bad
+    cmp dword ptr [r12+20],1
+    jne .Lim_bad
+    cmp qword ptr [r12+24],0
+    jne .Lim_bad
+    cmp qword ptr [r12+32],0
+    jne .Lim_bad
+    cmp dword ptr [r12+52],64
+    jne .Lim_bad
+    cmp dword ptr [r12+56],0x00400000
+    jne .Lim_bad
+    movzx eax,word ptr [r12+60]
+    cmp eax,2
+    jb .Lim_bad
+    cmp eax,IM_NSEC
+    ja .Lim_bad
+    mov [rip+im_nsec],eax
+    xor eax,eax
+    mov edx,64
+    call .Lim_claim
+    mov rax,[r12+40]
+    mov edx,[rip+im_nsec]
+    shl edx,6
+    call .Lim_claim
+    mov rax,[r12+40]
+    lea rcx,[rax+rdx]
+    cmp rcx,[rip+im_size]
+    jne .Lim_bad
+    add rax,r12
+    mov [rip+im_table],rax
+    movzx ecx,word ptr [r12+62]
+    cmp ecx,[rip+im_nsec]
+    jae .Lim_bad
+    shl ecx,6
+    add rcx,rax
+    cmp dword ptr [rcx+4],3
+    jne .Lim_bad
+    mov rax,[rcx+24]
+    mov rdx,[rcx+32]
+    mov rcx,[rip+im_size]
+    sub rcx,rax
+    jb .Lim_bad
+    cmp rdx,rcx
+    ja .Lim_bad
+    add rax,r12
+    mov [rip+im_str],rax
+    add rax,rdx
+    mov [rip+im_strend],rax
+    mov qword ptr [rip+im_sym],0
+    mov r13,[rip+im_table]
+    mov rdi,r13
+    mov ecx,8
+    xor eax,eax
+    repe scasq
+    jne .Lim_bad
+    add r13,64
+    mov r14d,1
+.Lim_elf_loop:
+    mov ebx,[r13+4]
+    test dword ptr [r13+8],4
+    jz 1f
+    cmp ebx,1                        # executable sections must be PROGBITS
+    jne .Lim_bad
+1:  cmp ebx,8
+    je .Lim_elf_next                 # SHT_NOBITS
+    mov rax,[r13+24]
+    mov rdx,[r13+32]
+    call .Lim_claim
+    cmp ebx,2
+    je .Lim_symtab
+    cmp ebx,4
+    je .Lim_rela
+    cmp ebx,9                        # REL without explicit addends unsupported
+    je .Lim_bad
+    test dword ptr [r13+8],4
+    jz .Lim_elf_next
+    test edx,edx
+    jz .Lim_elf_next
+    mov rax,[r13+24]
+    call .Lim_add
+    mov eax,[r13]
+    call .Lim_string
+    mov [r15+IS_NAME],rsi
+    mov [r15+IS_LENGTH],ecx
+    jmp .Lim_elf_next
+.Lim_symtab:
+    cmp qword ptr [rip+im_sym],0
+    jne .Lim_bad
+    movzx eax,word ptr [r12+62]      # shared name table in the pinned objects
+    cmp eax,[r13+40]
+    jne .Lim_bad
+    mov rax,[r13+24]
+    add rax,r12
+    mov [rip+im_sym],rax
+    call .Lim_rows
+    mov [rip+im_nsym],eax
+    jmp .Lim_elf_next
+.Lim_rela:
+    mov eax,[r13+44]
+    test eax,eax
+    jz .Lim_bad
+    cmp eax,r14d                     # a relocation section follows its target
+    jae .Lim_bad
+    mov ecx,[r13+40]
+    cmp ecx,[rip+im_nsec]
+    jae .Lim_bad
+    shl ecx,6
+    add rcx,[rip+im_table]
+    cmp dword ptr [rcx+4],2
+    jne .Lim_bad
+    lea rcx,[rip+im_map]
+    mov r15,[rcx+rax*8]
+    call .Lim_rows
+    test r15,r15
+    jz .Lim_elf_next                 # non-executable target
+    cmp qword ptr [r15+IS_REL],0
+    jne .Lim_bad
+    mov [r15+IS_NREL],eax
+    mov rax,[r13+24]
+    add rax,r12
+    mov [r15+IS_REL],rax
+.Lim_elf_next:
+    add r13,64
+    inc r14d
+    cmp r14d,[rip+im_nsec]
+    jb .Lim_elf_loop
+    cmp qword ptr [rip+im_sym],0
+    je .Lim_bad
+    jmp .Lim_validate_rels
+.Lim_rows:
+    cmp qword ptr [r13+56],24
+    jne .Lim_bad
+    mov eax,[r13+32]
+    xor edx,edx
+    mov ecx,24
+    div ecx
+    test edx,edx
+    jnz .Lim_bad
+    ret
+
+# Validate every relocation that points into an executable span.
+.Lim_validate_rels:
+    lea r15,[rip+im_sections]
+    mov r14d,[rip+im_count]
+1:  test r14d,r14d
+    jz 4f
+    mov r13,[r15+IS_REL]
+    mov ebx,[r15+IS_NREL]
+    xor ebp,ebp
+2:  test ebx,ebx
+    jz 3f
+    call .Lim_fixup
+    cmp eax,ebp
+    jb .Lim_bad
+    add eax,4                       # only 32-bit fields in these code sections
+    jc .Lim_bad
+    cmp eax,[r15+IS_SIZE]
+    ja .Lim_bad
+    mov ebp,eax
+    mov eax,edx
+    call .Lim_symbol
+    add r13,10
+    cmp dword ptr [rip+im_type],IM_COFF
+    je 5f
+    add r13,14
+5:  dec ebx
+    jmp 2b
+3:  add r15,IS_BYTES
+    dec r14d
+    jmp 1b
+4:  ret
+
+# R13 relocation. Output EAX offset, EDX symbol index, ECX type.
+.Lim_fixup:
+    mov eax,[r13]
+    cmp dword ptr [rip+im_type],IM_ELF
+    je 1f
+    mov edx,[r13+4]
+    movzx ecx,word ptr [r13+8]
+    cmp ecx,4
+    je 2f
+    cmp ecx,11
+    je 2f
+    jmp .Lim_bad
+1:  cmp dword ptr [r13+4],0
+    jne .Lim_bad
+    mov edx,[r13+12]
+    mov ecx,[r13+8]
+    cmp ecx,2
+    je 2f
+    cmp ecx,4
+    je 2f
+    cmp ecx,42
+    je 2f
+    cmp ecx,19
+    jb .Lim_bad
+    cmp ecx,21
+    ja .Lim_bad
+2:  ret
+
+# EAX symbol index. Return printable name in RSI, length ECX. Resolve
+# unnamed ELF section symbols through sh_name.
+.Lim_symbol:
+    cmp eax,[rip+im_nsym]
+    jae .Lim_bad
+    cmp dword ptr [rip+im_type],IM_ELF
+    je 1f
+    imul esi,eax,18
+    add rsi,[rip+im_sym]
+    cmp dword ptr [rsi],0
+    jne .Lim_inline
+    mov eax,[rsi+4]
+    cmp eax,4
+    jb .Lim_bad
+    jmp .Lim_string
+1:  imul esi,eax,24
+    add rsi,[rip+im_sym]
+    mov eax,[rsi]
+    test eax,eax
+    jnz .Lim_string
+    movzx eax,word ptr [rsi+6]
+    cmp eax,[rip+im_nsec]
+    jae .Lim_bad
+    shl eax,6
+    add rax,[rip+im_table]
+    mov eax,[rax]
+    jmp .Lim_string

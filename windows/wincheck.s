@@ -5,10 +5,14 @@
 .equ WA_TIMEOUT_MS, 180000
 .include "runner.inc"
 
+.section .rdata,"dr"
+.include "cases.inc"
+
 .bss
 .balign 16
-report: .skip 16384
-wide_report: .skip 32768
+report: .skip WC_REPORT_CHARS
+.balign 2
+wide_report: .skip WC_REPORT_CHARS*2
 caption: .skip 256
 filename: .skip 128
 failures: .skip 4
@@ -17,7 +21,6 @@ written: .skip 4
 actual: .skip 4
 argc: .skip 4
 .section .rdata,"dr"
-.include "cases.inc"
 intro: .asciz "LeanAsm / Windows x64    |    WinCheck\r\n\r\n"
 word_pass: .asciz "PASS   "
 word_fail: .asciz "FAIL   "
@@ -231,7 +234,7 @@ win_start:
     mov byte ptr [rdi], 0
     lea rcx, [rip+report]
     lea rdx, [rip+wide_report]
-    mov r8d, 16384
+    mov r8d, WC_REPORT_CHARS
     call wa_wide
     lea rcx, [rip+ok_title]
     mov ebx, 0x40

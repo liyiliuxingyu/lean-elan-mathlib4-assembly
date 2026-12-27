@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 74 阶段 · 保留内核和运行时目标文件的完整布局
+
+把 `examples\Demo.o` 拖到 [Object-Image.cmd](windows/Object-Image.cmd)，或在便携包目录运行 `bin/lean-object --image examples/Demo.o fixed.s`。用 `bin/lean-assemble --check fixed.s examples/Demo.o` 比较整份文件。把 `je` 改成 `jne`，再用 `bin/lean-assemble fixed.s changed.o` 写回，整个示例只会改一个字节。
+
+[两边的程序](tools/RECOVERY.md#整份运行时目标文件的回编)都能读取本项目的 COFF 和 ELF 格式。手写汇编器逐条重建指令，按原偏移保存符号、重定位和异常处理数据。Windows 本机和 Linux 虚拟机核对了[全部 346 份输入](tests/export/IMAGE-RESULTS.json)，涵盖 Lean C++、CaDiCaL、平台代码、程序入口和辅助文件。合计 1,023,822 条指令，两个平台上生成的文本及写回的文件分别逐字节相同。
 
 ## 第 73 阶段 · 内核、运行时和求解器的指令回编
 

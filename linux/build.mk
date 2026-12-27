@@ -26,20 +26,24 @@ test-linux-object: $(runtime)/lean-object
 	python3 -B tests/export/linux_object_check.py "$<"
 test-linux-assembler: $(runtime)/lean-assemble $(runtime)/lean-object
 	python3 -B tests/export/linux_assembler_check.py "$<" "$(runtime)/lean-object"
+	python3 -B tests/export/image_check.py "$(runtime)/lean-object" "$<"
 test-linux-pack: $(runtime)/lean-pack
 	python3 -B tests/export/pack_check.py "$<"
 test-exported: $(runtime)/lean-math-check
 	"$<"
 
 $(runtime)/lean-object.o: linux/lean-object.s linux/recover-elf.inc linux/recover-symbols.inc \
-    linux/recover-sections.inc lean4/recover-text.inc lean4/recover-x64.inc lean4/amd64-decode.inc | $(runtime)
+    linux/recover-sections.inc lean4/recover-text.inc lean4/recover-x64.inc lean4/amd64-decode.inc \
+    lean4/amd64-encode.inc lean4/amd64-forms.inc lean4/amd64-render.inc lean4/image-dump.inc \
+    lean4/image-common.inc lean4/image-layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
 $(runtime)/lean-object: $(runtime)/lean-object.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) -o "$@" $^
 
 $(runtime)/lean-assemble.o: linux/lean-assemble.s linux/elf-assemble.inc linux/elf-directives.inc \
     linux/elf-fixups.inc linux/elf-layout.inc lean4/amd64-forms.inc lean4/amd64-encode.inc \
-    lean4/asm-names.inc lean4/asm-strings.inc | $(runtime)
+    lean4/asm-names.inc lean4/asm-strings.inc lean4/image-build.inc lean4/image-common.inc \
+    lean4/image-layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
 $(runtime)/lean-assemble: $(runtime)/lean-assemble.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) -o "$@" $^

@@ -1,0 +1,66 @@
+{
+  "linux": {
+    "archives": {
+      "Core": [
+        "libLeanCoreAsm.a",
+        "d40bdc8bf67f0e0f295ad3b292eb73c1ce58b7fb03c8ad7b050051a280f5dcd3"
+      ],
+      "Runtime": [
+        "libLeanRuntimeAsm.a",
+        "b296da67f5b5de374883b6d1182af1e0eb575c2f7e8d60788dd9f5742edb3642"
+      ],
+      "Solver": [
+        "libCadicalAsm.a",
+        "b208589ac78396a600b54664224084098618c6c2f0ebdb690972d32d8d1674f9"
+      ]
+    },
+    "metadata": {
+      "RUNTIME.json": "c329507181c0968b35a151363a42c9cb3b4ca6ec177bc5e53f2634b1410ed193",
+      "sources/LICENSES/CaDiCaL/LICENSE": "9caaed67d8cd9d1c0744ad533b3ed95af756aa54c0402e38746be1f85a4e176c",
+      "sources/LICENSES/Lean/LICENSE": "8b28515ffffc5c0fe2807d8ae3735b00b324d9b7ce807dd63ff6ac8922fbce7e",
+      "sources/LICENSES/Lean/LICENSES": "0b3a608e1a0026e69d27a994a57717e2a31d0540104a86b4cdd1134f46f304aa"
+    },
+    "programs": {
+      "Everything.o": "4605404999d00027a6d5e6f1bcd75c4ae3354792b4d36fe41684bfdfac8d9618",
+      "dso-handle.o": "6706de87694f0e000b8035c6c5a411cd7487c8c88d05ad229e77d4c3c6b85152",
+      "lean.o": "8c662325f73093ceecfb763f057d3f56f5c2b743c66ebbd9834ce1737a2cb17f",
+      "platform.o": "8be5a97ff519bb2fa4dae6385378f4ad004cd3531564cc7ce468a70de9d47de3",
+      "shell.o": "bf2971af5927a6ff3f516838a18b62c96479ea35adb4798b95102068c66ee50e"
+    }
+  },
+  "windows": {
+    "archives": {
+      "Core": [
+        "libLeanCoreAsm.a",
+        "097cad44085ae4ff1569bc7dad92a6f627924b31722e9c413e2a968dfa7c07b3"
+      ],
+      "Runtime": [
+        "libLeanRuntimeAsm.a",
+        "f1c160e524cba4c1def72b7d397b6fa501e658c1d3478ba4a501a20774426610"
+      ],
+      "Solver": [
+        "libcadical.a",
+        "710473aab16eef98f1f54fe653fbb90893c9620e2776ec783644332bda6a7db5"
+      ]
+    },
+    "metadata": {
+      "LICENSE": "8b28515ffffc5c0fe2807d8ae3735b00b324d9b7ce807dd63ff6ac8922fbce7e",
+      "LICENSES/CaDiCaL/LICENSE": "9caaed67d8cd9d1c0744ad533b3ed95af756aa54c0402e38746be1f85a4e176c",
+      "LICENSES/Lean/LICENSE": "8b28515ffffc5c0fe2807d8ae3735b00b324d9b7ce807dd63ff6ac8922fbce7e",
+      "LICENSES/Lean/LICENSES": "0b3a608e1a0026e69d27a994a57717e2a31d0540104a86b4cdd1134f46f304aa",
+      "LICENSES/Mathlib/LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "RUNTIME.json": "30f407b845e5dabeb0962865092cb741be7b0e0d490f5afc752751eb9982a567",
+      "SOLVER.json": "b07fae0f3956d8f99ae1c4d7a350448efb4708e4f2e904bb8993dc621287dc39",
+      "SUITE.json": "d6d482873f2deb7ea26e2f0b886f4ad9c67dc889fa29d6458eb43dd8e3ff8429"
+    },
+    "programs": {
+      "Everything.o": "b0fe78152ce95c28f2b06f56df07162b5a5f5fce0eebf5923a6f2345f37c1005",
+      "ReplayModules.o": "00b4b8fb744ff578eeee5ce05a7e15390976e3bc91de05115ab3816492d536ae",
+      "Solver.o": "6780dc93197a17eba6ce5de66ea0f91dab6dbf9766ed59f06605abec8736808e",
+      "lean.o": "0b6d207c6c9c6904c634e019b3373b473ad8dcff35175e39557f3f5d5a87681a",
+      "replay_budget.o": "a8bd36813266715c38cd16c96c14ed116188973ade8d9bba839b471a230ff64d",
+      "shell.o": "0eae0c87776ce77b57e390112f3eab19527eaf45a4e1fca996991100bde5e9ca",
+      "utf8.o": "8d02191393a1bda11e42c3caf0dcba77b2c494c03b9dab0778d9b67c3134c579"
+    }
+  }
+}

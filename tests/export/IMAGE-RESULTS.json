@@ -1,0 +1,71 @@
+{
+  "inputs": "810e817652f0ceee40a6a70880dd15878293549cbcdfa0d778c24d86a0497d6b",
+  "machines": [
+    "Windows x64",
+    "Linux x86_64 (Alpine, QEMU)"
+  ],
+  "objects_equal_on_both": 346,
+  "results": {
+    "Linux": {
+      "example": {
+        "code_bytes": 70690,
+        "code_relocations": 2419,
+        "instructions": 19466,
+        "object": "05886694844d545d724475c566bb42ffc290377f6af0646b8d8c7400ac23d30c",
+        "path": "Core/u015.s",
+        "sections": 147,
+        "source": "5cf7507778fb086653349288036e986252e6467d3a6a116b563b98b75a44e0c6",
+        "unit": "lean/kernel/type_checker.cpp"
+      },
+      "manifest": "7eb6bf86b3bd58dbf60f13dccce30b8000b8f0e094a72049afe9643ecb6c607a",
+      "totals": {
+        "code_bytes": 1884295,
+        "code_relocations": 49153,
+        "instructions": 486107,
+        "object_bytes": 5895944,
+        "objects": 172,
+        "sections": 4529,
+        "source_bytes": 25025791,
+        "without_code": 4
+      },
+      "units": "1a891337e010084be91af2430e3f28880ab88b1e746ed25e35c30dcc4a6007e1"
+    },
+    "Windows": {
+      "example": {
+        "code_bytes": 75220,
+        "code_relocations": 2523,
+        "instructions": 20917,
+        "object": "9ad657149639aa84721e566a832e6915ab151318e561aeeb55d1e1c0216c85e9",
+        "path": "Core/u015.s",
+        "sections": 172,
+        "source": "b4d1b9a4998804cf87e16e029421e1ea09d4321453c5d47917ff7632d59ab367",
+        "unit": "lean/kernel/type_checker.cpp"
+      },
+      "manifest": "a054c25134b1f467b46e457b239d68295f69162d1331d91262f5c900ddbabf35",
+      "totals": {
+        "code_bytes": 2071064,
+        "code_relocations": 54565,
+        "instructions": 537715,
+        "object_bytes": 7196817,
+        "objects": 174,
+        "sections": 6446,
+        "source_bytes": 29826074,
+        "without_code": 4
+      },
+      "units": "11770ab8f473d835c71a04e528d63744e556fe674ac702f6b5fc89a7cbe9011f"
+    }
+  },
+  "schema": 1,
+  "sources_equal_on_both": 346,
+  "timestamp_bytes_compared": true,
+  "totals": {
+    "code_bytes": 3955359,
+    "code_relocations": 103718,
+    "instructions": 1023822,
+    "object_bytes": 13092761,
+    "objects": 346,
+    "sections": 10975,
+    "source_bytes": 54851865,
+    "without_code": 8
+  }
+}

@@ -12,11 +12,16 @@ object_output: .skip 8
 written:       .skip 4
 got_left:      .skip 4
 object_argc:   .skip 4
+object_image:  .skip 4
 
 .section .rdata,"dr"
 object_help:
-    .asciz "Usage: lean-object.exe INPUT.o NEW.s   (use - for standard output)\r\nTrusted Lean AMD64 COFF only. Reassemble and compare before use.\r\n"
+    .ascii "Usage: lean-object.exe INPUT.o NEW.s   (use - for standard output)\r\n"
+    .ascii "       lean-object.exe --image INPUT.o NEW.s   (fixed COFF or ELF image)\r\n"
+    .asciz "Trusted x64 objects only. Reassemble and compare before use.\r\n"
+object_img: .short 45,45,105,109,97,103,101,0
 object_option: .short 45,45,104,101,108,112,0
+object_img_bad: .asciz "Cannot recover image. Expected a supported x64 COFF or ELF object.\r\n"
 object_ok: .asciz "Wrote Intel assembly. Reassembly has not been checked.\r\n"
 
 .text
@@ -32,7 +37,18 @@ win_start:
     lea rsi,[rip+object_help]
     test rax,rax
     jz .Lerror
-    cmp dword ptr [rip+object_argc],3
+    cmp dword ptr [rip+object_argc],4
+    jne 2f
+    mov rdi,[rax+8]
+    lea rsi,[rip+object_img]
+    mov ecx,8
+    repe cmpsw
+    lea rsi,[rip+object_help]
+    jne .Lerror
+    mov dword ptr [rip+object_image],1
+    add rax,8
+    jmp 1f
+2:  cmp dword ptr [rip+object_argc],3
     je 1f
     cmp dword ptr [rip+object_argc],2
     jne .Lerror
@@ -104,3 +120,4 @@ win_start:
 
 .include "lean4/amd64-decode.inc"
 .include "recover.inc"
+.include "lean4/image-dump.inc"

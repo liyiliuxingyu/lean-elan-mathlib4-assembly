@@ -54,7 +54,7 @@ def portable_object(out, work):
     for off, patch in [
         (0, b"\x4c\x01"), (2, b"\xff\xff"), (8, b"\xff"*4), (12, b"\xff"*4),
         (20+3*40+20, b"\xff"*4), (20+3*40+32, b"\xff\xff"),
-        (220, b"\x0f\x0b"), (224, b"\x01"), (224, b"\x7f"), (246, b"\x48"),
+        (220, b"\x0f\x3f"), (224, b"\x01"), (224, b"\x7f"), (246, b"\x48"),
         (247, b"\x01"), (251, b"\x01"), (255, b"\x03"), (257, b"\x08"),
         (267, b"\x80"), (268+18*8, b"\x22"), (268+18*14+17, b"\xff"),
     ]:
@@ -453,6 +453,8 @@ def main():
         runtime(out)
         portable_object(out, work)
         portable_assembler(out, work)
+        print(run(sys.executable, "-B", TESTS / "export/image_check.py", out / "bin/lean-object.exe",
+                  out / "bin/lean-assemble.exe", timeout=300).stdout.decode().strip(), flush=True)
         print(run(sys.executable, "-B", TESTS / "export/pack_check.py", out / "bin/lean-pack.exe",
                   timeout=300).stdout.decode().strip(), flush=True)
         native(out, work)

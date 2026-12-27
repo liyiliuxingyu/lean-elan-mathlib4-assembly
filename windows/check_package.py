@@ -14,6 +14,7 @@ import sys
 sys.path.insert(0, str(ROOT / "tools"))
 from object_fixture import SOURCE, sample
 from pack_fixture import fixture as library_fixture
+from image_fixture import reference as image_source
 
 
 def verify(archive, scratch):
@@ -115,6 +116,14 @@ def verify(archive, scratch):
             cwd=root, env=env, status=1)
         check(list(root.glob("Rebuilt-*.o")) == [generated])
         print("Portable COFF: exact text and object, Unicode, no overwrite and both batch wrappers passed.")
+        r = run(shell, "/d", "/c", "Object-Image.cmd", obj, "--batch", cwd=root, env=env)
+        check(b"MATCH: identical object image." in r.stdout)
+        image, = root.glob("Image-*.s")
+        check(image.read_bytes() == image_source(sample(), True) == (root/"examples/Image.s").read_bytes())
+        run(shell, "/d", "/c", "Asm-To-Object.cmd", image, "--batch", cwd=root, env=env)
+        new, = set(root.glob("Rebuilt-*.o")) - {generated}
+        check(new.read_bytes() == sample() == obj.read_bytes())
+        print("Object image: exact text, new object and offline batch wrappers passed.")
         fixtures, library = library_fixture("windows")
         example = root / "examples/Library"
         check(all((example / k).read_bytes() == v for k, v in fixtures.items()))

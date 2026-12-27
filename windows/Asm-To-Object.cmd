@@ -7,7 +7,14 @@ if not "%~3"=="" goto usage
 set "SRC=%~f1"
 pushd "%~dp0" || exit /b 2
 set "PATH=%SystemRoot%\System32"
+rem Two cmd instances started in the same tick can share a random seed.
+set "RANDOM="
+set "TRIES=0"
+:choose
+set /a TRIES+=1 >nul
+if %TRIES% GTR 32 goto failed
 set "RUN=Rebuilt-%RANDOM%-%RANDOM%.o"
+if exist "%RUN%" goto choose
 "%CD%\bin\lean-assemble.exe" "%SRC%" "%RUN%" || goto failed
 echo Saved %RUN% in this folder. Link it before use.
 set "code=0"

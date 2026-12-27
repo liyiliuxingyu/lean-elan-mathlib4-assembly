@@ -128,6 +128,14 @@ rc_chars:   .ascii "0123456789abcdef"
     jne .Lrc_bad
     mov rcx,rbx
     call CloseHandle
+.ifdef RC_PORTABLE
+    cmp dword ptr [rip+object_image],0
+    je 1f
+    cmp qword ptr [rip+rc_size],16777216
+    ja .Lrc_full
+    jmp .Lrc_buffer
+1:
+.endif
     call .Lrc_header
     # A byte per symbol prevents references into auxiliary entries. A second
     # buffer records instruction boundaries and branch targets for one section.
@@ -183,6 +191,7 @@ rc_chars:   .ascii "0123456789abcdef"
     rcproc rc_read
     mov [rip+rc_dis],rax
 .endif
+.Lrc_buffer:
     mov rdx,[rip+rc_size]
     shl rdx,5
     add rdx,65536
@@ -195,6 +204,24 @@ rc_chars:   .ascii "0123456789abcdef"
     add rbx,rax
     mov [rip+rc_limit],rbx
     mov rdi,rax
+.ifdef RC_PORTABLE
+    cmp dword ptr [rip+object_image],0
+    je 1f
+    mov rdx,rax
+    mov rcx,rbx
+    sub rcx,rax
+    mov rdi,[rip+rc_data]
+    mov rsi,[rip+rc_size]
+    call lean_asm_image_dump
+    cmp rax,-2
+    je .Lrc_full
+    test rax,rax
+    jle .Lrc_bad
+    mov rdi,[rip+rc_begin]
+    add rdi,rax
+    jmp .Lrc_save
+1:
+.endif
     rcput rc_preamble
     rcput rc_file
     rcput rc_quote_end
@@ -284,6 +311,11 @@ rc_chars:   .ascii "0123456789abcdef"
     add rsp,40
     ret
 .Lrc_bad:
+.ifdef RC_PORTABLE
+    cmp dword ptr [rip+object_image],0
+    lea rsi,[rip+object_img_bad]
+    jne .Lerror
+.endif
     lea rsi,[rip+rc_bad]
     jmp .Lerror
 .ifndef RC_PORTABLE

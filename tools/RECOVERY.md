@@ -248,6 +248,53 @@ build/runtime-check.exe build/runtime-code/elf.bin x86_64-unknown-linux-musl
 
 两个平台的 CaDiCaL 各有 3 个单元没有非空代码节。三个归档共核对 998,760 条指令，包括前缀和对齐填充。还用同一个 `runtime-check.exe` 复测了上面两批 Lean 指令流。这项测试只比较指令，整份目标文件还要核对节表、符号、重定位和异常处理数据。
 
+## 整份运行时目标文件的回编
+
+便携版有两种输出。普通模式为 Lean 导出的模块重建符号指令、局部标签和重定位。`--image` 模式针对本项目运行时使用的 x64 COFF 与 ELF 可重定位文件。它按文件偏移输出指令，原样保留节布局、符号、重定位、异常处理数据及 COFF 时间戳。两个平台均可处理这两种文件。输出格式仍与原目标文件相同。
+
+```powershell
+# 在 Windows 便携版目录运行。Linux 可用相同参数并省略 .exe。
+bin/lean-object.exe --image examples/Demo.o ImageDemo.s
+bin/lean-assemble.exe --check ImageDemo.s examples/Demo.o
+bin/lean-assemble.exe ImageDemo.s ImageDemo.o
+```
+
+Windows 也可把文件拖到 [Object-Image.cmd](../windows/Object-Image.cmd)。`MATCH: identical object image.` 表示每个字节均已核对。把导出的文本中 `je` 改成 `jne`，另存后再组装。Windows 示例的文件偏移 `0xdf` 从 `74` 变成 `75`，Linux 示例的对应位置是 `0x43`。比较改后的文件时应看到 `MISMATCH`。程序拒绝覆盖旧文件。
+
+### 读懂 .image64 文本
+
+```text
+000000dc	.code 00000004	# .text$x
+000000dc	test	rcx, rcx
+000000df	je	17
+000000e1	mov	rax, qword ptr [rip]	# fixup 000000e4 REL32 item
+```
+
+- 开头的 `.image64 COFF` 或 `.image64 ELF` 选择容器格式。列间为制表符。第一列是八位小写十六进制文件偏移。`.code` 后为节编号，`.endcode` 结束一节。每条指令可在原长度内等长替换。下一行的偏移必须精确对应。
+- 跳转位移按下一条指令计算。示例里的 `17` 是十进制字节数。`fixup` 注释给出重定位字段的文件偏移、类型及目标名称。修改注释不会改变实际重定位表。
+- `.hex` 每行保存至多 32 个非代码字节，涵盖目标文件头、节表、数据、字符串、符号和重定位等。`.end` 的偏移就是完整文件大小。禁止在指令区使用 `.hex`，禁止把可执行节伪装成数据行。汇编器完成后再次解析真实节表，逐节比对所有代码区间。遇到无法逐字节回编的机器指令时，导出会失败。
+- 这是本项目专用的定长文本格式。使用 [lean-assemble](../lean4/image-build.inc) 组装，输入上限为 128 MiB 文本。目标文件上限为 16 MiB，最多 32,767 个节。只处理可信的固定构建。支持的节及重定位布局见[解析器](../lean4/image-layout.inc)。这套检查不能保证用户修改后的代码运行安全或符合原有的异常展开、类型与调用约定。
+
+[小型回归](../tests/export/image_check.py)使用仓库自带的两个示例，核对标准输出、中文路径、BOM、CRLF、拒绝覆盖、单字节修改、明确支持的 UD2、非法区间和损坏的对象。它会在写回之前移走原始文件，以验证文本足以重建全部内容。
+
+### 从静态库和入口文件导出
+
+先按[从汇编恢复运行时](ASSEMBLY.md)准备对应平台的 `Support`。`$bin` 指向便携包内的 bin 目录。以下命令以 Windows 工具处理 Windows 输入，将 `--target` 换成 `linux` 并指定对应的 `Support` 即可处理 Linux 文件。
+
+```powershell
+python -B tools/runtime_images.py --target windows --support "$res/Support" `
+    --reader "$bin/lean-object.exe" --assembler "$bin/lean-assemble.exe" --out "$res/Images"
+```
+
+[导出工具](runtime_images.py)核对[固定输入的 SHA-256](image-inputs.json)，依次处理三个库的成员和独立入口。Python 读取归档、调度与比较结果。指令解码、回编、节布局检查和目标文件写入都由 x64 汇编程序完成。`UNITS.tsv` 将源文件名对应到可回编的文本，例如两个平台的 `lean/kernel/type_checker.cpp` 都对应 `Core/u015.s`。`Metadata` 保留构建说明与许可证。导出目录不包含原始目标文件和旧的静态库索引。
+
+| [整文件验收](../tests/export/IMAGE-RESULTS.json) | 目标文件 | 非空代码节 | 指令 | 代码重定位 | 目标字节 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Windows COFF | 174 | 6,446 | 537,715 | 54,565 | 7,196,817 |
+| Linux ELF | 172 | 4,529 | 486,107 | 49,153 | 5,895,944 |
+
+每个平台都含核心库 41 个、运行时库 34 个、CaDiCaL 92 个成员。另有 Windows 7 个、Linux 5 个单独输入。相对前面的 339 个编译单元，新增了 Windows 的 Everything、ReplayModules、Solver、replay_budget 和 utf8，以及 Linux 的 Everything 和 dso-handle。总共 8 个文件没有非空代码节。Windows 本机与 Alpine x86-64 虚拟机分别验证了 346 份文本和目标文件，结果逐字节相同。指令数已含前一阶段的 998,760 条。
+
 ## 验收范围
 
 | 已复核项目 | Windows AMD64 COFF | Linux x86-64 ELF |

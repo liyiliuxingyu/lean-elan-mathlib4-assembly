@@ -3,6 +3,7 @@
 # No CRT, LLVM, subprocess or execution of the input. File paths use UTF-16.
 .intel_syntax noprefix
 .include "windows/coff-assemble.inc"
+.include "lean4/image-build.inc"
 
 .bss
 .balign 8
@@ -10,6 +11,7 @@ asm_target:   .skip 8
 asm_size:     .skip 8
 asm_argc:     .skip 4
 asm_check:    .skip 4
+asm_image:    .skip 4
 written:      .skip 4
 asm_line:     .skip 16
 
@@ -17,7 +19,10 @@ asm_line:     .skip 16
 asm_help:
     .ascii "Usage: lean-assemble.exe INPUT.s NEW.o\r\n"
     .ascii "       lean-assemble.exe --check INPUT.s ORIGINAL.o\r\n"
-    .asciz "Trusted lean-object output only. Compares all bytes except the COFF timestamp.\r\n"
+    .asciz "Trusted lean-object source only. Image mode compares every byte.\r\n"
+asm_img_ok:   .asciz "Wrote x64 object image.\r\n"
+asm_img_eq:   .asciz "MATCH: identical object image.\r\n"
+asm_img_diff: .asciz "MISMATCH: object image differs from the reference.\r\n"
 asm_option:   .short 45,45,104,101,108,112,0
 asm_compare:  .short 45,45,99,104,101,99,107,0
 asm_written:  .asciz "Wrote AMD64 COFF. Timestamp zero.\r\n"
@@ -108,8 +113,16 @@ win_start:
     mov rsi,r13
     mov rdx,rax
     mov rcx,r15
-    call lean_asm_coff_x64
-    cmp rax,-2
+    cmp rsi,8
+    jb 2f
+    movabs rax,0x34366567616d692e     # .image64
+    cmp [rdi],rax
+    jne 2f
+    mov dword ptr [rip+asm_image],1
+    call lean_asm_image_build
+    jmp 3f
+2:  call lean_asm_coff_x64
+3:  cmp rax,-2
     je .Lfull
     test rax,rax
     jle .Linvalid
@@ -148,6 +161,9 @@ win_start:
     call CloseHandle
     test eax,eax
     jz .Lerror
+    lea rsi,[rip+asm_img_ok]
+    cmp dword ptr [rip+asm_image],0
+    jne .Lprint_ok
     lea rsi,[rip+asm_written]
     jmp .Lprint_ok
 
@@ -155,15 +171,23 @@ win_start:
     call .Lread_file
     cmp rdx,r15
     jne .Ldifferent
+    cmp dword ptr [rip+asm_image],0
+    jne 1f
     mov dword ptr [rax+4],0             # only the in-memory reference copy
-    mov rsi,rax
+1:  mov rsi,rax
     mov rdi,r14
     mov rcx,r15
     repe cmpsb
     jne .Ldifferent
+    lea rsi,[rip+asm_img_eq]
+    cmp dword ptr [rip+asm_image],0
+    jne .Lprint_ok
     lea rsi,[rip+asm_match]
     jmp .Lprint_ok
 .Ldifferent:
+    lea rsi,[rip+asm_img_diff]
+    cmp dword ptr [rip+asm_image],0
+    jne .Lerror
     lea rsi,[rip+asm_diff]
     jmp .Lerror
 

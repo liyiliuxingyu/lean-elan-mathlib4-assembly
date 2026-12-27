@@ -17,6 +17,7 @@ from object_fixture import SOURCE, sample
 
 sys.path.insert(0, str(ROOT / "tools"))
 from pack_fixture import expected as expected_pack, write_example
+from image_fixture import reference as image_source
 
 LEAN = b"lean-asm (partial Lean 4.19.0 port, Windows x86-64)\n"
 TOOLCHAIN = "assembly/lean:v4.19.0"
@@ -27,9 +28,12 @@ def run(*args, **opts):
 
 
 def table(work, tests):
-    lines = [".balign 8", "case_table:"]
-    if sum(len(label.encode("ascii")) + 60 for label, *_ in tests) > 14500:
-        raise ValueError("WinCheck report too large")
+    # Reserve each label plus the longest failure line (including two
+    # 8-digit error codes and TIMEOUT), the two native cases and footer.
+    chars = 2048 + sum(len(label.encode("ascii")) + 64 for label, *_ in tests)
+    if chars > 32767:
+        raise ValueError("WinCheck report too large for a single dialog")
+    lines = [f".equ WC_REPORT_CHARS,{chars}", ".balign 8", "case_table:"]
     for i, (_, _, code, answer) in enumerate(tests):
         lines += [f".quad .Lcmd{i}, .Llabel{i}, .Lanswer{i}", f".long {len(answer)}, {code}"]
     lines += [".quad 0"]
@@ -128,6 +132,7 @@ def stage(out, root, work, lean419, nightly):
     shutil.copyfile(ROOT / "LICENSE", root / "LICENSE.txt")
     (examples / "Demo.o").write_bytes(sample())
     (examples / "Demo.s").write_bytes(SOURCE)
+    (examples / "Image.s").write_bytes(image_source(sample(), True))
     pair = write_example("windows", examples / "Library")
     shutil.copyfile(WIN / "lean-math.s", examples / "LeanMath.s")
     shutil.copyfile(ROOT / "tests/export/leaf.s", examples / "LeanMathTest.s")
@@ -185,6 +190,9 @@ def stage(out, root, work, lean419, nightly):
          b"MISMATCH: assembled COFF differs from the reference.\r\n"),
         ("Assembler / reject noncanonical text", "bin/lean-assemble.exe --check examples/Mix.s examples/Mix.o", 1,
          b"Unsupported lean-object source or unresolved fixup near line 1\r\n"),
+        ("Image / dump", "bin/lean-object.exe --image examples/Demo.o -", 0, image_source(sample(), True)),
+        ("Image / exact", "bin/lean-assemble.exe --check examples/Image.s examples/Demo.o", 0,
+         b"MATCH: identical object image.\r\n"),
         ("Library / index and assemble two modules", "bin/lean-pack.exe --check examples/Library", 0,
          expected_pack(pair)),
         ("Library / reject missing manifest", "bin/lean-pack.exe --check examples", 1,
@@ -489,7 +497,8 @@ def package(out, dest, archive, lean419, nightly):
         work = Path(temp)
         stage(out, dest, work, lean419, nightly)
         for name, encoding in (("Win7-Test.cmd", "ascii"), ("Object-To-Asm.cmd", "ascii"),
-                               ("Asm-To-Object.cmd", "ascii"), ("Build-Library.cmd", "ascii"),
+                               ("Asm-To-Object.cmd", "ascii"), ("Object-Image.cmd", "ascii"),
+                               ("Build-Library.cmd", "ascii"),
                                ("Build-UInt64.cmd", "ascii"), ("QuickStart.txt", "utf-8-sig")):
             s = (WIN / name).read_text(encoding="utf-8")
             (dest / name).write_bytes(s.replace("\n", "\r\n").encode(encoding))

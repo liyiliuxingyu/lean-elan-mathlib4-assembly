@@ -5,12 +5,19 @@
 .section .rodata
 help:
     .ascii "Usage: lean-object INPUT.o NEW.s   (use - for standard output)\n"
-    .ascii "Trusted Lean x86-64 ELF only. Reassemble and compare before use.\n"
+    .ascii "       lean-object --image INPUT.o NEW.s   (fixed COFF or ELF image)\n"
+    .ascii "Trusted x64 objects only. Reassemble and compare before use.\n"
 .equ HELP_N,.-help
 option: .asciz "--help"
+image_option: .asciz "--image"
+.bss
+image_mode: .skip 1
+.section .rodata
 bad:
     .ascii "Cannot recover this object. Expected a supported Lean x86-64 ELF module.\n"
 .equ BAD_N,.-bad
+image_bad: .ascii "Cannot recover image. Expected a supported x64 COFF or ELF object.\n"
+.equ IMAGE_BAD_N,.-image_bad
 full:
     .ascii "Recovery exceeded the size limit or memory is unavailable.\n"
 .equ FULL_N,.-full
@@ -22,7 +29,18 @@ failed:
 .globl _start
 _start:
     cld
-    cmp qword ptr [rsp],3
+    cmp qword ptr [rsp],4
+    jne 1f
+    mov rdi,[rsp+16]
+    lea rsi,[rip+image_option]
+    mov ecx,8
+    repe cmpsb
+    jne .Lusage
+    mov byte ptr [rip+image_mode],1
+    mov r15,[rsp+32]
+    mov rdi,[rsp+24]
+    jmp .Lopen
+1:  cmp qword ptr [rsp],3
     je .Largs
     cmp qword ptr [rsp],2
     jne .Lusage
@@ -41,6 +59,7 @@ _start:
 .Largs:
     mov r15,[rsp+24]
     mov rdi,[rsp+16]
+.Lopen:
     mov esi,0x80800                  # O_RDONLY | O_NONBLOCK | O_CLOEXEC
     xor edx,edx
     mov eax,2
@@ -61,8 +80,16 @@ _start:
     jne .Linput
     mov r12,[rsp+48]
     add rsp,160
-    cmp r12,64
+    cmp byte ptr [rip+image_mode],0
+    je 1f
+    cmp r12,20
     jb .Linput
+    cmp r12,16777216
+    ja .Lspace
+    jmp 2f
+1:  cmp r12,64
+    jb .Linput
+2:
     cmp r12,134217728
     ja .Lspace
     mov r13,r12
@@ -102,8 +129,12 @@ _start:
     lea r8,[r14+r12]
     lea rdx,[r8+r12]
     mov rcx,r13
-    call lean_elf_recover_x64
-    cmp rax,-2
+    cmp byte ptr [rip+image_mode],0
+    je 1f
+    call lean_asm_image_dump
+    jmp 2f
+1:  call lean_elf_recover_x64
+2:  cmp rax,-2
     je .Lspace
     test rax,rax
     jle .Linput
@@ -142,6 +173,10 @@ _start:
     xor edi,edi
     jmp .Lexit
 .Linput:
+    cmp byte ptr [rip+image_mode],0
+    lea rsi,[rip+image_bad]
+    mov edx,IMAGE_BAD_N
+    jne .Lerror
     lea rsi,[rip+bad]
     mov edx,BAD_N
     jmp .Lerror
@@ -162,4 +197,5 @@ _start:
     syscall
 
 .include "linux/recover-elf.inc"
+.include "lean4/image-dump.inc"
 .section .note.GNU-stack,"",@progbits

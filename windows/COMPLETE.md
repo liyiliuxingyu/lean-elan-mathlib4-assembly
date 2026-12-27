@@ -4,6 +4,7 @@
 
 | 想做什么 | 入口 |
 | --- | --- |
+| 复核迁移后的文件 | 将压缩包或完整的 `LeanAsm` 目录拖到独立的 [VerifyAssembly.exe](VERIFY.md)。第 91 阶段的目录检查覆盖清单本身和其中列出的 88,374 个文件。 |
 | 在现代 Windows 上检查安装 | 双击 `Test-All.cmd`。脚本按顺序运行四组基础自测及可选的 Elan 和 Lean 重建测试，任一失败都会返回非零状态。命令行用 `Test-All.cmd --batch` |
 | 在窗口中查看编译结果 | 双击 `Lean-Builder\LeanAsmStudio.exe`，选示例并点“开始构建”。可分别查看 C、可组装的汇编和反汇编清单。支持把可信的 `.lean`、生成的 `.c`、`.s`、`.o` 或 `.obj` 拖进窗口。见[路线说明](BUILDER.md#在窗口里编译) |
 | 从自己的源码得到汇编 | 把单个 `.lean` 文件拖到 `Lean-Builder\Build-File.cmd`。按 1 生成 C、汇编、COFF 和反汇编，有 `main` 时按 2 可再链接 EXE。见[编译指南](BUILDER.md) |
@@ -11,7 +12,7 @@
 | 只用三个程序往返 | 在 `Lean-Builder` 内执行 `LeanAsmBuild.exe --roundtrip 输入.o 新目录`。同目录须有 `lean-object.exe` 和 `lean-assemble.exe`。 |
 | 从已有目标文件得到汇编 | 将本工具生成的可信 `.o` 或 `.obj` 拖到 `Lean-Builder\Recover-Object.cmd`。出现 `MATCH` 后，在新的 `Recovered-数字-数字` 目录打开 `Program.s`。 |
 | 重建 Lean、Lake 和 Mathlib 示例 | 在含 [Lean-Rebuild](LEAN-REBUILD.md) 的包里双击 `Lean-Rebuild\Build-Lean.cmd`。打开新 `Run-*` 目录查看四个库、十二个目标文件、九个 EXE 及 `MATCH.txt`。每次完整生成会再占用约 3.5 GB。 |
-| 重建 Elan 程序 | 在含 [Elan-Rebuild](ELAN-ASSEMBLY.md#一键重建与独立链接) 的包里双击 `Elan-Rebuild\Build-Elan.cmd`。工具会在新目录生成 `elan.exe` 并校验，也可通过第六组自测执行。 |
+| 重建 Elan 程序 | 在含 [Elan-Rebuild](ELAN-LINK.md) 的包里双击 `Elan-Rebuild\Build-Elan.cmd`。工具会在新目录生成 `elan.exe` 并校验，也可通过第六组自测执行。 |
 | Elan 归档 | 把 `LeanAsm-Windows-x64\examples\Elan` 或单独解压的含 `ELAN.tsv` 的完整目录拖到 `LeanAsm-Windows-x64\Build-Library.cmd`。见[说明](../tools/PACK.md#重建-windows-elan-的链接输入) |
 | 从汇编建库 | 将 `LeanAsm-Windows-x64\examples\Images` 或单独解压的 `Windows-Runtime-Images` 目录拖到 `LeanAsm-Windows-x64\Build-Library.cmd`。见[说明](../tools/PACK.md#从运行时汇编直接建库) |
 | 在命令行处理 Lean 和 Mathlib | 从压缩包根目录运行 `Lean-4.39\bin\lean.exe --version`。更多命令见[离线版](RUNTIME.md) |
@@ -40,12 +41,35 @@ python -B Kernel-Replay/replay.py --kit Lean-4.39 --exe Kernel-Replay/ReplayModu
 
 完整基线已按上述命令复核 12,120 个模块。用 [compare_replay.py](compare_replay.py) 可以核对两次完整运行的原始记录与统计。使用自己重建的模块文件时，参见[SDK 和库源码重建](BOOTSTRAP.md)。
 
+## 从已验收的整合包更新
+
+第 91 阶段同时包含两套手写汇编链接器。完整解压后，分别执行 `Lean-Rebuild\Build-Lean.cmd` 和 `Elan-Rebuild\Build-Elan.cmd`，或者运行总入口 `Test-All.cmd`。构建结果写入各自的 `Run-*`。两份 `MATCH.txt` 分别列出 25 项和 179 项摘要。九个 Lean 相关程序及一个 Elan 程序的链接布局均固定。用窗口编译自己的 Lean 程序仍使用整合包内的 Clang 和 LLVM。
+
+开发者可以复用第 85 阶段的离线 SDK、Studio 与证明复核程序。以下命令在仓库根目录执行，使用 Python 3.11 或更新版本和本地工作副本。示例假设四份经过核对的发布 ZIP 分放在 `..\Stage85`、`..\Stage88`、`..\Stage89` 和 `..\Stage90`。另需在独立的第 90 阶段副本中按 [Elan 复验步骤](ELAN-LINK.md#开发和复验)生成 `$r` 和 `..\Elan-Tests\TESTS.json`。其中 `$r` 是这次成功重建的目录对象，测试用的 `--kit` 指向与整合包相同的 Lean 和 Lake。
+
+```powershell
+$base = '..\Stage85\LeanAsm-Windows-Complete-x64.zip'
+$portable = '..\Stage88\LeanAsm-Windows-x64.zip'
+$lean = '..\Stage89\Lean-Rebuild-Windows-x64.zip'
+$elan = '..\Stage90\Elan-Rebuild-Windows-x64.zip'
+$proxies = '..\New\LeanAsm-Elan-4.2.4-Windows-x64.zip'
+$a = '..\New\LeanAsm-Windows-Complete-x64.zip'
+python -B windows/elan_proxies.py --kit $elan --run $r.FullName `
+  --tests ..\Elan-Tests\TESTS.json --archive $proxies
+python -B windows/update_complete.py --base $base --portable $portable `
+  --lean-rebuild $lean --elan-rebuild $elan --elan $proxies --archive $a
+```
+
+[代理打包器](elan_proxies.py)读取 Elan 的重建输出、命令行测试结果和许可。它核对 179 项结果及 28 项测试记录，再把相同的 `elan.exe` 分别放到管理器、Lean 代理与 Lake 代理三个入口。测试报告记录此前跑过的命令，运行打包器不会重新执行这些命令。
+
+[更新脚本](update_complete.py)核对原始 ZIP 的 SHA-256，并逐项检查保留的 SDK、构建工具与内核复核文件。它用同一便携包中的 `lean-object.exe`、`lean-assemble.exe` 和 `lean-v5-check.exe` 更新 `Lean-Builder`，同时重写 `BUILDER.json`。两套重建包的汇编、布局、构建工具和内部清单必须相符。一并放入手写 Elan 链接器与代理时，所用的 EXE、许可和命令记录也必须一致。完成后先重读新包，再将其发布到新路径。源码包和各 ZIP 应从可信来源取得，运行前另行核对发布摘要。
+
 ## 从工作副本构建
 
 在仓库根目录运行 PowerShell。先按[运行时说明](RUNTIME.md)准备 `$tc`、`$ml`、`$cc`、`$native`、`$runtime` 和 `$common`，只用工作副本。使用已复验的[便携包](README.md)和[求解器](SOLVER.md)。下例把 `--solver` 加入公共参数，已有该选项时只保留一份。下例的 `$modules` 是第 33 阶段完整的 `MODULES.tsv`，包含公开和完整视图。它和静态库的 `MODULES.tsv` 用途不同。按实际位置设置下面输入路径。
 
 ```powershell
-$portable = '..\Stage84\LeanAsm-Windows-x64.zip'
+$portable = '..\Stage88\LeanAsm-Windows-x64.zip'
 $solver = '..\solver48'
 $common += @('--solver', $solver)
 $modules = '..\Stage33\Declarations\MODULES.tsv'
@@ -62,16 +86,14 @@ python -B windows/link_assembly.py @common --utf8 --compiler "$b\shell\lean.exe"
 python -B windows/link_assembly.py @common --utf8 --compiler "$b\shell\lean.exe" --source tests/export/ReplayModules.lean --support-asm windows/replay_budget.s --out "$b\replay"
 python -B windows/offline.py @common --build $b --out "$d\Lean-4.39"
 python -B windows/builder.py --out "$d\Lean-Builder" --kit "$d\Lean-4.39" --native $native --runtime $runtime --toolchain $tc --llvm (Split-Path $cc) --checker $checker --solver $solver
-# 要加入第五组自测，先用上一步生成的同一份 Lean-4.39 完成 Elan 的测试和打包。
-$optional = @('--elan', '..\elan-build\package\Elan-4.2.4')
-# 再加一组离线重建测试时，使用 elan_kit.py 用相同便携版工具生成的 ZIP。
-$optional += @('--elan-rebuild', '..\Elan-Rebuild-Windows-x64.zip')
-# 用同一批汇编和工具生成 Lean 重建包后可同时加入。
-$optional += @('--lean-rebuild', '..\Lean-Rebuild-Windows-x64.zip')
+# 用相同的 Lean、Lake 和便携版工具备好上节的三个附加组件。
+$optional = @('--elan', '..\New\LeanAsm-Elan-4.2.4-Windows-x64.zip')
+$optional += @('--elan-rebuild', '..\Stage90\Elan-Rebuild-Windows-x64.zip')
+$optional += @('--lean-rebuild', '..\Stage89\Lean-Rebuild-Windows-x64.zip')
 python -B windows/combined.py @optional --kit "$d\Lean-4.39" --builder "$d\Lean-Builder" --portable $portable --modules $modules --replay "$b\replay" --archive $a --extract '..\中文 测试'
 ```
 
-[Lean 重建包](LEAN-REBUILD.md#开发者重新制作包)、[Elan 重建包](ELAN-ASSEMBLY.md#一键重建与独立链接)和代理包可以分别选用。同时提供三项时，`Test-All.cmd` 运行七组测试。最后一组将重建九个程序，验收还会读取新目录的 `MATCH.txt` 并重算 25 个文件的摘要。仅打包四个基础目录时把 `$optional` 设为 `@()`。完整构建的 [Elan 步骤](ELAN.md)要求 `--kit` 指向当前 `$d\Lean-4.39`。为避免 PowerShell 变量相互覆盖，在独立窗口运行其中的命令。
+[Lean 重建包](LEAN-REBUILD.md#开发者重新制作包)、[Elan 重建包](ELAN-LINK.md)和代理包可以分别选用。同时提供三项时，`Test-All.cmd` 运行七组测试。最后一组将重建九个程序，验收还会读取新目录的 `MATCH.txt` 并重算 25 个文件的摘要。仅打包四个基础目录时把 `$optional` 设为 `@()`。完整构建的 [Elan 步骤](ELAN.md)要求 `--kit` 指向当前 `$d\Lean-4.39`。为避免 PowerShell 变量相互覆盖，在独立窗口运行其中的命令。
 
 [打包脚本](combined.py)对本地目录只复制清单内的文件，核对编译器、库和 [UTF-8 清单资源](utf8.s)是否一致。打包后先读回所有条目验证，再发布 ZIP。压缩包内第一层目录是 `LeanAsm`。选用 `--check --archive 路径` 可只复验已存在的整合包。
 
@@ -95,6 +117,7 @@ python -B windows/combined.py --check --archive $a --extract '..\中文 测试' 
 $root = '..\中文 测试\LeanAsm'
 python -B tests/export/replay_check.py
 python -B tests/export/combined_resume.py
+python -B tests/export/elan_proxies_check.py
 python -B tests/export/combined_check.py $root --out ..\suite-log
 python -B tests/export/offline_check.py "$root\Lean-4.39" --report ..\offline.json
 python -B tests/export/builder_check.py "$root\Lean-Builder" --out ..\probe

@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Build a read-only Win64 checker with the released package hashes built in."""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+from audit import inspect
+from build import coff, ROOT, WIN
+from rebuild_sdk import digest, require
+
+PROFILE = WIN / "verify-packages.json"
+PROGRAM = "VerifyAssembly.exe"
+
+
+def records(meta):
+    """Fixed-size records for verify.s. Paths come only from a pinned release list."""
+    require(meta.keys() == {"schema", "packages"} and meta["schema"] == 1 and
+            0 < len(meta["packages"]) < 256, "invalid release catalog")
+    lines = ['.section .rdata,"dr"']
+    groups = {"archives": [], "manifests": []}
+    seen = set()
+
+    def row(where, title, size, h, files=0, sources=0, paired=0, listing=0):
+        require(type(size) is int and 0 < size < 1 << 63 and
+                re.fullmatch("[0-9a-f]{64}", h) and h not in seen, "invalid or repeated digest")
+        seen.add(h)
+        groups[where].extend([f".quad {size}, {title}",
+                              f".long {files}, {sources}, {paired}, {listing}",
+                              ".byte " + ",".join(str(x) for x in bytes.fromhex(h))])
+
+    basic = {"archive", "bytes", "label", "sha256"}
+    kits = basic | {"folder", "manifest", "files", "sources", "paired", "list_bytes", "list_sha256"}
+    for i, item in enumerate(meta["packages"]):
+        require(item.keys() in (basic, kits) and re.fullmatch(r"[-A-Za-z0-9.]+", item["archive"])
+                and re.fullmatch(r"[-a-zA-Z0-9. ]{1,64}", item["label"]), "invalid archive entry")
+        label = f"package{i}"
+        lines.append(label + ": .asciz " + json.dumps(item["label"]))
+        row("archives", label, item["bytes"], item["sha256"])
+        if item.keys() == kits:
+            paths = {"LeanAsm": "SHA256SUMS.txt", "Lean-Rebuild": "SHA256SUMS",
+                     "Elan-Rebuild": "SHA256SUMS.txt"}
+            require(item["folder"] in paths and paths[item["folder"]] == item["manifest"] and
+                    item["paired"] is (item["folder"] == "LeanAsm") and
+                    all(type(item[k]) is int for k in ("sources", "files", "list_bytes")) and
+                    0 < item["sources"] <= item["files"] and
+                    68 * item["files"] <= item["list_bytes"] <= 16 << 20,
+                    "invalid directory entry")
+            row("manifests", label, item["list_bytes"], item["list_sha256"],
+                item["files"], item["sources"], int(item["paired"]),
+                1 if item["manifest"].endswith(".txt") else 2)
+    for name, entries in groups.items():
+        lines.extend([".balign 8", name + ":", *entries, ".zero 64"])
+    return "\n".join(lines) + "\n"
+
+
+def build(output, catalog):
+    table = records(catalog)
+    require(not output.exists(), "use a new file for the checker")
+    output.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
+        folder = Path(temp)
+        (folder / "verify-catalog.inc").write_bytes(table.encode("ascii"))
+        text = "\n".join(coff(ROOT / "mathlib4/sha256.s")) + "\n"
+        (folder / "hash.s").write_bytes(text.encode("utf-8"))
+        for name, source in (("hash", "hash.s"), ("verify", WIN / "verify.s")):
+            subprocess.run(["as", "--64", source, "-o", name + ".o"], cwd=folder, check=True)
+        subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.1",
+                        "--major-os-version", "6", "--minor-os-version", "1",
+                        "--dynamicbase", "--nxcompat", "--disable-high-entropy-va",
+                        "--no-insert-timestamp", "-s", "-e", "win_start",
+                        "verify.o", "hash.o", "-lkernel32", "-lshell32", "-o", PROGRAM],
+                       cwd=folder, check=True)
+        data = (folder / PROGRAM).read_bytes()
+        kind, imports = inspect(data)
+        require(kind == "console" and set(imports) == {"kernel32.dll", "shell32.dll"},
+                "unexpected verification program")
+        with output.open("xb") as fp:
+            fp.write(data)
+        require(output.read_bytes() == data, "checker copy mismatch")
+        print(PROGRAM, len(data), digest(data), sum(len(v) for v in imports.values()), "imports")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, required=True, help="new output EXE")
+    build(p.parse_args().out.resolve(), json.loads(PROFILE.read_bytes()))

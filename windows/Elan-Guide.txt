@@ -28,7 +28,9 @@ bin\elan.exe 是管理工具。bin\lean.exe 和 bin\lake.exe 是代理。
 构建与许可
 ----------
 
-ELAN.json 记录了主要构建信息和各文件的 SHA-256。reports 目录内含链接报告、
-导入清单和锁定的依赖版本。LICENSES 提供上游和依赖库许可。
-Rust 标准库、系统 DLL、导入桩、链接器和编译工具保留了上游实现。
+ELAN.json 记录了构建信息和各文件的 SHA-256，LICENSES 保存上游和依赖库许可。
+如果 reports 中有 MATCH.txt，三个入口均取自手写链接器重建的同一个程序。
+MATCH.txt 列出了 179 项结果。elan-layout.json 记录了固定布局及重定位数量，
+TESTS.json 包括 28 项代理与命令行检查。这个版本仍使用上游代码和系统 DLL。
+早期链接版本的 reports 中有 BUILD.json、IMPORTS.txt 和 UNITS.tsv。
 Windows 7 的自测请使用单独的 LeanAsm-Windows-x64 目录。

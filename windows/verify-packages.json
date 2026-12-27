@@ -1,0 +1,68 @@
+{
+  "packages": [
+    {
+      "archive": "LeanAsm-Windows-Complete-x64.zip",
+      "bytes": 4234950741,
+      "label": "Complete 85",
+      "sha256": "a39f24bda4e55b1f1ea128bf1e1b55c964683faf4c823dfcdcfea031592b7c08"
+    },
+    {
+      "archive": "LeanAsm-Windows-x64.zip",
+      "bytes": 3211908,
+      "label": "Windows 88",
+      "sha256": "cbeced6eeacec1f4fdde40dfb932ae1e8ad9d36c4a2745d894995bff55fad95f"
+    },
+    {
+      "archive": "LeanAsm-Linux-x64.tar.gz",
+      "bytes": 2711038,
+      "label": "Linux 88",
+      "sha256": "e712998eed8fb621ad86b6fddb3c759fde0157d2bc3ca8a73e1461685500f9ff"
+    },
+    {
+      "archive": "Lean-Rebuild-Windows-x64.zip",
+      "bytes": 381638792,
+      "files": 12417,
+      "folder": "Lean-Rebuild",
+      "label": "Lean 89",
+      "list_bytes": 1450628,
+      "list_sha256": "56f456fb5df04b5702f534f9af1a20a7a5d86461457891c7b889cccc29237a33",
+      "manifest": "SHA256SUMS",
+      "paired": false,
+      "sha256": "33a8e0d0cb430696e15e1eddcfeb334afbf6bbd8307add33f27a43681e75f218",
+      "sources": 12326
+    },
+    {
+      "archive": "Elan-Rebuild-Windows-x64.zip",
+      "bytes": 19958212,
+      "files": 1617,
+      "folder": "Elan-Rebuild",
+      "label": "Elan 90",
+      "list_bytes": 177701,
+      "list_sha256": "4bef18a10092a43d8471d70af28488b6e61fb86019963c2954a20f5031e11a25",
+      "manifest": "SHA256SUMS.txt",
+      "paired": false,
+      "sha256": "2e1d4f90a14512389082717ffb3ba5e0b4e1ae41634d9a041279886fa258c05c",
+      "sources": 785
+    },
+    {
+      "archive": "LeanAsm-Elan-4.2.4-Windows-x64.zip",
+      "bytes": 16934748,
+      "label": "Elan proxies 91",
+      "sha256": "5de98d1e50a1d3fd5f60b5bf3e71ce7562110dd3623ef3eefe66ea333fa98723"
+    },
+    {
+      "archive": "LeanAsm-Windows-Complete-x64.zip",
+      "bytes": 4237033371,
+      "files": 88374,
+      "folder": "LeanAsm",
+      "label": "Complete 91",
+      "list_bytes": 11471029,
+      "list_sha256": "0880b310bdb537b80f0b61ca93ed1b91ac0909675a14a2b7fd81c70d92a18117",
+      "manifest": "SHA256SUMS.txt",
+      "paired": true,
+      "sha256": "ffd41dc665308a65d7aa6d90972ed26b1684989596e7721f41ff94966bb6087e",
+      "sources": 13111
+    }
+  ],
+  "schema": 1
+}

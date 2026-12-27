@@ -22,18 +22,22 @@ PORTABLE = "LeanAsm-Windows-x64/"
 KERNEL = "Kernel-Replay/"
 ELAN = "Elan-4.2.4/"
 LEAN_REBUILD = "Lean-Rebuild/"
-LEAN_REBUILD_FILES = {LEAN_REBUILD + k for k in (
+LEAN_REBUILD_COMMON = {LEAN_REBUILD + k for k in (
     "LeanRebuild.exe", "Build-Lean.cmd", "README.txt", "SHA256SUMS", "bin/lean-pack.exe",
-    "Plan/lean.rsp", "Plan/frontend.def", "Link/bin/ld.lld.exe", "Modules/MODULES.tsv",
+    "Modules/MODULES.tsv",
     "Windows-Runtime-Images/Metadata/SUITE.json", "Windows-Runtime-Images/TARGET.txt")}
+LEAN_REBUILD_FILES = LEAN_REBUILD_COMMON | {LEAN_REBUILD + k for k in (
+    "Plan/lean.rsp", "Plan/frontend.def", "Link/bin/ld.lld.exe")}
 REBUILD = "Elan-Rebuild/"
 REBUILD_SRC = REBUILD + "Elan-Windows-Images/"
-REBUILD_FILES = ({REBUILD + name for name in
+REBUILD_COMMON = ({REBUILD + name for name in
                   ("Build-Elan.cmd", "README.txt", LIST, "bin/lean-pack.exe", "bin/lean-assemble.exe",
-                   "bin/lean-object.exe", "bin/ld.exe", "bin/libintl-8.dll", "bin/libiconv-2.dll",
-                   "bin/libz-1.dll", "bin/libzstd.dll")}
+                   "bin/lean-object.exe")}
                  | {REBUILD_SRC + name for name in ("ELAN.tsv", "ALL-UNITS.tsv", "STARTUP.json", "ld.rsp")}
                  | {REBUILD_SRC + f"Images/e{i:03}.s" for i in range(785)})
+REBUILD_FILES = REBUILD_COMMON | {REBUILD + "bin/" + name for name in (
+    "ld.exe", "libintl-8.dll", "libiconv-2.dll", "libz-1.dll", "libzstd.dll")}
+NATIVE_ELAN = {REBUILD + "ElanRebuild.exe", REBUILD + "elan.layout"}
 ELAN_FILES = {ELAN + name for name in ("ELAN.json", "Elan-Test.cmd", "bin/elan.exe",
                                          "bin/lean.exe", "bin/lake.exe", "examples/Platform.lean",
                                          "examples/Rejected.lean", "reports/TESTS.json")}
@@ -45,15 +49,68 @@ ESSENTIAL = {"README.txt", "Test-All.cmd", OFFLINE + "OFFLINE.json",
 
 
 def components(names):
-    """Partial optional components must never downgrade to the base suite."""
+    """Keep legacy kits readable and require all inputs of each selected linker."""
     result = ESSENTIAL
-    if any(n.casefold().startswith(ELAN.casefold()) for n in names):
+    grouped = {k.casefold(): set() for k in (ELAN, REBUILD, LEAN_REBUILD)}
+    for name in names:
+        prefix, _, key = name.partition("/")
+        sub = grouped.get(prefix.casefold() + "/")
+        if sub is not None:
+            sub.add(key.casefold())
+    if grouped[ELAN.casefold()]:
         result = result | ELAN_FILES
-    if any(n.casefold().startswith(REBUILD.casefold()) for n in names):
-        result = result | REBUILD_FILES
-    if any(n.casefold().startswith(LEAN_REBUILD.casefold()) for n in names):
-        result = result | LEAN_REBUILD_FILES
+    elan = grouped[REBUILD.casefold()]
+    if elan:
+        if elan & {"elanrebuild.exe", "elan.layout"}:
+            require("bin/ld.exe" not in elan, "mixed Elan linkers")
+            result = result | REBUILD_COMMON | NATIVE_ELAN
+        else:
+            result = result | REBUILD_FILES
+    lean = grouped[LEAN_REBUILD.casefold()]
+    if lean:
+        sources = any(k.startswith("link-sources/") for k in lean)
+        if sources or any(k.endswith(".layout") for k in lean):
+            import lean_rebuild as kit
+            require(not any(k.endswith(".rsp") or k == "link/bin/ld.lld.exe" for k in lean),
+                    "mixed Lean linkers")
+            fixed = kit.controls(kit.profile(), native=True, from_text=sources)
+            result = result | LEAN_REBUILD_COMMON | {LEAN_REBUILD + k for k in fixed}
+        else:
+            result = result | LEAN_REBUILD_FILES
     return result
+
+
+def native_inventories(files):
+    """Check the nested manifests against the source profiles and shipped tools."""
+    if REBUILD + "ElanRebuild.exe" in files:
+        import elan_rebuild as elan
+        entries = {k[len(REBUILD):]: v for k, v in files.items() if k.startswith(REBUILD)}
+        checksum = entries.pop(elan.LIST, None)
+        require(elan.EXE in entries and
+                hashlib.sha256(elan.inventory_bytes(entries)).hexdigest() == checksum,
+                "incomplete Elan-Rebuild kit")
+        entries.pop(elan.EXE)
+        elan.validate(entries)
+        require(all(files.get(PORTABLE + k) == h for k, h in elan.TOOLS.items()),
+                "different Elan assembly tools")
+        if ELAN + "ELAN.json" in files:
+            from elan_proxies import verify_proxies
+            verify_proxies({k[len(ELAN):]: h for k, h in files.items() if k.startswith(ELAN)}, entries)
+    if LEAN_REBUILD + "Plan/lean.layout" in files:
+        import lean_rebuild as lean
+        entries = {k[len(LEAN_REBUILD):]: v for k, v in files.items() if k.startswith(LEAN_REBUILD)}
+        checksum = entries.pop(lean.LIST, None)
+        lean.validate_inventory(entries)
+        require(hashlib.sha256(lean.inventory_bytes(entries)).hexdigest() == checksum,
+                "incomplete Lean-Rebuild kit")
+        require(entries["bin/lean-pack.exe"] == files.get(PORTABLE + "bin/lean-pack.exe"),
+                "different Lean assembly packers")
+        expected = lean.profile()["products"]
+        require(expected["lean.exe"] == files.get(OFFLINE + "bin/lean.exe") and
+                expected["LakeMain.exe"] == files.get(OFFLINE + "bin/lake.exe") and
+                all(files.get(BUILDER + "lib/" + Path(k).name) == h
+                    for k, h in expected.items() if k.endswith(".a")),
+                "different Lean or library references")
 
 
 def validate_name(name):
@@ -183,7 +240,7 @@ def metadata(path, prefix, name):
 
 
 def rebuild_kit(build, src):
-    """Require the exact files from elan_kit.py and the same portable tools."""
+    """Require a complete GNU or native Elan kit matching the portable tools."""
     require(src.is_file(), "use an Elan-Rebuild ZIP")
     with zipfile.ZipFile(src) as z:
         listing = z.read(REBUILD + LIST)
@@ -195,11 +252,15 @@ def rebuild_kit(build, src):
         validate_name(key)
         files[key] = h
     files[LIST] = hashlib.sha256(listing).hexdigest()
-    require(REBUILD_FILES <= {REBUILD + k for k in files}, "incomplete Elan-Rebuild kit")
+    names = {REBUILD + k for k in files}
+    native = bool(names & NATIVE_ELAN)
+    required = REBUILD_COMMON | NATIVE_ELAN if native else REBUILD_FILES
+    require(required <= names, "incomplete Elan-Rebuild kit")
     for name in ("lean-pack.exe", "lean-assemble.exe", "lean-object.exe"):
         require(files["bin/" + name] == build.sums.get(PORTABLE + "bin/" + name),
                 "rebuild and portable tools differ")
-    require(files["Build-Elan.cmd"] == hashlib.sha256(text_file("Build-Elan.cmd")).hexdigest(),
+    launcher = "Build-Elan-Native.cmd" if native else "Build-Elan.cmd"
+    require(files["Build-Elan.cmd"] == hashlib.sha256(text_file(launcher)).hexdigest(),
             "different Build-Elan.cmd")
     build.loaded(src, REBUILD, REBUILD)
     require({k[len(REBUILD):]: v for k, v in build.sums.items() if k.startswith(REBUILD)} == files,
@@ -278,6 +339,7 @@ def package(args, target, replay):
         for path in sorted(replay.iterdir()):
             with path.open("rb") as stream:
                 build.add(KERNEL + path.name, stream)
+        native_inventories(build.sums)
         build.finish()
         return build.sums
 
@@ -301,7 +363,8 @@ def manifest(z):
     files[LIST] = hashlib.sha256(body).hexdigest()
     require({FOLDER + name for name in files} == set(z.namelist()) and components(files) <= files.keys(),
             "incomplete package")
-    if LEAN_REBUILD + "SHA256SUMS" in files:
+    native_inventories(files)
+    if LEAN_REBUILD + "SHA256SUMS" in files and LEAN_REBUILD + "Plan/lean.layout" not in files:
         entries = {n[len(LEAN_REBUILD):]: h for n, h in files.items()
                    if n.startswith(LEAN_REBUILD) and n != LEAN_REBUILD + "SHA256SUMS"}
         manifest_data = "".join(f"{entries[k]}  {k}\n" for k in sorted(entries)).encode()
@@ -427,7 +490,7 @@ if __name__ == "__main__":
                         help="on Windows wait below this physical and commit headroom")
     parser.add_argument("--addon", type=Path, help="keep the replay subdirectory beside the base kit")
     parser.add_argument("--elan", type=Path, help="optional verified Elan-4.2.4 directory or kit ZIP")
-    parser.add_argument("--elan-rebuild", type=Path, help="optional Elan-Rebuild ZIP from elan_kit.py")
+    parser.add_argument("--elan-rebuild", type=Path, help="optional Elan-Rebuild ZIP from elan_kit.py or elan_rebuild.py")
     parser.add_argument("--lean-rebuild", type=Path, help="optional Lean-Rebuild ZIP from lean_rebuild.py")
     inputs = ("kit", "builder", "portable", "replay", "modules")
     for key in inputs:

@@ -61,3 +61,5 @@ python -B tests/export/elan_check.py --kit ..\Lean-4.39 --exe "$($r.FullName)\el
 ```
 
 `--kit` 用于未产生输出的原始目录。[独立检查](../tests/export/elan_layout_check.py)解析布局和符号描述，并在修改 22 个结构字段后测试拒绝行为。`--reference` 和 `--run` 同时使用时会逐字节比较 179 项结果。[命令行复验](../tests/export/elan_check.py)使用临时用户目录，核对 28 项工具链、代理、执行程序及错误证明测试。
+
+想把这次构建结果用于整合包，在上面命令全部通过后，保留 `$r`、独立的重建 ZIP 和 `..\Elan-Tests\TESTS.json`。按[更新整合包](COMPLETE.md#从已验收的整合包更新)制作一个管理器和两个代理入口。

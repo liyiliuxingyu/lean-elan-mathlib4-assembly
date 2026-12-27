@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第九十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第九十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 91 阶段 · 同时重建 Windows 上的 Lean 与 Elan
+
+[整合包](windows/COMPLETE.md#从已验收的整合包更新)收录 12,326 份 Lean 相关汇编和 785 份 Elan 汇编。现代 Windows x64 下运行 `Test-All.cmd`，最后两组调用 [Elan](windows/ELAN-LINK.md) 和 [Lean](windows/LINK-SOURCES.md) 各自的手写 x64 链接器。两者都能从包内的汇编、清单和固定布局生成经核对的程序，无需外装链接器。
+
+- [代理打包器](windows/elan_proxies.py)使用已经重建并通过验证的 Elan 4.2.4 创建三个入口。Lean 与 Lake 代理选择同包工具链。[更新脚本](windows/update_complete.py)从经核对的整合包保留 SDK 和证明复核程序，同步更新 Studio 旁的 COFF 工具和手写内核检查器。
+- 独立的 [x64 汇编校验器](windows/VERIFY.md)可在更换磁盘后读取发布包，或按内置清单摘要验证解压目录。用 `VerifyAssembly.exe --batch --sources 目录` 可只检查汇编输入。它不会启动目录里的程序。
+- 处理自己的 Lean 文件可双击 [LeanAsmStudio.exe](windows/BUILDER.md#在窗口里编译)。默认路线从生成的 C 编译出 `Direct.obj`，还原 `Program.s`，再组装 `Program.o`。反汇编清单供查阅。完整证明复核仍要读取对应版本的模块缓存。Windows 7 的静态检查和自测仅覆盖便携目录。
 
 ## 第 90 阶段 · 直接从 785 份汇编重建 Windows Elan
 

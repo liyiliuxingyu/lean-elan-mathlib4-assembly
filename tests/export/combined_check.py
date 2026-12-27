@@ -9,7 +9,8 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "windows"))
-from combined import validate_name, components, ELAN, LIST, REBUILD, LEAN_REBUILD
+from combined import (validate_name, components, native_inventories, ELAN, LIST,
+                      REBUILD, LEAN_REBUILD)
 from replay import sha as hash_path, require, record
 
 
@@ -29,6 +30,8 @@ def check(folder, out):
     with_elan = (folder / ELAN).is_dir()
     with_rebuild = (folder / REBUILD).is_dir()
     with_lean = (folder / LEAN_REBUILD).is_dir()
+    native_elan = (folder / REBUILD / "ElanRebuild.exe").is_file()
+    before_elan = set((folder / REBUILD).glob("Run-*")) if native_elan else set()
     previous = set((folder / LEAN_REBUILD).glob("Run-*")) if with_lean else set()
     suites = 4 + int(with_elan) + int(with_rebuild) + int(with_lean)
     count = {4: b"four", 5: b"five", 6: b"six", 7: b"seven"}[suites]
@@ -66,8 +69,21 @@ def check(folder, out):
         require(b"PASS - Elan local toolchain, Lean and Lake proxies" in data, "missing Elan result")
         require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")
     if with_rebuild:
-        require(b"MATCH: 785 sources, 169 libraries, eight objects and ld.rsp verified." in data
-                and b"PASS - Elan-" in data and b"elan 4.2.4" in data, "missing Elan build")
+        if native_elan:
+            from elan_rebuild import verify_run
+            runs = set((folder / REBUILD).glob("Run-*")) - before_elan
+            require(len(runs) == 1 and b"Elan 4.2.4 matches the reference." in data,
+                    "missing Elan rebuild result")
+            run = runs.pop()
+            verify_run(run)
+            version = subprocess.run([run / "elan.exe", "--version"], cwd=tmp, timeout=60,
+                                     env=dict(env, ELAN_HOME=str(tmp / "version-home")),
+                                     stdin=subprocess.DEVNULL, capture_output=True,
+                                     creationflags=subprocess.CREATE_NO_WINDOW, check=True)
+            require(version.stdout.strip() == b"elan 4.2.4", "wrong rebuilt Elan version")
+        else:
+            require(b"MATCH: 785 sources, 169 libraries, eight objects and ld.rsp verified." in data
+                    and b"PASS - Elan-" in data and b"elan 4.2.4" in data, "missing Elan build")
         require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")
     require(result.returncode == 0, "combined test failure")
     if with_lean:
@@ -78,17 +94,18 @@ def check(folder, out):
         check_run(new.pop())
     print("Passed all suites. Rechecking installed files.", flush=True)
     require(hash_path(manifest) == before, "manifest changed")
-    found = set()
+    found = {}
     for line in manifest.read_text(encoding="utf-8").splitlines():
         digest, name = line.split("  ", 1)
         validate_name(name)
         f = (folder / name).resolve(strict=True)
         require(name not in found and f.is_relative_to(folder) and hash_path(f) == digest,
                 "file missing or changed: " + name)
-        found.add(name)
+        found[name] = digest
         if len(found) % 10000 == 0:
             print("Verified", len(found), "installed files", flush=True)
-    require(components(found) <= found and with_elan == (ELAN + "ELAN.json" in found) and
+    native_inventories(found)
+    require(components(found) <= found.keys() and with_elan == (ELAN + "ELAN.json" in found) and
             with_rebuild == (REBUILD + "Build-Elan.cmd" in found) and
             with_lean == (LEAN_REBUILD + "Build-Lean.cmd" in found), "missing component")
     record(out / "TESTS.json", dict(suites=suites, exit=result.returncode,

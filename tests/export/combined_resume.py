@@ -59,6 +59,41 @@ class Restore(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete Lean-Rebuild"):
             c.check(path)
 
+    def test_native_elan_profile(self):
+        import elan_rebuild as elan
+        names = c.ESSENTIAL | c.NATIVE_ELAN
+        required = c.components(names)
+        self.assertTrue(c.REBUILD_COMMON | c.NATIVE_ELAN <= required)
+        self.assertNotIn(c.REBUILD + "bin/ld.exe", required)
+        for marker in c.NATIVE_ELAN:
+            self.assertTrue(c.NATIVE_ELAN <= c.components([marker.swapcase()]))
+        with self.assertRaisesRegex(ValueError, "mixed Elan"):
+            c.components(required | c.REBUILD_FILES)
+        fake = {key: "1" * 64 for key in required}
+        with self.assertRaisesRegex(ValueError, "incomplete Elan"):
+            c.native_inventories(fake)
+        contents = {k[len(c.REBUILD):]: h for k, h in fake.items()
+                    if k.startswith(c.REBUILD) and k != c.REBUILD + c.LIST}
+        fake[c.REBUILD + c.LIST] = hashlib.sha256(elan.inventory_bytes(contents)).hexdigest()
+        with self.assertRaisesRegex(ValueError, "assembly sources"):
+            c.native_inventories(fake)
+
+    def test_native_lean_profiles(self):
+        layouts = c.LEAN_REBUILD + "Plan/lean.layout"
+        bare = c.components([layouts])
+        self.assertTrue(c.LEAN_REBUILD_COMMON <= bare)
+        self.assertEqual(sum(k.endswith(".layout") for k in bare), 9)
+        self.assertEqual(sum(k.startswith(c.LEAN_REBUILD + "Link/lib/") for k in bare), 32)
+        self.assertFalse(any(k.endswith(".rsp") for k in bare))
+        sources = c.components([c.LEAN_REBUILD + "Link-Sources/partial.s"])
+        self.assertIn(layouts, sources)
+        self.assertEqual(sum(k.startswith(c.LEAN_REBUILD + "Link-Sources/") for k in sources), 32)
+        self.assertFalse(any(k.startswith(c.LEAN_REBUILD + "Link/") for k in sources))
+        with self.assertRaisesRegex(ValueError, "mixed Lean"):
+            c.components(sources | c.LEAN_REBUILD_FILES)
+        with self.assertRaisesRegex(ValueError, "kit changed"):
+            c.native_inventories({k: "2" * 64 for k in sources})
+
     def member(self, n):
         return self.dest / c.FOLDER / self.names[n]
 

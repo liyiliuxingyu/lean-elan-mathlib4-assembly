@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第九十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第九十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -110,11 +110,15 @@
 
 第 90 阶段的 [Elan 链接器](windows/ELAN-LINK.md)使用 `ELAN_COFF`，与前三版 Lean 重建驱动共用源码。复验要用 GNU 参考构建的 `link.map`、`elan.exe` 和原始 178 项输入。`tests/export/elan_layout_check.py --kit <干净目录> --reference <参考目录> --run <新输出>` 可逐文件核对。改共用链接器时还需重建第 85、87、89 阶段的 Lean 驱动，检查历史版本的结果。
 
+第 91 阶段将两套汇编重建包和经过验证的[三个 Elan 入口](windows/elan_proxies.py)合入[整合包](windows/COMPLETE.md#从已验收的整合包更新)。保留第 85 阶段的原始 ZIP，可用 [update_complete.py](windows/update_complete.py) 直接更新。若修改重建输入、代理或工具版本，需要更新相应的基线并复测。完整验收会核对两个新建的 `Run-*` 目录，检查 25 项和 179 项结果，以及新生成的 `elan.exe --version`。
+
+发布第 91 阶段之后的新版本时，在单独核对压缩包、内部清单和各个文件后更新 [verify-packages.json](windows/verify-packages.json)。按[校验器说明](windows/VERIFY.md)重新构建、执行边界和反例测试，再核对实际发布文件。校验器放在被核对的 ZIP 外部。
+
 先读 [Windows 验收与复验步骤](windows/README.md)。第 25 阶段在 Windows 11 x64 上增加了原生程序、图形界面、UInt64 的直接 COFF 输出、离线 Elan、v2 缓存检查和独立的 v5 元数据读取入口。原 Linux 工作流仍在下文。
 
 现代系统请看[整合包与证明复核](windows/COMPLETE.md)。`python -B tests/export/replay_check.py` 可在不安装 Lean 的情况下检查报告解析、去重、断点复用和 ZIP 清单。全库复核使用上游 `Lean.Replay` 和指定快照的完整私有缓存，不能记入手写汇编检查器的通过数。
 
-修改 [Windows 整合包](windows/combined.py)时，执行 `python -B tests/export/combined_resume.py`。测试包括模拟内存不足、保留已验证 ZIP、重读先前文件、拒绝混用不同清单及保留本地改动。完成后再用 [combined_check.py](tests/export/combined_check.py) 在带中文和空格的路径下复验五组自测和磁盘上的文件。
+修改 [Windows 整合包](windows/combined.py)时，执行 `python -B tests/export/combined_resume.py` 和 `python -B tests/export/elan_proxies_check.py`。测试包括模拟内存不足、保留已验证 ZIP、重读先前文件、拒绝混用不同清单及保留本地改动。完成后再用 [combined_check.py](tests/export/combined_check.py) 在带中文和空格的路径下复验七组自测和磁盘上的文件。
 
 第 47 阶段的 [Windows 源码重建](windows/BOOTSTRAP.md)验收了 SDK、自举后的链接与全库基线重放。`tests/export/rebuild_check.py` 检查重建状态、缓存文件、归档与依赖失败传播。重建 Mathlib 要使用冻结的源码、9 个 ProofWidgets 资源、2 份 JSON 配置和完全重建的 SDK。等所有模块完成，再比较生成的 C、汇编、目标文件、原始缓存及各组证明重放记录。
 

@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Independent checks for the assembly release verifier. No toolchain is launched by it."""
+import argparse
+from copy import deepcopy
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "windows"))
+from verify_build import PROFILE, PROGRAM, records, build
+from rebuild_sdk import require, digest
+
+
+def check_catalog(catalog):
+    table = records(catalog)
+    require(".zero 64" in table and "archives:" in table and "manifests:" in table,
+            "missing catalog guard")
+    for field, value in (("sha256", "0" * 63), ("bytes", True), ("label", "x\n.byte 0"),
+                         ("archive", "../test"), ("extra", 2)):
+        bad = deepcopy(catalog)
+        bad["packages"][0][field] = value
+        try:
+            records(bad)
+        except ValueError:
+            continue
+        raise AssertionError(field)
+    print("Catalog rejected malformed fields", flush=True)
+
+
+def fixture(root):
+    names = {"Elan-Rebuild/Unit.s": b"Elan\n",
+             "Lean-Rebuild/资料 空格.s": b"Lean\n",
+             "Lean-Builder/Other.s": b"outside the two kits\n",
+             "Extra.txt": b""}
+    for k, data in names.items():
+        path = root / k
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    body = "".join(f"{digest(data)}  {k}\n" for k, data in sorted(names.items())).encode()
+    (root / "SHA256SUMS.txt").write_bytes(body)
+    sample = b"assembly release check\n"
+    meta = dict(schema=1, packages=[dict(label="Test", archive="Test.zip",
+                sha256=digest(sample), bytes=len(sample), folder="LeanAsm", paired=True,
+                manifest="SHA256SUMS.txt", files=len(names), sources=2,
+                list_sha256=digest(body), list_bytes=len(body))])
+    return body, names, sample, meta
+
+
+def command(program, cwd, *args, code=0, marker=b""):
+    env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR", "COMSPEC") if k in os.environ}
+    env.update(PATH="", TEMP=str(cwd), TMP=str(cwd))
+    result = subprocess.run([str(program), "--batch", *args], cwd=cwd, env=env,
+                            stdin=subprocess.DEVNULL, capture_output=True, timeout=1800,
+                            creationflags=subprocess.CREATE_NO_WINDOW)
+    require(result.returncode == code and marker in result.stdout and not result.stderr and
+            (code == 0 or b"PASS" not in result.stdout),
+            repr((args, result.returncode, result.stdout[-360:], result.stderr[-120:])))
+    return result.stdout
+
+
+def fixtures(work):
+    root = work / "空格 & (1)!"
+    manifest, data, example, catalog = fixture(root)
+    exe = work / PROGRAM
+    check_catalog(catalog)
+    standalone = root / "Elan-Rebuild"
+    plain = f'{digest(data["Elan-Rebuild/Unit.s"])}  Unit.s\n'.encode()
+    (standalone / "SHA256SUMS").write_bytes(plain)
+    catalog["packages"].append(dict(label="Bare", archive="Bare.zip", sha256=digest(b"bare"),
+        bytes=4, folder="Lean-Rebuild", manifest="SHA256SUMS", files=1, sources=1,
+        list_sha256=digest(plain), list_bytes=len(plain), paired=False))
+    build(exe, catalog)
+    archive = work / "任意 名称.zip"
+    archive.write_bytes(example)
+
+    def check(*args, **opts):
+        return command(exe, work, *args, **opts)
+
+    check("--help", marker=b"VerifyAssembly / Windows x64")
+    check(code=2)
+    check("--bad", root, code=2)
+    check("--sources", archive, code=2)
+    check("--sum", root, code=2)
+    check(work / "missing", code=1, marker=b"FAIL")
+    check(work, code=1, marker=b"unrecognized manifest")
+    check(archive, marker=b"PASS - archive matches Test")
+    archive.write_bytes(b"!" + example[1:])
+    check(archive, code=1, marker=b"unknown or changed")
+    for size in (0, 1, 55, 56, 63, 64, 65, 524287, 524288, 524289, 1048591):
+        block = (bytes(range(256)) * ((size + 255) // 256))[:size]
+        archive.write_bytes(block)
+        check("--sum", archive, marker=b"SHA-256 " + hashlib.sha256(block).hexdigest().encode())
+    print("Checked archive identity, CLI and eleven hash lengths", flush=True)
+    check(standalone, marker=b"listed files verified: 1")
+    check("--sources", standalone, marker=b"assembly sources verified: 1")
+    check(root, marker=b"listed files verified: 4")
+    check("--sources", root, marker=b"assembly sources verified: 2")
+    first = "Lean-Rebuild/资料 空格.s"
+    (root / first).write_bytes(b"changed")
+    check("--sources", root, code=1, marker=first.encode())
+    check(root, code=1, marker=first.encode())
+    (root / first).write_bytes(data[first])
+    extra = root / "Extra.txt"
+    extra.write_bytes(b"new")
+    check("--sources", root, marker=b"assembly sources verified: 2")
+    check(root, code=1, marker=b"Extra.txt")
+    extra.rename(root / "edited.txt")
+    check(root, code=1, marker=b"Extra.txt")
+    check("--sources", root, marker=b"assembly sources verified: 2")
+    extra.write_bytes(b"")
+    check(root, marker=b"listed files verified: 4")
+    index = root / "SHA256SUMS.txt"
+    index.write_bytes(manifest[:66] + b"../" + manifest[69:])
+    check(root, code=1, marker=b"unrecognized manifest")
+    check("--sources", root, code=1, marker=b"unrecognized manifest")
+    index.write_bytes(manifest)
+    index.rename(root / "SHA256SUMS")
+    check(root, code=1, marker=b"unrecognized manifest")
+    require((root / "edited.txt").read_bytes() == b"new", "checker changed local contents")
+    print("Checked both directories, selective checks, Unicode, missing files and changed lists",
+          flush=True)
+
+
+def release(exe, inputs, work):
+    data = json.loads(PROFILE.read_bytes())
+    check_catalog(data)
+    table = {row["sha256"]: row for row in data["packages"]}
+    manifests = {row["list_sha256"]: row for row in data["packages"] if "manifest" in row}
+    command(exe, work, "--help", marker=b"VerifyAssembly / Windows x64")
+    for path in inputs:
+        if path.is_file():
+            with path.open("rb") as src:
+                h = hashlib.file_digest(src, "sha256").hexdigest()
+            item = table[h]
+            require(item["bytes"] == path.stat().st_size, "wrong file size")
+            result = command(exe, work, path, marker=b"PASS - archive matches " + item["label"].encode())
+            require(h.encode() in result, "checksum differs")
+        else:
+            listing = path / "SHA256SUMS.txt"
+            if not listing.exists():
+                listing = path / "SHA256SUMS"
+            item = manifests[digest(listing.read_bytes())]
+            command(exe, work, "--sources", path,
+                    marker=f'assembly sources verified: {item["sources"]}\r\n'.encode())
+            command(exe, work, path, marker=f'listed files verified: {item["files"]}\r\n'.encode())
+        print("Matched", item["label"], path.name, flush=True)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--fixtures", action="store_true", help="build and test an independent mini kit")
+    p.add_argument("--exe", type=Path, help="check a freshly built release verifier")
+    p.add_argument("inputs", type=Path, nargs="*", help="published archives or clean directories")
+    opts = p.parse_args()
+    if opts.inputs and not opts.exe:
+        p.error("release inputs require --exe")
+    if not opts.fixtures and not opts.exe:
+        check_catalog(json.loads(PROFILE.read_bytes()))
+    else:
+        with tempfile.TemporaryDirectory(prefix="check-kit-") as tmp:
+            work = Path(tmp).resolve()
+            if opts.fixtures:
+                fixtures(work)
+            if opts.exe:
+                release(opts.exe.resolve(strict=True),
+                        [path.resolve(strict=True) for path in opts.inputs], work)

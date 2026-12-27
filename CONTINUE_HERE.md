@@ -1,12 +1,14 @@
 # 接续说明
 
-当前基线是第七十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第七十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
 [Linux](linux/README.md) 和 [Windows](windows/README.md) 分目录维护构建、目标格式和发布。两边复用根目录下的实现和样例。提交共用内核改动前，在 Linux 运行 `make -C linux -j4 test`，在 Windows 运行 `python -B windows/build.py --tests` 和 `python -B windows/check.py`。程序通过 `--compile-u64-o` 直接生成对应平台的目标文件。
 
 `--disassemble-u64-o` 从同平台的直接输出恢复 GNU 汇编。改动指令选择、栈布局或封装格式时，同步检查 [编码器](lean4/uint64-x64.inc)、[读取器](lean4/uint64-decode.inc) 和[往返测试](tests/uint64/recover.py)。两端都应先核对汇编文本，再实际链接并运行。
+
+[运行时建库](tools/PACK.md#从运行时汇编直接建库)复用同一个 `lean-pack`。改动 [pack-images.inc](lean4/pack-images.inc) 或 [pack-index.inc](lean4/pack-index.inc) 时，用 [pack_check.py](tests/export/pack_check.py) 检查两种格式、成员顺序、符号和错误输入。另用 [runtime_pack.py](tests/export/runtime_pack.py) 校对参考数据和完整输入。主库和三份支持库都要重新链接复验。
 
 [运行时模式](tools/RECOVERY.md#整份运行时目标文件的回编)使用 `lean-object --image`。改动 [image-layout.inc](lean4/image-layout.inc) 时，在 Windows 和 Linux 上用 [image_check.py](tests/export/image_check.py) 验证两种格式、单字节改动及错误输入。用 [runtime_images.py](tools/runtime_images.py) 对照 [346 个原始输入的验收结果](tests/export/IMAGE-RESULTS.json)。普通模式仍需运行原有模块回归。
 

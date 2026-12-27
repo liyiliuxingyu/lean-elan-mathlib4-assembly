@@ -36,6 +36,11 @@ mkdir "%dir%" || goto program_error
 "bin\lean.exe" --link-u64-o "%dir%\Six.o" "%dir%\Six.exe" || goto program_error
 "%SystemRoot%\System32\fc.exe" /b "examples\Mix.exe" "%dir%\Mix.exe" >nul || goto program_error
 "%SystemRoot%\System32\fc.exe" /b "examples\Six.exe" "%dir%\Six.exe" >nul || goto program_error
+"bin\lean-pack.exe" --archive "examples\Images" "%dir%\images" || goto archive_error
+"%SystemRoot%\System32\fc.exe" /b "examples\ImageExpected.a" "%dir%\images\libImages.a" >nul || goto archive_error
+del /q "%dir%\images\libImages.a" || goto archive_error
+rmdir "%dir%\images" || goto archive_error
+echo PASS - image archive and symbol index
 del /q "%dir%\Mix.exe" "%dir%\Six.exe" "%dir%\Six.o" || goto program_error
 rmdir "%dir%" || goto program_error
 echo PASS - standalone UInt64 compiler and linker
@@ -46,6 +51,10 @@ echo PASS - desktop assembly edit and link
 exit /b 0
 :editor_error
 echo FAIL - desktop assembly edit and link.
+set "rc=1"
+exit /b 1
+:archive_error
+echo FAIL - image archive or symbol index. Check the TEMP folder.
 set "rc=1"
 exit /b 1
 :program_error

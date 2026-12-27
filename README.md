@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 75 阶段 · 用手写汇编重建内核、运行时和求解器的静态库
+
+Windows 把 `examples\Images` 拖到 [Build-Library.cmd](windows/Build-Library.cmd)。在任一平台也可执行 `bin/lean-pack --archive examples/Images NewImages`，将 `NewImages/libImages.a` 和 `examples/ImageExpected.a` 逐字节比较。该项测试也已加入 [Win7-Test.cmd](windows/Win7-Test.cmd)。
+
+[完整模式](tools/PACK.md#从运行时汇编直接建库)用 `--images` 读取第 74 阶段的汇编，重建三份带索引的库、程序入口和配套文件。两端都能处理 COFF 和 ELF。工具从目标文件符号表重新生成索引，无须原始目标文件、归档工具或外部汇编器。Windows 本机构建的 18 个文件与 Linux 虚拟机构建的 12 个文件均与[参考值](tools/image-inputs.json)一致。
+
+两端另用 `lean-pack` 将各自的 12,120 个模块重建成主库和五个入口。用相应平台的链接器、启动文件和系统库重新链接后，[Windows 的 9 个和 Linux 的 7 个程序](tests/export/ASSEMBLY-RESULTS.json)均与参考程序逐字节相同。Windows [编译工具包](windows/BUILDER.md#从工作副本构建)也能直接使用这个 `Support` 目录。
 
 ## 第 74 阶段 · 保留内核和运行时目标文件的完整布局
 

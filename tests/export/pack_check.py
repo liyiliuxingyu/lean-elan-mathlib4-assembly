@@ -28,7 +28,78 @@ def run(*argv, fail=False):
     return r
 
 
+def check_images(exe, base):
+    from pack_fixture import image_fixture
+    from image_fixture import reference
+    import object_fixture
+    import elf_fixture
+
+    for platform in ("windows", "linux"):
+        folder = base / (platform + " 新库")
+        folder.mkdir()
+        files, expected_image = image_fixture(platform)
+        for name, data in files.items():
+            (folder / name).write_bytes(data)
+        out = base / (platform + " 输出")
+        run(exe, "--archive", folder, out)
+        check((out / "libImages.a").read_bytes() == expected_image)
+        run(exe, "--archive", folder, out, fail=True)
+        check((out / "libImages.a").read_bytes() == expected_image)
+
+        missing = base / (platform + " edited")
+        for mode in ("--images", "--check-images", "--bad-mode"):
+            run(exe, mode, folder, *([] if mode == "--check-images" else [missing]), fail=True)
+            check(not missing.exists())
+
+        def reject():
+            run(exe, "--archive", folder, missing, fail=True)
+            check(not missing.exists())
+
+        table = folder / "MEMBERS.tsv"
+        rows = table.read_bytes()
+        for invalid in [rows[:-1], rows[:70], rows + b"\n", rows + rows,
+                        rows.replace(b"s009", b"u015"), rows.replace(b"s009", b"S009"),
+                        rows.replace(b"u015", b"../x"), rows.replace(b"u015", b"x/01"),
+                        rows.replace(b"u015", b"u:00"), rows.replace(b"u015", b"u014"),
+                        rows.replace(b".o\t", b".a\t"), rows.replace(b".o\t", b".o "),
+                        rows[:7] + b"x" + rows[8:]]:
+            table.write_bytes(invalid)
+            reject()
+        table.write_bytes(rows)
+        source = folder / "u015.s"
+        for bad in [files["u015.s"][:-1], files["u015.s"].replace(b"\tje\t", b"\tjne\t")]:
+            source.write_bytes(bad)
+            reject()
+        # The outer digest is correct. Mixing targets must still fail.
+        original = object_fixture.sample() if platform == "windows" else elf_fixture.sample()
+        other = elf_fixture.sample() if platform == "windows" else object_fixture.sample()
+        source.write_bytes(reference(other, platform != "windows"))
+        table.write_bytes(rows.replace(digest(original).encode(), digest(other).encode()))
+        reject()
+
+        # Ensure that the index follows the reconstructed symbol, including
+        # its name in the string table or inline COFF record.
+        changed = original.replace(b"demo", b"diff")
+        source.write_bytes(reference(changed, platform == "windows").replace(b"demo", b"diff"))
+        table.write_bytes(rows.replace(digest(original).encode(), digest(changed).encode()))
+        run(exe, "--archive", folder, missing)
+        check((missing / "libImages.a").read_bytes() == expected_image.replace(b"demo", b"diff"))
+        missing = base / (platform + " no output")
+        if platform == "windows":
+            # An auxiliary count must not skip beyond the COFF table.
+            broken = bytearray(changed)
+            broken[268 + 8*18 + 17] = 255
+        else:
+            broken = bytearray(changed)
+            broken[104 + 3*24:104 + 3*24 + 4] = b"\xff" * 4
+        source.write_bytes(reference(broken, platform == "windows").replace(b"demo", b"diff"))
+        table.write_bytes(rows.replace(digest(original).encode(), digest(broken).encode()))
+        reject()
+        print(platform, "image archive: exact index, renamed symbol, mixed targets and invalid rows checked")
+
+
 def verify(exe, base):
+    check_images(exe, base)
     platform = "windows" if os.name == "nt" else "linux"
     check(b"Usage" in run(exe, "--help").stdout)
     run(exe, fail=True)

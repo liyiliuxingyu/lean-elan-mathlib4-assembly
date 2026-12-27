@@ -27,6 +27,37 @@ bin/lean-pack examples/Library NewLibrary
 3. 给全库预留约 2 GiB 可用内存和 2 GiB 输出空间。每 1,024 个库成员会显示一次进度。库内成员名沿用 `m000000.o` 起的编号。五个程序入口写到 `programs`。另外保留两份清单和 14 份许可文件，合计 22 个文件。源码不复制到输出目录。
 4. 继续按[运行时和链接步骤](ASSEMBLY.md#windows-x64)使用生成的 `Native`。链接仍需配套运行时、启动文件、系统库和工具链。程序字节相同只能验证构建结果，不能代替证明检查。
 
+## 从运行时汇编直接建库
+
+以下两种模式都能在任一平台处理本项目的 x86-64 COFF 和 ELF64 定长文本。目标格式由输入决定。同一库内不能混用格式。常规 `PortableRecovery` 仍按主机平台选择。
+
+```bat
+bin\lean-pack.exe --archive examples\Images NewImages
+fc /b examples\ImageExpected.a NewImages\libImages.a
+bin\lean-pack.exe --check-images ..\Windows-Runtime-Images
+bin\lean-pack.exe --images ..\Windows-Runtime-Images Support
+```
+
+```sh
+bin/lean-pack --archive examples/Images new-images
+cmp examples/ImageExpected.a new-images/libImages.a
+bin/lean-pack --check-images ../Linux-Runtime-Images
+bin/lean-pack --images ../Linux-Runtime-Images Support
+```
+
+前两条只使用便携包。后两条需要单独解压的 [Runtime-Images 目录](RECOVERY.md#整份运行时目标文件的回编)，也能按该页步骤从参考目标文件导出。Windows 可把 `examples\Images` 或含 `TARGET.txt` 的整个输入目录拖到 `Build-Library.cmd`。目录内不需要原始 `.o` 或 `.a` 文件。
+
+- `--archive` 生成一份 `libImages.a`。`MEMBERS.tsv` 每行依次写六字节名称（`u000.o` 到 `u999.o` 或 `s000.o` 到 `s999.o`）、一个制表符、目标文件的 64 位小写十六进制 SHA-256 和 LF。每个名称只用一次。工具读取同名的 `.s` 并按行序建库。若主动修改了一份汇编，先用 `lean-assemble` 单独组装它，复查改动并更新对应摘要，再使用此模式。
+- `--check-images` 检查完整组合，不创建目录。`--images` 还会创建 `Support`。`TARGET.txt` 为 `windows` 或 `linux` 加 LF。`Core`、`Runtime`、`Solver` 各有 41、34、92 个成员。`Programs` 目录有 Windows 的 7 个或 Linux 的 5 个独立对象，`Metadata` 提供清单和许可。每个目标文件分组都按自己的 `MEMBERS.tsv` 遍历，元数据文件名另由内置列表指定。`UNITS.tsv` 与 `IMAGES.json` 用于查阅，组装不依赖这两份报告。
+- [建库器](../lean4/pack-images.inc)从新组装的符号表重新建立索引，包括 COFF 外部定义及弱别名，ELF 的全局、弱和 GNU 唯一符号。跳过未定义引用。完整模式在写出前还逐项比较[固定名称和摘要](../lean4/pack-profiles.inc)。本版匹配 [Windows 的 18 个文件和 Linux 的 12 个文件](image-inputs.json)。这项检查会拒绝修改过的库、入口、许可或元数据。
+- 链接时将 `Support` 与同平台的 `Native` 配对，见 [Windows](ASSEMBLY.md#windows-x64) 和 [Linux](ASSEMBLY.md#linux-x86-64)。打包器不执行输入，也不负责最后的可执行程序链接。
+
+[完整验收](../tests/export/runtime_pack.py)逐一核对成品、库成员、单库模式、已有目录保护和 8 种错误输入。可指定一个或多个已解压的目录。省略所有参数时只核对源码中的两套参考值。
+
+```sh
+python -B tests/export/runtime_pack.py --exe build/windows/bin/lean-pack.exe Windows-Runtime-Images Linux-Runtime-Images
+```
+
 ## 实现边界
 
 - [清单解析](../lean4/pack-manifest.inc)只处理当前导出格式。模块名限 200 个 ASCII 字节，由字母、数字、下划线和单引号组成的非空段以点分隔。输出路径来自固定名称和受限编号。外层文件路径可以有中文或空格。

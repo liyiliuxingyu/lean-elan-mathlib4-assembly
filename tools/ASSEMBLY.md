@@ -54,6 +54,8 @@ python -B tools/assembly_only.py restore $src --sha256 $hash --clang-dir $llvm `
     --cache "$res/cache" --out "$res/Native" --jobs 2
 ```
 
+使用定长文本包时，可用[纯汇编建库器](PACK.md#从运行时汇编直接建库)直接生成 `Support`，跳过下面对应平台的运行时组装步骤。它同时支持两个目标格式。继续使用相应的链接命令，模块库放在 `Native`。
+
 ## Windows x64
 
 用 `$target = 'Windows'` 对应的变量和输出。运行时归档含 77 个 Lean 运行时单元、92 个求解器单元及 5 个额外入口或辅助文件。链接时仍需要 CLANG64 的链接器、启动文件与配套库。

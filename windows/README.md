@@ -34,6 +34,8 @@ bin\lean-assemble.exe --check restored.s examples\Demo.o
 
 已有本项目的 AMD64 COFF `.o` 时，可直接[从目标文件恢复汇编](../tools/RECOVERY.md)，包括符号和重定位。工具会重新组装并比较新旧目标文件。
 
+要同时重建内核、运行时和求解器，解压单独的 `Windows-Runtime-Images`，把含 `TARGET.txt` 的目录拖到 `Build-Library.cmd`。或执行 `bin\lean-pack.exe --images ..\Windows-Runtime-Images NewSupport`。可先拖入便携包的 `examples\Images`，将生成的 `libImages.a` 与 `examples\ImageExpected.a` 比较。`Win7-Test.cmd` 也会自动比较。见[用汇编重建运行时库](../tools/PACK.md#从运行时汇编直接建库)。
+
 ## 先运行便携包
 
 想弄清 Lean 生成 C、汇编和目标文件之间的关系，可以先读 [Lean 编译对照实验](LAB.md)。文中用同一个函数逐条解释两套工具的实际输出。

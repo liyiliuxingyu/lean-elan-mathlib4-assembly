@@ -69,12 +69,14 @@ Program.lean → Program.c → Direct.obj → Program.s → Program.o → Progra
 需要本机 GNU `as`、`ld`、Python、Clang 23.1.7 的 MSYS2 clang64 目录副本、同版 Lean 头文件、静态库和完整的[离线包](RUNTIME.md)。命令示范在仓库根目录运行。`--checker` 取自 `python -B windows/build.py --tests` 的输出，同目录还要有该次构建的 `lean-object.exe` 和 `lean-assemble.exe`。整合打包时，驱动和便携包内的两个转换程序须分别匹配。按本机情况调整输入路径，避免在原安装目录编译。
 
 ```powershell
-python -B windows/builder.py --out build/drop/Lean-Builder --kit build/drop/Lean-4.39 --native build/native-win --runtime build/runtime-win --toolchain ../copy/tc --llvm ../copy/clang64 --checker build/windows/bin/lean-v5-check.exe
+python -B windows/builder.py --out build/drop/Lean-Builder --kit build/drop/Lean-4.39 --native build/native-win --support build/Support --toolchain ../copy/tc --llvm ../copy/clang64 --checker build/windows/bin/lean-v5-check.exe
 python -B windows/builder.py --verify build/drop/Lean-Builder
 python -B tests/export/builder_check.py build/drop/Lean-Builder --out build/probe-check
 python -B tests/export/builder_check.py build/drop/Lean-Builder --everything --out build/everything-check
 python -B windows/builder.py --pack build/drop/Lean-Builder --archive build/Lean-Builder-Windows-x64.zip
 ```
+
+此例的 `--support` 指向 [`lean-pack --images`](../tools/PACK.md#从运行时汇编直接建库) 生成的 Windows 目录。打包器核对三份归档的索引、独立对象和许可，并与离线工具链的清单比对。若使用原有的 C++ 和 CaDiCaL 构建目录，可改用 `--runtime build/runtime-win --solver build/solver-win`。不含独立求解器的早期 SDK 只传 `--runtime`。
 
 [打包器](builder.py)通过 `lean.h` 和带入口的 C 文件使用的 `windows.h` 收集所需头文件。预置了当前 Lean 后端、目标和静态链接所需的 LLVM 文件。没有提供完整的通用 C/C++ 开发环境。打包时按 `BUILDER.json` 列出的文件写入 ZIP，再读回所有成员校验 SHA-256。额外的编译产物不会进入压缩包。
 

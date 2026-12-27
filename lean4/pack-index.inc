@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# GNU archive writer for the manifest's short mNNNNNN.o member names.
+# GNU archive writer for short member names from either manifest.
 # Accumulate big-endian member offsets and NUL-terminated export names
 # ahead of the body. Once their sizes are known, move the index into place.
 .ifdef LEANASM_COFF
@@ -9,7 +9,7 @@
 .endif
 pk_magic: .ascii "!<arch>\n"
 pk_member_header:
-    .ascii "m000000.o/      0           0     0     644               \140\n"
+    .ascii "                0           0     0     644               \140\n"
 .if (.-pk_member_header)!=60
 .error "member header size"
 .endif
@@ -65,6 +65,12 @@ pk_index_header:
     inc dword ptr [rip+pk_found_init]
 1:  cmp dword ptr [rip+pk_program],-1
     jne .Lca_ret
+    mov ecx,[r8+CN_LEN]
+    mov rsi,[r8+CN_PTR]
+# RSI name, ECX length. Image mode reads the finished object symbol table.
+.Lpk_add_name:
+    test ecx,ecx
+    jz .Lpk_bad
     mov r9,[rip+pk_base]
     mov edx,[rip+pk_symbols]
     cmp edx,PK_OFFSETS/4
@@ -73,13 +79,11 @@ pk_index_header:
     mov [r9+rdx*4],eax
     inc dword ptr [rip+pk_symbols]
     mov eax,[rip+pk_names]
-    mov ecx,[r8+CN_LEN]
     lea edx,[rax+rcx+1]
     cmp edx,PK_PREFIX-PK_OFFSETS-4096
     ja .Lpk_full
     mov [rip+pk_names],edx
     lea rdi,[r9+rax+PK_OFFSETS]
-    mov rsi,[r8+CN_PTR]
     rep movsb
     mov byte ptr [rdi],0
     ret
@@ -105,8 +109,11 @@ pk_index_header:
     rep movsb
     mov rdi,r12
     mov rsi,[rip+pk_col+3*8]
-    mov ecx,9
+    mov ecx,[rip+pk_length+3*4]
+    cmp ecx,15
+    ja .Lpk_row
     rep movsb
+    mov byte ptr [rdi],47
     lea rdi,[r12+48]
     mov eax,[rip+pk_object_size]
     call .Lpk_decimal

@@ -65,6 +65,35 @@ def fixture(platform, count=2):
     return data, library
 
 
+def image_fixture(platform):
+    """Use deterministic image sources with independent GNU index bytes."""
+    from image_fixture import reference
+    if platform == "windows":
+        import object_fixture as obj
+    elif platform == "linux":
+        import elf_fixture as obj
+    else:
+        raise ValueError(platform)
+    _, expected = fixture(platform)
+    files = {}
+    table = []
+    for i, (name, symbol) in enumerate([("u015", b"demo"), ("s009", b"demq")]):
+        raw = obj.sample().replace(b"demo", symbol)
+        files[name + ".s"] = reference(raw, platform == "windows").replace(b"demo", symbol)
+        table.append(f"{name}.o\t{digest(raw)}\n")
+        expected = expected.replace(f"m{i:06}.o/".encode(), (name + ".o/   ").encode())
+    files["MEMBERS.tsv"] = "".join(table).encode("ascii")
+    return files, expected
+
+
+def write_images(platform, folder):
+    data, lib = image_fixture(platform)
+    folder.mkdir(parents=True)
+    for name, content in data.items():
+        (folder / name).write_bytes(content)
+    (folder.parent / "ImageExpected.a").write_bytes(lib)
+
+
 def write_example(platform, folder, count=2):
     data, lib = fixture(platform, count)
     folder.mkdir(parents=True)
@@ -83,3 +112,5 @@ def expected(library):
 if __name__ == "__main__":
     archive = write_example(sys.argv[1], Path(sys.argv[2]))
     print(digest(archive))
+    if len(sys.argv) == 4:
+        write_images(sys.argv[1], Path(sys.argv[3]))

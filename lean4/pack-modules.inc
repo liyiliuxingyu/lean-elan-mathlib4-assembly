@@ -132,6 +132,8 @@ pk_empty:       .byte 0
 # check, not a signature. Only use a previously authenticated archive.
 .Lpk_build:
     cld
+    cmp dword ptr [rip+rp_mode],0
+    jne .Lrp_start
     lea rdi,[rip+pk_meta_file]
     lea rsi,[rip+pk_meta]
     mov edx,PK_META
@@ -378,3 +380,4 @@ pk_empty:       .byte 0
 .include "lean4/pack-manifest.inc"
 .include "lean4/pack-catalog.inc"
 .include "lean4/pack-index.inc"
+.include "lean4/pack-images.inc"

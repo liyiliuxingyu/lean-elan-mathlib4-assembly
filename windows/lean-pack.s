@@ -17,7 +17,13 @@ pack_path:    .skip 65536
 pack_help:
     .ascii "Usage: lean-pack.exe SOURCE_DIRECTORY NEW_DIRECTORY\n"
     .ascii "       lean-pack.exe --check SOURCE_DIRECTORY\n"
-    .asciz "Use an extracted, trusted Windows PortableRecovery archive.\n"
+    .ascii "       lean-pack.exe --images RUNTIME_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-pack.exe --check-images RUNTIME_IMAGES\n"
+    .ascii "       lean-pack.exe --archive MEMBER_DIRECTORY NEW_DIRECTORY\n"
+    .asciz "Only use trusted LeanAsm exports. See tools/PACK.md.\n"
+pack_images: .short 45,45,105,109,97,103,101,115,0
+pack_archive: .short 45,45,97,114,99,104,105,118,101,0
+pack_verify_images: .short 45,45,99,104,101,99,107,45,105,109,97,103,101,115,0
 pack_check:    .short 45,45,99,104,101,99,107,0
 pack_option:   .short 45,45,104,101,108,112,0
 
@@ -34,6 +40,8 @@ win_start:
     test rax,rax
     jz .Lpk_usage
     mov rbx,rax
+    cmp dword ptr [rip+pack_argc],4
+    je .Lrp_args
     cmp dword ptr [rip+pack_argc],3
     je .Lpk_args
     cmp dword ptr [rip+pack_argc],2
@@ -49,7 +57,39 @@ win_start:
 .Lpk_usage:
     lea rsi,[rip+pack_help]
     jmp .Lpk_stop
+.Lrp_args:
+    mov rdi,[rbx+8]
+    lea rsi,[rip+pack_images]
+    mov ecx,9
+    repe cmpsw
+    mov eax,1
+    je 1f
+    mov rdi,[rbx+8]
+    lea rsi,[rip+pack_archive]
+    mov ecx,10
+    repe cmpsw
+    jne .Lpk_usage
+    mov eax,2
+1:  mov [rip+rp_mode],eax
+    mov rax,[rbx+24]
+    cmp word ptr [rax],0
+    je .Lpk_usage
+    mov [rip+pack_output],rax
+    mov rax,[rbx+16]
+    mov [rip+pack_input],rax
+    jmp .Lpk_build
 .Lpk_args:
+    mov rdi,[rbx+8]
+    lea rsi,[rip+pack_verify_images]
+    mov ecx,15
+    repe cmpsw
+    jne .Lrp_normal
+    mov dword ptr [rip+pk_check],1
+    mov dword ptr [rip+rp_mode],1
+    mov rax,[rbx+16]
+    mov [rip+pack_input],rax
+    jmp .Lpk_build
+.Lrp_normal:
     mov rdi,[rbx+8]
     cmp word ptr [rdi],0
     je .Lpk_usage

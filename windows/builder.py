@@ -129,11 +129,14 @@ def assemble(args, dst):
         lib = dst / "lib"
         lib.mkdir()
 
-        def run(tool, *argv):
-            subprocess.run([llvm / "bin" / (tool + ".exe"), *argv], cwd=lib,
-                           check=True, stdin=subprocess.DEVNULL, timeout=60)
+        if args.support:
+            copy(rt / "utf8.o", "lib/utf8.o", history["files"]["utf8.o"])
+        else:
+            def run(tool, *argv):
+                subprocess.run([llvm / "bin" / (tool + ".exe"), *argv], cwd=lib,
+                               check=True, stdin=subprocess.DEVNULL, timeout=60)
 
-        assemble_utf8(lib, run)
+            assemble_utf8(lib, run)
         require(hash_path(lib / "utf8.o") == history["files"]["utf8.o"],
                 "manifest object differs from the compiler")
     build_driver(dst, utf8)
@@ -152,9 +155,15 @@ def assemble(args, dst):
     require(solver_hash == history.get("solver_build_sha256") and bool(solver_hash) == bool(args.solver),
             "use the same --solver setting as the offline kit")
     if args.solver:
-        import solver_archive
         solver = args.solver.resolve(strict=True)
-        solver_archive.verify(solver)
+        if args.support:
+            # The fixed-layout build has no original solver source ZIP.
+            # Audit the three archive indexes, drivers and notices together.
+            from assembly_suite import verify_support
+            verify_support(rt)
+        else:
+            import solver_archive
+            solver_archive.verify(solver)
         require(hash_path(solver / "SOLVER.json") == solver_hash, "different CaDiCaL build")
         copy(solver / "SOLVER.json", "lib/SOLVER.json", solver_hash)
         library = solver / "libcadical.a"
@@ -256,7 +265,13 @@ def main():
     action.add_argument("--pack", type=Path)
     for option in ("archive", "toolchain", "llvm", "native", "runtime", "kit", "checker", "solver"):
         p.add_argument("--" + option, type=Path)
+    p.add_argument("--support", type=Path,
+                   help="use verified runtime libraries, solver and utf8.o from lean-pack --images")
     a = p.parse_args()
+    if a.support:
+        if not a.out or a.runtime or a.solver:
+            p.error("--support requires --out and replaces --runtime and --solver")
+        a.runtime = a.solver = a.support
     require(os.name == "nt", "Windows x64 required")
     if a.verify:
         verify(a.verify.resolve(strict=True))

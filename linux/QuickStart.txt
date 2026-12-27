@@ -38,6 +38,18 @@ bin/lean-object 把指定工具链生成的可信 x86-64 ELF 模块还原为 Int
 
 bin/lean-pack 把已解压的 Linux PortableRecovery 源码目录直接组装成 GNU 静态库。examples/Library 只含两个演示模块，new-library 是尚不存在的输出目录。改用可信的完整源码包时会生成 libLeanAsm.a、五个独立入口、许可证和清单。运行时不需要另装编译器或归档工具。请先在外部核对下载包的摘要。完整构建建议预留 2 GiB 可用内存和 2 GiB 输出空间。
 
+在便携包内用两份定长汇编生成带符号索引的库，逐字节核对结果。
+
+    bin/lean-pack --archive examples/Images new-images
+    cmp examples/ImageExpected.a new-images/libImages.a
+
+如另有 Linux-Runtime-Images 包，先核对摘要并解压到便携包旁边。使用含 TARGET.txt 的目录。
+
+    bin/lean-pack --check-images ../Linux-Runtime-Images
+    bin/lean-pack --images ../Linux-Runtime-Images new-support
+
+第一行只检查。第二行把三份静态库、程序入口及元数据写入新目录。也可读取 Windows-Runtime-Images，目标格式随输入确定。链接仍需同平台的模块库、启动文件、系统库和链接器。
+
 local.s 是 GNU 汇编源码，local.o 是可链接的 ELF64 目标文件，导出 lean_u64_eval。
 编译目标文件不用安装汇编器。指定文件必须是新文件。已有的 examples/Mix.o 可供对照。
 --disassemble-u64-o 只支持本程序直接生成的 ELF64，可从文件或标准输入 - 还原 GNU 汇编。

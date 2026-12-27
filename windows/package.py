@@ -16,7 +16,7 @@ from fixtures import fixture
 from object_fixture import SOURCE, sample
 
 sys.path.insert(0, str(ROOT / "tools"))
-from pack_fixture import expected as expected_pack, write_example
+from pack_fixture import expected as expected_pack, write_example, write_images
 from image_fixture import reference as image_source
 
 LEAN = b"lean-asm (partial Lean 4.19.0 port, Windows x86-64)\n"
@@ -134,6 +134,7 @@ def stage(out, root, work, lean419, nightly):
     (examples / "Demo.s").write_bytes(SOURCE)
     (examples / "Image.s").write_bytes(image_source(sample(), True))
     pair = write_example("windows", examples / "Library")
+    write_images("windows", examples / "Images")
     shutil.copyfile(WIN / "lean-math.s", examples / "LeanMath.s")
     shutil.copyfile(ROOT / "tests/export/leaf.s", examples / "LeanMathTest.s")
     for folder, files in (

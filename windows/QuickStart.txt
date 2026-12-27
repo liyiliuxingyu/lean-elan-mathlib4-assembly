@@ -92,10 +92,25 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 
 程序用手写汇编逐个组装模块，检查源码、目标文件和静态库的 SHA-256，并建立 GNU 符号索引。全量目录含 12,115 个库成员、5 个独立入口、清单和许可证。无需另装编译器或归档工具。为完整构建预留约 2 GiB 可用内存和 2 GiB 输出空间。现有目录不会被覆盖。静态库供链接程序使用，不能双击运行。
 
+用内核、运行时和求解器的汇编建库
+----------------------------------
+
+把 examples\Images 拖到 Build-Library.cmd。它会生成带符号索引的 libImages.a。也可在便携包根目录执行下列两行，比较结果与随包参考库。
+
+  bin\lean-pack.exe --archive examples\Images NewImages
+  fc /b examples\ImageExpected.a NewImages\libImages.a
+
+如已取得单独的 Windows-Runtime-Images 压缩包，先核对摘要，解压至便携包旁边。把含 TARGET.txt 的文件夹拖到 Build-Library.cmd，或运行
+
+  bin\lean-pack.exe --check-images ..\Windows-Runtime-Images
+  bin\lean-pack.exe --images ..\Windows-Runtime-Images NewSupport
+
+第一行只做检查。第二行将三份静态库、程序入口和元数据写进新目录，用于后续链接。也支持 Linux-Runtime-Images，目标格式以目录为准。完整链接还需要相应平台的模块库、启动文件、系统库和链接器。
+
 Windows 7 复测
 
 目标为 64 位 Windows 7，建议使用 SP1。此版本已做静态兼容检查，尚未在真正的 Windows 7 上运行。
-在目标电脑上请双击 Win7-Test.cmd。它会记录 Windows 版本、系统架构、自测各项和退出码。请核对 WinCheck exit code 0、PASS - standalone UInt64 compiler and linker 和 PASS - desktop assembly edit and link 三项。
+在目标电脑上请双击 Win7-Test.cmd。它会记录 Windows 版本、系统架构、自测各项和退出码。请核对 WinCheck exit code 0、PASS - image archive and symbol index、PASS - standalone UInt64 compiler and linker 和 PASS - desktop assembly edit and link 四项。
 若系统无法启动 EXE，请保留 WinCheck-OS-开头的报告和系统错误提示。Win7-PE.txt 列出本包程序的哈希、导入函数和微软文档。
 自测报告中 TIMEOUT 表示单次命令在 180 秒后仍未退出。等机器空闲后再运行自测，保留两次报告供比较。
 此包不需要 Python、WSL、Visual C++ 运行库、网络或管理员安装。32 位 Windows 无法使用本包。运行时不修改系统 PATH。

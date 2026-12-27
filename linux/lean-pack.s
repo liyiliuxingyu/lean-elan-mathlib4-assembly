@@ -14,7 +14,13 @@ pack_dest:   .skip 4
 pack_help:
     .ascii "Usage: lean-pack SOURCE_DIRECTORY NEW_DIRECTORY\n"
     .ascii "       lean-pack --check SOURCE_DIRECTORY\n"
-    .asciz "Use an extracted, trusted Linux PortableRecovery archive.\n"
+    .ascii "       lean-pack --images RUNTIME_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-pack --check-images RUNTIME_IMAGES\n"
+    .ascii "       lean-pack --archive MEMBER_DIRECTORY NEW_DIRECTORY\n"
+    .asciz "Only use trusted LeanAsm exports. See tools/PACK.md.\n"
+pack_images: .asciz "--images"
+pack_archive: .asciz "--archive"
+pack_verify_images: .asciz "--check-images"
 pack_option: .asciz "--help"
 pack_check:  .asciz "--check"
 
@@ -22,6 +28,8 @@ pack_check:  .asciz "--check"
 .globl _start
 _start:
     cld
+    cmp qword ptr [rsp],4
+    je .Lrp_args
     cmp qword ptr [rsp],3
     je .Lpk_args
     cmp qword ptr [rsp],2
@@ -37,7 +45,37 @@ _start:
 .Lpk_usage:
     lea rsi,[rip+pack_help]
     jmp .Lpk_stop
+.Lrp_args:
+    mov rdi,[rsp+16]
+    lea rsi,[rip+pack_images]
+    mov ecx,9
+    repe cmpsb
+    mov eax,1
+    je 1f
+    mov rdi,[rsp+16]
+    lea rsi,[rip+pack_archive]
+    mov ecx,10
+    repe cmpsb
+    jne .Lpk_usage
+    mov eax,2
+1:  mov [rip+rp_mode],eax
+    mov rdi,[rsp+32]
+    cmp byte ptr [rdi],0
+    je .Lpk_usage
+    mov [rip+pack_output],rdi
+    mov rdi,[rsp+24]
+    jmp .Lpk_open_base
 .Lpk_args:
+    mov rdi,[rsp+16]
+    lea rsi,[rip+pack_verify_images]
+    mov ecx,15
+    repe cmpsb
+    jne .Lrp_normal
+    mov dword ptr [rip+pk_check],1
+    mov dword ptr [rip+rp_mode],1
+    mov rdi,[rsp+24]
+    jmp .Lpk_open_base
+.Lrp_normal:
     mov rdi,[rsp+16]
     lea rsi,[rip+pack_check]
     mov ecx,8
@@ -50,7 +88,9 @@ _start:
     cmp byte ptr [rdi],0
     je .Lpk_usage
     mov rdi,[rsp+16]
-2:  mov esi,0x90000                   # O_DIRECTORY | O_CLOEXEC
+2:
+.Lpk_open_base:
+    mov esi,0x90000                   # O_DIRECTORY | O_CLOEXEC
     xor edx,edx
     mov eax,2
     syscall

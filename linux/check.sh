@@ -28,6 +28,12 @@ if bin/lean-pack examples/Library "$tmp/pair" 2>/dev/null; then exit 1; fi
 cmp "$tmp/pair/MODULES.tsv" examples/Library/MODULES.tsv
 test -s "$tmp/pair/libLeanAsm.a"
 echo 'PASS: indexed GNU library from recovered assembly'
+bin/lean-object --image examples/Demo.o "$tmp/FullImage.s"
+cmp "$tmp/FullImage.s" examples/Images/u015.s
+bin/lean-assemble --check "$tmp/FullImage.s" examples/Demo.o
+bin/lean-pack --archive examples/Images "$tmp/images"
+cmp "$tmp/images/libImages.a" examples/ImageExpected.a
+echo 'PASS: image source and regenerated symbol index'
 if bin/lean-object examples/Proof.lean "$tmp/bad.s" 2>/dev/null; then exit 1; fi
 test ! -e "$tmp/bad.s"
 echo 'PASS: standalone ELF recovery, GOT, PLT, local branches and no overwrite'

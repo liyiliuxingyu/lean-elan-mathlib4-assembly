@@ -13,7 +13,7 @@ from check import check, run, ROOT
 import sys
 sys.path.insert(0, str(ROOT / "tools"))
 from object_fixture import SOURCE, sample
-from pack_fixture import fixture as library_fixture
+from pack_fixture import fixture as library_fixture, image_fixture
 from image_fixture import reference as image_source
 
 
@@ -49,6 +49,7 @@ def verify(archive, scratch):
         check(len(list(root.glob("WinCheck-OS-*.txt"))) == 1)
         check(b"PASS - standalone UInt64 compiler and linker" in result.stdout)
         check(b"PASS - desktop assembly edit and link" in result.stdout)
+        check(b"PASS - image archive and symbol index" in result.stdout)
         log, = root.glob("WinCheck-OS-*.txt")
         check(b"PASS - desktop assembly edit and link" in log.read_bytes())
         shell = Path(system) / "System32/cmd.exe"
@@ -133,6 +134,14 @@ def verify(archive, scratch):
         run(root / "bin/lean-pack.exe", example, built, cwd=base, env=env, status=1)
         check((built / "libLeanAsm.a").read_bytes() == library)
         print("Portable library: exact indexed output and batch wrapper in isolated PATH passed.")
+        images, indexed = image_fixture("windows")
+        folder = root / "examples/Images"
+        check(all((folder / k).read_bytes() == v for k, v in images.items()))
+        check((root / "examples/ImageExpected.a").read_bytes() == indexed)
+        run(shell, "/d", "/c", "Build-Library.cmd", folder, "--batch", cwd=root, env=env)
+        second, = set(root.glob("Library-*-*")) - {built}
+        check((second / "libImages.a").read_bytes() == indexed)
+        print("Image archive: Win7 wrapper, fixed-layout members and symbol index passed.")
         # These edits are confined to our new disposable copy. A false positive
         # would be worse than a hard failure on an older system.
         proof = root / "examples/Proof.lean"

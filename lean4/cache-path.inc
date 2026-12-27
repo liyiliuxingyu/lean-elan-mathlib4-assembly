@@ -2,7 +2,11 @@
 # Import graph for the standalone checker. Unspecified inputs remain absent
 # in explicit mode. Opt-in search follows only ordinary import edges and
 # treats a missing owner, missing child, malformed file or cycle as an error.
+.ifdef CACHE_V5
+.equ ROW_SHIFT,11
+.else
 .equ ROW_SHIFT,7
+.endif
 .equ ROW_BYTES,1<<ROW_SHIFT
 .if ROW_BYTES*8 < MAX_MODULES
 .error "import graph row too small"
@@ -67,7 +71,7 @@
     test eax,eax
     js .Lgraph_bad
     mov [rsp+4112],rax
-    mov ebx,1
+    xor ebx,ebx                        # library mode gives slot zero a logical name
 .Lgraph_target:
     cmp rbx,[rip+.Lnmodules]
     jae .Lgraph_absent
@@ -156,6 +160,11 @@
     inc r12
     jmp .Lgraph_module
 
+.ifdef CACHE_V5
+.Lgraph_close:
+    jmp .Ldag_close
+.include "cache-dag.inc"
+.else
 # Bitset Warshall closure. Merge only the words in use. BT with a memory
 # operand and register index selects the containing word within this row.
 .Lgraph_close:
@@ -199,6 +208,7 @@
     jb .Lgraph_cycle
     xor eax,eax
     jmp .Lgraph_return
+.endif
 .Lgraph_bad:
     mov eax,-1
 .Lgraph_return:

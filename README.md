@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,20 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 80 阶段 · 手写内核按导入关系检查整份模块清单
+
+Windows x64 已对同一份 Lean 4.39 开发快照的全部 12,120 个模块运行 [`--library`](tests/v5/proofs.md#带导入的全库检查)。[汇编程序](lean4/cache-batch.inc)载入导入图，只允许声明引用自己能导入的模块。每条定理单独重建证明和检查环境。独立的读取程序逐项核对模块边界、定理名和顺序。
+
+| 检查方式 | 模块 | 通过 | 暂不支持 | 内核拒绝 |
+| --- | ---: | ---: | ---: | ---: |
+| 不加载依赖，逐模块检查 | 12,120 | 77 | 585,727 | 0 |
+| 从 `Mathlib.olean` 出发，含传递依赖 | 11,542 | 4,793 | 576,748 | 0 |
+| [给出全部模块名并加载依赖](tests/v5/LIBRARY_RESULTS.tsv) | 12,120 | 4,818 | 580,986 | 0 |
+
+三行覆盖范围有重叠。完整清单中有 585,804 条定理记录，其中 Mathlib 通过 2,441 / 478,189。手写内核仍只支持部分 Lean。暂不支持的证明没有得到结论。官方内核重放、汇编代码重建和这里的手写证明检查分别统计。
+
+新增[单元素 η 规则](lean4/core-unit.inc)及[等式消去时的定义相等检查](lean4/core-indexed.inc)。[Windows 便携包](windows/README.md)带两套缓存时提供 213 项自测，`Win7-Test.cmd` 还会比对两份导入报告。Linux 对应测试见 [check.sh](linux/check.sh)。Windows 7 x64 实机仍待验证。
 
 ## 第 79 阶段 · 用手写汇编验证可选值、链表与和类型
 

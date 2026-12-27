@@ -94,6 +94,18 @@
     call mathlib_olean_name_format
     test eax,eax
     jle .Lmember_fail
+.ifdef CACHE_V5
+    cmp qword ptr [rip+.Lcx_heads],0
+    je .Lmember_linear
+    mov rsi,[rsp+32]
+    mov rdx,rsp
+    xor ecx,ecx
+    call .Lcx_find
+    test eax,eax
+    jz .Lmember_fail
+    jmp .Lmember_save
+.Lmember_linear:
+.endif
     mov rcx,[r14+VIEW_COUNT]
     charge_scan .Lmember_fail
     mov rdx,[rsp+32]
@@ -117,6 +129,7 @@
     call mathlib_olean_record
     cmp eax,1
     jne .Lmember_fail
+.Lmember_save:
     lea rcx,[rip+.Lmodules+MODULE_VIEW]
     mov rdx,r14
     sub rdx,rcx

@@ -106,6 +106,8 @@ LEAN_PATH=build/relation-samples build/lean4/lean-cache-check build/relation-sam
 LEAN_PATH=build/cache-samples build/lean4/lean-cache-check build/cache-samples/RecordForward.olean throughRecord --lean-path
 ```
 
+带有 `V5_PROOFS` 的包还会在 `check.sh` 中逐行比较 `--all`、`--library` 和 `--closure` 的输出。前两种只报告选定模块，最后一种另外报告所有依赖。详见[模块清单和全库对照](../tests/v5/proofs.md#带导入的全库检查)。例子中的 `RelationForward` 有四条定理通过，依赖 `RelationTests` 另有 40 条通过，两条预期暂不支持。
+
 ## 直接从 UInt64 定义写出可链接的目标文件
 
 ```sh

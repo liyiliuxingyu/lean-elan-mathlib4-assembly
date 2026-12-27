@@ -8,7 +8,11 @@
 .bss
 .balign 8
 .equ MAX_EXPLICIT,32
+.ifdef CACHE_V5
+.equ MAX_MODULES,16384
+.else
 .equ MAX_MODULES,1024
+.endif
 .equ MODULE_IMAGE,0
 .equ MODULE_VIEW,16
 .equ MODULE_PATH,80
@@ -53,6 +57,14 @@ _start:
     cld
     cmp qword ptr [rsp],2
     je .Lcb_stream_args
+    cmp qword ptr [rsp],3
+    jne .Lcb_regular
+    mov rsi,[rsp+16]
+    lea rdi,[rip+.Lcb_library]
+    mov ecx,10
+    repe cmpsb
+    je .Lcb_library_args
+.Lcb_regular:
 .endif
     cmp qword ptr [rsp],3
     jb .Lusage
@@ -104,12 +116,29 @@ _start:
 .ifdef CACHE_V5
     cmp byte ptr [rip+.Lcb_mode],2
     je .Lcb_group
+    cmp byte ptr [rip+.Lcb_mode],4
+    je .Lcb_prepare
+    mov rsi,[rsp+24]
+    lea rdi,[rip+.Lcb_closure]
+    mov ecx,10
+    repe cmpsb
+    jne .Lmaybe_all
+    cmp qword ptr [rip+.Lauto_path],0
+    je .Lusage
+    mov byte ptr [rip+.Lcb_mode],3
+    mov rax,[rip+.Lnmodules]
+    mov [rip+.Lcb_requested],rax
+.Lcb_prepare:
+    call .Lcx_prepare
+    jmp .Lcb_group
+.Lmaybe_all:
     mov rsi,[rsp+24]
     lea rdi,[rip+.Lcb_all]
     mov ecx,6
     repe cmpsb
     jne .Lcb_single
     mov byte ptr [rip+.Lcb_mode],1
+    call .Lcx_prepare
     jmp .Lcb_group
 .Lcb_single:
 .endif
@@ -125,7 +154,12 @@ _start:
     jz .Lmissing
 .Lverify_one:
     mov qword ptr [rbp+PARENT],0
+.ifdef CACHE_V5
+    mov rax,[rip+.Lcb_current]
+    mov [rbp+MODULE],rax
+.else
     mov qword ptr [rbp+MODULE],0
+.endif
     mov [rbp+CALLEE_VIEW],r14
     mov r15d,65536                  # shared by root, dependencies and levels
     mov qword ptr [rip+.Lscans],16777216
@@ -213,6 +247,15 @@ _start:
     xor ebx,ebx
 .Lspec_byte:
     movzx eax,byte ptr [rdi]
+.ifdef CACHE_V5
+    cmp byte ptr [rip+.Lcb_mode],4
+    jne .Lspec_mapping
+    cmp al,'='
+    je .Lspec_fail
+    test al,al
+    jz .Lspec_equal
+.Lspec_mapping:
+.endif
     test al,al
     jz .Lspec_fail
     cmp al,'='
@@ -264,15 +307,21 @@ _start:
     jz .Lspec_fail
     cmp byte ptr [r13-1],'/'
     je .Lspec_fail
+.ifdef CACHE_V5
+    cmp byte ptr [rip+.Lcb_mode],4
+    mov r15,r14                       # library mode resolves this logical path
+    je .Lspec_suffix
+.endif
     cmp byte ptr [rdi+1],0
     je .Lspec_fail
     lea r15,[rdi+1]
+.Lspec_suffix:
     mov dword ptr [r13],0x656c6f2e
     mov word ptr [r13+4],0x6e61
     mov byte ptr [r13+6],0
     add ebx,6
     mov [r12+MODULE_PATH_LEN],rbx
-    mov r8,1
+    xor r8d,r8d                       # slot zero has a path only in library mode
 .Lspec_duplicate:
     cmp r8,[rip+.Lnmodules]
     jae .Lspec_ok
@@ -303,7 +352,22 @@ _start:
     pop rbx
     ret
 
+# Formatted names escape controls, literal quotation marks and backslashes
+# as \xHH. The query parser accepts literal text and cannot invert these
+# escapes. Never let an escaped component bind to a different identifier in
+# another module, including on hash collisions or the linear fallback.
+# Same-view pointer lookup still handles every checked name.
+.macro external_name allowed,fail
+    lea rdi,[rip+.Lname_space]
+    mov ecx,\allowed
+    mov al,92
+    repne scasb
+    je \fail
+.endm
 .include "cache-path.inc"
+.ifdef CACHE_V5
+.include "cache-names.inc"
+.endif
 
 # All published entries own both objects until process cleanup. A reference
 # can become visible only after checking its closed type and proof.
@@ -312,7 +376,8 @@ _start:
     mov rcx,[rip+.Lnenv]
     lea r8,[rip+.Lrecords]
     lea r9,[rip+.Lrules]
-    jmp asm_core_check_env_rules
+    lea r10,[rip+.Lfamilies]
+    jmp asm_core_check_numbered
 
 # A theorem produces an owned type. An ordinary definition produces its
 # already checked closed body for delta expansion. Root queries stay theorems.
@@ -414,8 +479,8 @@ _start:
     mov ebx,eax
     mov rdi,r13
     call lean_dec
-    test ebx,ebx
-    jz .Lreject_type
+    cmp ebx,1
+    jne .Lreject_type
 .Lverify_body:
     mov rdi,[rbp+RESULT_PROOF]
     add rdi,[r14+VIEW_BASE]
@@ -429,21 +494,23 @@ _start:
     mov rsi,r12
     call .Lcheck
     mov ebx,eax
-    test eax,eax
-    jz .Ldrop_proof
+    cmp eax,1
+    jne .Ldrop_proof
     cmp qword ptr [rbp+RESULT_KIND],1
     jne .Ldrop_proof
     xchg r12,r13                       # expand only the fully checked body
 .Ldrop_proof:
     mov rdi,r13
     call lean_dec
-    test ebx,ebx
-    jz .Lreject_type
+    cmp ebx,1
+    jne .Lreject_type
     mov rax,r12
     xor edx,edx
     add rsp,8
     ret
 .Lreject_type:
+    cmp ebx,-1                        # a spent visit budget cannot refute a proof
+    je .Lunsupported_proof
     mov rdi,r12
     call lean_dec
     xor eax,eax
@@ -517,6 +584,25 @@ _start:
     call mathlib_olean_name_format
     test eax,eax
     jle .Lref_fail
+.ifdef CACHE_V5
+    cmp qword ptr [rip+.Lcx_heads],0
+    je .Lref_linear
+    mov rsi,rbx
+    mov rdx,rsp
+    mov ecx,1
+    call .Lcx_find
+    test eax,eax
+    jz .Lref_fail
+    dec eax
+    mov [rsp+MODULE],rax
+    shl rax,9
+    lea rdx,[rip+.Lmodules+MODULE_VIEW]
+    add rax,rdx
+    mov [rsp+CALLEE_VIEW],rax
+    jmp .Lref_remember
+.Lref_linear:
+.endif
+    mov [rsp+CANDIDATE],eax
     mov rdx,rbx
     mov r8,[r14+VIEW_NAMES]
     mov rcx,[r14+VIEW_COUNT]
@@ -535,12 +621,13 @@ _start:
 .Lscanned:
     cmp rsi,-1
     jne .Llocal_record
+    external_name [rsp+CANDIDATE],.Lref_fail
     # Pointer identity is module-local. For imported declarations use the
     # formatted full name, but only in modules reachable through ordinary
     # imports from the current module. A supplied but unimported image cannot
     # inject a declaration into the environment.
     mov qword ptr [rsp+CALLEE_VIEW],0
-    mov qword ptr [rsp+CANDIDATE],1
+    mov qword ptr [rsp+CANDIDATE],0
 .Lcross_scan:
     mov rax,[rsp+CANDIDATE]
     cmp rax,[rip+.Lnmodules]
@@ -1030,7 +1117,8 @@ _start:
 .endm
 .ifdef CACHE_V5
 message .Lunknown,1,"lean-v5-check: unsupported or malformed term"
-message .Lusage,2,"usage: lean-v5-check ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check --batch < paths.nul"
+message .Lusage,2,"usage: lean-v5-check ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check ROOT.olean --closure --lean-path\n       lean-v5-check --library --lean-path < modules.nul\n       lean-v5-check --batch < paths.nul"
+message .Lcb_modules,2,"lean-v5-check: expected distinct NUL-terminated module names"
 message .Lcb_paths,2,"lean-v5-check: expected nonempty NUL-terminated module paths"
 message .Lvp_write_error,2,"lean-v5-check: output error"
 message .Lbad,2,"lean-v5-check: bad input, incomplete module or incompatible Lean version"

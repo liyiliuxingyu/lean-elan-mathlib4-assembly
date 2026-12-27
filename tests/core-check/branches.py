@@ -69,9 +69,10 @@ def verify(exe, saved, work, split, stems):
         forwarded = ("acrossField", "acrossUse", "acrossRec", "acrossDifferent")
     elif stems == NULLARY:
         good = ("eliminate impossible derives dependent parallel atProp data nested beta twoLevels "
-                "monoVoid mono alt concrete stuck").split()
+                "monoVoid mono alt concrete stuck unitEta unitReverse bothVars monoEta "
+                "etaArrow levelsEta emptyVars emptyOther voidVars voidOther").split()
         unsupported = ("unsupportedRec",)
-        forwarded = ("acrossEmpty", "acrossUnique", "acrossMono", "acrossBeta")
+        forwarded = ("acrossEmpty", "acrossUnique", "acrossMono", "acrossEta", "acrossBeta")
     elif stems == DECISION:
         good = ("fromNo fromYes cases twin noBeta yesBeta depends second other projected "
                 "computed positive negative nested Answer.valid Other.valid").split()
@@ -364,8 +365,20 @@ def singleton_changes(word, val, cv, bad, split):
 
 def nullary_changes(word, val, cv, bad, split):
     for key, other in (("dependent", "parallel"), ("parallel", "dependent"),
-                       ("mono", "alt"), ("alt", "mono")):
+                       ("mono", "alt"), ("alt", "mono"),
+                       ("emptyVars", "emptyOther"), ("emptyOther", "emptyVars"),
+                       ("voidVars", "voidOther"), ("voidOther", "voidVars"),
+                       ("unitEta", "monoEta")):
         bad(key, val(key)+16, word(val(other)+16), core=True)
+    # Reversing this swap introduces an undeclared universe in monoEta.
+    bad("monoEta", val("monoEta")+16, word(val("unitEta")+16))
+    # Eta needs a unique well-formed constructor, even in a term with no
+    # reference to it or the recursor. Never equate two empty-type variables.
+    bad("bothVars", val("One.star")+40, 3)
+    bad("bothVars", val("One")+40, 1)
+    if split:
+        bad("bothVars", val("One")+61, 0, 1)
+        bad("monoEta", val("Single")+61, 0, 1)
     for name, key, other, child in (
             ("Zero", "eliminate", "One", None), ("One", "dependent", "Twin", "star"),
             ("Void", "monoVoid", "Single", None), ("Single", "mono", "Other", "tip")):

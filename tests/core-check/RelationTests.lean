@@ -91,4 +91,24 @@ theorem acrossDifferent.{u,v} (α β : Sort u) (x : α) (y : β) (h : Across x y
     (γ : Sort v) (b : γ) (q : γ → Prop)
     (hz : q (moveAcross α β x y (fun _ _ => γ) b h)) (_hb : q b) :
     q (moveAcross α β x y (fun _ _ => γ) b h) := hz
+-- K must use conversion with the surrounding binder types. The equality
+-- proof is neutral in all of these examples.
+noncomputable def keep.{u} (α : Sort u) (x : α) : α := x
+theorem compound.{u,v} (α : Sort u) (x : α) (f : α → α) (h : Same (f x) (f x))
+    (β : Sort v) (b : β) (q : β → Prop) (hb : q b) :
+    q (substitute α (f x) (f (keep α x)) (fun _ => β) b h) := hb
+theorem proofEnds.{u} (p : Prop) (x y : p) (h : Same x y)
+    (α : Sort u) (a : α) (q : α → Prop) (ha : q a) :
+    q (substitute p x y (fun _ => α) a h) := ha
+theorem acrossCompound.{u,v} (α : Sort u) (x : α) (f : α → α) (h : Across (f x) (f x))
+    (β : Sort v) (b : β) (q : β → Prop) (hb : q b) :
+    q (moveAcross α (keep (Sort u) α) (f x) (f (keep α x)) (fun _ _ => β) b h) := hb
+theorem distinctApps.{u,v} (α : Sort u) (x y : α) (f : α → α) (h : Same (f x) (f y))
+    (β : Sort v) (b : β) (q : β → Prop)
+    (hz : q (substitute α (f x) (f y) (fun _ => β) b h)) (_hb : q b) :
+    q (substitute α (f x) (f y) (fun _ => β) b h) := hz
+theorem acrossApps.{u,v} (α : Sort u) (x y : α) (f : α → α) (h : Across (f x) (f y))
+    (β : Sort v) (b : β) (q : β → Prop)
+    (hz : q (moveAcross α α (f x) (f y) (fun _ _ => β) b h)) (_hb : q b) :
+    q (moveAcross α α (f x) (f y) (fun _ _ => β) b h) := hz
 end RelationTests

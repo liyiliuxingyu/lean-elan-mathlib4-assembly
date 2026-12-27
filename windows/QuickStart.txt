@@ -260,6 +260,16 @@ acrossFold 从另一个模块导入证明。两条命令都应静默成功，退
 
 最后一行的四项数字依次是定理总数、通过、暂不支持、内核拒绝。本例应显示 4、4、0、0。
 
+在新的命令提示符窗口中检查多个模块
+
+  set "LEAN_PATH=examples\v5"
+  bin\lean-v5-check.exe examples\v5\CacheImportRoot.olean --closure --lean-path
+  bin\lean-v5-check.exe --library --lean-path < examples\v5\modules.nul
+
+第一条检查命令会列出三个模块，分别有 3、2、2 条定理通过。第二条读取随包的二进制清单，检查 CacheImportRoot 和 RelationForward，分别有 3 和 4 条定理通过。自制清单时，每个 UTF-8 模块名后跟一个零字节，包含最后一项。不要加文件扩展名、BOM 或换行。
+每个 unit 行标出模块编号和相对路径，根路径未命名时用减号。--library 按输入顺序只报告指定的模块。--closure 还报告能从根模块导入的模块。模块间可见性由导入关系决定。
+两项均可通过 Win7-Test.cmd 自动比对。Win7-PE.txt 是静态报告，在目标电脑运行自测可以记录该系统上的实际结果。
+
 若含 PartExample.olean，可对比 4.39 的公开和完整记录。第二条会显示类型和证明根节点的分片及偏移。请一起保留 .olean、.olean.server 和 .olean.private 三个文件。
 
   bin\mathlib-v5.exe --public examples\PartExample.olean AssemblyV5.flipEquality

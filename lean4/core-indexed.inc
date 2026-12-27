@@ -20,20 +20,9 @@ asm_core_same_level:
 # RDI is the function in WHNF, RSI the final argument, RCX the rule table.
 # Count all applications before dispatch: a partial heterogeneous
 # eliminator has the arity of a full homogeneous one and must stay stuck.
-# K is allowed only for identical endpoints (and identical indices for
-# the heterogeneous type). Otherwise require a genuine constructor.
-.macro j_same_or_ctor x,y
-    cmp \x,\y
-    je 1f
-    cmp byte ptr [\x+7],0
-    jne .Lj_constructor
-    cmp byte ptr [\y+7],0
-    jne .Lj_constructor
-    mov rax,[\x+8]
-    cmp rax,[\y+8]
-    jne .Lj_constructor
-1:
-.endm
+# K requires definitionally equal endpoints. For the heterogeneous
+# family compare the two types first. Keep the original constructor
+# fallback when conversion cannot show reflexivity.
 .Lreduce_indexed:
     mov rdx,rdi
     mov r8d,1
@@ -96,12 +85,37 @@ asm_core_same_level:
     mov rdi,[rdx+8]
     mov rdi,[rdi+8]                   # J A a
     mov r11,[rdi+16]
-    j_same_or_ctor r10,r11
+    sub rsp,40
+    mov [rsp],r8                      # minor
+    mov [rsp+8],rsi                   # major
+    mov [rsp+16],rcx                  # rule
+    mov [rsp+24],r11                  # left endpoint
+    mov [rsp+32],r10                  # right endpoint
     cmp qword ptr [rcx+J_ARITY],7
-    jne .Lj_same
+    jne .Lj_endpoints
     mov rdi,[rdi+8]                   # J A
-    mov r11,[rdi+16]
-    j_same_or_ctor r9,r11
+    mov rdi,[rdi+16]
+    mov rsi,r9
+    mov rdx,[rbp+40]
+    call .Lequal
+    test eax,eax
+    jz .Lj_fallback
+.Lj_endpoints:
+    mov rdi,[rsp+24]
+    mov rsi,[rsp+32]
+    mov rdx,[rbp+40]
+    call .Lequal
+    test eax,eax
+    jz .Lj_fallback
+    mov r8,[rsp]
+    add rsp,40
+    jmp .Lj_same
+.Lj_fallback:
+    mov r8,[rsp]
+    mov rsi,[rsp+8]
+    mov rcx,[rsp+16]
+    add rsp,40
+    jmp .Lj_constructor
 .Lj_same:
     mov rdi,r8
     jmp .Lretain_expr

@@ -222,7 +222,8 @@ def verify(checker, reader, work, saved=None, sdk=None):
               "sameEnd differentEnds functions mixed Both.forward Both.back apply swap beta openTerms "
               "combine Combination.first Combination.second Combination.third "
               "impossible point otherPoint sole unitBeta acrossSelf acrossSymm acrossTrans "
-              "acrossBeta acrossSame acrossDifferent")
+              "acrossBeta acrossSame acrossDifferent compound proofEnds acrossCompound "
+              "distinctApps acrossApps")
         group("RelationTests", "viaAxiom notReflexivity unverified", 1)
         check("PlainExample", "plain")
         for stem, parent, names in (
@@ -296,12 +297,13 @@ def verify(checker, reader, work, saved=None, sdk=None):
 
         # Keep the same type and all ten lambda binders. Change only
         # the last body from hz (index 1) to hb (index 0).
-        body = rel.body("RelationTests.acrossDifferent")
-        for _ in range(9):
-            body = rel.word(body+24)
         zero = rel.word(rel.word(rel.body("RelationTests.self")+24)+16)
-        change(rel, body+24, zero, "RelationTests", "RelationTests.acrossDifferent",
-               why=b"rejected by core", inspect=True)
+        for case in ("acrossDifferent", "distinctApps", "acrossApps"):
+            body = rel.body("RelationTests."+case)
+            for _ in range(9):
+                body = rel.word(body+24)
+            change(rel, body+24, zero, "RelationTests", "RelationTests."+case,
+                   why=b"rejected by core", inspect=True)
         check("ChoiceProof", left)
 
     if sdk is not None:

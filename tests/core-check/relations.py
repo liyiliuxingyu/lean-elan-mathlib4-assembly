@@ -75,7 +75,8 @@ def verify(exe, saved, work):
                      "openTerms", "combine", "Combination.first", "Combination.second",
                      "Combination.third", "impossible", "point", "otherPoint", "sole", "unitBeta",
                      "acrossSelf", "acrossSymm", "acrossTrans", "acrossBeta", "acrossSame",
-                     "acrossDifferent"):
+                     "acrossDifferent", "compound", "proofEnds", "acrossCompound",
+                     "distinctApps", "acrossApps"):
             check(name, ext=ext)
         for name in ("Same", "Same.base", "Same.rec", "substitute", "unverified",
                      "viaAxiom", "notReflexivity"):
@@ -152,6 +153,8 @@ def verify(exe, saved, work):
     # reduce to the input value. This changes the proof from hz to hb.
     bad("differentEnds", f.descend(f.body("differentEnds"),8)+24,
         f.word(f.descend(f.body("self"),1)+16))
+    for case in ("distinctApps", "acrossApps"):
+        bad(case, f.descend(f.body(case), 9)+24, f.word(f.descend(f.body("self"), 1)+16))
     # Empty and singleton eliminators have different minor counts, K
     # flags and computation rules. Their tails must agree with the parent.
     empty, unit = f.val("VoidCase.rec"), f.val("Only.rec")

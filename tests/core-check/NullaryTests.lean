@@ -55,6 +55,19 @@ theorem concrete (α : Sort u) (a : α) (p : α → Prop) (h : p a) :
 theorem stuck (α : Sort u) (a : α) (p : α → Prop) (x : Single)
     (h : p (Single.rec (motive := fun _ => α) a x)) :
     p (Single.rec (motive := fun _ => α) a x) := h
+-- No eliminators here. Conversion must compare the actual unit types.
+theorem unitEta (x : One.{u}) (p : One.{u} → Prop) (h : p One.star) : p x := h
+theorem unitReverse (x : One.{u}) (p : One.{u} → Prop) (h : p x) : p One.star := h
+theorem bothVars (x y : One.{u}) (p : One.{u} → Prop) (h : p x) : p y := h
+theorem monoEta (x : Single) (p : Single → Prop) (h : p x) : p Single.tip := h
+theorem etaArrow (α : Sort v) (f : α → One.{u}) (p : (α → One.{u}) → Prop)
+    (h : p (fun _ => One.star)) : p f := h
+theorem levelsEta (x : One.{u}) (y : One.{v}) (p : One.{u} → One.{v} → Prop)
+    (h : p x y) : p One.star One.star := h
+theorem emptyVars (x y : Zero.{1}) (p : Zero.{1} → Prop) (hx : p x) (_hy : p y) : p x := hx
+theorem emptyOther (x y : Zero.{1}) (p : Zero.{1} → Prop) (_hx : p x) (hy : p y) : p y := hy
+theorem voidVars (x y : Void) (p : Void → Prop) (hx : p x) (_hy : p y) : p x := hx
+theorem voidOther (x y : Void) (p : Void → Prop) (_hx : p x) (hy : p y) : p y := hy
 theorem unsupportedRec (p : Recursive → Prop) (h : ∀ x, p x) (r : Recursive) :
     p (Recursive.again r) := h _
 

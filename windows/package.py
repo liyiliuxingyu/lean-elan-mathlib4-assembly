@@ -299,6 +299,15 @@ def stage(out, root, work, lean419, nightly):
             ("4.19 / two universe levels", zero+"twoLevels", 0, b""),
             ("4.19 / singleton data", zero+"concrete", 0, b""),
             ("4.19 / nested elimination", zero+"nested", 0, b""),
+            ("4.19 / equality of applications", rel+"compound", 0, b""),
+            ("4.19 / proof endpoints", rel+"proofEnds", 0, b""),
+            ("4.19 / heterogeneous conversion", rel+"acrossCompound", 0, b""),
+            ("4.19 / singleton eta", zero+"unitEta", 0, b""),
+            ("4.19 / two neutral terms", zero+"bothVars", 0, b""),
+            ("4.19 / pointwise eta", zero+"etaArrow", 0, b""),
+            ("4.19 / eta under levels", zero+"levelsEta", 0, b""),
+            ("4.19 / imported eta",
+             "bin/lean-cache-check.exe examples/NullaryForward.olean acrossEta --lean-path", 0, b""),
             ("4.19 / import singleton",
              "bin/lean-cache-check.exe examples/NullaryForward.olean acrossUnique --lean-path", 0, b""),
             ("4.19 / proof projection", unique+"Unique.all", 0, b""),
@@ -377,7 +386,8 @@ def stage(out, root, work, lean419, nightly):
         sys.path.insert(0, str(ROOT/"tests/v5"))
         from proof_fixtures import PACKAGE, PARTS, prepare
         proofs = work/"proofs-v5"
-        stems = (*PACKAGE, "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
+        stems = (*PACKAGE, "CacheImportLeaf", "CacheImportMiddle", "CacheImportRoot",
+                 "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
                  "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
                  "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
                  "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
@@ -388,7 +398,23 @@ def stage(out, root, work, lean419, nightly):
             for suffix in PARTS:
                 item = proofs/(stem+suffix)
                 shutil.copyfile(item, examples/"v5"/item.name)
+        # Fixed expected names and order, independent of the checker under test.
+        imports = examples/"v5"
+        direct = (b"checked\tCacheImportRoot.transitiveLevel\nchecked\tCacheImportRoot.transitive\n"
+                  b"checked\tCacheImportRoot.direct\nmodule\t3\t3\t0\t0\n")
+        (imports/"modules.nul").write_bytes(b"CacheImportRoot\0RelationForward\0")
+        (imports/"library.tsv").write_bytes(
+            b"unit\t0\tCacheImportRoot.olean\n"+direct+
+            b"unit\t1\tRelationForward.olean\nchecked\tforwardTransport\nchecked\tbackward\n"
+            b"checked\tchained\nchecked\treverse\nmodule\t4\t4\t0\t0\n")
+        (imports/"closure.tsv").write_bytes(
+            b"unit\t0\t-\n"+direct+
+            b"unit\t1\tCacheImportMiddle.olean\nchecked\tCacheImportMiddle.throughMiddle\n"
+            b"checked\tCacheImportMiddle.throughLevel\nmodule\t2\t2\t0\t0\n"
+            b"unit\t2\tCacheImportLeaf.olean\nchecked\tCacheImportLeaf.abstractLevel\n"
+            b"checked\tCacheImportLeaf.keep\nmodule\t2\t2\t0\t0\n")
         command = "bin/lean-v5-check.exe examples/v5/"
+        rel = command+"RelationTests.olean RelationTests."
         branch = command+"BranchTests.olean BranchTests."
         witness = command+"WitnessTests.olean WitnessTests."
         decision = command+"DecisionTests.olean DecisionTests."
@@ -454,6 +480,16 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / singleton at Prop", zero+"atProp", 0, b""),
             ("4.39 / dependent data", zero+"twoLevels", 0, b""),
             ("4.39 / neutral major", zero+"stuck", 0, b""),
+            ("4.39 / equality of applications", rel+"compound", 0, b""),
+            ("4.39 / proof endpoints", rel+"proofEnds", 0, b""),
+            ("4.39 / heterogeneous conversion", rel+"acrossCompound", 0, b""),
+            ("4.39 / singleton eta", zero+"unitEta", 0, b""),
+            ("4.39 / two neutral terms", zero+"bothVars", 0, b""),
+            ("4.39 / pointwise eta", zero+"etaArrow", 0, b""),
+            ("4.39 / eta under levels", zero+"levelsEta", 0, b""),
+            ("4.39 / imported eta",
+             command+"NullaryForward.olean acrossEta "
+             "NullaryTests=examples/v5/NullaryTests.olean", 0, b""),
             ("4.39 / import singleton", command+"NullaryForward.olean acrossBeta "
              "NullaryTests=examples/v5/NullaryTests.olean", 0, b""),
             ("4.39 / proof projection", unique+"Unique.all", 0, b""),

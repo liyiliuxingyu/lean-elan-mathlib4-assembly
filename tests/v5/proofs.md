@@ -77,17 +77,56 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 
 第 79 阶段支持[可选值、链表与和类型](../core-check/cache.md#可选值、链表与和类型)。全库独立检查 12,120 个模块，77 条通过（SDK 72、Mathlib 5），另 585,727 条暂不支持，0 条拒绝。单模块新增 8 条，包含 `List.brecOn.eq`。六个 Init 模块在单模块模式下通过 67 条。提供完整导入后，六模块的 662 条定理通过 247 条，另 415 条暂不支持，0 条拒绝。新增的 24 条含 `List.cons.inj`、`Option.some.inj` 和 `Sum.nonemptyLeft`。两种设置都保留了上次的通过项，样本存在重叠，应分别统计。
 
+## 带导入的全库检查
+
+第 80 阶段在 Windows x64 上对同一份 4.39 开发快照做了三组检查。表中按定理记录计数，包含自动生成的证明。每行单独统计，不能相加。
+
+| 入口 | 模块 | 定理 | 通过 | 暂不支持 | 内核拒绝 |
+|---|---:|---:|---:|---:|---:|
+| `--batch` 逐模块，不提供导入 | 12,120 | 585,804 | 77 | 585,727 | 0 |
+| 从 `Mathlib.olean` 出发的 `--closure` | 11,542 | 581,541 | 4,793 | 576,748 | 0 |
+| `--library` 全部已列出的模块，含导入 | 12,120 | 585,804 | 4,818 | 580,986 | 0 |
+
+[逐库结果及摘要](LIBRARY_RESULTS.tsv)中，Mathlib 通过 2,441 / 478,189，Lean SDK 通过 2,161 / 99,880，其余七个依赖库合计通过 216 条。全库中所有已在 `single` 或六个 `Init` 导入样本里通过的条目都仍通过。单独执行 `--closure`，逐模块比对其全部 581,541 行，名称、顺序和结论与全库对应模块相同。`Mathlib` 入口没有覆盖的 578 个模块中另有 25 条通过。与官方内核重放的范围和可信基础见[对照说明](README.md)。大部分定理仍超出手写内核的支持范围。
+
+在 Windows 便携包的 cmd 窗口中可用以下命令复现小样本。`Win7-Test.cmd` 会把两份输出与随包的参考文件逐字节比对。Linux 打包时使用 `V5_PROOFS` 就可以执行下面的 Linux 样例。
+
+```bat
+set "LEAN_PATH=examples\v5"
+bin\lean-v5-check.exe examples\v5\CacheImportRoot.olean --closure --lean-path
+bin\lean-v5-check.exe --library --lean-path < examples\v5\modules.nul
+```
+
+```sh
+printf 'RelationForward\000' | LEAN_PATH=examples/v5 bin/lean-v5-check --library --lean-path
+LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --closure --lean-path
+```
+
+- `--library` 的标准输入是 UTF-8 点分模块名，每个名字后有一个零字节，包括最后一个。不写文件扩展名、换行或 BOM。列表必须非空且不重复。先载入列表及传递依赖，按输入顺序只报告列出的模块。`--closure` 从一个文件出发，按首次发现的顺序报告所有可达模块。两种模式都要求 `--lean-path` 和非空的 `LEAN_PATH`。Windows 用分号分隔目录，Linux 用冒号。
+- 每个模块先输出 `unit`、从零开始的编号和相对路径，字段以制表符分隔。`--closure` 以 `-` 标记根文件。接下来的定理行、`module` 汇总行及退出码与 `--all` 一致。没有定理的模块也保留汇总行。Linux 的第二个例子会遇到两个故意未支持的依赖，预期退出码为 1。
+- [导入图](../../lean4/cache-dag.inc)使用显式栈做深度优先搜索，先排除环，再按后序合并依赖位图。[名称索引](../../lean4/cache-names.inc)只共享只读元数据。候选必须在当前声明的导入范围内。同模块还要比较对象身份，跨模块重新检查完整的名称组件。散列冲突或相同的映射地址不能代替名称检查。查询语法无法还原的反斜线转义在跨模块处保守地返回暂不支持。每个定理仍独立重建环境和证明。
+
+在仓库根目录用4.39 工具链及 Mathlib 的工作副本复验。第一条命令生成对照结果，第二条用独立的 `mathlib-v5 --batch-list` 校验每个模块的边界、定理名、顺序和数量，并与固定快照的摘要比对。已有 `build/proof-report` 时可跳过第一条。对其他受支持的快照可省去 `--check`，生成新结果。完整检查会同时映射大量模块，内存不足时可先对 `--init-only /copy/lean4/lib/lean` 运行两个脚本，省去 `--toolchain`、`--mathlib` 和全库摘要比对。
+
+```sh
+python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader build/mathlib4/mathlib-v5 --toolchain /copy/lean4 --mathlib /copy/mathlib4 --out build/proof-report
+python3 -B tests/v5/library.py --checker build/lean4/lean-v5-check --reader build/mathlib4/mathlib-v5 --toolchain /copy/lean4 --mathlib /copy/mathlib4 --require build/proof-report/PROOFS.tsv --check tests/v5/LIBRARY_RESULTS.tsv --out build/library-report
+python3 -B tests/v5/library_check.py build/lean4/lean-v5-check --deep --sdk-lib /copy/lean4/lib/lean
+```
+
+[导入回归测试](library_check.py)覆盖 1,050 层导入链、跨缓冲区清单、环、菱形依赖、同名冲突、导入隔离、错误证明及 `Option.pbind_map`。调试构建可单独为 `cache-v5.o` 传入 `--defsym CACHE_LINEAR=1` 强制线性查找，或用 `--defsym CACHE_NAME_BITS=0 --defsym CACHE_INDEX_REQUIRED=1` 将索引压到一个桶并要求实际使用。给 `core-check.o` 传入 `--defsym CACHE_CHECK_VISITS=1` 后用 `library_check.py CHECKER --budget` 复核预算不足的分类。这些设置仅用于测试。
+
 ## 读取与验证的范围
 
 - 版本与分片规则见 [v5 模块](README.md)。[适配层](../../lean4/cache-v5.inc)为每个模块保存一至三个独立的只读映射。读取时按当前模块的区域表检查地址、对齐、文件头和本次访问长度，随后才将文件里的地址换算成本进程的指针。不会将三个文件按字节简单拼接。旧式单文件也必须符合固定的 v5 版本和布局。`.ltar` 和 v2 缓存不进入该入口。
 - [共享检查路径](../../lean4/cache-check.s)将受支持的表达式和层级重建为独立对象，按声明验证引用的定理与安全定义。核对命题结构的字段、构造器和投影，以及具有同一形状的索引自反关系、构造器和消去规则。v5 的绑定表达式、let 和声明记录使用各自的精确长度，并检查对应版本的消去与投影标记。
-- 可显式提供最多 31 个 `模块名=文件` 参数。仅能从导入图可达的模块解析外部引用。`--lean-path` 通过 `LEAN_PATH` 查找依赖，最多载入 1,024 个模块，包含根模块。导入图用于判定可达性，未复现官方命名空间解析、访问权限、元编程和全部模块语义。遇到缺少的导入、导入环或重名候选时可能失败。请使用来源可信、版本一致且读取期间保持不变的缓存。
+- 可显式提供最多 31 个 `模块名=文件` 参数。仅能从导入图可达的模块解析外部引用。`--lean-path` 通过 `LEAN_PATH` 查找依赖，最多载入 16,384 个模块，包含根模块。导入图用于判定可达性，未复现官方命名空间解析、访问权限、元编程和全部模块语义。遇到缺少的导入、导入环或重名候选时可能失败。请使用来源可信、版本一致且读取期间保持不变的缓存。
 - 查找声明使用旧检查器的点分名字语法，最多 64 个组件。`mathlib-v5` 的全部转义形式并未扩展到此命令。每次检查有表达式深度、展开数量、名称扫描与内核资源上限。一般递归归纳类型、任意消去器、完整算术与所有 Mathlib 证明尚未支持。检查失败不能直接推导命题为假。
-- [声明表与表达式图统计](README.md)只说明读取覆盖。测试中的 109 次成功包含同一证明在不同依赖配置下的复验，不作为独立定理覆盖数。
+- [声明表与表达式图统计](README.md)只说明读取覆盖。测试中的 114 次成功包含同一证明在不同依赖配置下的复验，不作为独立定理覆盖数。
 
 ## 复验
 
-只使用已复制的工具链。Windows 的 `--nightly` 打包选项会单独在 `examples\v5` 下准备二十一个缓存示例，避免与 4.19 缓存重名。Linux 可用生成好的样例打包。以下命令在仓库根目录运行。
+只使用已复制的工具链。Windows 的 `--nightly` 打包选项会单独在 `examples\v5` 下准备二十四个缓存示例，避免与 4.19 缓存重名。Linux 可用生成好的样例打包。以下命令在仓库根目录运行。
 
 ```sh
 python3 -B tests/v5/proof_fixtures.py --toolchain /copy/lean4 --out build/proofs-v5
@@ -101,4 +140,4 @@ python -B tests/v5/proofs.py build/windows/bin/lean-v5-check.exe build/windows/b
 
 [样例生成器](proof_fixtures.py)复用原有关系、结构与导入测试的 Lean 源码，增加 `module` 和公开导入，并将空前导环境中的 `ident` 标为 `noncomputable` 以免依赖代码生成用的 `lcAny`。测试只检查其定义体。另含[私有定理与两种不同类型的选择证明](ChoiceProof.lean)、单文件样本和跨三个分片的构造样例。
 
-[测试程序](proofs.py)在 Windows x64 和 Linux x86-64 上各执行 225 项单条检查，含 109 次通过、107 次拒绝或超出范围、9 次输入错误。另有 20 次批量调用。89 项独立改动覆盖互换闭合证明、替换构造器、删改规则、混用两个归纳族的索引数、伪造分配长度和更换束缚变量等。改坏的文件只交给汇编程序。测试使用 `--sdk-lib` 额外验证了 `Init.Prelude` 和 `Init.Core` 的 25 条真实定理。
+[测试程序](proofs.py)在 Windows x64 和 Linux x86-64 上各执行 232 项单条检查，含 114 次通过、109 次拒绝或超出范围、9 次输入错误。另有 22 次批量调用。91 项独立改动覆盖互换闭合证明、替换构造器、删改规则、混用两个归纳族的索引数、伪造分配长度和更换束缚变量等。改坏的文件只交给汇编程序。测试使用 `--sdk-lib` 额外验证了 `Init.Prelude` 和 `Init.Core` 的 25 条真实定理。

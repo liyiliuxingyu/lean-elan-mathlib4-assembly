@@ -168,5 +168,13 @@ acrossFold 从另一个模块导入证明。两条命令都应静默成功，退
 
 最后一行的四项数字依次是定理总数、通过、暂不支持、内核拒绝。本例应显示 4、4、0、0。
 
+检查多个模块
+
+    printf 'RelationForward\000' | LEAN_PATH=examples/v5 bin/lean-v5-check --library --lean-path
+    LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --closure --lean-path
+
+每个 unit 行标出模块编号和相对路径，根路径未命名时用减号。--library 按输入顺序只报告指定的模块。--closure 还报告能从根模块导入的模块。模块间可见性由导入关系决定。
+第一条只列出四条通过的定理。第二条还会列出 RelationTests 的 42 条定理，其中两条故意超出支持范围，预期退出码为 1。自制清单时，每个 UTF-8 模块名后跟一个零字节，包含最后一项。不要加文件扩展名、BOM 或换行。
+
 lean-cache-check支持 Lean 4.19.0 的子集。Elan 是离线工具链管理器，lake 等代理需配合真实工具链。
 要试用 Elan，请先设置独立的 ELAN_HOME，避免与自己的默认安装混用。

@@ -29,7 +29,22 @@ def reports(checker, reader, items, env, contextual=False):
         raise RuntimeError((paths[0], p.returncode, p.stderr[:240]))
     result = iter(p.stdout.decode("utf-8").splitlines())
     batch = Counter()
+    for item in reconcile(items, declarations, result):
+        batch.update(item[3])
+        yield item
+    want = 0 if batch["checked"] and not (batch["unsupported"] or batch["rejected"]) else 1
+    if next(result, None) is not None or p.returncode != want:
+        raise ValueError(("unexpected trailing output or status", p.returncode, want))
+
+
+def reconcile(items, declarations, result, offset=None):
+    """Match each reported proof with the independent declaration stream."""
     for lib, mod, _ in items:
+        if offset is not None:
+            expected = row("unit", offset, mod.replace(".", "/")+".olean").rstrip("\n")
+            if next(result) != expected:
+                raise ValueError((mod, "incorrect unit header"))
+            offset += 1
         stats = Counter()
         names = []
         for declaration in declarations:
@@ -50,11 +65,9 @@ def reports(checker, reader, items, env, contextual=False):
         expected = row("module", len(names), *(stats[k] for k in TAGS)).rstrip("\n")
         if next(result) != expected:
             raise ValueError((mod, "mismatched proof outcomes"))
-        batch.update(stats)
         yield lib, mod, names, stats
-    want = 0 if batch["checked"] and not (batch["unsupported"] or batch["rejected"]) else 1
-    if list(result) or list(declarations) or p.returncode != want:
-        raise ValueError(("unexpected trailing output or status", p.returncode, want))
+    if next(declarations, None) is not None:
+        raise ValueError("extra module from the metadata reader")
 
 
 def write(folder, batches):

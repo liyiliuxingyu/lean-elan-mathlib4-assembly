@@ -73,13 +73,25 @@ if [ -f examples/v5/ChoiceProof.olean ]; then
     rc=0
     bin/lean-v5-check "$f" ChoiceProof.usesAssumption > "$tmp/out" 2> "$tmp/error" || rc=$?
     test "$rc" = 1 && grep -q "unsupported" "$tmp/error" || exit 1
-    for name in transport impossible unitBeta acrossSame; do
+    for name in transport impossible unitBeta acrossSame compound proofEnds acrossCompound; do
         bin/lean-v5-check examples/v5/RelationTests.olean "RelationTests.$name"
     done
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean chained --lean-path
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path > "$tmp/checked"
     printf 'checked\tforwardTransport\nchecked\tbackward\nchecked\tchained\nchecked\treverse\nmodule\t4\t4\t0\t0\n' | cmp - "$tmp/checked"
     echo 'PASS: all four v5 proofs in RelationForward'
+    printf 'RelationForward\000' | LEAN_PATH=examples/v5 bin/lean-v5-check --library --lean-path > "$tmp/library"
+    { printf 'unit\t0\tRelationForward.olean\n'; cat "$tmp/checked"; } | cmp - "$tmp/library"
+    rc=0
+    bin/lean-v5-check examples/v5/RelationTests.olean --all > "$tmp/parents" || rc=$?
+    test "$rc" = 1
+    tail -n 1 "$tmp/parents" > "$tmp/summary"
+    printf 'module\t42\t40\t2\t0\n' | cmp - "$tmp/summary"
+    rc=0
+    LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --closure --lean-path > "$tmp/closure" || rc=$?
+    test "$rc" = 1
+    { printf 'unit\t0\t-\n'; cat "$tmp/checked"; printf 'unit\t1\tRelationTests.olean\n'; cat "$tmp/parents"; } | cmp - "$tmp/closure"
+    echo 'PASS: library roots, import closure and unsupported declarations'
     echo 'PASS: v5 proofs, dependent transport, cross-module proofs and axiom rejection'
 fi
 if [ -f examples/RecordForward.olean ]; then
@@ -95,7 +107,7 @@ if [ -f examples/RecordForward.olean ]; then
 fi
 if [ -f examples/RelationForward.olean ]; then
     export LEAN_PATH=examples
-    for name in combine symm reduce impossible unitBeta acrossBeta; do
+    for name in combine symm reduce impossible unitBeta acrossBeta compound proofEnds acrossCompound; do
         bin/lean-cache-check examples/RelationTests.olean "RelationTests.$name"
     done
     bin/lean-cache-check examples/RelationForward.olean chained --lean-path
@@ -161,10 +173,10 @@ fi
 nullary_checks() {
     checker=$1
     folder=$2
-    for name in eliminate impossible derives dependent atProp nested twoLevels monoVoid concrete stuck; do
+    for name in eliminate impossible derives dependent atProp nested twoLevels monoVoid concrete stuck unitEta bothVars monoEta etaArrow levelsEta; do
         "$checker" "$folder/NullaryTests.olean" "NullaryTests.$name"
     done
-    for name in acrossEmpty acrossUnique acrossMono acrossBeta; do
+    for name in acrossEmpty acrossUnique acrossMono acrossEta acrossBeta; do
         LEAN_PATH="$folder" "$checker" "$folder/NullaryForward.olean" "$name" --lean-path
     done
     rc=0

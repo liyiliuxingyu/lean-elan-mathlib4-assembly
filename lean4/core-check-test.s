@@ -6,6 +6,7 @@
 _start:
     cmp qword ptr [rsp],1
     jne .Lbad_index
+    call .Lnumbered_table
     # max u u should be linear on a deeply shared universe DAG.
     mov r12d,1
     mov ebp,128
@@ -163,6 +164,80 @@ _start:
     jnz .Lfail
     add rsp,24
     ret
+# The private admission path must check both the ordinal and the identical
+# object. The original generic ABI still accepts non-numbered order.
+.Lnumbered_table:
+    sub rsp,56
+    mov edi,1
+    call lean_expr_mk_sort
+    mov [rsp+8],rax
+    mov [rsp+24],rax
+    mov edi,1
+    call .Lconstant_key
+    mov [rsp],rax
+    mov edi,2
+    call .Lconstant_key
+    mov [rsp+16],rax
+    mov edi,2
+    call .Lconstant_key
+    mov [rsp+32],rax
+    mov edi,0
+    call .Lconstant_key
+    mov [rsp+40],rax
+.macro check_table slot,expected,count=2,mode=asm_core_check_numbered
+    mov rdi,[rsp+\slot]
+    mov rsi,[rsp+8]
+    mov rdx,rsp
+    mov ecx,\count
+    xor r8d,r8d
+    xor r9d,r9d
+    mov qword ptr [rsp+48],0
+    lea r10,[rsp+48]
+    call \mode
+    cmp eax,\expected
+    jne .Lfail
+.endm
+    check_table 0,1
+    check_table 16,1
+    check_table 32,0                  # same ordinal, distinct object
+    check_table 16,0,1                # out of range
+    mov rax,[rsp]
+    xchg rax,[rsp+16]
+    mov [rsp],rax
+    check_table 0,0                   # two keys in the wrong slots
+    check_table 16,0
+    check_table 0,1,2,asm_core_check_env_rules
+    check_table 16,1,2,asm_core_check_env_rules
+    mov rax,[rsp+40]
+    xchg rax,[rsp]
+    mov [rsp+40],rax
+    check_table 0,0                   # zero must not wrap to an array slot
+    .irp slot,0,8,16,32,40
+        mov rdi,[rsp+\slot]
+        call lean_dec
+    .endr
+    call asm_live_objects
+    test rax,rax
+    jnz .Lfail
+    add rsp,56
+    ret
+.Lconstant_key:
+    push rdi
+    mov edi,2
+    mov esi,2
+    mov edx,8
+    call lean_alloc_ctor
+    mov qword ptr [rax+8],1
+    mov rsi,[rsp]
+    lea rcx,[rsi+rsi+1]
+    mov [rax+16],rcx
+    mov [rsp],rax
+    mov edi,1723
+    call lean_uint64_mix_hash
+    pop rdi
+    mov [rdi+24],rax
+    mov esi,1
+    jmp lean_expr_mk_const
 .Lbad_index:
     mov edi,0x1fffff
     call lean_expr_mk_bvar

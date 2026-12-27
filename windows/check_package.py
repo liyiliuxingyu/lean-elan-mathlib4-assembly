@@ -51,6 +51,9 @@ def verify(archive, scratch):
         check(b"PASS - standalone UInt64 compiler and linker" in result.stdout)
         check(b"PASS - desktop assembly edit and link" in result.stdout)
         check(b"PASS - image archive and symbol index" in result.stdout)
+        if (root/"examples/v5").is_dir():
+            check(b"PASS - v5 import closure and two library roots" in result.stdout)
+            print("Import graph: exact closure and library reports via Win7 wrapper.")
         log, = root.glob("WinCheck-OS-*.txt")
         check(b"PASS - desktop assembly edit and link" in log.read_bytes())
         shell = Path(system) / "System32/cmd.exe"

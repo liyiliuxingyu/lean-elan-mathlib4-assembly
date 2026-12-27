@@ -7,21 +7,33 @@
 .include "lean4/record-layout.inc"
 .text
 
+.ifndef CACHE_CHECK_VISITS
+.equ CACHE_CHECK_VISITS,100000
+.endif
+.if (CACHE_CHECK_VISITS < 1) || (CACHE_CHECK_VISITS > 100000)
+    .error "invalid cache check visit limit"
+.endif
 .macro enter_check
     push rbp
     push r14
     push r15
-    sub rsp,64
+    sub rsp,80
     lea rbp,[rsp+24]
+    mov qword ptr [rbp+40],0
     mov [rbp],rdx
     mov [rbp+8],rcx
     mov [rbp+16],r8
     mov [rbp+24],r9
+    mov [rbp+32],r10                  # checked IX_* table for numbered mode
     lea r14,[rsp-262144]
     mov r15d,100000
+    test r10,r10
+    jz 1f
+    mov r15d,CACHE_CHECK_VISITS
+1:
 .endm
 .macro leave_check
-    add rsp,64
+    add rsp,80
     pop r15
     pop r14
     pop rbp
@@ -62,6 +74,7 @@ asm_core_infer:
     xor ecx,ecx
     xor r8d,r8d
     xor r9d,r9d
+    xor r10d,r10d
     enter_check
     xor esi,esi
     call .Linfer
@@ -101,6 +114,23 @@ asm_core_check_env_records:
 .hidden asm_core_check_env_rules
 .type asm_core_check_env_rules,@function
 asm_core_check_env_rules:
+    xor r10d,r10d
+    jmp .Lcheck_table
+.size asm_core_check_env_rules,.-asm_core_check_env_rules
+
+# Private cache ABI only. Each entry i owns the exact Expr.const object
+# named Name.num anonymous (i+1). R10 borrows the checked family table.
+# Never fall back to a spelling match on a miss. Return -1 on a failed
+# check with no visits left.
+.globl asm_core_check_numbered
+.hidden asm_core_check_numbered
+.type asm_core_check_numbered,@function
+asm_core_check_numbered:
+    test r10,r10
+    jz .Lno
+    cmp qword ptr [r10],IX_LIMIT
+    ja .Lno
+.Lcheck_table:
     test r9,r9
     jz .Lno_rules
     cmp qword ptr [r9],J_LIMIT
@@ -152,8 +182,16 @@ asm_core_check_env_rules:
 .Lreject:
     xor eax,eax
 .Lchecked:
+    test eax,eax
+    jnz .Lcheck_end
+    test r15d,r15d
+    jnz .Lcheck_end
+    cmp qword ptr [rbp+32],0
+    je .Lcheck_end
+    mov eax,-1
+.Lcheck_end:
     leave_check
-.size asm_core_check_env_rules,.-asm_core_check_env_rules
+.size asm_core_check_numbered,.-asm_core_check_numbered
 
 .Lno:
     xor eax,eax
@@ -231,6 +269,16 @@ asm_core_check_env_rules:
 .Lsort_done:
     pop rbx
     jmp lean_expr_mk_sort
+
+# Enter reduction with the exact binder context used for this comparison
+# or inference. Recursive calls within WHNF do not cross a binder. Nested
+# comparisons save and restore this pointer, including on failure.
+.Lwhnf_in:
+    push qword ptr [rbp+40]
+    mov [rbp+40],rsi
+    call .Lwhnf
+    pop qword ptr [rbp+40]
+    ret
 
 # Borrow a term and return its owned WHNF, or null on resource exhaustion.
 .Lwhnf:
@@ -321,12 +369,14 @@ asm_core_check_env_rules:
     sub rsp,56
     mov [rsp+24],rdx
     mov [rsp+8],rsi
-    call .Lwhnf
+    mov rsi,rdx
+    call .Lwhnf_in
     test rax,rax
     jz .Leq_done
     mov [rsp],rax
     mov rdi,[rsp+8]
-    call .Lwhnf
+    mov rsi,[rsp+24]
+    call .Lwhnf_in
     test rax,rax
     jz .Leq_first
     mov [rsp+8],rax
@@ -485,7 +535,8 @@ asm_core_check_env_rules:
     mov rsi,[rsp+24]
     call .Lsort_of
     test eax,eax
-    jnz .Lnot_proof
+    js .Lnot_proof
+    jnz .Leq_unit
     mov rdi,[rsp+8]
     mov rsi,[rsp+24]
     call .Linfer
@@ -499,6 +550,13 @@ asm_core_check_env_rules:
     mov [rsp+48],eax
     mov rdi,[rsp+40]
     call lean_dec
+    jmp .Lproof_done
+.Leq_unit:
+    mov rdi,[rsp+32]
+    mov rsi,[rsp+8]
+    mov rdx,[rsp+24]
+    call .Lunit_eta
+    mov [rsp+48],eax
     jmp .Lproof_done
 .Lnot_proof:
     mov dword ptr [rsp+48],0
@@ -527,12 +585,14 @@ asm_core_check_env_rules:
 # stack of pairs (parent, domain in parent context).
 .Ltype_head:
     sub rsp,24
+    mov [rsp+16],rsi
     call .Linfer
     test rax,rax
     jz .Lth_done
     mov [rsp],rax
     mov rdi,rax
-    call .Lwhnf
+    mov rsi,[rsp+16]
+    call .Lwhnf_in
     mov [rsp+8],rax
     mov rdi,[rsp]
     call lean_dec
@@ -610,6 +670,31 @@ asm_core_check_env_rules:
 .Lconstant:
     mov r8,[rbp]
     mov r9,[rbp+8]
+    cmp qword ptr [rbp+32],0
+    je .Lnext_const
+    # Only freshly reconstructed keys reach this path. The scalar ordinal
+    # is a hint. Require the same object in the in-range slot before use.
+    mov rax,[rdi+8]
+    test rax,rax
+    jz .Lno
+    test al,1
+    jnz .Lno
+    cmp word ptr [rax+6],0x0202
+    jne .Lno
+    cmp qword ptr [rax+8],1
+    jne .Lno
+    mov rax,[rax+16]
+    test al,1
+    jz .Lno
+    shr rax,1
+    dec rax
+    cmp rax,r9
+    jae .Lno
+    shl rax,4
+    add r8,rax
+    cmp [r8],rdi
+    jne .Lno
+    jmp .Lconst_type
 .Lnext_const:
     test r9,r9
     jz .Lno
@@ -893,6 +978,7 @@ asm_core_check_env_rules:
     mov rsi,[rsi+8]
     jmp lean_asm_name_eq_structural
 .include "lean4/core-level.inc"
+.include "lean4/core-unit.inc"
 .include "lean4/core-record.inc"
 .include "lean4/core-product.inc"
 .include "lean4/core-indexed.inc"

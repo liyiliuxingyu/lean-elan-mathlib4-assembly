@@ -5,18 +5,73 @@
 .section .rodata
 .Lcb_all: .asciz "--all"
 .Lcb_list: .asciz "--batch"
+.Lcb_closure: .asciz "--closure"
+.Lcb_library: .asciz "--library"
+.Lcb_unit: .asciz "unit"
+.Lcb_root: .asciz "-"
 .Lcb_checked: .asciz "checked"
 .Lcb_unknown: .asciz "unsupported"
 .Lcb_rejected: .asciz "rejected"
 
 .bss
 .balign 8
+.Lcb_current: .quad 0
+.Lcb_view: .quad 0
+.Lcb_requested: .quad 0
 .Lcb_ordinal: .quad 0
 .Lcb_counts: .skip 24
 .Lcb_mode: .byte 0
 .Lcb_any: .byte 0
 .Lcb_failed: .byte 0
 .text
+# Read NUL-ended *module names*, never paths or declarations. Validate the
+# complete input and graph before writing any results. Additional imports
+# may be mapped but only the requested modules are reported, in order.
+.Lcb_library_args:
+    mov rsi,[rsp+24]
+    lea rdi,[rip+.Lpath_flag]
+    mov ecx,12
+    repe cmpsb
+    jne .Lusage
+    lea rdi,[rsp+40]                  # envp follows three arguments
+    call .Lget_path
+    mov byte ptr [rip+.Lcb_mode],4
+.Lcb_library_read:
+    call catalog_input_next
+    test rax,rax
+    js .Lcb_modules
+    jz .Lcb_library_done
+    mov rcx,[rip+.Lnmodules]
+    cmp rcx,MAX_MODULES
+    jae .Lcb_modules
+    shl rcx,9
+    lea r12,[rip+.Lmodules]
+    add r12,rcx
+    mov rdi,rax
+    mov rsi,r12
+    call .Lmodule_spec
+    test rax,rax
+    jz .Lcb_modules
+    mov rsi,rax
+    mov rdi,[rip+.Lauto_path]
+    lea rdx,[rip+.Lauto_file]
+    xor ecx,ecx
+    call mathlib_olean_resolve
+    cmp eax,1
+    jne .Lbad
+    lea rdi,[rip+.Lauto_file]
+    mov rsi,r12
+    call .Lmap_module
+    test eax,eax
+    jnz .Lbad
+    inc qword ptr [rip+.Lnmodules]
+    jmp .Lcb_library_read
+.Lcb_library_done:
+    mov rax,[rip+.Lnmodules]
+    test rax,rax
+    jz .Lcb_modules
+    mov [rip+.Lcb_requested],rax
+    jmp .Lmodules_ready
 .Lcb_stream_args:
     mov rsi,[rsp+16]
     lea rdi,[rip+.Lcb_list]
@@ -43,7 +98,27 @@
 .Lcb_group:
     # The last loaded dependency may have replaced the metadata reader's
     # temporary region table. Select the root again for rendering names.
+    mov rax,[rip+.Lcb_current]
+    shl rax,9
     lea r12,[rip+.Lmodules]
+    add r12,rax
+    lea rax,[r12+MODULE_VIEW]
+    mov [rip+.Lcb_view],rax
+    cmp byte ptr [rip+.Lcb_mode],3
+    jb .Lcb_regions
+    vp_emit .Lcb_unit
+    vp_emit .Lvp_field
+    mov rax,[rip+.Lcb_current]
+    call .Lvp_uint
+    vp_emit .Lvp_field
+    lea rsi,[r12+MODULE_PATH]
+    cmp qword ptr [r12+MODULE_PATH_LEN],0
+    jne .Lcb_path_ready
+    lea rsi,[rip+.Lcb_root]
+.Lcb_path_ready:
+    call .Lvp_text
+    vp_emit .Lvp_stop
+.Lcb_regions:
     mov rcx,[r12+V5_COUNT]
     mov [rip+.Lvp_count],rcx
     lea rsi,[r12+V5_REGIONS]
@@ -66,7 +141,7 @@
     xor eax,eax
     rep stosq
 .Lcb_next:
-    lea r14,[rip+.Lmodules+MODULE_VIEW]
+    mov r14,[rip+.Lcb_view]
     mov rsi,[rip+.Lcb_ordinal]
     cmp rsi,[r14+VIEW_COUNT]
     jae .Lcb_summary
@@ -98,7 +173,8 @@
 .Lcb_label:
     call .Lvp_text
     vp_emit .Lvp_field
-    mov rdi,[rip+.Lmodules+MODULE_VIEW+VIEW_NAMES]
+    mov rdi,[rip+.Lcb_view]
+    mov rdi,[rdi+VIEW_NAMES]
     mov rcx,[rip+.Lcb_ordinal]
     mov r8,[rdi+rcx*8]
     call .Lvp_render
@@ -125,6 +201,15 @@
     cmp ebp,3
     jb 1b
     vp_emit .Lvp_stop
+    cmp byte ptr [rip+.Lcb_mode],3
+    jb .Lcb_next_file
+    call .Lvp_flush
+    inc qword ptr [rip+.Lcb_current]
+    mov rax,[rip+.Lcb_current]
+    cmp rax,[rip+.Lcb_requested]
+    jb .Lcb_group
+    jmp .Lcb_end
+.Lcb_next_file:
     cmp byte ptr [rip+.Lcb_mode],2
     jne .Lcb_end
     call .Lvp_unmap

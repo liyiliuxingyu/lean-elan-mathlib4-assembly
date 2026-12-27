@@ -41,6 +41,15 @@ mkdir "%dir%" || goto program_error
 del /q "%dir%\images\libImages.a" || goto archive_error
 rmdir "%dir%\images" || goto archive_error
 echo PASS - image archive and symbol index
+if not exist "examples\v5\" goto skip_graph
+set "LEAN_PATH=examples\v5"
+"bin\lean-v5-check.exe" "examples\v5\CacheImportRoot.olean" --closure --lean-path >"%dir%\closure.tsv" || goto graph_error
+"%SystemRoot%\System32\fc.exe" /b "examples\v5\closure.tsv" "%dir%\closure.tsv" >nul || goto graph_error
+"bin\lean-v5-check.exe" --library --lean-path <"examples\v5\modules.nul" >"%dir%\library.tsv" || goto graph_error
+"%SystemRoot%\System32\fc.exe" /b "examples\v5\library.tsv" "%dir%\library.tsv" >nul || goto graph_error
+del /q "%dir%\closure.tsv" "%dir%\library.tsv" || goto graph_error
+echo PASS - v5 import closure and two library roots
+:skip_graph
 del /q "%dir%\Mix.exe" "%dir%\Six.exe" "%dir%\Six.o" || goto program_error
 rmdir "%dir%" || goto program_error
 echo PASS - standalone UInt64 compiler and linker
@@ -49,6 +58,10 @@ if errorlevel 1 goto editor_error
 if not "%errorlevel%"=="0" goto editor_error
 echo PASS - desktop assembly edit and link
 exit /b 0
+:graph_error
+echo FAIL - v5 import graph or module list.
+set "rc=1"
+exit /b 1
 :editor_error
 echo FAIL - desktop assembly edit and link.
 set "rc=1"

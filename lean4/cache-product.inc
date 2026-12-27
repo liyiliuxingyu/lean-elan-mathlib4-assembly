@@ -2,7 +2,8 @@
 # Exact one- and two-level record schemas. An accepted family is identified
 # by the entire telescope and its universe expression, never by its spelling.
 # PLift and ULift have one parameter and one independent field. Products
-# have two of each. Each universe in a serialized reference must name the
+# have two of each. For dependent pairs the second parameter is a family
+# over the first, and field 1 has type B x. Each universe must name the
 # corresponding formal, even if the two actual levels coincide.
 .equ BX_ZERO,0
 .equ BX_U,1
@@ -23,6 +24,13 @@
         .byte \binder,IX_SORTTREE,BX_SUCC,BX_W
     .elseif \form == BX_PULIFT
         .byte \binder,IX_SORTTREE,BX_W
+    .elseif \form == BX_SUBTYPE
+        .byte \binder,IX_U,\binder,IX_PI,0,IX_P
+    .elseif \form == BX_SIGMA
+        .byte \binder,IX_SORTTREE,BX_SUCC,BX_U
+        .byte \binder,IX_PI,0,IX_SORTTREE,BX_SUCC,BX_W
+    .elseif \form == BX_PSIGMA
+        .byte \binder,IX_U,\binder,IX_PI,0,IX_SORTTREE,BX_W
     .elseif \form == BX_PROD
         .byte \binder,IX_SORTTREE,BX_SUCC,BX_U
         .byte \binder,IX_SORTTREE,BX_SUCC,BX_W
@@ -38,7 +46,11 @@
         .byte \binder,IX_PI,1,IX_APP,1,IX_APP,IX_APP,IX_C,2,0
     .else
         .byte \binder,IX_PI,IX_APP,IX_APP,IX_R,1,0,IX_V
-        .byte \binder,IX_PI,2,IX_PI,2,IX_APP,2
+        .if \form >= BX_SIGMA
+            .byte \binder,IX_PI,2,IX_PI,IX_APP,2,0,IX_APP,2
+        .else
+            .byte \binder,IX_PI,2,IX_PI,2,IX_APP,2
+        .endif
         .byte IX_APP,IX_APP,IX_APP,IX_APP,IX_C,4,3,1,0
     .endif
 .endm
@@ -53,7 +65,9 @@
         .byte BX_SUCC,BX_MAX,BX_W,BX_U
     .elseif \form == BX_PULIFT
         .byte BX_MAX,BX_W,BX_MAX,BX_U,BX_SUCC,BX_ZERO
-    .elseif \form == BX_PROD
+    .elseif \form == BX_SUBTYPE
+        .byte BX_MAX,BX_SUCC,BX_ZERO,BX_U
+    .elseif (\form == BX_PROD) || (\form == BX_SIGMA)
         .byte BX_MAX,BX_SUCC,BX_U,BX_SUCC,BX_W
     .else
         .ifdef CACHE_V5
@@ -66,6 +80,8 @@
     bx_head \form,IX_PI
     .if \form < BX_PROD
         .byte IX_PI,0,IX_APP,IX_R,1
+    .elseif \form >= BX_SIGMA
+        .byte IX_PI,1,IX_PI,IX_APP,1,0,IX_APP,IX_APP,IX_R,3,2
     .else
         .byte IX_PI,1,IX_PI,1,IX_APP,IX_APP,IX_R,3,2
     .endif
@@ -80,6 +96,8 @@
     bx_motive \form,IX_LAM
     .if \form < BX_PROD
         .byte IX_LAM,2,IX_APP,1,0
+    .elseif \form >= BX_SIGMA
+        .byte IX_LAM,3,IX_LAM,IX_APP,3,0,IX_APP,IX_APP,2,1,0
     .else
         .byte IX_LAM,3,IX_LAM,3,IX_APP,IX_APP,2,1,0
     .endif
@@ -89,6 +107,9 @@ bx_templates ulift,BX_ULIFT
 bx_templates pulift,BX_PULIFT
 bx_templates prod,BX_PROD
 bx_templates pprod,BX_PPROD
+bx_templates sigma,BX_SIGMA
+bx_templates psigma,BX_PSIGMA
+bx_templates subtype,BX_SUBTYPE
 .text
 
 .macro bx_select part
@@ -107,6 +128,15 @@ bx_templates pprod,BX_PPROD
     je 1f
     lea rbx,[rip+.Lbx_pprod_\part]
     cmp rax,BX_PPROD
+    je 1f
+    lea rbx,[rip+.Lbx_sigma_\part]
+    cmp rax,BX_SIGMA
+    je 1f
+    lea rbx,[rip+.Lbx_psigma_\part]
+    cmp rax,BX_PSIGMA
+    je 1f
+    lea rbx,[rip+.Lbx_subtype_\part]
+    cmp rax,BX_SUBTYPE
     jne .Lix_bad
 1:
 .endm
@@ -131,7 +161,11 @@ bx_templates pprod,BX_PPROD
     mov qword ptr [r13+XI_KIND],J_PRODUCT
     jmp .Lix_flags_ok
 .Lbx_single:
-    # The other one-level shapes end in Prop. This one ends in Sort (succ u).
+    # The v2 layout does not distinguish records from existential witnesses
+    # in its flags. Require the exact result universe in the telescope.
+    cmp qword ptr [r12+IX_PARAMS],5
+    je .Lbx_subtype
+    # The other one-parameter shapes end in Prop. PLift ends in Sort (succ u).
     cmp qword ptr [r12+IX_PARAMS],3
     jne .Lix_bad
     cmp qword ptr [r12+IX_INDICES],1
@@ -143,6 +177,16 @@ bx_templates pprod,BX_PPROD
     mov qword ptr [r13+XI_KIND],J_PRODUCT
     mov qword ptr [r12+IX_FORM],BX_PLIFT
     jmp .Lbx_last_type
+.Lbx_subtype:
+    cmp qword ptr [r12+IX_INDICES],1
+    jne .Lix_bad
+.ifdef CACHE_V5
+    cmp qword ptr [r13+XI_KIND],J_PRODUCT
+    jne .Lix_bad
+.endif
+    mov qword ptr [r13+XI_KIND],J_PRODUCT
+    mov qword ptr [r12+IX_FORM],BX_SUBTYPE
+    jmp .Lbx_last_type
 .Lbx_type:
     mov eax,BX_ULIFT
     cmp qword ptr [r12+IX_PARAMS],3
@@ -150,11 +194,6 @@ bx_templates pprod,BX_PPROD
     mov eax,BX_PROD
 1:
     mov [r12+IX_FORM],rax
-    bx_select type
-    call .Lix_expr
-    test rax,rax
-    jnz .Lix_insert_type
-    inc qword ptr [r12+IX_FORM]        # same field count, different sorts
 .Lbx_last_type:
     mov rsi,[r13+XI_IND_CV]
     mov rsi,[rsi+24]
@@ -162,7 +201,18 @@ bx_templates pprod,BX_PPROD
     call .Lix_expr
     test rax,rax
     jnz .Lix_insert_type
-    jmp .Lix_bad
+    # Only try another complete telescope with the same parameter and
+    # universe count. The last choices are PULift and PSigma respectively.
+    mov rax,[r12+IX_FORM]
+    cmp rax,BX_ULIFT
+    je .Lbx_retry
+    cmp rax,BX_PROD
+    jb .Lix_bad
+    cmp rax,BX_PSIGMA
+    jae .Lix_bad
+.Lbx_retry:
+    inc qword ptr [r12+IX_FORM]
+    jmp .Lbx_last_type
 .Lbx_ctor:
     bx_select ctor
     jmp .Lix_ctor_ready

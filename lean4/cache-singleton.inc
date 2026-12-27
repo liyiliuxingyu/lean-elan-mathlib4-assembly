@@ -28,6 +28,8 @@
 
 .ifdef CACHE_V5
 .Lss_flags:
+    cmp qword ptr [r12+IX_PARAMS],5
+    je .Lbx_flags                      # A, P with data elimination and eta
     cmp qword ptr [r12+IX_PARAMS],3
     jne .Lix_bad
     cmp dword ptr [rbx+59],0x01010100 # not K, projection, eta, large elimination

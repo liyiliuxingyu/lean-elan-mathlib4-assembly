@@ -42,10 +42,16 @@ Init.Core	Prod.map_apply
 Init.Core	Prod.map_fst
 Init.Core	Prod.map_snd
 Init.Core	Prod.mk.inj
+Init.Core	Sigma.mk.inj
 Init.Core	Squash.lift.proof_1
 Init.Core	Subsingleton.allEq
 Init.Core	Subsingleton.elim
 Init.Core	Subsingleton.helim
+Init.Core	Subtype.eta
+Init.Core	Subtype.existsOfSubtype
+Init.Core	Subtype.instDecidableEq.proof_1
+Init.Core	Subtype.instDecidableEq.proof_2
+Init.Core	Subtype.mk.inj
 Init.Core	ULift.up.inj
 Init.Core	cast_eq
 Init.Core	decidable_of_decidable_of_eq.proof_1
@@ -165,6 +171,7 @@ Init.Prelude	Or.resolve_left
 Init.Prelude	Or.resolve_right
 Init.Prelude	PLift.down_up
 Init.Prelude	PLift.up_down
+Init.Prelude	Subtype.property
 Init.Prelude	ULift.down_up
 Init.Prelude	ULift.up_down
 Init.Prelude	congr
@@ -323,6 +330,7 @@ Mathlib.Logic.Basic	heq_rec_iff_heq
 Mathlib.Logic.Basic	iff_mpr_iff_true_intro
 Mathlib.Logic.Basic	imp_forall_iff
 Mathlib.Logic.Basic	instDecidableFact._proof_4
+Mathlib.Logic.Basic	instSubsingletonSubtype_mathlib
 Mathlib.Logic.Basic	ne_of_eq_of_ne
 Mathlib.Logic.Basic	ne_of_ne_of_eq
 Mathlib.Logic.Basic	not_forall₂_of_exists₂_not
@@ -338,6 +346,9 @@ Mathlib.Logic.Equiv.Defs	Equiv.ofIff._proof_22
 Mathlib.Logic.Equiv.Defs	Equiv.ofIff._proof_23
 Mathlib.Logic.Equiv.Defs	Equiv.punitEquivPUnit._proof_26
 Mathlib.Logic.Equiv.Defs	Equiv.refl._proof_3
+Mathlib.Logic.Equiv.Defs	Equiv.sigmaAssoc._proof_55
+Mathlib.Logic.Equiv.Defs	Equiv.sigmaEquivProd._proof_52
+Mathlib.Logic.Equiv.Defs	Equiv.sigmaEquivProd._proof_53
 Mathlib.Logic.Function.Basic	Function.FactorsThrough.comp_right
 Mathlib.Logic.Function.Basic	Function.FactorsThrough.rfl
 Mathlib.Logic.Function.Basic	Function.Involutive.eq_1
@@ -358,6 +369,10 @@ Mathlib.Logic.Nonempty	Nonempty.map
 Mathlib.Logic.Nonempty	Nonempty.map2
 Mathlib.Logic.Nonempty	exists_true_iff_nonempty
 Mathlib.Logic.Nonempty	nonempty_plift
+Mathlib.Logic.Nonempty	nonempty_sigma
+Mathlib.Logic.Nonempty	nonempty_subtype
 Mathlib.Logic.Nonempty	nonempty_ulift
 Mathlib.Logic.Nonempty	not_nonempty_iff_imp_false
 Mathlib.Logic.Nonempty	subsingleton_of_not_nonempty
+Mathlib.Logic.Unique	Unique.subtypeEq'._proof_10
+Mathlib.Logic.Unique	Unique.subtypeEq._proof_9

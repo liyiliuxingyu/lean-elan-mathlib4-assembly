@@ -168,6 +168,7 @@
     jmp .Lproj_instance_next
 
 .Lproj_poly:
+    mov [rsp+32],rdi
     mov [rsp+24],rdx
     mov rdi,[rdi+24]
     call .Ltype_head
@@ -186,6 +187,25 @@
     test rdi,rdi
     jnz .Lproj_class
     mov [rsp+16],r10
+    cmp qword ptr [rax+IX_FORM],BX_SIGMA
+    jb .Lproj_independent
+    cmp qword ptr [rsp+24],1
+    jne .Lproj_independent
+    # The second parameter is B : A -> Sort v. Supply the first projection
+    # of the very same subject. Using the caller's key preserves the stable
+    # module/name identity even when several universe instances are active.
+    mov rdi,r10
+    call lean_inc
+    mov rdi,[rsp+32]
+    mov rdx,[rdi+24]
+    mov rdi,[rdi+8]
+    xor esi,esi
+    call .Lproduct_proj
+    mov rdi,[rsp+16]
+    mov rsi,rax
+    call lean_expr_mk_app
+    jmp .Lproj_missing
+.Lproj_independent:
     mov rax,r10
     jmp .Lproj_plain
 .Lproj_class:

@@ -206,6 +206,26 @@ if [ -f examples/ProductForward.olean ]; then
     product_checks bin/lean-cache-check examples
     product_checks bin/lean-v5-check examples/v5
 fi
+dependent_checks() {
+    checker=$1
+    folder=$2
+    for name in second total property atProp nested levels beta neutral eta rev totalEta filteredEta equalLevels; do
+        "$checker" "$folder/DependentTests.olean" "DependentTests.$name"
+    done
+    for name in acrossSecond acrossTotal acrossProof acrossEta acrossElim; do
+        LEAN_PATH="$folder" "$checker" "$folder/DependentForward.olean" "$name" --lean-path
+    done
+    for name in wrong Wrong.all extra high; do
+        rc=0
+        "$checker" "$folder/DependentTests.olean" "DependentTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker dependent pairs, subtypes, projections and negative controls"
+}
+if [ -f examples/DependentForward.olean ]; then
+    dependent_checks bin/lean-cache-check examples
+    dependent_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第六十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第六十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 67 阶段 · 手写内核检查依赖对与子类型
+
+对 `z : Sigma β`，第二个字段的类型是 `β z.fst`。[汇编实现](lean4/core-record.inc)现在会先找出第一个字段，再构造第二个字段的类型。`Subtype` 也按同一方式核对值和该值满足的性质。支持范围和反例见[依赖对与子类型](tests/core-check/cache.md#依赖对与子类型)。
+
+Lean 4.19 的 1,612 条固定样本通过 378 条，比上一版多 15 条。Lean 4.39 的六个 Init 模块带依赖通过 221/662，全库单模块通过 68/585,804。逐行对照保留了已有通过项。这是手写检查器的覆盖率，[上游内核重放](windows/BOOTSTRAP.md)单独统计。
 
 ## 第 66 阶段 · Windows 先编译目标文件，再还原汇编
 

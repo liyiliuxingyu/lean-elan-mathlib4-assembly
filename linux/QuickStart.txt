@@ -98,6 +98,13 @@ Proof.lean 应返回 0，Reject.lean 应返回 1。对不支持的证明返回�
 
 把 ProductTests.levels 改为 ProductTests.wrong 应返回 1。该例把两个字段的顺序调换。
 
+DependentTests 检查第二个字段的类型取决于第一个字段的情况，也检查子类型所带的证明。
+
+    bin/lean-cache-check examples/DependentTests.olean DependentTests.neutral
+    bin/lean-v5-check examples/v5/DependentForward.olean acrossSecond DependentTests=examples/v5/DependentTests.olean
+
+把 DependentTests.neutral 改为 DependentTests.wrong 应返回 1。这个结构的第二个字段包含全称量词，不符合支持的子类型结构。
+
 一次检查整个样例模块中的定理
 
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --all --lean-path

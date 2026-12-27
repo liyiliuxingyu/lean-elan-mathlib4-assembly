@@ -549,6 +549,10 @@
     mov rsi,[rbx+24]
     cmp qword ptr [r13+XI_W],0
     jne .Lbx_type
+.ifdef CACHE_V5
+    cmp qword ptr [r13+XI_KIND],J_PRODUCT
+    je .Lbx_subtype
+.endif
     ix_family type
     call .Lix_expr
     test rax,rax

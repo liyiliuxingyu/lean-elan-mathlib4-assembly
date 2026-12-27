@@ -77,6 +77,8 @@ bin/lean-assemble --check examples/Demo.s examples/Demo.o
 
 用 `branches.py --product` 生成[乘积与提升类型的测试](../tests/core-check/cache.md#乘积与提升类型)。传入 `PRODUCT_FIXTURES="$PWD/build/product"` 可在包内检查多态投影、结构体等式和参数顺序错置。
 
+[依赖对与子类型](../tests/core-check/cache.md#依赖对与子类型)用 `branches.py --dependent` 生成。打包时传入 `DEPENDENT_FIXTURES="$PWD/build/dependent"` 可随包测试依赖投影、子类型证明及错误的字段类型。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

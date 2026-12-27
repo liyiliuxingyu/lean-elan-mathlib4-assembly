@@ -20,6 +20,7 @@ DECISION = ("DecisionTests", "DecisionForward")
 NULLARY = ("NullaryTests", "NullaryForward")
 SINGLETON = ("SingletonTests", "SingletonForward")
 PRODUCT = ("ProductTests", "ProductForward")
+DEPENDENT = ("DependentTests", "DependentForward")
 
 
 class V2(Module):
@@ -36,7 +37,13 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == PRODUCT:
+    if stems == DEPENDENT:
+        good = ("make first second other total property atProp receives concrete proofField "
+                "nested levels same recursor eliminate select beta neutral eta rev totalEta "
+                "filteredEta equalLevels Filtered.property").split()
+        unsupported = ("extra", "wrong", "Wrong.all", "high")
+        forwarded = ("acrossSecond", "acrossTotal", "acrossProof", "acrossEta", "acrossElim")
+    elif stems == PRODUCT:
         good = ("pair first second twin useBoth withProof down lower other atProp levels nested "
                 "recursor elim unbox recRaise recUp beta betaBox firstMk secondMk eta reverse "
                 "equalLevels etaBoth upDown reverseUp neutral neutralSecond viaApp").split()
@@ -134,8 +141,8 @@ def verify(exe, saved, work, split, stems):
         finally:
             p.write_bytes(data)
 
-    if stems == PRODUCT:
-        product_changes(word, val, cv, bad, split)
+    if stems in (PRODUCT, DEPENDENT):
+        product_changes(word, val, cv, bad, split, stems == DEPENDENT)
     elif stems == SINGLETON:
         singleton_changes(word, val, cv, bad, split)
     elif stems == NULLARY:
@@ -151,16 +158,22 @@ def verify(exe, saved, work, split, stems):
           f"including {mutations} mutations")
 
 
-def product_changes(word, val, cv, bad, split):
+def product_changes(word, val, cv, bad, split, dependent):
     def after(tree, n, slot=24):
         for _ in range(n):
             tree = word(tree+slot)
         return tree
 
-    for name, key, other, count, dual in (
+    if dependent:
+        families = (("Bundle", "recursor", "Other", 2, True),
+                    ("Total", "eliminate", "Bundle", 2, True),
+                    ("Filtered", "select", "Wrong", 2, False))
+    else:
+        families = (
             ("Pair", "recursor", "Twin", 2, True), ("Both", "elim", "Pair", 2, True),
             ("Box", "unbox", "Raise", 1, False), ("Raise", "recRaise", "Up", 1, True),
-            ("Up", "recUp", "Raise", 1, True)):
+            ("Up", "recUp", "Raise", 1, True))
+    for name, key, other, count, dual in families:
         ty, ctor, rec = val(name), val(name+".mk"), val(name+".rec")
         for offset, value in ((16, 1), (24, 3), (32, word(val(other)+32)),
                               (40, word(val(other)+40)), (48, 3)):
@@ -203,7 +216,7 @@ def product_changes(word, val, cv, bad, split):
             bad(key, tail+16, levels)
             bad(key, levels+8, word(tail+8))
             bad(key, tail+8, word(levels+8))
-            if name == "Pair":
+            if name in ("Pair", "Bundle"):
                 bad("equalLevels", tail+8, word(levels+8))
         rules = word(rec+56)
         rule = word(rules+8)
@@ -217,12 +230,31 @@ def product_changes(word, val, cv, bad, split):
         if count == 2:
             bad(key, body+16, word(word(body+8)+16))
 
+        if dependent:
+            # Change B x to B B or x x in the constructor, its minor and its
+            # computational rule. The reifier must check all three telescopes.
+            ctor_domain = word(after(word(cv(name + ".mk")+24), 3)+16)
+            minor = word(after(word(cv(name + ".rec")+24), 3)+16)
+            minor_domain = word(word(minor+24)+16)
+            rhs_domain = word(after(word(rule+24), 5)+16)
+            for app in (ctor_domain, minor_domain, rhs_domain):
+                bad(key, app+8, word(app+16))
+                bad(key, app+16, word(app+8))
+            # A result at a different universe cannot be accepted just
+            # because its fields have the same arity.
+            result = after(word(cv(name)+24), 2)
+            bad(key, result+8, word(word(word(cv(name)+24)+16)+8))
+
     # A projection is not a free selector. The subject, module and
     # checked ordinal have to agree for both inference and reduction.
-    for proj, key, count, other in (("Pair.fst", "first", 2, "Twin"),
-                                    ("Pair.snd", "second", 2, "Twin"),
-                                    ("Box.down", "down", 1, "Up"),
-                                    ("Up.down", "other", 1, "Raise")):
+    if dependent:
+        projections = (("Bundle.fst", "first", 2, "Other"), ("Bundle.snd", "second", 2, "Other"),
+                       ("Total.snd", "total", 2, "Bundle"), ("Filtered.val", "property", 2, "Wrong"),
+                       ("Filtered.property", "property", 2, "Wrong"))
+    else:
+        projections = (("Pair.fst", "first", 2, "Twin"), ("Pair.snd", "second", 2, "Twin"),
+                       ("Box.down", "down", 1, "Up"), ("Up.down", "other", 1, "Raise"))
+    for proj, key, count, other in projections:
         node = after(word(val(proj)+16), count+1)
         bad(key, node+8, word(cv(other)+8))
         for value in (2, 5, 39):
@@ -237,6 +269,15 @@ def product_changes(word, val, cv, bad, split):
     left, right = word(pair+8), word(pair+16)
     bad("equalLevels", pair+16, word(left+16), core=True)
     bad("equalLevels", left+16, right, core=True)
+    if dependent:
+        # Both operands typecheck on their own. Projections from different
+        # subjects, families or levels must not be interchangeable.
+        body = after(word(val("levels")+16), 7)
+        right, left = word(body+16), word(word(body+8)+16)
+        bad("levels", right+16, word(left+16), core=True)
+        bad("levels", left+16, word(right+16), core=True)
+        goal = after(word(cv("same")+24), 4)
+        bad("same", goal+16, word(word(goal+8)+16), core=True)
 
 
 def singleton_changes(word, val, cv, bad, split):
@@ -557,6 +598,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--dependent", action="store_true", help="test dependent pairs and subtypes")
     modes.add_argument("--product", action="store_true", help="test pairs, lifts and structure eta")
     modes.add_argument("--singleton", action="store_true", help="test polymorphic proof records")
     modes.add_argument("--nullary", action="store_true", help="test empty and singleton data")
@@ -569,7 +611,8 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = (PRODUCT if opts.product else SINGLETON if opts.singleton else
+    stems = (DEPENDENT if opts.dependent else PRODUCT if opts.product else
+             SINGLETON if opts.singleton else
              NULLARY if opts.nullary else
              DECISION if opts.decision else WITNESS if opts.witness else BRANCH)
     if (not opts.lean and (opts.save or opts.leantar)) or (opts.v5 and opts.leantar):

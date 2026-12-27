@@ -31,9 +31,14 @@
 .equ IX_PARAMS,56                     # tagged Nat, one or two parameters
 .equ IX_RELNAME,64                    # checked external type in a field
 .equ IX_REL,72                        # canonical constant at IX_LEVEL
-.equ IX_DOMAIN,80                     # field type, open over parameter #0
+.equ IX_DOMAIN,80                     # field type, open over the record parameters
 .equ IX_LEVEL2,88                     # optional second concrete level
 .equ IX_FORM,96                       # nonzero for records and polymorphic alternatives
+.equ BX_PLIFT,1
+.equ BX_ULIFT,2
+.equ BX_PULIFT,3
+.equ BX_PROD,4
+.equ BX_PPROD,5
 .equ BX_SIGMA,6                       # field 1 of dependent pairs has type B (z.0)
 .equ BX_PSIGMA,7
 .equ BX_SUBTYPE,8
@@ -46,13 +51,23 @@
 .equ BX_MEASURE,15                    # A -> checked monomorphic data
 .equ BX_COMPARE,16                    # A -> A -> checked monomorphic data
 .equ BX_CONTAINER,17                  # checked unary data family applied to A
+.equ BX_HAS,18                        # B -> A -> Prop
+.equ BX_TEST,19                       # A -> B -> Prop
+.equ BX_ACT,20                        # A -> B -> B
+.equ BX_POW,21                        # A -> B -> A
+.equ BX_MAP,22                        # A -> B, Type parameters
+.equ BX_MEMBER,23                     # as BX_HAS, annotated A
+.equ BX_COE,24                        # A -> B, Sort parameters, annotated A
+.equ BX_COE_OUT,25                    # as BX_COE, annotated B
+.equ BX_MAP_SORT,26                   # A -> B, Sort parameters
 .equ VX_OPTION,32
 .equ VX_LIST,33
 .equ VX_SUM,34
 .equ VX_PSUM,35
 .equ IX_ALTNAME,104                   # second constructor for VX_* only
 .equ IX_ALT,112
-.equ IX_BYTES,120
+.equ IX_FIELDS,120                    # tagged constructor field count for records
+.equ IX_BYTES,128
 .equ IX_LIMIT,128
 .equ J_FN,0
 .equ J_FAMILY,8                       # IX_*, BR_* or nullary REC_* descriptor

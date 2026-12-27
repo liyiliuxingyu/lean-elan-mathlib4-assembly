@@ -245,6 +245,27 @@ python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --operation
 python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --operation --v5 --lean /copy/lean439/bin/lean --save build/operation/v5
 ```
 
+## 双参数单字段结构
+
+[双参数规则](../../lean4/cache-dual.inc)将参数和构造器字段分开计数。`R A B` 有两个参数，`R.mk A B f` 有三个实参，`R.rec A B M k z` 则有五个。只有字段 0 可供投影。验证时逐一匹配构造器、依赖动机的分支、计算规则右端和消去器的参数位置。两个形式宇宙必须不同，即使这次给定的实际层级相同。
+
+| 参数 | 结果 | 字段类型 |
+| --- | --- | --- |
+| `A : Type u`，`B : Type v` | `Sort (max (u+1) (v+1))` | `B → A → Prop`、`A → B → Prop`、`A → B → B`、`A → B → A`、`A → B` |
+| `A : outParam (Type u)`，`B : Type v` | 同上 | `B → A → Prop` |
+| `A : Sort u`，`B : Sort v` | `Sort (max 1 u v)` | `A → B`，其中零个或一个参数的类型可由透明恒等定义标记 |
+
+例如 `Membership` 的构造器与结构使用 `outParam`，保存的消去器使用展开后的参数类型。检查器沿导入图查找标记定义，核对它恰有一个宇宙形式参数、精确的层级、类型 `Sort w → Sort w` 和函数体 `fun X => X`，再用内核核对类型。不能用公理替代它。`semiOutParam` 也走这一路径。对 `Sort (max 1 u v)` 的两种结合顺序分别检查。
+
+对于 `x : R A B`，字段类型中松散的 `#0` 表示 `B`，`#1` 表示 `A`。[投影检查](../../lean4/core-record.inc)把两者[同时代入](../../lean4/expr-instantiate.inc)，经过内部绑定时提升对应的变量。构造器上的投影则直接取得末尾的 `f`。结构 η 比较仍要求主体类型、声明、实际参数和投影都匹配。
+
+[本地测试](DualTests.lean)中有 34 条通过和 4 条暂不支持。[跨模块测试](DualForward.lean)的 6 条在依赖可见时通过，缺少依赖时均不能通过。v2 原始文件和归档共 751 项，通过 92 项，含 639 次独立修改。v5 分片共 731 项，通过 46 项，含 675 次独立修改。修改参数次序、标记定义、宇宙、字段数、投影序号、两个函数的顺序或消去规则均不能通过。
+
+```sh
+python3 -B tests/core-check/branches.py build/lean4/lean-cache-check --dual --lean /copy/lean419/bin/lean --leantar /copy/bin/leantar --save build/dual/v2
+python3 -B tests/core-check/branches.py build/lean4/lean-v5-check --dual --v5 --lean /copy/lean439/bin/lean --save build/dual/v5
+```
+
 ## 重复的声明查找
 
 [名称查找表](../../lean4/cache-resolve.inc)只在当前根定理的验证期间有效。512 个槽分别保存调用模块视图、该视图内的序列化名字地址、提供者和原始记录位置。首次查找仍检查名字链、可达性和唯一性。命中需要两个键完全相同，槽冲突时重新扫描。构造器与父声明之间的反向引用要求提供者在本模块。失败的查找不会进入表中。
@@ -265,10 +286,10 @@ LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/Relatio
 
 [imported.py](imported.py) 从固定的六个 Mathlib 归档恢复模块，另指定 Lean 4.19.0 的 Init、Init.Prelude、Init.Core 和 Init.PropLemmas。对每个根只传入其余九个模块的映射。Init 提供导入边，计数覆盖另外九个模块。通过集合[逐条锁定](imported-passed.tsv)，仅用于回归测试。该清单不进入产品。
 
-| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 | 第 45 阶段 | 第 46 阶段 | 第 51 阶段 | 第 52 阶段 | 第 60 阶段 | 第 67 阶段 | 第 68 阶段 | 第 79 阶段 | 第 82 阶段 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 | 79 / 817 | 91 / 817 | 94 / 817 | 95 / 817 | 97 / 817 | 105 / 817 | 105 / 817 | 108 / 817 | 113 / 817 |
-| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 | 203 / 795 | 234 / 795 | 239 / 795 | 250 / 795 | 266 / 795 | 273 / 795 | 274 / 795 | 304 / 795 | 314 / 795 |
+| 显式提供依赖，两个平台结果相同 | 第 28 阶段 | 第 29 阶段 | 第 41 阶段 | 第 44 阶段 | 第 45 阶段 | 第 46 阶段 | 第 51 阶段 | 第 52 阶段 | 第 60 阶段 | 第 67 阶段 | 第 68 阶段 | 第 79 阶段 | 第 82 阶段 | 第 83 阶段 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 六个 Mathlib 模块 | 7 / 817 | 36 / 817 | 47 / 817 | 49 / 817 | 79 / 817 | 91 / 817 | 94 / 817 | 95 / 817 | 97 / 817 | 105 / 817 | 105 / 817 | 108 / 817 | 113 / 817 | 116 / 817 |
+| 三个 Init 子模块 | 20 / 795 | 114 / 795 | 144 / 795 | 167 / 795 | 203 / 795 | 234 / 795 | 239 / 795 | 250 / 795 | 266 / 795 | 273 / 795 | 274 / 795 | 304 / 795 | 314 / 795 | 316 / 795 |
 
 第 44 阶段中，Mathlib.Logic.Basic 通过 35 条，Equiv.Defs 通过 7 条，Function.Basic 通过 5 条，Lemmas 通过 2 条。Nonempty 和 Unique 尚无通过项。817 条记录在原始和压缩输入上的判定全部一致。该测试只给出十个固定模块。自动搜索完整导入图和不提供外部依赖的结果另计。
 
@@ -289,6 +310,8 @@ LEAN_PATH=relation-samples build/lean4/lean-cache-check relation-samples/Relatio
 第 79 阶段增加 33 条。六个 Mathlib 模块新增 `Function.isPartialInv_left`、`nonempty_psum`、`nonempty_sum`。`Init.Prelude` 新增 12 条，`Init.Core` 新增 18 条。旧的 379 条全部保留，总计通过 412 / 1,612。
 
 第 82 阶段保留此前的 412 条，新增 15 条，通过 427 / 1,612。Mathlib 新增 `Nonempty.elim_to_inhabited`、`PUnit.default_eq_unit`、`Pi.default_apply`、`Pi.default_def` 和 `Unique.mk'._proof_1`。Init 新增 10 条，包括 `Array.mk.inj` 和 `Task.pure.inj`。六个 Mathlib 模块的 817 对原始与归档结果仍一致。不提供外部依赖时仅通过 4 条。
+
+第 83 阶段通过 432 / 1,612 条，保留原有 427 条。新增 `Init.PropLemmas` 中的 `ne_of_mem_of_not_mem`、`ne_of_mem_of_not_mem'` 和 `Mathlib.Logic.Basic` 中的 `Membership.mem.ne_of_not_mem`、`Membership.mem.ne_of_not_mem'`、`forall_mem_comm`。
 
 [native.py](native.py) 用官方 Lean 4.19 编译[结构样例](RecordTests.lean)、[跨模块样例](RecordForward.lean)等，再清空可执行文件搜索路径，独立验证 81 次。36 次通过，39 次拒绝或不支持，6 次输入错误。包括 72 个模块的跨位图字边界测试、传递导入、包优先级、循环和重名，以及对索引、类型、构造器、结构元数据、定义体的 28 项单独修改。两平台可共用同一份样例。
 

@@ -165,6 +165,8 @@
     mov rcx,[r12+IX_PARAMS]
     shr rcx,1
     mov [rdi+REC_PARAMS],rcx
+    mov rcx,[r12+IX_FIELDS]
+    shr rcx,1
     mov [rdi+REC_FIELDS],rcx
     mov rcx,[r12+IX_TYPE]
     mov [rdi+REC_TYPE],rcx

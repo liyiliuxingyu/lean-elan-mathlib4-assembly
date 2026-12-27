@@ -79,17 +79,17 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 
 ## 带导入的全库检查
 
-第 80 阶段首次用完整导入图检查快照，`--library` 通过 4,818 条。第 82 阶段加入[单字段运算与谓词](../core-check/cache.md#单字段运算与谓词)，在 Windows x64 上对同一份 4.39 开发快照做了三组检查。表中按定理记录计数，包含自动生成的证明。每行单独统计，不能相加。
+第 80 阶段首次用完整导入图检查快照，`--library` 通过 4,818 条。第 82 阶段加入[单字段运算与谓词](../core-check/cache.md#单字段运算与谓词)后通过 5,663 条。第 83 阶段加入[双参数单字段结构](../core-check/cache.md#双参数单字段结构)，在 Windows x64 上对同一份 4.39 开发快照做了三组检查。表中按定理记录计数，包含自动生成的证明。每行单独统计，不能相加。
 
 | 入口 | 模块 | 定理 | 通过 | 暂不支持 | 内核拒绝 |
 |---|---:|---:|---:|---:|---:|
 | `--batch` 逐模块，不提供导入 | 12,120 | 585,804 | 78 | 585,726 | 0 |
-| 从 `Mathlib.olean` 出发的 `--closure` | 11,542 | 581,541 | 5,638 | 575,903 | 0 |
-| `--library` 全部已列出的模块，含导入 | 12,120 | 585,804 | 5,663 | 580,141 | 0 |
+| 从 `Mathlib.olean` 出发的 `--closure` | 11,542 | 581,541 | 6,728 | 574,813 | 0 |
+| `--library` 全部已列出的模块，含导入 | 12,120 | 585,804 | 6,753 | 579,051 | 0 |
 
-[逐库结果及摘要](LIBRARY_RESULTS.tsv)中，Mathlib 通过 3,130 / 478,189，Lean SDK 通过 2,301 / 99,880，其余七个依赖库合计通过 232 条。按模块和定理名逐行对照，原有 4,818 条全部保留，新增 845 条，其中 Mathlib 增加 689 条。全库中所有已在 `single` 或六个 `Init` 导入样本里通过的条目都仍通过。单独执行 `--closure`，逐模块比对其全部 581,541 行，名称、顺序和结论与全库对应模块相同。`Mathlib` 入口没有覆盖的 578 个模块中另有 25 条通过。与官方内核重放的范围和可信基础见[对照说明](README.md)。大部分定理仍超出手写内核的支持范围。
+[逐库结果及摘要](LIBRARY_RESULTS.tsv)中，Mathlib 通过 4,200 / 478,189，Lean SDK 通过 2,321 / 99,880，其余七个依赖库合计通过 232 条。按模块和定理名逐行对照，第 82 阶段的 5,663 条全部保留，341 个模块新增 1,090 条，其中 Mathlib 增加 1,070 条。`Mathlib.Data.Set.Basic` 新增 111 条，`Mathlib.Data.Set.Function` 新增 92 条。全库中所有已在 `single` 或六个 `Init` 导入样本里通过的条目都仍通过。单独执行 `--closure`，逐模块比对其全部 581,541 行，名称、顺序和结论与全库对应模块相同。`Mathlib` 入口没有覆盖的 578 个模块中另有 25 条通过。与官方内核重放的范围和可信基础见[对照说明](README.md)。大部分定理仍超出手写内核的支持范围。
 
-在[单模块与指定导入对照](PROOF_RESULTS.tsv)中，单模块的 78 条包含 Lean SDK 73 条和 Mathlib 5 条，新增 `instNonemptyOfInhabited`。六个 Init 模块单独检查通过 68 条，提供依赖后通过 257 / 662 条，另 405 条暂不支持。带依赖新增的 10 条包含 `Array.mk.inj`、`Task.pure.inj`、`gt_iff_lt` 和 `ge_iff_le`。
+第 83 阶段的单模块及六个 Init 模块的逐条判定与第 82 阶段相同。第 82 阶段在[单模块与指定导入对照](PROOF_RESULTS.tsv)中，单模块的 78 条包含 Lean SDK 73 条和 Mathlib 5 条，新增 `instNonemptyOfInhabited`。六个 Init 模块单独检查通过 68 条，提供依赖后通过 257 / 662 条，另 405 条暂不支持。带依赖新增的 10 条包含 `Array.mk.inj`、`Task.pure.inj`、`gt_iff_lt` 和 `ge_iff_le`。
 
 在 Windows 便携包的 cmd 窗口中可用以下命令复现小样本。`Win7-Test.cmd` 会把两份输出与随包的参考文件逐字节比对。Linux 打包时使用 `V5_PROOFS` 就可以执行下面的 Linux 样例。
 
@@ -128,7 +128,7 @@ python3 -B tests/v5/library_check.py build/lean4/lean-v5-check --deep --sdk-lib 
 
 ## 复验
 
-只使用已复制的工具链。Windows 的 `--nightly` 打包选项会单独在 `examples\v5` 下准备二十六个缓存示例，避免与 4.19 缓存重名。Linux 可用生成好的样例打包。以下命令在仓库根目录运行。
+只使用已复制的工具链。Windows 的 `--nightly` 打包选项会单独在 `examples\v5` 下准备二十八个缓存示例，避免与 4.19 缓存重名。Linux 可用生成好的样例打包。以下命令在仓库根目录运行。
 
 ```sh
 python3 -B tests/v5/proof_fixtures.py --toolchain /copy/lean4 --out build/proofs-v5

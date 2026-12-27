@@ -10,11 +10,6 @@
 .equ BX_W,2
 .equ BX_SUCC,3
 .equ BX_MAX,4
-.equ BX_PLIFT,1
-.equ BX_ULIFT,2
-.equ BX_PULIFT,3
-.equ BX_PROD,4
-.equ BX_PPROD,5
 
 .section .rodata
 .macro bx_head form,binder
@@ -211,12 +206,16 @@ bx_templates subtype,BX_SUBTYPE
     cmp rax,BX_PROD
     jb .Lix_bad
     cmp rax,BX_PSIGMA
-    jae .Lix_bad
+    je .Ldual_type
+    ja .Lix_bad
 .Lbx_retry:
     inc qword ptr [r12+IX_FORM]
     jmp .Lbx_last_type
 .include "cache-operation.inc"
+.include "cache-dual.inc"
 .Lbx_ctor:
+    cmp qword ptr [r12+IX_FORM],BX_HAS
+    jae .Ldual_ctor
     cmp qword ptr [r12+IX_FORM],BX_DEFAULT
     jae .Lop_ctor
     bx_select ctor
@@ -362,15 +361,19 @@ bx_templates subtype,BX_SUBTYPE
     mov [r13+XI_ARITY],rax
     jmp .Lix_intern
 .Lbx_rule:
-    mov rcx,[r12+IX_PARAMS]
+    mov rcx,[r12+IX_FIELDS]
     cmp [rax+16],rcx
     jne .Lix_bad
     mov rsi,[rax+24]
+    cmp qword ptr [r12+IX_FORM],BX_HAS
+    jae .Ldual_rule
     cmp qword ptr [r12+IX_FORM],BX_DEFAULT
     jae .Lop_rule
     bx_select rhs
     jmp .Lix_match_rule
 .Lbx_elim:
+    cmp qword ptr [r12+IX_FORM],BX_HAS
+    jae .Ldual_elim
     cmp qword ptr [r12+IX_FORM],BX_DEFAULT
     jae .Lop_elim
     bx_select elim

@@ -28,6 +28,7 @@
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
 .equ IX_ALTCTOR,29                    # right constructor of a polymorphic variant
+.equ IX_IDENTITY,33                   # identity at an exact universe expression
 .equ IX_RESULT,31                     # checked monomorphic family
 .equ IX_CONTAINER,32                  # checked unary family at the parent level
 .equ IX_RECURSE,30                    # list rule, motive level followed by element level
@@ -237,6 +238,8 @@
     jmp .Lix_expr_done
 .Lix_const:
     ix_node 4,2,32
+    cmp dword ptr [rsp+8],IX_IDENTITY
+    je .Ldual_annotation
     cmp dword ptr [rsp+8],IX_RECURSE
     je .Lvx_self
     cmp dword ptr [rsp+8],IX_ALTCTOR
@@ -502,6 +505,7 @@
     mov rbx,[r13+XI_IND]
     mov rax,[rbx+16]
     mov [r12+IX_PARAMS],rax
+    mov [r12+IX_FIELDS],rax
     mov rcx,[rbx+24]
     cmp qword ptr [r13+XI_W],0
     jne .Lbx_dimensions
@@ -608,6 +612,19 @@
     je .Lix_field_count               # one or two fields for witnesses
     mov ecx,1                         # zero fields for reflexivity
 .Lix_field_count:
+    cmp qword ptr [r12+IX_FORM],BX_PROD
+    jne 1f
+    cmp qword ptr [rax+40],3
+    jne 1f
+    # The type alone is shared with ordinary products. Only a complete
+    # one-field constructor may select a two-parameter operation below.
+    mov qword ptr [r12+IX_FORM],BX_HAS
+    mov qword ptr [r12+IX_FIELDS],3
+1:
+    cmp qword ptr [r12+IX_FORM],BX_HAS
+    jb 2f
+    mov rcx,[r12+IX_FIELDS]
+2:
     cmp [rax+40],rcx
     jne .Lix_bad
     cmp byte ptr [rax+48],0
@@ -636,8 +653,12 @@
     cmp qword ptr [r13+XI_KIND],J_CLASS
     jne .Lix_insert_ctor
 .Lix_save_domain:
-    mov rcx,[rax+24]                  # second Pi, then its domain
-    mov rcx,[rcx+16]
+    mov rcx,[rax+24]
+    cmp qword ptr [r12+IX_PARAMS],5
+    jne 1f
+    mov rcx,[rcx+24]
+1:
+    mov rcx,[rcx+16]                  # domain of the first field
     mov [r12+IX_DOMAIN],rcx
 .Lix_insert_ctor:
     mov rdi,rax

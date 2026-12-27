@@ -122,19 +122,21 @@
 
 # RDI is the saturated type or constructor. RSI is a stable projection
 # descriptor, RCX is REC_TYPE or REC_CTOR and RDX is the checked field
-# number. A field corresponds to the parameter of the same ordinal.
+# number. Type and constructor spines have different trailing arguments.
 # Return the exact universe instance in RAX and its borrowed argument in
 # R10. Check the full spine before exposing either one to the caller.
 .Lproj_instance:
     mov r8,[rsi+REC_PARAMS]
-    cmp rdx,r8
-    jae .Lno
     mov r9,r8
+    cmp ecx,REC_CTOR
+    jne 1f
+    mov r9,[rsi+REC_FIELDS]
+    add r8,r9
+1:
+    cmp rdx,r9
+    jae .Lno
     dec r9
     sub r9,rdx
-    cmp ecx,REC_CTOR
-    jne .Lproj_poly_spine
-    add r8,[rsi+REC_FIELDS]
 .Lproj_poly_spine:
     guard .Lno
     cmp byte ptr [rdi+7],5
@@ -209,8 +211,19 @@
     mov rax,r10
     jmp .Lproj_plain
 .Lproj_class:
+    cmp qword ptr [rax+IX_PARAMS],5
+    je .Lproj_dual
     mov rsi,r10                       # instantiate A under all field binders
     call lean_expr_instantiate1
+    jmp .Lproj_missing
+
+# The checked type is R A B. Substitute #0 := B and #1 := A in the same
+# traversal. Sequential substitutions could capture open variables in B.
+.Lproj_dual:
+    mov rax,[rsp]
+    mov rsi,[rax+16]
+    mov rdx,r10
+    call asm_expr_instantiate_pair
     jmp .Lproj_missing
 
 # A decision record D P carries x : B and h : F x P. Check even the

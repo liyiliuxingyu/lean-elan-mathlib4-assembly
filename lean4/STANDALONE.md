@@ -72,6 +72,8 @@ as --64 /tmp/word.s -o /tmp/word.o
 
 [单字段运算与谓词](cache-operation.inc)复用乘积结构的消去和 η 规则。`IX_DOMAIN` 在已核查的构造器类型中借用字段类型，投影时用 `lean_expr_instantiate1` 代入实参。返回另一种数据或包装容器时还要验证外部归纳声明和宇宙。具体限制见[九种形状](../tests/core-check/cache.md#单字段运算与谓词)。
 
+[双参数单字段结构](cache-dual.inc)的参数个数和字段个数分别保存在 `IX_PARAMS` 与 `IX_FIELDS`。构造器投影从末尾字段取值。类型投影使用 `asm_expr_instantiate_pair`，在一次遍历中将 `B` 和 `A` 同时代入松散变量 `#0` 和 `#1`。标记参数的透明定义必须逐项核查。详见[结构限制与反例](../tests/core-check/cache.md#双参数单字段结构)。
+
 [依赖对与子类型](../tests/core-check/cache.md#依赖对与子类型)有两个字段。第二个字段的类型取决于第一个字段的值。内核在检查第二次投影时，把同一对象的第一次投影传入类型族。对任意对象和构造器应用，都必须先匹配模块、声明和实例的参数数量。
 
 [零与后继](core-peano.inc)支持在前驱上递归。[可选值、链表与和类型](core-variant.inc)支持实例化后的分支，其中只有[已核查的链表形状](cache-variant.inc)支持在尾部递归。两个归约器都检查构造器身份，变量上的消去保持中性。完整规则和反例见[缓存检查](../tests/core-check/cache.md#可选值、链表与和类型)。

@@ -22,6 +22,27 @@ lean_expr_instantiate1:
     .cfi_endproc
 .size lean_expr_instantiate1,.-lean_expr_instantiate1
 
+# Internal borrowed window for a field open over two parameters. RSI
+# replaces loose #0 and RDX replaces #1, including under nested binders.
+.globl asm_expr_instantiate_pair
+.type asm_expr_instantiate_pair,@function
+asm_expr_instantiate_pair:
+    .cfi_startproc
+    sub rsp,24
+    .cfi_adjust_cfa_offset 24
+    mov [rsp],rsi
+    mov [rsp+8],rdx
+    mov r8,rsp
+    mov edx,2
+    mov ecx,INSTANTIATE
+    xor esi,esi
+    call .Lwalk
+    add rsp,24
+    .cfi_adjust_cfa_offset -24
+    ret
+    .cfi_endproc
+.size asm_expr_instantiate_pair,.-asm_expr_instantiate_pair
+
 .macro instantiate_array entry, operation
 .globl \entry
 .type \entry,@function

@@ -97,13 +97,15 @@ def baseline(toolchain, examples, checker):
     if run(lean, "--githash", env=env, cwd=examples, stdout=subprocess.PIPE).stdout.strip() != (
             b"6caaee842e9495688c1567e78c0e68dbb96942aa"):
         raise ValueError("--lean419 must point to the official 4.19.0 Windows distribution")
-    for stem in ("CacheImportLeaf", "CacheImportMiddle", "CacheImportRoot",
-                 "RecordTests", "RecordForward", "RelationTests", "RelationForward",
-                 "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
-                 "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
-                 "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
-                 "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
-                 "VariantTests", "VariantForward", "OperationTests", "OperationForward"):
+    stems = ("CacheImportLeaf", "CacheImportMiddle", "CacheImportRoot",
+             "RecordTests", "RecordForward", "RelationTests", "RelationForward",
+             "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
+             "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
+             "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
+             "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
+             "VariantTests", "VariantForward", "OperationTests", "OperationForward",
+             "DualTests", "DualForward")
+    for stem in stems:
         original = "c"+stem[1:] if stem.startswith("Cache") else stem
         shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
         run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
@@ -122,7 +124,8 @@ def baseline(toolchain, examples, checker):
     run(checker, "PeanoForward.olean", "importedStep", "--lean-path", cwd=examples, env=env)
     run(checker, "VariantForward.olean", "acrossFold", "--lean-path", cwd=examples, env=env)
     run(checker, "OperationForward.olean", "acrossWrap", "--lean-path", cwd=examples, env=env)
-    print("Lean 4.19.0: built and checked 25 local proof fixtures", flush=True)
+    run(checker, "DualForward.olean", "foreignRec", "--lean-path", cwd=examples, env=env)
+    print(f"Lean 4.19.0: built and checked {len(stems)} local proof fixtures", flush=True)
 
 
 def stage(out, root, work, lean419, nightly):
@@ -257,6 +260,7 @@ def stage(out, root, work, lean419, nightly):
         peano = "bin/lean-cache-check.exe examples/PeanoTests.olean PeanoTests."
         variant = "bin/lean-cache-check.exe examples/VariantTests.olean VariantTests."
         operation = "bin/lean-cache-check.exe examples/OperationTests.olean OperationTests."
+        dual = "bin/lean-cache-check.exe examples/DualTests.olean DualTests."
         cases += [
             ("4.19 / transitive proof", root_check + middle + " " + leaf, 0, b""),
             ("4.19 / reject missing dependency", root_check + middle, 1,
@@ -358,6 +362,21 @@ def stage(out, root, work, lean419, nightly):
              b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / reject extra operation", operation+"extra", 1,
              b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / membership projection", dual+"useMember", 0, b""),
+            ("4.19 / scalar action", dual+"actBeta", 0, b""),
+            ("4.19 / power", dual+"powBeta", 0, b""),
+            ("4.19 / map eta", dual+"mapEta", 0, b""),
+            ("4.19 / two maps", dual+"distinctMaps", 0, b""),
+            ("4.19 / open parameter", dual+"underBinder", 0, b""),
+            ("4.19 / cast of propositions", dual+"propCast", 0, b""),
+            ("4.19 / output type", dual+"propOut", 0, b""),
+            ("4.19 / neutral membership", dual+"neutral", 0, b""),
+            ("4.19 / imported membership",
+             "bin/lean-cache-check.exe examples/DualForward.olean foreignRec --lean-path", 0, b""),
+            ("4.19 / reject reversed map", dual+"reverse", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
+            ("4.19 / reject extra field", dual+"extra", 1,
+             b"lean-cache-check: unsupported or malformed term\n"),
             ("4.19 / induction", peano+"induction", 0, b""),
             ("4.19 / recursive base", peano+"base", 0, b""),
             ("4.19 / recursive step", peano+"step", 0, b""),
@@ -408,7 +427,8 @@ def stage(out, root, work, lean419, nightly):
                  "DecisionTests", "DecisionForward", "NullaryTests", "NullaryForward",
                  "SingletonTests", "SingletonForward", "ProductTests", "ProductForward",
                  "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
-                 "VariantTests", "VariantForward", "OperationTests", "OperationForward")
+                 "VariantTests", "VariantForward", "OperationTests", "OperationForward",
+                 "DualTests", "DualForward")
         prepare(tc, proofs, stems)
         (examples/"v5").mkdir()
         for stem in stems:
@@ -442,6 +462,7 @@ def stage(out, root, work, lean419, nightly):
         peano = command+"PeanoTests.olean PeanoTests."
         variant = command+"VariantTests.olean VariantTests."
         operation = command+"OperationTests.olean OperationTests."
+        dual = command+"DualTests.olean DualTests."
         cases += [
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
@@ -555,6 +576,21 @@ def stage(out, root, work, lean419, nightly):
             ("4.39 / reject higher function", operation+"higher", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / reject extra operation", operation+"extra", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / membership projection", dual+"useMember", 0, b""),
+            ("4.39 / scalar action", dual+"actBeta", 0, b""),
+            ("4.39 / power", dual+"powBeta", 0, b""),
+            ("4.39 / map eta", dual+"mapEta", 0, b""),
+            ("4.39 / two maps", dual+"distinctMaps", 0, b""),
+            ("4.39 / open parameter", dual+"underBinder", 0, b""),
+            ("4.39 / cast of propositions", dual+"propCast", 0, b""),
+            ("4.39 / output type", dual+"propOut", 0, b""),
+            ("4.39 / neutral membership", dual+"neutral", 0, b""),
+            ("4.39 / imported membership",
+             command+"DualForward.olean foreignRec DualTests=examples/v5/DualTests.olean", 0, b""),
+            ("4.39 / reject reversed map", dual+"reverse", 1,
+             b"lean-v5-check: unsupported or malformed term\n"),
+            ("4.39 / reject extra field", dual+"extra", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / induction", peano+"induction", 0, b""),
             ("4.39 / recursive base", peano+"base", 0, b""),

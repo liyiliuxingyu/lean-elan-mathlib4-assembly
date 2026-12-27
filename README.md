@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第八十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 83 阶段 · 成员关系、映射和双参数运算
+
+手写检查器可以核对 `Membership`、`SMul`、`Pow` 等[双参数单字段结构](tests/core-check/cache.md#双参数单字段结构)。例如判断 `x ∈ s` 时，先确认成员关系定义的两个参数，再取出唯一的字段。投影类型[同时代入两个实参](lean4/expr-instantiate.inc)。[汇编实现](lean4/cache-dual.inc)还会查验 `outParam` 等标记定义的类型和函数体。
+
+- Windows x64 运行 [`--library`](tests/v5/proofs.md#带导入的全库检查)，通过 **6,753 / 585,804** 条。旧通过项全部保留，341 个模块新增 1,090 条，其中 Mathlib 增加 1,070 条。还有 579,051 条暂不支持。独立运行 `--closure` 得到的 581,541 条判定和全库中对应项一致。
+- [4.19 固定输入](tests/core-check/imported-passed.tsv)通过 432 / 1,612 条。[单字段测试](tests/core-check/DualTests.lean)和[跨模块测试](tests/core-check/DualForward.lean)覆盖 1,482 项，1,314 处独立篡改均未通过。
+- [Windows 便携包](windows/README.md)启用两套缓存后有 261 项自测，另比对两份导入报告。[Linux 便携包](linux/README.md)可通过 `DUAL_FIXTURES` 加入同一组样例。现代 Windows 的[编译窗口](windows/BUILDER.md#在窗口里编译)可以从 Lean、C、目标文件或汇编开始。
 
 ## 第 82 阶段 · 汇编内核检查单字段结构
 

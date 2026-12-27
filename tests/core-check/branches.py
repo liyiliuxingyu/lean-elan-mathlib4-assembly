@@ -23,6 +23,7 @@ PRODUCT = ("ProductTests", "ProductForward")
 DEPENDENT = ("DependentTests", "DependentForward")
 VARIANT = ("VariantTests", "VariantForward")
 PEANO = ("PeanoTests", "PeanoForward")
+DUAL = ("DualTests", "DualForward")
 OPERATION = ("OperationTests", "OperationForward")
 
 
@@ -40,7 +41,14 @@ class V2(Module):
 
 
 def verify(exe, saved, work, split, stems):
-    if stems == OPERATION:
+    if stems == DUAL:
+        good = ("useHas useRel useAct usePow useMap useMember useCast useOut useFn propCast "
+                "propOut propFn actBeta powBeta memBeta mapEta memEta twice sameLevel underBinder "
+                "distinct distinctMaps product recHas recRel recAct recPow recMap recMember recCast recOut "
+                "recFn neutral computed").split()
+        unsupported = ("high", "extra", "reverse", "higher")
+        forwarded = ("foreignUse", "foreignRec", "acrossAct", "acrossMem", "acrossCast", "acrossMap")
+    elif stems == OPERATION:
         good = ("defaultAt get useUnary useBinary usePred useRel twin nested levels beta betaRel "
                 "betaBinary eta etaRel recPoint recDefault recUnary recBinary recPred recRel "
                 "computed neutral two measured compared items maybe recMeasure recCompare recWrap "
@@ -169,8 +177,8 @@ def verify(exe, saved, work, split, stems):
         variant_changes(word, val, cv, bad, split)
     elif stems == PEANO:
         peano_changes(word, val, cv, bad, split)
-    elif stems in (PRODUCT, DEPENDENT, OPERATION):
-        product_changes(word, val, cv, bad, split, stems)
+    elif stems in (PRODUCT, DEPENDENT, OPERATION, DUAL):
+        product_changes(word, val, cv, bad, split, stems, m.value)
     elif stems == SINGLETON:
         singleton_changes(word, val, cv, bad, split)
     elif stems == NULLARY:
@@ -186,7 +194,8 @@ def verify(exe, saved, work, split, stems):
           f"including {mutations} mutations")
 
 
-def product_changes(word, val, cv, bad, split, stems):
+def product_changes(word, val, cv, bad, split, stems, absolute):
+    two_params = stems == DUAL
     dependent = stems == DEPENDENT
     operation = stems == OPERATION
 
@@ -195,7 +204,11 @@ def product_changes(word, val, cv, bad, split, stems):
             tree = word(tree+slot)
         return tree
 
-    if operation:
+    if two_params:
+        families = tuple((name, "rec"+name, other, 2, True) for name, other in (
+            ("Has", "Rel"), ("Rel", "Has"), ("Act", "Pow"), ("Pow", "Act"),
+            ("Map", "Twin"), ("Member", "Has"), ("Cast", "Out"), ("Out", "Cast"), ("Fn", "Out")))
+    elif operation:
         families = (("Default", "recDefault", "Point", 1, False),
                     ("Point", "recPoint", "Unary", 1, False),
                     ("Unary", "recUnary", "Binary", 1, False),
@@ -222,7 +235,7 @@ def product_changes(word, val, cv, bad, split, stems):
             bad(key, ty+offset, value)
         for off in range(56, 63 if split else 59):
             bad(key, ty+off, 1 ^ (word(ty+56) >> (8*(off-56)) & 255), 1)
-        bad(key, cv(name)+24, word(cv("High" if operation else "TooHigh")+24))
+        bad(key, cv(name)+24, word(cv("High" if operation or two_params else "TooHigh")+24))
         bad(key, ctor+16, word(cv(other)+8))
         for offset, value in ((24, 3), (32, 1), (40, 1), (40, 7)):
             bad(key, ctor+offset, value)
@@ -248,7 +261,8 @@ def product_changes(word, val, cv, bad, split, stems):
                 bad(key, word(labels+16)+16, labels)
         # Purposely corrupt the formal vector in the constructor result.
         # Pair A A at a common universe must still require distinct formals.
-        target = after(word(cv(name+".mk")+24), 2*count)
+        fields = 1 if two_params else count
+        target = after(word(cv(name+".mk")+24), count+fields)
         head = after(target, count, 8)
         levels = word(head+16)
         bad(key, head+16, 1)
@@ -267,11 +281,56 @@ def product_changes(word, val, cv, bad, split, stems):
         bad(key, rule+16, 1)
         other_rule = word(word(val(other+".rec")+56)+8)
         bad(key, rule+24, word(other_rule+24))
-        body = after(word(rule+24), 2*count+2)
+        body = after(word(rule+24), count+fields+2)
         bad(key, body+8, word(body+16))
-        if count == 2:
+        if fields == 2:
             bad(key, body+16, word(word(body+8)+16))
 
+        if two_params:
+            # A constructor is applied to A, B and exactly one field.
+            # Its rule consumes that field, not the two parameters.
+            bad(key, ctor+40, 5)
+            bad(key, rule+16, 5)
+            bad(key, target+16, word(word(target+8)+16))
+            bad(key, word(target+8)+16, word(target+16))
+            if name == "Map":
+                bad("sameLevel", tail+8, word(levels+8))
+            domain = word(after(word(cv(name+".mk")+24), 2)+16)
+            minor = word(after(word(cv(name+".rec")+24), 3)+16)
+            rhs = word(after(word(rule+24), 4)+16)
+            for depth, f in enumerate((domain, word(minor+16), rhs)):
+                # Swap A with B beneath different numbers of binders.
+                first = word(f+16)
+                a, b = 2*depth+3, 2*depth+1
+                require(word(first+8) in (a, b), name, depth)
+                bad(key, first+8, b if word(first+8) == a else a)
+                if name in ("Has", "Rel", "Member", "Act", "Pow"):
+                    second = word(word(f+24)+16)
+                    require(word(second+8) in (a+2, b+2), name, depth)
+                    bad(key, second+8, b+2 if word(second+8) == a+2 else a+2)
+                    bad(key, word(f+24)+24, first)
+                else:
+                    bad(key, word(f+24)+8, a+2)
+            # A transparent annotation must have an actual, safe identity
+            # body, a single formal and the right universe at each use.
+            if name in ("Member", "Out", "Cast"):
+                source = absolute("semiOutParam" if name == "Cast" else "outParam")
+                binder = word(source+16)
+                bad(key, source+40, 0, 1)
+                bad(key, word(source+8)+16, 1)
+                bad(key, binder+24, word(binder+16))
+                bad(key, word(binder+24)+8, 3)
+                bad(key, word(source+8)+24, binder)
+                for part in (name, name+".mk"):
+                    arg = word(after(word(cv(part)+24), int(name == "Out"))+16)
+                    func = word(arg+8)
+                    lvls = word(func+16)
+                    lev = word(lvls+8)
+                    bad(key, func+16, 1)
+                    bad(key, lvls+8, word(lev+8))
+                    bad(key, lvls+16, lvls)
+                    bad(key, func+8, word(cv("Map")+8))
+                    bad(key, arg+16, func)
         if operation and name in ("Compare", "Measure", "First", "Wrap"):
             ctor_domain = word(after(word(cv(name+".mk")+24), 1)+16)
             minor = word(after(word(cv(name+".rec")+24), 2)+16)
@@ -333,7 +392,13 @@ def product_changes(word, val, cv, bad, split, stems):
 
     # A projection is not a free selector. The subject, module and
     # checked ordinal have to agree for both inference and reduction.
-    if operation:
+    if two_params:
+        projections = (("Has.test", "useHas", 2, "Rel"), ("Rel.test", "useRel", 2, "Has"),
+                       ("Act.act", "useAct", 2, "Pow"), ("Pow.pow", "usePow", 2, "Act"),
+                       ("Map.run", "useMap", 2, "Twin"), ("Member.mem", "useMember", 2, "Has"),
+                       ("Cast.cast", "useCast", 2, "Out"), ("Out.cast", "useOut", 2, "Cast"),
+                       ("Fn.run", "useFn", 2, "Out"))
+    elif operation:
         projections = (("Default.get", "defaultAt", 1, "Point"),
                        ("Point.get", "get", 1, "Default"),
                        ("Unary.run", "useUnary", 1, "Binary"),
@@ -358,6 +423,15 @@ def product_changes(word, val, cv, bad, split, stems):
             bad(key, node+16, value)
         if count == 2:
             bad(key, node+16, 4-word(node+16))
+
+    if two_params:
+        # A, B and the codomain are all open here. An eta proof about one
+        # function cannot be reused for another at the very same type.
+        goal = after(word(cv("distinctMaps")+24), 6)
+        left = word(goal+8)
+        bad("distinctMaps", goal+16, word(left+16), core=True)
+        bad("distinctMaps", left+16, word(goal+16), core=True)
+        return
 
     if operation:
         # r x y does not entail r x x or r y y. Both altered statements
@@ -908,6 +982,7 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     parser.add_argument("--v5", action="store_true", help="use split Lean 4.39 fixtures")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--dual", action="store_true", help="test two-parameter, one-field records")
     modes.add_argument("--operation", action="store_true", help="test single-field operations and predicates")
     modes.add_argument("--variant", action="store_true", help="test options, lists and sums")
     modes.add_argument("--peano", action="store_true", help="test zero, successor and induction")
@@ -924,7 +999,7 @@ if __name__ == "__main__":
     parser.add_argument("--save", type=Path)
     parser.add_argument("--scratch", type=Path)
     opts = parser.parse_args()
-    stems = (OPERATION if opts.operation else VARIANT if opts.variant else
+    stems = (DUAL if opts.dual else OPERATION if opts.operation else VARIANT if opts.variant else
              PEANO if opts.peano else DEPENDENT if opts.dependent else
              PRODUCT if opts.product else
              SINGLETON if opts.singleton else

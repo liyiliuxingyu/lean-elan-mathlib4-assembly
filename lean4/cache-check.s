@@ -35,6 +35,7 @@
 .equ TEMP_RESULT,ARGS+64*8
 .equ REQUIRE_RECORD,TEMP_RESULT+RESULT_BYTES
 .equ REQUIRE_DATA,3               # only a checked inductive, never a projection or definition
+.equ REQUIRE_IDENTITY,4           # check the body of a transparent parameter annotation
 .equ FRAME_SIZE,1152
 .if REQUIRE_RECORD+8 > FRAME_SIZE
 .error "reference frame overflow"
@@ -690,6 +691,8 @@ _start:
     resolution_store rbx,rdx,rcx
 .Lrecord_ready:
     mov rax,[rsp+RESULT_KIND]
+    cmp qword ptr [rsp+REQUIRE_RECORD],REQUIRE_IDENTITY
+    je .Ldual_identity
     cmp rax,5
     je .Lref_record
     cmp qword ptr [rsp+REQUIRE_RECORD],0

@@ -103,6 +103,9 @@ fi
 if [ -n "${OPERATION_FIXTURES:-}" ]; then
     copy_schemas "$OPERATION_FIXTURES" Operation
 fi
+if [ -n "${DUAL_FIXTURES:-}" ]; then
+    copy_schemas "$DUAL_FIXTURES" Dual
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"

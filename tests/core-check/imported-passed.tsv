@@ -302,6 +302,8 @@ Init.PropLemmas	forall₄_congr
 Init.PropLemmas	forall₅_congr
 Init.PropLemmas	imp_and
 Init.PropLemmas	ne_of_apply_ne
+Init.PropLemmas	ne_of_mem_of_not_mem
+Init.PropLemmas	ne_of_mem_of_not_mem'
 Init.PropLemmas	nonempty_prop
 Init.PropLemmas	not_and_of_not_left
 Init.PropLemmas	not_and_of_not_or_not
@@ -335,6 +337,8 @@ Mathlib.Logic.Basic	Iff.imp
 Mathlib.Logic.Basic	Iff.ne
 Mathlib.Logic.Basic	Iff.not
 Mathlib.Logic.Basic	Imp.swap
+Mathlib.Logic.Basic	Membership.mem.ne_of_not_mem
+Mathlib.Logic.Basic	Membership.mem.ne_of_not_mem'
 Mathlib.Logic.Basic	Ne.trans_eq
 Mathlib.Logic.Basic	Not.decidable_imp_symm
 Mathlib.Logic.Basic	Or.elim3
@@ -358,6 +362,7 @@ Mathlib.Logic.Basic	exists_prop_of_false
 Mathlib.Logic.Basic	exists_swap
 Mathlib.Logic.Basic	fact_iff
 Mathlib.Logic.Basic	forall_cond_comm
+Mathlib.Logic.Basic	forall_mem_comm
 Mathlib.Logic.Basic	forall_prop_congr
 Mathlib.Logic.Basic	forall_swap
 Mathlib.Logic.Basic	forall_true_iff

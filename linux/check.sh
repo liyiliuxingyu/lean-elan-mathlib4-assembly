@@ -314,6 +314,31 @@ if [ -f examples/OperationForward.olean ]; then
     operation_checks bin/lean-cache-check examples
     operation_checks bin/lean-v5-check examples/v5
 fi
+
+
+dual_checks() {
+    checker=$1
+    folder=$2
+    for name in useHas useRel useAct usePow useMap useMember useCast useOut useFn propCast \
+        propOut propFn actBeta powBeta memBeta mapEta memEta twice sameLevel underBinder \
+        distinct distinctMaps product recHas recRel recAct recPow recMap recMember recCast \
+        recOut recFn neutral computed; do
+        "$checker" "$folder/DualTests.olean" "DualTests.$name"
+    done
+    for name in foreignUse foreignRec acrossAct acrossMem acrossCast acrossMap; do
+        LEAN_PATH="$folder" "$checker" "$folder/DualForward.olean" "$name" --lean-path
+    done
+    for name in reverse extra higher high; do
+        rc=0
+        "$checker" "$folder/DualTests.olean" "DualTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker two-parameter records, annotated parameters, open substitutions and negative controls"
+}
+if [ -f examples/DualForward.olean ]; then
+    dual_checks bin/lean-cache-check examples
+    dual_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

@@ -57,7 +57,7 @@
     mov rax,[rdx+16]
     mov [rsp+8],rax
     mov rdi,[rcx+J_FAMILY]
-    mov rax,[rdi+IX_PARAMS]
+    mov rax,[rdi+IX_FIELDS]
     shr rax,1
     mov [rsp+16],rax
     call .Lproduct_key
@@ -100,10 +100,7 @@
     cmp byte ptr [rdi+7],4
     jne .Lno
     cmp ecx,2
-    je 1f
-    cmp ecx,4
-    jne .Lno
-1:
+    jb .Lno
     mov rax,[rbp+16]
     mov r8,[rax]
     add rax,8
@@ -122,8 +119,9 @@
     jz .Lno
     cmp qword ptr [rdx+IX_FORM],0
     je .Lno
-    shr ecx,1
-    cmp [rax+REC_FIELDS],rcx
+    mov rdx,[rax+REC_PARAMS]
+    add rdx,[rax+REC_FIELDS]
+    cmp rdx,rcx
     jne .Lno
     ret
 

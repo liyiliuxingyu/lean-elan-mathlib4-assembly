@@ -260,6 +260,14 @@ wrapNeutral 检查字段类型依赖于模块中另一个已验证的数据类�
   bin\lean-v5-check.exe examples\v5\OperationForward.olean acrossWrap OperationTests=examples/v5/OperationTests.olean
 
 把第一条命令中的 OperationTests.compareBeta 改为 OperationTests.higher 应返回 1。
+
+DualTests 演示两个类型参数共用一个字段。memBeta 检查成员关系的两个参数顺序。
+foreignRec 从另一个模块导入参数标记的定义，并检查消去规则。
+
+  bin\lean-cache-check.exe examples\DualTests.olean DualTests.memBeta
+  bin\lean-v5-check.exe examples\v5\DualForward.olean foreignRec DualTests=examples/v5/DualTests.olean
+
+把第一条命令中的 DualTests.memBeta 改为 DualTests.extra 应返回 1。
 这个样例交换了链表构造器的两个字段，超出了当前检查器支持的形状。
 
 一次检查整个样例模块中的定理

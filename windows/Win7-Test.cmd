@@ -31,10 +31,12 @@ if not defined TEMP goto program_error
 set "dir=%TEMP%\Lean-U64-%RANDOM%-%RANDOM%"
 mkdir "%dir%" || goto program_error
 "bin\lean.exe" --compile-u64-exe "examples\Mix.lean" "%dir%\Mix.exe" || goto program_error
-"bin\lean.exe" --link-u64-o "examples\Six.o" "%dir%\Six.exe" || goto program_error
+"bin\lean.exe" --assemble-u64 "examples\Six.s" "%dir%\Six.o" || goto program_error
+"%SystemRoot%\System32\fc.exe" /b "examples\Six.o" "%dir%\Six.o" >nul || goto program_error
+"bin\lean.exe" --link-u64-o "%dir%\Six.o" "%dir%\Six.exe" || goto program_error
 "%SystemRoot%\System32\fc.exe" /b "examples\Mix.exe" "%dir%\Mix.exe" >nul || goto program_error
 "%SystemRoot%\System32\fc.exe" /b "examples\Six.exe" "%dir%\Six.exe" >nul || goto program_error
-del /q "%dir%\Mix.exe" "%dir%\Six.exe" || goto program_error
+del /q "%dir%\Mix.exe" "%dir%\Six.exe" "%dir%\Six.o" || goto program_error
 rmdir "%dir%" || goto program_error
 echo PASS - standalone UInt64 compiler and linker
 exit /b 0

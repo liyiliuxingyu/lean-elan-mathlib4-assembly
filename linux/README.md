@@ -101,12 +101,14 @@ build/lean4/lean --compile-u64-exe examples/Mix.lean build/direct
 cmp build/direct build/linked
 build/linked 7 2
 cmp build/mix.s build/recovered.s
+build/lean4/lean --assemble-u64 build/recovered.s build/rebuilt.o
+cmp build/mix.o build/rebuilt.o
 as --64 -o build/recovered.o build/recovered.s
 readelf -SWs build/mix.o
 objdump -dr -Mintel build/mix.o
 ```
 
-`build/linked 7 2` 输出 `22`。两条命令生成相同的[独立 ELF64](uint64-image.inc)，无动态加载器和外部运行库。[命令行](../lean4/UINT64-COMPILER.md#直接生成可执行程序)接受 0 到 6 个十进制 UInt64 参数。Linux 链接器只接受同平台的 UInt64 小编译器输出。便携包的 `sh check.sh` 会重新生成两个程序并比较文件与运行结果。
+`build/linked 7 2` 输出 `22`。本项目的 `--assemble-u64` 还原与直接生成的目标文件逐字节相同的 ELF64。[编辑示例](../lean4/UINT64-COMPILER.md#把汇编写回目标文件)演示了如何修改乘数并重建程序。两条命令生成相同的[独立 ELF64](uint64-image.inc)，无动态加载器和外部运行库。[命令行](../lean4/UINT64-COMPILER.md#直接生成可执行程序)接受 0 到 6 个十进制 UInt64 参数。Linux 链接器只接受同平台的 UInt64 小编译器输出。便携包的 `sh check.sh` 会重新生成两个程序并比较文件与运行结果。
 
 `--compile-u64-o` 在完整检查输入后用排他创建写入新文件。指定 `-` 表示标准输入或已重定向的标准输出。生成目标文件不用调用 C 编译器、汇编器或官方 Lean。`.o` 需要经链接才能调用。`--disassemble-u64-o` 能将本项目直接生成的 ELF64 还原成可重新组装的 GNU 汇编。`objdump -dr` 可用于阅读其他目标文件中的机器指令。见[格式限制](../lean4/UINT64-COMPILER.md)。
 

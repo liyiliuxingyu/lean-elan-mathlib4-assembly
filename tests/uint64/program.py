@@ -88,6 +88,7 @@ def test(lean, root):
         raw = obj.read_bytes()
         listing = run(lean, "--compile-u64", src, out=None)
         run(lean, "--disassemble-u64-o", obj, out=listing)
+        run(lean, "--assemble-u64", "-", "-", data=listing, out=raw)
         run(lean, LINK, obj, linked)
         data = exe.read_bytes()
         check(data == linked.read_bytes() and raw == obj.read_bytes() and src.read_bytes() == text.encode())

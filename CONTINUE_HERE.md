@@ -1,12 +1,14 @@
 # 接续说明
 
-当前基线是第七十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第七十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
 [Linux](linux/README.md) 和 [Windows](windows/README.md) 分目录维护构建、目标格式和发布。两边复用根目录下的实现和样例。提交共用内核改动前，在 Linux 运行 `make -C linux -j4 test`，在 Windows 运行 `python -B windows/build.py --tests` 和 `python -B windows/check.py`。程序通过 `--compile-u64-o` 直接生成对应平台的目标文件。
 
 `--disassemble-u64-o` 从同平台的直接输出恢复 GNU 汇编。改动指令选择、栈布局或封装格式时，同步检查 [编码器](lean4/uint64-x64.inc)、[读取器](lean4/uint64-decode.inc) 和[往返测试](tests/uint64/recover.py)。两端都应先核对汇编文本，再实际链接并运行。
+
+`--assemble-u64` 解析与生成器共用的片段表。增加重叠的前缀时，先匹配更长的片段。写出文件前，必须用[读取器](lean4/uint64-decode.inc)重新生成全部规范文本并逐字节比对。运行[编辑、标签、输入截断和栈深度测试](tests/uint64/assemble.py)，再用两个平台原有的 42 个函数核对写回结果。
 
 `--compile-u64-exe` 和 `--link-u64-o` 使用[共同的参数处理](lean4/uint64-program.inc)和两个平台各自的镜像布局。修改其一时运行 `python -B tests/uint64/program.py <本机的便携版 lean>`。该测试只执行自己从固定样例生成的程序。还需核对 PE 导入、展开表、重定位及 ELF 段的权限。Windows 使用 [Win7-Test.cmd](windows/Win7-Test.cmd) 重建样例，Linux 使用 [check.sh](linux/check.sh) 检查两种入口。
 

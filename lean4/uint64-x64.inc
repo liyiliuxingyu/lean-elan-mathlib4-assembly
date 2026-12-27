@@ -48,42 +48,49 @@ native_program_path: .quad 0
 .Lobj_code: .skip OUTPUT_LIMIT+512
 .Lcreated: .long 0
 .text
-.Lobj_text:
-    cmp dword ptr [rip+.Lobj_size], OUTPUT_LIMIT-64
-    ja fail_limit
-    .ifdef WIN64
-    .irp key,win_fifth,win_sixth,win_call
-        lea rax, [rip+\key]
-        cmp rsi, rax
-        je .Lpart_\key
+# Keep prefix matches after longer tokens: shifts before pop rcx, labels
+# before symbol_prefix, and full suffixes before a single line feed.
+.macro u64_fragments action
+    .irp k,preamble,export_last,finish,entry,epilogue,call_prep,call_end,local_prefix,local_suffix,close_let
+        \action \k
+    .endr
+    .irp k,compare_op,false_eq,false_ne,false_lt,false_le,false_gt,false_ge,jump,else_prefix,join_prefix,symbol_prefix
+        \action \k
+    .endr
+    .irp k,immediate,push_rax,add_op,sub_op,mul_op,neg_op,bit_or_op,bit_xor_op,bit_and_op,complement_op,shl_op,shr_op,div_op,mod_op
+        \action \k
+    .endr
+    .irp k,save0,save1,save2,save3,save4,save5,arg0,arg1,arg2,arg3,arg4,arg5,pop0,pop1,pop2,pop3,pop4,pop5
+        \action \k
+    .endr
+.ifdef WIN64
+    .irp k,win_fifth,win_sixth,win_call
+        \action \k
     .endr
 .endif
-    .irp key,preamble,entry,epilogue,export_last,finish,symbol_prefix
-        lea rax, [rip+\key]
-        cmp rsi, rax
-        je .Lpart_\key
-    .endr
-    .irp key,save0,save1,save2,save3,save4,save5,arg0,arg1,arg2,arg3,arg4,arg5,pop0,pop1,pop2,pop3,pop4,pop5
-        lea rax, [rip+\key]
-        cmp rsi, rax
-        je .Lpart_\key
-    .endr
-    .irp key,call_prep,call_end,local_prefix,local_suffix,close_let,compare_op,false_eq,false_ne,false_lt,false_le,false_gt,false_ge
-        lea rax, [rip+\key]
-        cmp rsi, rax
-        je .Lpart_\key
-    .endr
-    .irp key,else_prefix,join_prefix,jump,end_label,end_jump,immediate,push_rax,add_op,sub_op,mul_op,neg_op
-        lea rax, [rip+\key]
-        cmp rsi, rax
-        je .Lpart_\key
-    .endr
-    .irp key,bit_or_op,bit_xor_op,bit_and_op,complement_op,shl_op,shr_op,div_op,mod_op
-        lea rax, [rip+\key]
-        cmp rsi, rax
-        je .Lpart_\key
-    .endr
-    jmp fail_syntax                # never silently ignore a new operation
+    \action end_label
+    \action end_jump
+.endm
+
+.macro u64_dispatch key
+    lea rax,[rip+\key]
+    cmp rsi,rax
+    je .Lpart_\key
+.endm
+
+.Lobj_limit:
+    cmp qword ptr [rip+.Lasm_path],0
+    jne .Lasm_bad
+    jmp fail_limit
+.Lobj_syntax:
+    cmp qword ptr [rip+.Lasm_path],0
+    jne .Lasm_bad
+    jmp fail_syntax
+.Lobj_text:
+    cmp dword ptr [rip+.Lobj_size],OUTPUT_LIMIT-64
+    ja .Lobj_limit
+    u64_fragments u64_dispatch
+    jmp .Lobj_syntax
 .Lobj_copy:
     mov eax, [rip+.Lobj_size]
     lea rdi, [rip+.Lobj_code]
@@ -244,7 +251,7 @@ native_fragment mod_op
 .Lobj_number:
     mov ecx, [rip+.Lobj_size]
     cmp ecx, OUTPUT_LIMIT-16
-    ja fail_limit
+    ja .Lobj_limit
     lea rdi, [rip+.Lobj_code]
     add rdi, rcx
     mov eax, [rip+.Lobj_kind]
@@ -257,9 +264,9 @@ native_fragment mod_op
     je .Lsymbol
     sub eax, 4
     cmp eax, 1
-    ja fail_syntax
+    ja .Lobj_syntax
     cmp rdx, OBJ_BRANCHES
-    jae fail_limit
+    jae .Lobj_limit
     lea rax, [rax+rdx*2]
     lea rsi, [rip+.Lobj_fixups]
     lea rsi, [rsi+rax*4]
@@ -274,7 +281,7 @@ native_fragment mod_op
 .Lresolve:
     mov eax, [rsi]
     test eax, eax
-    jz fail_syntax
+    jz .Lobj_syntax
     lea rdi, [rip+.Lobj_code]
     sub ecx, eax
     sub ecx, 4
@@ -289,7 +296,7 @@ native_fragment mod_op
     ret
 .Ldisp:
     cmp rdx, 0x7fffffff
-    ja fail_limit
+    ja .Lobj_limit
     neg edx
     cmp edx, -128
     jl .Ldisp32
@@ -304,7 +311,7 @@ native_fragment mod_op
     ret
 .Lsymbol:
     cmp rdx, MAX_U64_DEFINITIONS
-    jae fail_limit
+    jae .Lobj_limit
     lea rsi, [rip+.Lobj_defs]
     cmp dword ptr [rip+.Lobj_call], 0
     je .Lnew_symbol
@@ -327,9 +334,9 @@ native_fragment mod_op
 
 .Lobj_publish:
     cmp dword ptr [rip+.Lobj_open], 0
-    jne fail_syntax
+    jne .Lobj_syntax
     cmp dword ptr [rip+.Lobj_call], 0
-    jne fail_syntax
+    jne .Lobj_syntax
     call .Lformat_image
     cmp qword ptr [rip+native_program_path],0
     jne .Lpublish_program

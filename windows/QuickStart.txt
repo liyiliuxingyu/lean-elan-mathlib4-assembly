@@ -17,7 +17,7 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 
   Program.exe 7 2
 
-结果应为 22。此目录还保留 Program.o 和从它读回的 Program.s。也可把本编译器生成的 .o 拖到同一脚本，得到 .s 和 .exe。脚本不会运行输入程序。
+结果应为 22。此目录还保留 Program.o 和从它读回的 Program.s。也可把本编译器生成的 .o 或 .s 拖到同一脚本，生成独立 EXE。脚本不会运行输入程序。
 
 以下命令从便携包根目录运行。每次写入都要选一个新文件名。
 
@@ -29,7 +29,18 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 
 末两行分别输出 18446744073709551615 和 184。只支持本项目的 UInt64 定义子集。最后一个定义决定入口，命令行需给出相同数量的十进制非负整数，最多 6 个，每个不超过 18446744073709551615。参数出错返回 2。生成的程序只调用系统 DLL。请只运行来源可信的程序。
 
-双击 Win7-Test.cmd 还会在临时目录重新生成两个样例，逐字节比对后再写入测试结果。
+也可以先把汇编写回目标文件，再链接。
+
+  bin\lean.exe --assemble-u64 examples\Mix.s Rebuilt.o
+  fc /b examples\Mix.o Rebuilt.o
+  bin\lean.exe --link-u64-o Rebuilt.o Rebuilt.exe
+  Rebuilt.exe 7 2
+
+复制 examples\Mix.s，把 movabs rax, 0x0000000000000003 的最后一个数字改成 5。保存为新的 .s，拖到 Build-UInt64.cmd。在新目录运行 Program.exe 7 2 应输出 32。
+
+输入可以是 --compile-u64 或 --disassemble-u64-o 输出的本平台规范文本。保留缩进、标签、寄存器、指令片段和 16 位小写十六进制数字。支持 UTF-8（可有文件头）和 LF 或 CRLF 换行。输入上限为 4 MiB。不能直接处理完整 Lean 编译链的 Program.s 或任意 GNU 汇编。
+
+双击 Win7-Test.cmd 会重建两个样例，还会从 Six.s 写回 Six.o。自测逐字节比对后再写入测试结果。
 
 用纯汇编工具在目标文件和 .s 之间转换
 ---------------------------------------

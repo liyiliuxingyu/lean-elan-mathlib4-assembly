@@ -48,9 +48,37 @@ as --64 -o recovered.o recovered.s
 
 `--disassemble-u64-o FILE|-` 从文件或标准输入读取同一平台的原生输出，把 GNU as 的 Intel 语法文本写到标准输出。它只读取数据，不执行输入。格式或指令不受支持时退出码为 1，用法或读写错误为 2。完整校验通过后才开始输出。汇编文本上限为 4 MiB。
 
-[读取器](uint64-decode.inc)重建并核对节表、导出和填充，Windows 还核对展开记录及重定位。它复用[写入器](uint64-x64.inc)的指令片段，读取常量和栈位移，跟踪两条分支的栈深和汇合点，并按相对调用地址查找已读出的同元数定义。最后一个定义作为入口。测试要求还原文本与从同一源码直接生成的汇编逐字节相同，重新组装和链接后再比较 64 组结果。链接器和汇编器可以选择不同的指令编码及节布局，重新组装的目标文件无需逐字节相同。
+[读取器](uint64-decode.inc)重建并核对节表、导出和填充，Windows 还核对展开记录及重定位。它复用[写入器](uint64-x64.inc)的指令片段，读取常量和栈位移，跟踪两条分支的栈深和汇合点，并按相对调用地址查找已读出的同元数定义。最后一个定义作为入口。测试要求还原文本与从同一源码直接生成的汇编逐字节相同，重新组装和链接后再比较 64 组结果。链接器和汇编器可以选择不同的指令编码及节布局，外部 GNU as 重新组装的目标文件无需逐字节相同。下文的 `--assemble-u64` 直接重建本项目的文件布局。
 
 适用范围限于本项目 `--compile-u64-o` 的格式和指令集合。文件名相同也可能来自其他工具。Lean-Builder 生成的目标文件可用 `lean-object` 和 `lean-assemble` [恢复并重新组装](../tools/RECOVERY.md)。对于其他工具生成的目标文件，可用 `llvm-objdump -dr --x86-asm-syntax=intel` 阅读机器指令和重定位，或从 C 用 `clang -S -masm=intel` 生成汇编。以上过程都不能找回原 Lean 源码中的名称、注释或已擦除的证明。
+
+## 把汇编写回目标文件
+
+`--assemble-u64 INPUT OUTPUT` 把小型编译器的规范汇编还原为原生 `.o`。Windows 便携包中，下面的程序输出 `22`。
+
+```bat
+bin\lean.exe --assemble-u64 examples\Mix.s Rebuilt.o
+fc /b examples\Mix.o Rebuilt.o
+bin\lean.exe --link-u64-o Rebuilt.o Rebuilt.exe
+Rebuilt.exe 7 2
+```
+
+Linux 便携包中，可运行以下命令。
+
+```sh
+bin/lean --assemble-u64 examples/Mix.s rebuilt.o
+cmp examples/Mix.o rebuilt.o
+bin/lean --link-u64-o rebuilt.o ./rebuilt
+./rebuilt 7 2
+```
+
+将 `examples/Mix.s` 复制成新文件，把 `movabs rax, 0x0000000000000003` 中最后一位改成 `5`，再组装并链接到另一个新文件。对 `7 2` 的结果变为 `(7 - 2) * 5 + 7 = 32`。也可以将修改后的 `.s` 拖到 Windows 的 [Build-UInt64.cmd](../windows/Build-UInt64.cmd)，在新目录运行 `Program.exe 7 2`。
+
+输入可以是 `--compile-u64` 或 `--disassemble-u64-o` 输出的本平台规范文本。保留缩进、标签、寄存器、指令片段和 16 位小写十六进制数字。支持 UTF-8（可有文件头）和 LF 或 CRLF 换行。输入上限为 4 MiB。不能直接处理完整 Lean 编译链的 `Program.s` 或任意 GNU 汇编。
+
+[汇编器](uint64-assemble.inc)按编译器的指令片段编码，解析常量、栈偏移、函数标签和分支标签。然后[目标文件读取器](uint64-decode.inc)核对栈深、已定义的函数、调用元数、跳转边界和平台入口。只有重新解码后全文与规范化的输入一致，才写出文件。这样不会把错误的标签或不平衡的栈交给链接器。Windows 的目标文件还会生成相同的 `.xdata`、`.pdata` 及重定位。独立[用例](../tests/uint64/assemble.py)核对修改常量和运算后的代码，拒绝多余指令、截断文本、越界位移和错误调用。
+
+指定 `-` 可用标准输入或重定向的二进制输出。已存在的目标不会覆盖。拒绝的汇编返回 1，用法或读写错误返回 2。请仅运行自己审查过的程序。
 
 ## 运算和语法
 

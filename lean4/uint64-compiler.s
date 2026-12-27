@@ -18,7 +18,7 @@ branch_count: .quad 0
 definitions: .skip MAX_U64_DEFINITIONS * 16
 output_used: .quad 0
 .equ OUTPUT_LIMIT, 4 * 1024 * 1024
-generated: .skip OUTPUT_LIMIT
+generated: .skip OUTPUT_LIMIT + 1     # one extra byte detects oversize assembly input
 .section .rodata
 preamble: .asciz ".intel_syntax noprefix\n.text\n"
 symbol_prefix: .asciz ".Llean_u64_"
@@ -763,9 +763,12 @@ emit_bytes:
     lea rdi, [rip+generated]
     add rdi, rcx
     mov rcx, rdx
+    cmp qword ptr [rip+.Lasm_path],0
+    jne .Lasm_compare
     rep movsb
     ret
 .include "uint64-x64.inc"
 .include "uint64-decode.inc"
+.include "uint64-assemble.inc"
 .include "uint64-program.inc"
 .section .note.GNU-stack,"",@progbits

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第七十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第七十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 71 阶段 · 修改 UInt64 汇编后重建程序
+
+把便携包里的 `examples/Mix.s` 复制到新文件，找到 `movabs rax, 0x0000000000000003`，把最后一位改成 `5`。在 Windows 把修改后的文件拖到 [Build-UInt64.cmd](windows/Build-UInt64.cmd)，在新目录运行 `Program.exe 7 2`。原来的 `22` 变成 `32`。在 Linux 可按[相同示例](lean4/UINT64-COMPILER.md#把汇编写回目标文件)运行 `--assemble-u64` 和 `--link-u64-o`。
+
+[手写汇编器](lean4/uint64-assemble.inc)接受本机 UInt64 编译器生成的规范文本。它重新计算位移，再由读取器核对指令、栈和分支，完整比对文本后才发布目标文件。未经改动的 `.s` 应生成逐字节相同的 `.o`。完整 Lean 工具链的汇编使用另一套[模块转换工具](tools/RECOVERY.md)。
 
 ## 第 70 阶段 · 用手写汇编直接生成可执行程序
 

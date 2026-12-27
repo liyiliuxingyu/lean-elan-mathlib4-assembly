@@ -59,8 +59,13 @@ disassemble_native:
     xor r12d,r12d
 .Lrv_more:
     lea rsi,[rip+.Lobj_buffer]
-    add rsi,r12
     mov edx,RV_MAX
+    cmp qword ptr [rip+.Lasm_path],0
+    je .Lrv_buffer
+    lea rsi,[rip+generated]
+    mov edx,OUTPUT_LIMIT+1
+.Lrv_buffer:
+    add rsi,r12
     sub rdx,r12
     jz .Lrv_bad
     xor eax,eax
@@ -82,6 +87,8 @@ disassemble_native:
     test rax,rax
     js .Lrv_io
 .Lrv_header:
+    cmp qword ptr [rip+.Lasm_path],0
+    jne .Lasm_parse
     # Save all bytes outside the code in the unused assembly output buffer.
     # Regenerate the complete envelope with the writer, then compare it.
     # This covers padding, section offsets, symbols, unwind info and relocs.
@@ -142,6 +149,7 @@ disassemble_native:
     repe cmpsb
     jne .Lrv_bad
 .endif
+.Lrv_decode:
     rv_text preamble
     lea r12,[rip+.Lobj_code]           # cursor
 .ifdef WIN64
@@ -487,6 +495,8 @@ disassemble_native:
     mov edx,ebx
     call emit_symbol
     rv_text finish
+    cmp qword ptr [rip+.Lasm_path],0
+    jne .Lasm_publish
     cmp qword ptr [rip+native_program_path],0
     je .Lrv_listing
     call .Lpublish_program
@@ -509,11 +519,15 @@ disassemble_native:
     xor edi,edi
     jmp .Lrv_exit
 .Lrv_bad:
+    cmp qword ptr [rip+.Lasm_path],0
+    jne .Lasm_bad
     lea rsi,[rip+.Lrv_error]
     mov edx,RV_ERRLEN
     mov ebx,1
     jmp .Lrv_report
 .Lrv_io:
+    cmp qword ptr [rip+.Lasm_path],0
+    jne .Lasm_io
     lea rsi,[rip+.Lrv_input_error]
     mov edx,RV_IOLEN
     mov ebx,2

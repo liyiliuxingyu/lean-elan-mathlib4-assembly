@@ -71,6 +71,8 @@ while IFS='|' read -r name arity source fixed reference_sha256; do
         "$NATIVE_LEAN" --disassemble-u64-o - < "$obj" > "$w/recovered-pipe.s"
         cmp "$w/generated.s" "$w/recovered.s"
         cmp "$w/recovered.s" "$w/recovered-pipe.s"
+        PATH=/nonexistent "$NATIVE_LEAN" --assemble-u64 "$w/recovered.s" "$w/rebuilt-$count.o"
+        cmp "$obj" "$w/rebuilt-$count.o"
         as --64 -o "$w/recovered.o" "$w/recovered.s"
         ld -m elf_x86_64 -o "$w/run-recovered" "$w/harness.o" "$w/recovered.o"
         "$w/run-recovered" > "$w/recovered.bin"
@@ -94,6 +96,7 @@ if [ -n "${NATIVE_LEAN-}" ]; then
     "$NATIVE_LEAN" --disassemble-u64-o "$obj" >/dev/full 2>"$w/err" || rc=$?
     test "$rc" = 2
     python3 "$here/recover.py" "$NATIVE_LEAN"
+    python3 -B "$here/assemble.py" "$NATIVE_LEAN"
     echo "ELF64 direct object writer and recovered assembly: $count functions, 64 calls each matched GNU as"
 fi
 

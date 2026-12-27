@@ -49,7 +49,9 @@ LeanAsm · Windows x64 离线版
 把 LeanAsm-Windows-x64\examples\Mix.lean 拖到 LeanAsm-Windows-x64\Build-UInt64.cmd。
 打开新生成的 UInt64-数字-数字 目录，可看到 Program.o、Program.s 和 Program.exe。
 在这个目录打开命令提示符，运行 Program.exe 7 2 应输出 22。
-也可把该目录的 Program.o 拖到同一脚本重新生成汇编和程序。
+也可把 Program.o 或 Program.s 拖到同一脚本。试把 Program.s 里的
+movabs rax, 0x0000000000000003 改成 movabs rax, 0x0000000000000005。
+保存后拖入脚本，在新目录运行 Program.exe 7 2 应输出 32。
 这个入口使用手写汇编，只接受 UInt64 子集。需要完整 Lean 或 Mathlib 时使用 Lean-Builder。
 
 Windows 7 x64 兼容检查

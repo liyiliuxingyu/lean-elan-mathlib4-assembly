@@ -287,6 +287,7 @@ def native(out, work):
         check(direct.read_bytes() == raw, name)
         recovered = run(lean, "--disassemble-u64-o", direct).stdout
         check(recovered == asm == run(lean, "--disassemble-u64-o", "-", data=raw).stdout, name)
+        check(run(lean, "--assemble-u64", "-", "-", data=recovered).stdout == raw, name)
         rebuilt = work / (name + ".recovered.o")
         run("as", "--64", "-o", rebuilt, "-", data=recovered)
         check(exercise(obj, name, n, first, digest) == exercise(direct, name, n, first, digest)
@@ -322,6 +323,7 @@ def native(out, work):
     print(f"Win64 ABI: {count} functions x 64 inputs, GAS, direct COFF and recovered assembly "
           f"matched Lean 4.19.0, {len(bad)} source rejections per backend", flush=True)
     print(run(sys.executable, "-B", U64 / "recover.py", lean).stdout.decode().strip(), flush=True)
+    print(run(sys.executable, "-B", U64 / "assemble.py", lean, timeout=600).stdout.decode().strip(), flush=True)
     p = run(sys.executable, "-B", U64 / "program.py", lean, "--scratch", work, timeout=600)
     print(p.stdout.decode().strip(), flush=True)
 

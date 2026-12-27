@@ -253,8 +253,10 @@ for n in Mix Six; do
     cmp "$tmp/$n.o" "examples/$n.o"
     bin/lean --disassemble-u64-o "$tmp/$n.o" > "$tmp/roundtrip.s"
     cmp "$tmp/roundtrip.s" "examples/$n.s"
+    bin/lean --assemble-u64 "$tmp/roundtrip.s" "$tmp/$n-rebuilt.o"
+    cmp "$tmp/$n-rebuilt.o" "examples/$n.o"
     bin/lean --compile-u64-exe "examples/$n.lean" "$tmp/$n"
-    bin/lean --link-u64-o "$tmp/$n.o" "$tmp/$n-linked"
+    bin/lean --link-u64-o "$tmp/$n-rebuilt.o" "$tmp/$n-linked"
     cmp "$tmp/$n" "$tmp/$n-linked"
     cmp "$tmp/$n" "examples/$n"
 done
@@ -267,6 +269,7 @@ test "$rc" = 2
 grep -q '^expected 2 decimal UInt64 arguments$' "$tmp/overflow"
 echo 'PASS: standalone UInt64 compiler, linker and programs'
 echo 'PASS: direct ELF64 objects recovered the original assembly'
+echo 'PASS: UInt64 assembly reproduced both objects byte for byte'
 bin/selftest
 test "$(bin/mathlib-pairing fib 100)" = 354224848179261915075
 elan/elan-asm-descriptor parse leanprover/lean4:v4.19.0 | grep -q leanprover/lean4

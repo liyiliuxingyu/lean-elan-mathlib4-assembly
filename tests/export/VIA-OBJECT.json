@@ -1,0 +1,39 @@
+{
+  "cases": {
+    "Everything": {
+      "c": "35ee2843fb9389888e0346194f0a9591fb859b967fa650e7d5fcd74a440afeb5",
+      "compiler_assembly": "8a425ead0bfd0807f016d4ddb013cc7e9f162601791cd9b7f7879025adc8ec5b",
+      "exe": "4e1dacdb0c516d9a914b464a2c94cbfcd7daca1ec6e56bc126dab1c19695ed44",
+      "lean": "e330d31939dc938c97d7d0f1db2125159fe0f9359e3653ca850f3621fa0e2181",
+      "normalized_coff": "edb54728485951cef380f39e9712bdd5c23649b92a158c66304a53c5605e6319",
+      "output": "1b5aa29ac97ae9f704051ce0ded098e140627347e5093d05d635815ef2b53b84",
+      "recovered_assembly": "2db7e4a7e512d8e22a0cb0aa8e2526d5d79c551f95449cc43f6de963ab7f3793",
+      "tests": 59,
+      "values": 262
+    },
+    "Probe": {
+      "c": "24d09b4f78bfa949a3a0cd4149db8ab8719fa949bdacedc9e16a78603c267bab",
+      "compiler_assembly": "50bfc20ff6004574360aa845472aaaacfeeb8b7e7607bf2b2412184d207d9830",
+      "exe": "2b3c6884fb746f6ff4dc7cc810d9f05b163ec1b035bdea521c852c5b441bca4d",
+      "lean": "541a115efd9cc9174dfb9ea71549acd4fdc123523b52cde84b0954633bc8dcc5",
+      "normalized_coff": "63cea684fa3e5448fdcc75a305c68e8b20ae6d0aa99a4308a452aa299cce5db7",
+      "output": "1b5aa29ac97ae9f704051ce0ded098e140627347e5093d05d635815ef2b53b84",
+      "recovered_assembly": "16581095ca2744e44ca39c7284cb4425a7b2200ce3a9b06773f86ce9268511ff",
+      "tests": 59,
+      "values": 262
+    }
+  },
+  "converters": {
+    "lean-assemble.exe": "256224fafd4cc44d1640ab2c2d1b6d6f38548a2fc620a844c4fc1a1d329e6c7f",
+    "lean-object.exe": "ce11bbc2261935cfc81853becb0017190ac5f95be7cc8ad316e3d7d6ac2ccded"
+  },
+  "driver": "7e59fe14d8a383272145aa4e7e3ac4bf475e0738afa798a0a027882d3d3e1c16",
+  "platform": "windows-x86_64",
+  "routes": [
+    "from Lean through C and compiler assembly",
+    "from C",
+    "from compiler assembly",
+    "from recovered assembly",
+    "via direct object and hand-written converters"
+  ]
+}

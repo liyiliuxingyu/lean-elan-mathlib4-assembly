@@ -4,6 +4,8 @@
 
 现代 Windows x64 建议从[离线整合包](COMPLETE.md)开始。完整解压后可双击 `Test-All.cmd`。把自己的 Lean 文件拖到 `Lean-Builder\Build-File.cmd` 可以生成 C、汇编、目标文件和本机程序。把同工具链生成的可信 `.o` 或 `.obj` 拖到 [Recover-Object.cmd](Recover-Object.cmd)，可还原汇编并重新组装核对。`Kernel-Replay` 可以用重建的上游内核重新检查证明体。Windows 7 的兼容检查只覆盖其中的 `LeanAsm-Windows-x64` 便携目录。
 
+使用完整包的 [Build-File.cmd](Build-File.cmd) 时，选 **3** 从 Clang 直接编译的 `Direct.obj` 生成可组装的 `Program.s`，再生成并比较 `Program.o`。选 **4** 还会用这个新目标文件生成 `Program.exe`。选 **1** 和 **2** 可查看编译器直接输出的汇编。四种模式和已有目标文件的处理方式见[构建说明](BUILDER.md)。
+
 便携包可以用纯汇编程序完成 `.o → .s → .o`。把 `examples\Demo.o` 拖到 [Object-To-Asm.cmd](Object-To-Asm.cmd)。脚本生成 `Recovered-*.s`，并在内存中重新汇编。看到 `MATCH` 后，可把该文件拖到 [Asm-To-Object.cmd](Asm-To-Object.cmd)，生成 `Rebuilt-*.o`。两个脚本都拒绝覆盖已有文件。命令行可单独运行以下三步。
 
 ```bat

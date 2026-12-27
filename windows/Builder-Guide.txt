@@ -7,7 +7,10 @@ LeanAsmBuild · Windows x64 本机编译工具
 测试可能需要几分钟，生成的 EXE 较大。输出目录留作检查。运行自己编写的程序前请先确认来源可信。
 
 也可以直接把一个 .lean 文件拖到 Build-File.cmd 上。按 1 生成目标文件，按 2 还会链接带 main 的程序。
-这样生成的文件放在此目录下新的 Build-数字-数字 文件夹里，不会在源码所在目录编译。
+按 3 走 Lean → C → Direct.obj → Program.s → Program.o 路线，按 4 继续用新目标文件链接 EXE。
+在这条路线中，lean-object.exe 读出汇编，lean-assemble.exe 把它写回为目标文件。两步都用手写汇编。
+驱动会核对两个目标文件，仅忽略 COFF 时间戳。遇到不支持的指令时会停下来，可另用选项 1 或 2 复验。
+生成的文件放在此目录下新的 Build-数字-数字 文件夹里，原文件保持不变。
 
 从已有目标文件恢复汇编时，把本包生成的 Program.o 或 Direct.obj 拖到 Recover-Object.cmd 上。
 打开新建的 Recovered-数字-数字 文件夹。Program.s 是可重新组装的汇编，Direct.obj 保留输入副本。
@@ -17,6 +20,9 @@ LeanAsmBuild · Windows x64 本机编译工具
 
   LeanAsmBuild.exe examples\Probe.lean Demo
   Demo\Program.exe 65 97
+  LeanAsmBuild.exe --via-object examples\Probe.lean Via
+  LeanAsmBuild.exe --via-object-only examples\Identity.lean TheoryVia
+  LeanAsmBuild.exe --roundtrip Via\Direct.obj Restored
   LeanAsmBuild.exe --object-only examples\Identity.lean Theory
   lean-v5-check.exe Theory\Program.olean --all
   LeanAsmBuild.exe --from-c Demo\Program.c FromC
@@ -42,7 +48,12 @@ LeanAsmBuild · Windows x64 本机编译工具
   Program.exe          从 Program.o 和静态库链接出的本机程序
 
 --compare 按字节对比两个标准 AMD64 COFF 文件，仅忽略文件头第 4 至第 7 字节（偏移从 0 开始）的时间戳。
---recover 面向本项目保存符号和重定位表的 AMD64 COFF 模块，不适用于 EXE、DLL、任意 .o 或 Linux ELF。
+--roundtrip 只需要本目录的 LeanAsmBuild.exe、lean-object.exe、lean-assemble.exe。
+输入已有的可信 COFF，输出 Direct.obj 副本、符号汇编 Program.s 和复核过的 Program.o，不调用 LLVM。
+--via-object 与 --via-object-only 还用 Lean 编译源文件、Clang 生成 COFF、llvm-objdump 输出清单。
+--via-object 用 Clang 驱动 LLD 链接，不会运行用户程序。只有生成汇编和写回目标文件两步可脱离 LLVM。
+--recover 提供另一条借助 LLVM 的交叉检查路径。两种恢复方式都只面向本项目保存符号和重定位表的 AMD64 COFF 模块。
+EXE、DLL、任意 .o 或 Linux ELF 不在这里的支持范围内。
 恢复的局部跳转名和数据指令可能不同，仍可重新生成原文件。恢复的库模块没有 main 时不能单独链接为 EXE。
 --disassemble 只生成阅读清单。清单不包含还原原始 C 或 Lean 所需的全部信息，也不能直接当作 .s 文件重新组装。
 Lean 证明项通常会被编译器擦除。需要查看证明时请另行保留 .lean 和 .olean。

@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第六十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第六十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -17,6 +17,8 @@
 第 64 阶段的 [Linux 写回器](linux/lean-assemble.s)与 Windows 共享[名称查找](lean4/asm-names.inc)、[字符串排序](lean4/asm-strings.inc)和指令编码。改动后同时运行 `make -C linux test-linux-object test-linux-assembler` 和 Windows 回归，再按[Linux 全库复验说明](tools/RECOVERY.md#linux-便携汇编器)核对 12,120 个目标文件与 7 个程序。保持实际 Linux 命令行测试，关注跨函数复用的常量池和局部符号。
 
 第 65 阶段的 [lean-pack](lean4/pack-modules.inc)直接把受信任的 `PortableRecovery` 目录写成静态库和独立入口。改动[归档索引](lean4/pack-index.inc)或[摘要核对](lean4/pack-catalog.inc)时，先在两端运行[小型正反样例](tests/export/pack_check.py)，再用[独立解析器](tools/check_exports.py)核查所有符号名字及偏移。继续保留[全量复验](tools/PACK.md#全库复验)中逐个目标文件、许可和重新链接程序的核对。
+
+[Windows 完整驱动](windows/builder.s)支持 `--via-object`、`--via-object-only` 和 `--roundtrip`。保留[两份输入](tests/export/BUILDER.tsv)和[各阶段摘要](tests/export/VIA-OBJECT.json)的验证。变更驱动后测试中文及带空格的路径，只有三个 EXE 的往返模式，还要确认删除写回器时构建会失败。
 
 第 53 阶段分开保存[汇编源码包和验证记录](tools/ASSEMBLY.md)。改动归档格式、指令生成或链接流程后，先对 `Mathlib.Data.UInt` 运行单模块恢复，再核对全量静态库与各程序的 SHA-256。继续保留 `.lean`、`.c`、`.s`、`.o` 和反汇编供逐层排查。
 

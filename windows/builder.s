@@ -12,6 +12,9 @@
 .equ MODE_CMP,4
 .equ MODE_C,5
 .equ MODE_RECOVER,6
+.equ MODE_VIA,7
+.equ MODE_VIA_ONLY,8
+.equ MODE_ROUNDTRIP,9
 .equ CAP,1024
 .equ CHUNK,65536
 .bss
@@ -41,6 +44,7 @@ right:      .skip CHUNK
 .balign 8
 input_names:
     .quad input_lean,input_lean,input_s,input_o,0,input_c,direct_o
+    .quad input_lean,input_lean,direct_o
 inherit: .long 24,0
          .quad 0
          .long 1,0
@@ -50,11 +54,17 @@ opt_dump:    .asciz "--disassemble"
 opt_compare: .asciz "--compare"
 opt_recover: .asciz "--recover"
 opt_c:       .asciz "--from-c"
+opt_via:     .asciz "--via-object"
+opt_via_only:.asciz "--via-object-only"
+opt_round:   .asciz "--roundtrip"
 opt_help:    .asciz "--help"
 usage:
     .ascii "LeanAsmBuild / Windows x64\r\n"
     .ascii "  LeanAsmBuild source.lean NEW_DIR            emit code and link Program.exe\r\n"
     .ascii "  LeanAsmBuild --object-only source.lean NEW_DIR    stop after COFF check\r\n"
+    .ascii "  LeanAsmBuild --via-object source.lean NEW_DIR   C -> COFF -> ASM -> COFF -> EXE\r\n"
+    .ascii "  LeanAsmBuild --via-object-only source.lean NEW_DIR stop before linking\r\n"
+    .ascii "  LeanAsmBuild --roundtrip file.o NEW_DIR    COFF -> ASM -> COFF, no LLVM\r\n"
     .ascii "  LeanAsmBuild --from-c source.c NEW_DIR     start at generated C\r\n"
     .ascii "  LeanAsmBuild --assemble source.s NEW_DIR   assemble, list and link\r\n"
     .ascii "  LeanAsmBuild --disassemble file.o NEW_DIR  inspect an AMD64 object\r\n"
@@ -73,6 +83,10 @@ ok_exe: .asciz "OK     Program.exe (not run)\r\n"
 step_lean: .asciz "LEAN   Program.lean -> Program.c\r\n"
 step_c: .asciz "CLANG  Program.c -> Program.s (Intel)\r\n"
 step_as: .asciz "ASM    Program.s -> Program.o\r\n"
+ok_round: .asciz "OK     Program.s and Program.o (not run)\r\n"
+step_obj: .asciz "CLANG  Program.c -> Direct.obj\r\n"
+step_restore: .asciz "READ   Direct.obj -> Program.s (lean-object)\r\n"
+step_portable: .asciz "WRITE  Program.s -> Program.o (lean-assemble)\r\n"
 step_direct: .asciz "CHECK  Program.c -> Direct.obj\r\n"
 step_dump: .asciz "DUMP   Program.o -> Program.disasm.txt\r\n"
 step_link: .asciz "LINK   Program.o + Lean assembly libraries -> Program.exe\r\n"
@@ -93,6 +107,10 @@ lean_tool:  .asciz "@\\..\\Lean-4.39\\bin\\lean.exe"
 cc_tool:    .asciz "@\\llvm\\bin\\clang.exe"
 ld_tool:    .asciz "@\\llvm\\bin\\clang++.exe"
 dump_tool:  .asciz "@\\llvm\\bin\\llvm-objdump.exe"
+reader_tool: .asciz "@\\lean-object.exe"
+writer_tool: .asciz "@\\lean-assemble.exe"
+read_flags:  .asciz "Direct.obj Program.s"
+write_flags: .asciz "Program.s Program.o"
 lean_flags: .asciz "-j2 --root=. -o Program.olean -i Program.ilean -c Program.c Program.lean"
 dump_flags: .asciz "-dr --x86-asm-syntax=intel Program.o"
 
@@ -149,6 +167,9 @@ win_start:
     option opt_compare,MODE_CMP
     option opt_c,MODE_C
     option opt_recover,MODE_RECOVER
+    option opt_via,MODE_VIA
+    option opt_via_only,MODE_VIA_ONLY
+    option opt_round,MODE_ROUNDTRIP
     jmp .Lusage
 .Largs:
     mov eax,[rip+argc]
@@ -229,12 +250,28 @@ win_start:
     je .Ldump
     cmp r12d,MODE_RECOVER
     je .Lrecover
+    cmp r12d,MODE_ROUNDTRIP
+    je .Lportable_round
     cmp r12d,MODE_ASM
     je .Lassemble
     cmp r12d,MODE_C
     je .Lcompile
     say step_lean
     tool lean_tool,lean_flags
+    cmp r12d,MODE_VIA
+    je .Lvia_object
+    cmp r12d,MODE_VIA_ONLY
+    jne .Lcompile
+.Lvia_object:
+    say step_obj
+    tool cc_tool,direct_flags
+.Lportable_round:
+    # No fallback to Clang's assembler. Only the new object may be linked.
+    say step_restore
+    tool reader_tool,read_flags
+    say step_portable
+    tool writer_tool,write_flags
+    jmp .Lverify_object
 .Lcompile:
     say step_c
     tool cc_tool,c_flags
@@ -252,6 +289,10 @@ win_start:
     lea r14,[rip+direct_o]
     call .Lcheck_pair
     say ok_pair
+    cmp r12d,MODE_ROUNDTRIP
+    jne .Ldump
+    say ok_round
+    jmp .Lok
 .Ldump:
     say step_dump
     lea rcx,[rip+listing]
@@ -270,6 +311,8 @@ win_start:
     call CloseHandle
     mov qword ptr [rip+h_output],0
     cmp r12d,MODE_COMPILE
+    je .Lobject
+    cmp r12d,MODE_VIA_ONLY
     je .Lobject
     cmp r12d,MODE_DUMP
     je .Lobject

@@ -6,10 +6,13 @@
 .lean → Lean 4 → .c → Clang -S → .s → 汇编器 → .o → 链接器 → EXE / ELF
                         └─ Clang -c ──────────→ .o
                                                ├─ llvm-objdump -dr → 阅读清单
-                                               └─ recover_object.py → 新 .s → 新 .o → 逐字节检查
+                                               ├─ recover_object.py → 新 .s → 新 .o → 逐字节检查
+                                               └─ lean-object → 新 .s → lean-assemble → 新 .o
 ```
 
 Lean 4 的编译器大量使用 Lean 自身编写，上游内核和运行时还包含 C++。C 是本实验采用的代码生成后端。目标文件里已经有机器指令和待链接的数据，C 编译器不需要再把 `.o` 当作 C 源码读取。早期的[手写 UInt64 生成器](../lean4/UINT64-COMPILER.md)可以绕开 C 和外部汇编器，直接编码它支持的指令。
+
+Windows 整合包中可在 `Lean-Builder` 目录执行 `LeanAsmBuild.exe --via-object examples\Probe.lean NewOutput`。它先让 Lean 输出 C，再直接编译为 `Direct.obj`，经便携程序还原、组装和比对后用新目标文件链接。若已有项目生成的 AMD64 COFF，只需 `LeanAsmBuild.exe --roundtrip example.o Rebuilt`，同目录放置 `lean-object.exe` 和 `lean-assemble.exe` 即可。这一步不会链接或调用 Clang。有关输入范围请看[驱动说明](../windows/BUILDER.md)。
 
 ## 先试一个文件
 

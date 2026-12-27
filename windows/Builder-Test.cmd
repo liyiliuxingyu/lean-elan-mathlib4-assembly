@@ -25,6 +25,13 @@ LeanAsmBuild.exe --recover "%RUN%\Test\Program.o" "%RUN%\Recovered" || goto fail
 LeanAsmBuild.exe --compare "%RUN%\Test\Program.o" "%RUN%\Recovered\Program.o" || goto failed
 fc.exe /b "%RUN%\Test\Program.disasm.txt" "%RUN%\Recovered\Program.disasm.txt" >nul || goto failed
 echo PASS - recovered symbolic assembly and reassembled the object
+LeanAsmBuild.exe --via-object examples\Probe.lean "%RUN%\Via" || goto failed
+LeanAsmBuild.exe --compare "%RUN%\Test\Program.o" "%RUN%\Via\Program.o" || goto failed
+fc.exe /b "%RUN%\Test\Program.exe" "%RUN%\Via\Program.exe" >nul || goto failed
+LeanAsmBuild.exe --roundtrip "%RUN%\Via\Direct.obj" "%RUN%\Only" || goto failed
+fc.exe /b "%RUN%\Only\Program.s" "%RUN%\Via\Program.s" >nul || goto failed
+fc.exe /b "%RUN%\Only\Program.o" "%RUN%\Via\Program.o" >nul || goto failed
+echo PASS - COFF through handwritten assembly to the same EXE
 LeanAsmBuild.exe --object-only examples\Rejected.lean "%RUN%\Reject" >"%RUN%\Rejected.txt" 2>&1
 if not "%errorlevel%"=="1" goto failed
 findstr.exe /c:"Type mismatch" "%RUN%\Rejected.txt" >nul || goto failed

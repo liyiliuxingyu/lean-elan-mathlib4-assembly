@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -121,6 +122,66 @@ def exercise(folder, out, everything=False):
             path = out / ("rejected" + str(i))
             run("reject invalid object " + str(i), tool, "--recover", bad, path, status=1)
             check(bad.read_bytes() == invalid and not (path / "Program.o").exists(), "invalid object")
+    via_result = None
+    if manifest.get("via_object") == 1:
+        # The converted object, not the original Direct.obj, must feed the linker.
+        via = out / "经过目标文件 & 汇编"
+        log = run("Lean via direct COFF", tool, "--via-object", source, via, required=b"MATCH")
+        steps = (b"LEAN   ", b"CLANG  Program.c -> Direct.obj", b"READ   Direct.obj -> Program.s",
+                 b"WRITE  Program.s -> Program.o", b"MATCH  AMD64", b"DUMP   ", b"LINK   Program.o")
+        order = [log.index(step) for step in steps]
+        check(order == sorted(order) and b"ASM    " not in log, "unexpected compilation route")
+        via_obj = same_object(via)
+        check(via_obj == normalize(obj, "windows") and via_obj[4:8] == bytes(4),
+              "handwritten path emitted a different object")
+        check((via / "Program.lean").read_bytes() == input_bytes == source.read_bytes(),
+              "changed original Lean input")
+        check((via / "Program.c").read_bytes() == (target / "Program.c").read_bytes(),
+              "C translation differs")
+        check((via / "Program.s").read_bytes() == (out / "恢复 & 重组/Program.s").read_bytes(),
+              "portable and LLVM recovery differ")
+        comparisons.append(via.name)
+        routes.append(("via-object", via))
+        via_theory = out / "定理 & 复核"
+        run("via object, no main", tool, "--via-object-only", examples / "Identity.lean", via_theory,
+            required=b"WRITE  Program.s -> Program.o")
+        check(not (via_theory / "Program.exe").exists() and
+              same_object(via_theory) == normalize((theory / "Program.o").read_bytes(), "windows"),
+              "object-only path differs")
+        run("check theory via object", folder / "lean-v5-check.exe", via_theory / "Program.olean",
+            "--all", required=b"checked\tcheck_id\nmodule\t1\t1\t0\t0")
+        run("reject bad Lean via object", tool, "--via-object", examples / "Rejected.lean",
+            "bad-via", status=1, required=b"Type mismatch")
+        check(not any((out / "bad-via" / k).exists() for k in
+                      ("Program.exe", "Program.o", "Program.s", "Direct.obj")), "bad Lean advanced")
+        run("refuse existing via target", tool, "--via-object", source, via, status=1)
+        # This directory contains only the three EXEs. It has no LLVM or Lean installation.
+        isolated = out / "仅限三个程序"
+        isolated.mkdir()
+        for exe in (tool, folder / "lean-object.exe"):
+            shutil.copyfile(exe, isolated / exe.name)
+        driver = isolated / tool.name
+        run("no assembler fallback", driver, "--roundtrip", via / "Direct.obj", "missing-writer",
+            status=1, required=b"Could not start")
+        check((out / "missing-writer/Program.s").is_file() and
+              not (out / "missing-writer/Program.o").exists(), "missing tool fallback")
+        shutil.copyfile(folder / "lean-assemble.exe", isolated / "lean-assemble.exe")
+        isolated_out = out / "独立恢复 & 汇编"
+        run("three executables only", driver, "--roundtrip", via / "Direct.obj", isolated_out,
+            required=b"MATCH")
+        check({p.name for p in isolated_out.iterdir()} == {"Direct.obj", "Program.o", "Program.s"}
+              and all((isolated_out / k).read_bytes() == (via / k).read_bytes()
+                      for k in ("Direct.obj", "Program.o", "Program.s")), "wrong round trip")
+        run("reject existing round trip", driver, "--roundtrip", via / "Direct.obj", isolated_out,
+            status=1)
+        run("reject invalid COFF", driver, "--roundtrip", via / "Program.s", "bad-round",
+            status=1, required=b"Cannot recover")
+        check(not (out / "bad-round/Program.o").exists(), "output from invalid COFF")
+        via_result = dict(assembly=builder.hash_path(via / "Program.s"),
+                          object=builder.hash_path(via / "Program.o"),
+                          executable=builder.hash_path(via / "Program.exe"),
+                          converters={k: manifest["files"][k] for k in
+                                      ("lean-object.exe", "lean-assemble.exe")})
     for path in [out / mode for mode in comparisons]:
         run("compare " + path.name, tool, "--compare", target / "Program.o", path / "Program.o",
             required=b"MATCH")
@@ -154,6 +215,8 @@ def exercise(folder, out, everything=False):
                   normalized_coff_sha256=hashlib.sha256(normalize(obj, "windows")).hexdigest(),
                   reference_sha256=hashlib.sha256(oracle).hexdigest(),
                   builder_sha256=manifest["files"][tool.name])
+    if via_result is not None:
+        report["via_object"] = via_result
     (out / "TESTS.json").write_bytes(builder.canonical(report))
     print(len(calls), "processes passed,", len(args), "inputs per native route")
     print(stem, len(calls), len(args), report["exe_bytes"], report["normalized_coff_sha256"],

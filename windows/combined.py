@@ -174,6 +174,11 @@ def package(args, target, replay):
         if config.get("recovery"):
             require(config["recovery"] == 1 and "Recover-Object.cmd" in tools,
                     "missing COFF recovery command")
+        if "via_object" in config:
+            require(config["via_object"] == 1 and all(
+                tools.get(name) and tools[name] == build.sums.get(PORTABLE + "bin/" + name)
+                for name in ("lean-object.exe", "lean-assemble.exe")),
+                "builder and portable COFF converters differ")
         shell = metadata(args.kit, "", "reports/shell.json")
         require(kit.get("reports/SOLVER.json") == tools.get("lib/SOLVER.json") ==
                 link.get("solver_build_sha256") == shell.get("solver_build_sha256") and

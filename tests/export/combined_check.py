@@ -46,6 +46,9 @@ def check(folder, out):
                 "missing solver tests")
     if (folder / "Lean-Builder/Recover-Object.cmd").is_file():
         require(b"PASS - recovered symbolic assembly" in data, "missing object recovery test")
+    if (folder / "Lean-Builder/lean-assemble.exe").is_file():
+        require(b"PASS - COFF through handwritten assembly to the same EXE" in data,
+                "missing native COFF round trip")
     if with_elan:
         require(b"PASS - Elan local toolchain, Lean and Lake proxies" in data, "missing Elan result")
         require(not (tmp / "unused").exists(), "the inherited ELAN_HOME was used")

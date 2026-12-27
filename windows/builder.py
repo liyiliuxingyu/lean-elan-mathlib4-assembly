@@ -61,7 +61,10 @@ def build_driver(dst, utf8=False):
         subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.2", "--major-os-version",
                         "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
                         "--nxcompat", "--high-entropy-va", "-s", "-e", "win_start", "builder.o",
-                        "-lkernel32", "-lshell32", "-o", dst / "LeanAsmBuild.exe"], cwd=tmp, check=True)
+                        "-lkernel32", "-lshell32", "-o", "LeanAsmBuild.exe"], cwd=tmp, check=True)
+        # Some MinGW linkers cannot open an absolute Unicode output path.
+        with (dst / "LeanAsmBuild.exe").open("xb") as output:
+            output.write((tmp / "LeanAsmBuild.exe").read_bytes())
         smoke = subprocess.check_output([dst / "LeanAsmBuild.exe", "--help"], cwd=tmp, timeout=30)
         require(b"LeanAsmBuild / Windows x64" in smoke, "driver failed to start")
 
@@ -175,13 +178,18 @@ def assemble(args, dst):
     checker = args.checker.resolve(strict=True)
     require(inspect(checker.read_bytes())[0] == "console", "expected a console proof checker")
     copy(checker, "lean-v5-check.exe")
+    # Use the same as-built converter pair as the portable Windows package.
+    for name in ("lean-object.exe", "lean-assemble.exe"):
+        tool = checker.with_name(name)
+        require(inspect(tool.read_bytes())[0] == "console", "expected console " + name)
+        copy(tool, name)
     for src, name in (("Builder-Guide.txt", "README.txt"), ("Builder-Test.cmd", "Builder-Test.cmd"),
                       ("Build-File.cmd", "Build-File.cmd"), ("Recover-Object.cmd", "Recover-Object.cmd")):
         data = (HERE / src).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
         (dst / name).write_bytes(data)
     files = {p.relative_to(dst).as_posix(): hash_path(p) for p in sorted(dst.rglob("*")) if p.is_file()}
     info = dict(schema=1, target=TRIPLE_WIN, clang=version, compiler=offline["files"]["bin/lean.exe"],
-                sdk=SDK, recovery=1, flags=options(utf8), files=files)
+                sdk=SDK, recovery=1, via_object=1, flags=options(utf8), files=files)
     (dst / MANIFEST).write_bytes(canonical(info))
     print("Prepared", len(files), "files", flush=True)
 
@@ -196,6 +204,9 @@ def validate(info):
              *("llvm/bin/" + name for name in BIN)} <= files.keys(), "incomplete builder")
     if "recovery" in info:
         require(info["recovery"] == 1 and "Recover-Object.cmd" in files, "missing COFF recovery command")
+    if "via_object" in info:
+        require(info["via_object"] == 1 and {"lean-object.exe", "lean-assemble.exe"} <= files.keys(),
+                "missing native COFF converters")
     if "lib/SOLVER.json" in files:
         require({"examples/Solver.lean", "lib/libcadical.a"} <= files.keys(), "incomplete solver files")
     for name in files:

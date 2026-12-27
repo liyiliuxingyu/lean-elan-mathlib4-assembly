@@ -16,9 +16,13 @@ LeanAsm · Windows x64 离线版
 
 2. 将一个可信的 .lean 文件拖到 Lean-Builder\Build-File.cmd。
    按 1 生成 C、汇编、目标文件和反汇编。按 2 还会链接 EXE，源文件须提供 main。
-   可先试 Lean-Builder\examples\Identity.lean（选 1）和 Probe.lean（选 2）。
+   若菜单有 3 和 4，这两项先生成 Direct.obj，再用手写汇编还原 Program.s，写回 Program.o。
+   按 3 在核对和生成清单后结束，按 4 还会从新目标文件链接 EXE。只有 2 和 4 要求 main。
+   可先试 Lean-Builder\examples\Identity.lean（选 3）和 Probe.lean（选 4）。
    结果保存在 Lean-Builder\Build-数字-数字 中。原始文件保持不变。
-   Program.s 是编译器输出的汇编源码。Program.o 是可重定位的 COFF 机器码。
+   Program.s 是直接生成或从目标文件还原的 Intel 汇编。Program.o 含可重定位的 COFF 机器码。
+   如果只需从 .o 还原并核对，可以在新版本 Lean-Builder 目录运行下面命令，NewDir 不能已存在。
+   LeanAsmBuild.exe --roundtrip Demo.o NewDir
    如果有 Lean-Builder\Recover-Object.cmd，可把本工具生成的 Program.o 或 Direct.obj 拖到它上面。
    它会恢复出可重新组装的 Program.s，再组装、比较，在 Recovered-数字-数字 中保存各项输出。
    成功会显示 MATCH 和 OK。该操作不会运行输入程序。

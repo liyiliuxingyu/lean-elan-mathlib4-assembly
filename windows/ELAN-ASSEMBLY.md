@@ -2,6 +2,8 @@
 
 ## 一键重建与独立链接
 
+第 90 阶段的[新版独立包](ELAN-LINK.md)含 `ElanRebuild.exe` 和 `elan.layout`。双击 `Build-Elan.cmd` 即可用内置手写 x64 链接器完成构建。成功后打开 `Run-xxxxxxxx-xxxxxxxx`，查看 `MATCH.txt` 和 `elan.exe`。以下保留第 78 阶段 GNU 版本的用法和制作方法。
+
 已取得 `Elan-Rebuild-Windows-x64.zip` 时，解压整个包，在现代 Windows x64 上双击 [Build-Elan.cmd](Build-Elan.cmd)。看到 `PASS` 后在新建的 `Elan-数字-数字` 里找 `elan.exe`。命令行可用 `Build-Elan.cmd --batch`。`--check` 只在内存里验证组装和归档。运行脚本不会注册代理或更改默认 Lean 版本。
 
 [离线包](Elan-Rebuild.txt)带有 GNU ld 和它的四份 DLL，也带有用汇编实现的 `lean-object`、`lean-assemble` 和 `lean-pack`。它不含 `elan.exe` 或任何输入 `.o` 和 `.a` 文件。前 609 份汇编覆盖 Elan、Rust 及依赖。另 176 份来自 MinGW 在本次链接中实际使用的四个独立文件和七个库的 172 个成员。归档程序重建 169 个库、8 个独立对象和 `ld.rsp`。参数使用相对路径和 `-nostdlib`，未使用工具链的默认库目录。最后运行 GNU ld 并校验 EXE 的 SHA-256。

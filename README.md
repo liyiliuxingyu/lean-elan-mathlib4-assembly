@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第八十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第九十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,13 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 90 阶段 · 直接从 785 份汇编重建 Windows Elan
+
+在现代 Windows x64 上解压[新版 Elan 重建包](windows/ELAN-LINK.md)并双击 `Build-Elan.cmd`，在新建的 `Run-*` 中查看 `MATCH.txt` 和 `elan.exe`。运行 `.\elan.exe --version` 应显示 `elan 4.2.4`。无需安装 Rust、Lean、GNU 或 LLVM 工具。
+
+- [手写链接器](windows/coff-link.inc)与 Lean 共用符号解析、重定位和 PE 表生成代码，[GNU 格式支持](windows/gnu-coff.inc)负责对齐、文件名和辅助符号。固定的[布局](windows/elan-layout.json)覆盖 699 个输入成员，处理 281,461 条 COFF 重定位。新版包移除了 GNU ld 及其四个 DLL。
+- 含调试信息的 `elan.exe` 与 GNU 参考结果逐字节相同，长度为 14,736,064 字节。整套 179 项结果相同。用本次生成的 Elan 和第 89 阶段重建的 Lean、Lake [复验 28 项命令及代理操作](tests/export/elan_check.py)，全部通过。另见[布局和输出检查](tests/export/elan_layout_check.py)。
 
 ## 第 89 阶段 · 从汇编重建全部 Windows 版 Lean 链接输入
 

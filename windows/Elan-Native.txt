@@ -1,0 +1,38 @@
+用 785 份汇编重建 Elan 4.2.4
+=============================
+
+适用于现代 Windows x64。将可信的完整压缩包解压到可写短路径，
+例如 E:\Elan-Rebuild。请先核对外部 SHA-256，并保留许可目录。
+
+双击 Build-Elan.cmd。看到 Elan 4.2.4 matches the reference 后，
+进入提示的 Run-xxxxxxxx-xxxxxxxx 文件夹，查看 MATCH.txt。每次运行
+都会创建新目录，构建过程不启动刚生成的程序。可从新目录手动运行
+
+    .\elan.exe --version
+
+在 Elan-Rebuild 文件夹执行以下命令也可以完成构建或检查。
+
+    .\Build-Elan.cmd --check     只检查固定输入并在内存中回编
+    .\Build-Elan.cmd --batch     全部重建，结束时不等待按键
+    .\ElanRebuild.exe --all      直接运行汇编驱动，功能与双击相同
+
+Run 目录的 Inputs 内有 169 个库、8 个独立目标文件和一份供开发时
+复验的 ld.rsp。链接器直接读取目标文件和库，构建时不执行 ld.rsp。
+MATCH.txt 应列出 179 项 SHA-256，最后一项是 elan.exe。若构建中断，
+请忽略未完成的目录。请勿混用不同版本的文件。
+
+本包只需要 Windows 系统接口。ElanRebuild.exe 内置手写 x64 链接器，
+bin\lean-pack.exe 负责从文本回编并生成索引。elan.layout 记录一次已
+验证的 GNU 参考链接所选择的节、符号次序和对齐信息，没有函数正文。
+重建时不需要 GNU ld、Rust、Lean、LLVM 或 Python。原始程序主要由
+Rust、C 等语言编译而来，使用本项目专用的可逆汇编语法。
+
+如需查看一个成员，在 Elan-Rebuild 目录中用 PowerShell 运行
+
+    .\bin\lean-assemble.exe Elan-Windows-Images\Images\e473.s Trial.obj
+    .\bin\lean-object.exe --image Trial.obj Again.s
+    .\bin\lean-assemble.exe --check Again.s Trial.obj
+
+请选用不存在的输出文件名。要改动源码，请在单独副本里进行。随包的
+工具会检查固定输入。Elan 是工具链管理器，运行安装或更新命令可能
+联网。仅验证构建时无需安装工具链。Windows 7 x64 的自测另见便携包。

@@ -77,7 +77,7 @@ bin/lean-pack --elan ../Elan-Windows-Images ElanLink
 
 ### 包含 MinGW 启动文件的输入
 
-同一命令读取含 `ld.rsp` 的第 78 阶段文件夹时，还会重建 `lib/` 中的七份库和四个启动对象。共写出 178 个文件。使用 `ld.rsp` 直接调用 GNU ld，省去了 GCC 驱动和默认库搜索。Windows 和 Linux 均可重建整套链接输入。在 Windows 要完成最终链接，请解压 [Elan-Rebuild](../windows/ELAN-ASSEMBLY.md#一键重建与独立链接)，双击其中的 `Build-Elan.cmd`。
+同一命令读取含 `ld.rsp` 的第 78 阶段文件夹时，还会重建 `lib/` 中的七份库和四个启动对象。共写出 178 个文件。使用 `ld.rsp` 直接调用 GNU ld，省去了 GCC 驱动和默认库搜索。Windows 和 Linux 均可重建整套链接输入。在 Windows 上也可解压[新版 Elan-Rebuild](../windows/ELAN-LINK.md)，双击 `Build-Elan.cmd`。内置链接器会直接读取重建的归档和独立对象，无需运行 `ld.rsp`。
 
 ## 实现边界
 

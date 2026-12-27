@@ -1,16 +1,32 @@
 # SPDX-License-Identifier: Apache-2.0
-# Fixed-layout AMD64 COFF linker for the nine pinned Lean images.
+# Fixed-layout AMD64 COFF linker for the nine Lean images and Elan.
 # Only reachable from the reviewed driver. No user-supplied file names or
 # layouts. The input hashes include every layout byte and every archive byte.
 # Parser and relocation helpers use private register conventions.
+.ifdef ELAN_COFF
+.equ LK_FILES,       177
+.equ LK_MEMBERS,    1024
+.equ LK_SYMS,      65536
+.equ LK_RECORDS,   32768
+.equ LK_MASK,      32767
+.equ LK_PEH,         128
+.equ LK_SECT,        392
+.equ LK_SECTIONS,     14
+.equ LK_PDATA_INDEX,   3
+.equ LK_MAGIC,0x303954554f59414c           # LAYOUT90
+.else
 .equ LK_FILES,        48
 .equ LK_MEMBERS,   32768
 .equ LK_SYMS,     524288
 .equ LK_RECORDS,  524288
 .equ LK_MASK,    1048575
-.equ LK_BASE, 0x140000000
 .equ LK_PEH,         120
 .equ LK_SECT,        384
+.equ LK_SECTIONS,      9
+.equ LK_PDATA_INDEX,   4
+.equ LK_MAGIC,0x373854554f59414c           # LAYOUT87
+.endif
+.equ LK_BASE, 0x140000000
 .equ LK_IMAGE_SIZE,   12
 .equ LK_STR_SIZE,     20
 .equ LK_NUM_OBJS,     24
@@ -106,7 +122,7 @@ lk_length:     .skip 4
     mov [rip+lk_plan],r15
     cmp qword ptr [rip+size],1088
     jb .Llink_error
-    mov rax,0x373854554f59414c             # LAYOUT87
+    mov rax,LK_MAGIC
     cmp [r15],rax
     jne .Llink_error
     mov eax,[rip+size]
@@ -139,7 +155,7 @@ lk_length:     .skip 4
     jne .Llink_error
     cmp dword ptr [rdx+LK_PEH],0x4550
     jne .Llink_error
-    cmp dword ptr [rdx+LK_PEH+4],0x98664
+    cmp dword ptr [rdx+LK_PEH+4],(LK_SECTIONS<<16)+0x8664
     jne .Llink_error
     mov rax,LK_BASE
     cmp [rdx+LK_PEH+48],rax
@@ -158,11 +174,13 @@ lk_length:     .skip 4
     mov ecx,[r15+LK_IMAGE_SIZE]
     cmp rax,rcx
     ja .Llink_error
+.ifndef ELAN_COFF
     mov edi,[rdx+LK_SECT+20]
     add rdi,rdx
     mov ecx,[rdx+LK_SECT+16]
     mov al,0xcc
     rep stosb
+.endif
     xor eax,eax
     mov [rip+lk_base_count],eax
     lea rdi,[rip+lk_hash]
@@ -299,7 +317,7 @@ lk_length:     .skip 4
     jb 2f
     add r9,40
     inc ecx
-    cmp ecx,9
+    cmp ecx,LK_SECTIONS
     jbe 1b
     jmp .Llink_error
 2:  mov r11d,[r9+20]
@@ -400,7 +418,11 @@ lk_length:     .skip 4
     inc eax
     jmp 1b
 3:  mov [rdx+rax*8],r13
-2:  add r13,18
+2:
+.ifdef ELAN_COFF
+    call .Lgnu_aux
+.endif
+    add r13,18
     dec ebp
     jnz .Lsym_next
     mov rdx,[rip+lk_plan]
@@ -479,7 +501,7 @@ lk_length:     .skip 4
     cmp ecx,-1
     je .Labsolute
     dec ecx
-    cmp ecx,9
+    cmp ecx,LK_SECTIONS
     jae .Llink_error
     imul ecx,ecx,40
     add rcx,[rip+lk_image]
@@ -665,6 +687,13 @@ lk_length:     .skip 4
     jne 1f
     mov rcx,LK_BASE
     add rax,rcx
+.ifdef ELAN_COFF
+    # DWARF holds absolute addresses too. These debug sections do not
+    # receive loader adjustments and are outside the PE base table.
+    mov rcx,[rip+lk_image]
+    cmp r15d,[rcx+LK_SECT+40*9+12]
+    jae 1f
+.endif
     mov ecx,[rip+lk_base_count]
     cmp ecx,LK_RECORDS
     jae .Llink_error
@@ -676,6 +705,9 @@ lk_length:     .skip 4
 1:  add [r13+rdi],rax
     jmp .Ladvance
 
+.ifdef ELAN_COFF
+.include "gnu-coff.inc"
+.else
 # Synthetic non-code metadata is constrained at layout generation to .rdata
 # (imports, exports and CRT sentinels) and .buildid (CodeView identity).
 # The import thunks in .text are encoded from the IAT targets here.
@@ -730,14 +762,15 @@ lk_length:     .skip 4
     mov eax,[r15+LK_TLS_FLAGS]
     mov [rdx+36],eax
     ret
+.endif
 
 .Ltables:
     mov rdx,[rip+lk_plan]
     mov rdi,[rip+lk_image]
-    mov eax,[rdi+LK_SECT+40*4+8]
+    mov eax,[rdi+LK_SECT+40*LK_PDATA_INDEX+8]
     cmp eax,[rdx+LK_PDATA]
     jne .Llink_error
-    mov r14d,[rdi+LK_SECT+40*4+20]
+    mov r14d,[rdi+LK_SECT+40*LK_PDATA_INDEX+20]
     add r14,rdi
     xor edx,edx
     mov ecx,12

@@ -266,9 +266,14 @@ def generate(meta, native=False, from_text=False):
 
 
 def compile_driver(dest, native=False, from_text=False):
+    build_driver(dest, EXE, generate(profile(), native, from_text), native=native, from_text=from_text)
+
+
+def build_driver(dest, exe, tables, *, native, from_text=False, elan=False):
+    require(not elan or (native and not from_text and exe == "ElanRebuild.exe"), "driver profile")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         w = Path(tmp)
-        (w / "rebuild-data.inc").write_bytes(generate(profile(), native, from_text).encode("ascii"))
+        (w / "rebuild-data.inc").write_bytes(tables.encode("ascii"))
         code = "\n".join(coff(HERE.parent / "mathlib4/sha256.s")) + "\n"
         (w / "sha256.s").write_bytes(code.encode("utf-8"))
         units = [("hash", "sha256.s"), ("driver", HERE / "rebuild.s")]
@@ -278,6 +283,8 @@ def compile_driver(dest, native=False, from_text=False):
             opts = ["--defsym", "LEAN_COFF=1", "-I", HERE] if native and key == "driver" else []
             if from_text and key == "driver":
                 opts += ["--defsym", "LEAN_SOURCES=1"]
+            if elan and key == "driver":
+                opts += ["--defsym", "ELAN_COFF=1"]
             if key == "inputs":
                 opts = ["-I", HERE.parent]
             subprocess.run(["as", "--64", *opts, source, "-o", key + ".o"], cwd=w, check=True)
@@ -285,11 +292,11 @@ def compile_driver(dest, native=False, from_text=False):
                         "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
                         "--nxcompat", "--high-entropy-va", "-s", "-e", "win_start", "driver.o",
                         "hash.o", *(["inputs.o"] if from_text else []), "-lkernel32", "-lshell32",
-                        "-o", EXE], cwd=w, check=True)
-        with (dest / EXE).open("xb") as f:
-            f.write((w / EXE).read_bytes())
-        result = subprocess.check_output([dest / EXE, "--help"], cwd=w, timeout=30)
-        require(b"LeanRebuild / Windows x64" in result, "driver did not start")
+                        "-o", exe], cwd=w, check=True)
+        with (dest / exe).open("xb") as f:
+            f.write((w / exe).read_bytes())
+        result = subprocess.check_output([dest / exe, "--help"], cwd=w, timeout=30)
+        require((Path(exe).stem + " / Windows x64").encode("ascii") in result, "driver did not start")
 
 
 def inventory_bytes(files):
@@ -353,22 +360,23 @@ def verify(dest):
     return contents
 
 
-def pack(dest, target, files):
+def pack(dest, target, files, *, root=NAME, checksum=LIST):
     require(not target.is_relative_to(dest), "choose a ZIP location outside the kit")
-    names = {**files, LIST: hash_path(dest / LIST)}
+    require(dest.name == root and checksum not in files, "wrong archive root or checksum path")
+    names = {**files, checksum: hash_path(dest / checksum)}
     target.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for key in sorted(names):
-            item = zipfile.ZipInfo(NAME + "/" + key)
+            item = zipfile.ZipInfo(root + "/" + key)
             item.create_system = 3
             item.compress_type = zipfile.ZIP_DEFLATED
             item.external_attr = (0o100644 << 16)
             with (dest / key).open("rb") as src, z.open(item, "w") as dst:
                 shutil.copyfileobj(src, dst, 1024 * 1024)
     with zipfile.ZipFile(target) as z:
-        require(z.namelist() == [NAME + "/" + k for k in sorted(names)], "ZIP paths")
+        require(z.namelist() == [root + "/" + k for k in sorted(names)], "ZIP paths")
         for k, h in names.items():
-            with z.open(NAME + "/" + k) as file:
+            with z.open(root + "/" + k) as file:
                 check = hashlib.sha256()
                 while block := file.read(1024 * 1024):
                     check.update(block)

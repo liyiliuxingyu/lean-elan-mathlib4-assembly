@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Recreate the Lean distribution's Windows programs from verified assembly.
+# Recreate the pinned Windows programs from verified assembly.
 # Fixed ASCII operands, UTF-16 working directory, no shell or PATH lookup.
 .intel_syntax noprefix
 .include "rebuild-data.inc"
@@ -14,6 +14,11 @@
 .equ CAP, 512
 .section .rdata,"dr"
 usage:
+.ifdef ELAN_COFF
+    .ascii "ElanRebuild / Windows x64 / handwritten COFF linker\r\n"
+    .ascii "  ElanRebuild.exe --check    verify 785 assembly sources in memory\r\n"
+    .ascii "  ElanRebuild.exe --all      rebuild 169 libraries, 8 objects and elan.exe (default)\r\n"
+.else
 .ifdef LEAN_COFF
     .ascii "Lean x64 fixed-layout COFF linker / handwritten assembly\r\n"
 .endif
@@ -27,6 +32,7 @@ usage:
 .endif
     .ascii "  LeanRebuild.exe --lean     rebuild libraries and lean.exe\r\n"
     .ascii "  LeanRebuild.exe --all      rebuild libraries and all 9 programs (default)\r\n"
+.endif
     .asciz "Use a trusted local kit. Wait for MATCH.txt in the new Run folder.\r\n"
 opt_help:  .asciz "--help"
 opt_check: .asciz "--check"
@@ -34,20 +40,35 @@ opt_check: .asciz "--check"
 opt_inputs: .asciz "--inputs"
 opt_check_inputs: .asciz "--check-inputs"
 .endif
+.ifndef ELAN_COFF
 opt_lean:  .asciz "--lean"
+.endif
 opt_all:   .asciz "--all"
 fixed:     .asciz "Verifying tools, plans, licenses and source manifests...\r\n"
+.ifdef ELAN_COFF
+pack:      .asciz "Assembling 785 Elan, Rust and MinGW sources...\r\n"
+verify:    .asciz "Verifying 169 libraries, eight objects and the reference response file...\r\n"
+.else
 pack:      .asciz "Assembling 12120 Lean, Std, Lake and Mathlib modules...\r\n"
 runtime:   .asciz "Assembling runtime, kernel, solver and program inputs (174)...\r\n"
 verify:    .asciz "Verifying 4 archives and 12 driver objects...\r\n"
+.endif
 linking:   .asciz "Linking "
 match:     .asciz "  SHA-256 MATCH\r\n"
 checked:   .asciz "CHECK PASSED. No output directory created.\r\n"
+.ifdef ELAN_COFF
+done:      .asciz "Elan 4.2.4 matches the reference. See MATCH.txt in "
+.else
 done:      .asciz "All requested programs match. See MATCH.txt in "
+.endif
 folder:    .asciz "New output folder: "
 endl:      .asciz "\r\n"
 bad_file:  .asciz "Missing or changed file: "
+.ifdef ELAN_COFF
+bad_path:  .asciz "Use a short local path for Elan-Rebuild (at most 128 UTF-16 units).\r\n"
+.else
 bad_path:  .asciz "Use a short local path for Lean-Rebuild (at most 128 UTF-16 units).\r\n"
+.endif
 bad_run:   .asciz "Could not create a fresh output directory or report.\r\n"
 bad_child: .asciz "Cannot run tool or tool returned an error. Build incomplete.\r\n"
 read_pack: .asciz "bin\\lean-pack.exe"
@@ -57,10 +78,15 @@ do_pack:   .asciz "..\\bin\\lean-pack.exe"
 .else
 do_link:   .asciz "..\\Link\\bin\\ld.lld.exe"
 .endif
+.ifdef ELAN_COFF
+check_mod: .asciz "--check-elan Elan-Windows-Images"
+build_mod: .asciz "--elan ..\\Elan-Windows-Images Inputs"
+.else
 check_mod: .asciz "--check Modules"
 check_sys: .asciz "--check-images Windows-Runtime-Images"
 build_mod: .asciz "..\\Modules Native"
 build_sys: .asciz "--images ..\\Windows-Runtime-Images Support"
+.endif
 report:    .asciz "MATCH.txt"
 hex:       .ascii "0123456789ABCDEF"
 env_spec:
@@ -130,7 +156,9 @@ win_start:
     jne .Lusage
     option opt_all,ALL
     option opt_check,TEST
+.ifndef ELAN_COFF
     option opt_lean,JUST_LEAN
+.endif
 .ifdef LEAN_SOURCES
     option opt_inputs,INPUTS
     option opt_check_inputs,CHECK_INPUTS
@@ -176,8 +204,10 @@ win_start:
     call .Lenvironment
     say pack
     launch read_pack,check_mod
+.ifndef ELAN_COFF
     say runtime
     launch read_pack,check_sys
+.endif
 .Lchecked:
     say checked
     jmp .Lok
@@ -210,8 +240,13 @@ win_start:
     call .Lenvironment
     say pack
     launch do_pack,build_mod
+.ifdef ELAN_COFF
+    lea r12,[rip+options]
+    call .Lverify_table
+.else
     say runtime
     launch do_pack,build_sys
+.endif
     say verify
 .ifdef LEAN_COFF
     call .Lmap_all
@@ -234,8 +269,10 @@ win_start:
 .endif
     call .Lverify_file
     say match
+.ifndef ELAN_COFF
     cmp ebx,JUST_LEAN
     je .Lreport
+.endif
     add r12,48
     cmp qword ptr [r12],0
     jne .Lnext
@@ -265,10 +302,12 @@ win_start:
     jmp 1f
 2:
 .endif
+.ifndef ELAN_COFF
     cmp ebx,JUST_LEAN
     jne 1f
     lea rdx,[rip+report_lean]
     mov r14d,report_lean_size
+.endif
 1:  mov r8d,r14d
     lea r9,[rip+written]
     mov qword ptr [rsp+32],0

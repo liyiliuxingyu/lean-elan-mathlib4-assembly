@@ -131,7 +131,7 @@ echo %ERRORLEVEL%
 
 ## Elan 离线使用
 
-[一键重建包](ELAN-ASSEMBLY.md#一键重建与独立链接)可用于现代 Windows x64。双击其中的 `Build-Elan.cmd`，用 785 份汇编生成 178 个链接输入，再用随包的 GNU ld 生成 Elan。单独运行 `Build-Elan.cmd --check` 可只验证归档。
+[Elan 独立重建包](ELAN-LINK.md)用于现代 Windows x64。双击 `Build-Elan.cmd`，可从 785 份汇编重建库、独立对象和 `elan.exe`。第 90 阶段使用内置手写 x64 链接器，构建完成后在 `Run-*` 中查看 `MATCH.txt`。`Build-Elan.cmd --check` 只做内存检查。[第 78 阶段](ELAN-ASSEMBLY.md#一键重建与独立链接)保留 GNU 参考版本。
 
 没有设置 `ELAN_HOME` 时，便携管理器使用可执行文件所在目录下的 `home`。若手工设置该变量，管理器会依照指定路径工作。请给试验使用独立目录。以下命令仅在当前命令提示符中选取本地位置。预先把可信的官方 Windows 发行包复制为 `dist\leanprover--lean4---v4.19.0.tar.zst`，然后执行。
 

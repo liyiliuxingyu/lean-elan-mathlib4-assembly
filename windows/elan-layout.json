@@ -1,0 +1,30 @@
+{
+  "counts": {
+    "auxSymbols": 9574,
+    "baseRelocations": 21761,
+    "bytes": 14736064,
+    "codeBytes": 6383325,
+    "codeGaps": 201,
+    "exceptionRows": 10802,
+    "fileSymbols": 340,
+    "functionEnds": 1894,
+    "importMarkers": 32,
+    "inputSymbols": 25629,
+    "inputs": 177,
+    "layoutBytes": 434721,
+    "members": 699,
+    "nopBytes": 3107,
+    "otherSymbols": 914,
+    "relocations": 281461,
+    "sections": 8741,
+    "symbols": 36117,
+    "type1": 58099,
+    "type11": 45382,
+    "type3": 36164,
+    "type4": 141816
+  },
+  "executable": "cf8c1fdcc323a0b27360a2881a7da6809ab9fb2f6b6482ecfa22f5850e780fdc",
+  "inputs": "16882d03a49273404e0d540fcccf4f7992557fdd7c5e25f33bb26bb9eb6eb020",
+  "layout": "c1c6a59d4954ddcddf8d9b7f7b1ce71798d7791ec8cd1df36d57e262af7fca9a",
+  "schema": 1
+}

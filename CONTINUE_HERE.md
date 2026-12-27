@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第八十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第九十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -107,6 +107,8 @@
 第 88 阶段加入[链接依赖导出](windows/lean_inputs.py)。使用 `tests/export/lean_inputs_check.py --sources <目录>` 检查 3,041 个成员、全部区间和清单摘要。链接输入的 589 个纯数据成员和 10,371 个短导入记录不能当作机器指令。请对照原库索引、成员偏移和整文件哈希，并在九个程序上复验。
 
 第 89 阶段的[独立重建包](windows/LINK-SOURCES.md)把 32 份启动和库输入替换成汇编。重做 `windows/link_sources.py` 的输出并运行 `tests/export/lean_link_sources_check.py --sources <目录> --native`。可用 `--inputs` 落盘后与原件比较，并检查九个程序。旧版打包入口仍保留各自的建库器摘要。Elan 的重建流程另见 [ELAN-ASSEMBLY.md](windows/ELAN-ASSEMBLY.md)。
+
+第 90 阶段的 [Elan 链接器](windows/ELAN-LINK.md)使用 `ELAN_COFF`，与前三版 Lean 重建驱动共用源码。复验要用 GNU 参考构建的 `link.map`、`elan.exe` 和原始 178 项输入。`tests/export/elan_layout_check.py --kit <干净目录> --reference <参考目录> --run <新输出>` 可逐文件核对。改共用链接器时还需重建第 85、87、89 阶段的 Lean 驱动，检查历史版本的结果。
 
 先读 [Windows 验收与复验步骤](windows/README.md)。第 25 阶段在 Windows 11 x64 上增加了原生程序、图形界面、UInt64 的直接 COFF 输出、离线 Elan、v2 缓存检查和独立的 v5 元数据读取入口。原 Linux 工作流仍在下文。
 

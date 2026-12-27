@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第六十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第六十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 68 阶段 · 手写内核验证零、后继和归纳
+
+用 `lean-v5-check` 或 `lean-cache-check` 检查[归纳样例](tests/core-check/PeanoTests.lean)时，检查器会核对两个构造器、归纳原理和两条计算规则。处理后继时，递归调用必须使用前驱。对未知的值，两条计算规则都不适用。当前范围限于[零与后继](tests/core-check/cache.md#零与后继)这一种递归结构。
+
+4.19 的固定输入新增 `Nat.succ.inj`，通过 379/1,612。4.39 的六模块带依赖测试新增 `Nat.succ.inj` 和 `Nat.brecOn.eq`，通过 223/662。全库单模块通过 69/585,804，见[手写检查器结果](tests/v5/PROOF_RESULTS.tsv)。其余 585,735 条标为暂不支持。
 
 ## 第 67 阶段 · 手写内核检查依赖对与子类型
 

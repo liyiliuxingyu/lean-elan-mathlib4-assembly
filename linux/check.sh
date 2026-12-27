@@ -226,6 +226,26 @@ if [ -f examples/DependentForward.olean ]; then
     dependent_checks bin/lean-cache-check examples
     dependent_checks bin/lean-v5-check examples/v5
 fi
+peano_checks() {
+    checker=$1
+    folder=$2
+    for name in induction parallel base step twice previous atZero blocked nested dependentStep neutral twoFamilies twoLevels; do
+        "$checker" "$folder/PeanoTests.olean" "PeanoTests.$name"
+    done
+    for name in importedStep importedInduction importedPrior importedSucc; do
+        LEAN_PATH="$folder" "$checker" "$folder/PeanoForward.olean" "$name" --lean-path
+    done
+    for name in binary reversed external; do
+        rc=0
+        "$checker" "$folder/PeanoTests.olean" "PeanoTests.$name" 2> "$tmp/error" || rc=$?
+        test "$rc" = 1 && grep -q 'unsupported or malformed term' "$tmp/error" || exit 1
+    done
+    echo "PASS: $checker zero, successor, recursive reduction, induction and negative controls"
+}
+if [ -f examples/PeanoForward.olean ]; then
+    peano_checks bin/lean-cache-check examples
+    peano_checks bin/lean-v5-check examples/v5
+fi
 for n in Mix Six; do
     bin/lean --compile-u64 "examples/$n.lean" > "$tmp/$n.s"
     cmp "$tmp/$n.s" "examples/$n.s"

@@ -26,6 +26,7 @@ Init.Core	Iff.refl
 Init.Core	Iff.rfl
 Init.Core	Iff.symm
 Init.Core	Iff.trans
+Init.Core	Nat.succ.inj
 Init.Core	Ne.elim
 Init.Core	Ne.intro
 Init.Core	Ne.irrefl

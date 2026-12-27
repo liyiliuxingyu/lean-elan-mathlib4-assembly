@@ -27,6 +27,7 @@
 .equ IX_PRED,23
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
+.equ IX_SELF,28                       # recursive head of a validated rule only
 .equ IX_SORTTREE,27                   # followed by a fixed level expression
 .equ IX_EQFIELD,26                    # single-level relation in a proof field
 .section .rodata
@@ -232,6 +233,8 @@
     jmp .Lix_expr_done
 .Lix_const:
     ix_node 4,2,32
+    cmp dword ptr [rsp+8],IX_SELF
+    je .Lpe_self
     cmp dword ptr [rsp+8],IX_EQFIELD
     je .Lss_relation
     cmp dword ptr [rsp+8],IX_Z

@@ -68,5 +68,6 @@
 .equ BR_PRED_NAME,72
 .equ BR_DATA,80
 .equ BR_PRED,88
-.equ BR_BYTES,96
+.equ BR_RECURSIVE,96                  # only the checked zero/successor family
+.equ BR_BYTES,104
 .equ BR_LIMIT,128

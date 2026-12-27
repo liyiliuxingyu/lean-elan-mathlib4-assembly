@@ -134,6 +134,7 @@
     mov [r12+BR_VIEW],r14
     mov [r12+BR_NAME],rcx
     mov qword ptr [r12+BR_PARAMS],3
+    mov qword ptr [r12+BR_RECURSIVE],0
     mov qword ptr [r12+BR_RIGHT],0
     mov qword ptr [r12+BR_DATA],0
     mov qword ptr [r12+BR_DATA_NAME],0

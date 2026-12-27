@@ -1,6 +1,6 @@
 # 接续说明
 
-当前基线是第六十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第六十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
 
 ## 两个平台的入口
 
@@ -57,6 +57,8 @@
 第 60 阶段加入[乘积与提升类型](tests/core-check/cache.md#乘积与提升类型)。两份 `branches.py --product` 测试需要独立编译的样本。改变结构体等式和消去时要重跑跨宇宙实例、两个字段类型相同但值不同、跨模块投影、空缓存及带导入覆盖测试。比较 `PROOFS.tsv` 的逐条结果，确保没有丢掉已有的通过项。两平台的内核共用这份代码。
 
 第 67 阶段支持[依赖对与子类型](tests/core-check/cache.md#依赖对与子类型)。用 `branches.py --dependent` 检查两种格式。修改字段实例化时，保留同名不同模块、同层级不同参数、子类型证明与固定负例的测试。固定导入通过集合见 [4.19 结果](tests/core-check/imported-passed.tsv)，单模块及六模块带依赖的统计见 [4.39 结果](tests/v5/PROOF_RESULTS.tsv)。
+
+第 68 阶段验证[零与后继](tests/core-check/cache.md#零与后继)，执行 `branches.py --peano` 检查两种格式。修改递归规则时核对递归调用的声明、宇宙和参数顺序。补测变量、不同家族、部分应用和嵌套归约。回归基线包含两种版本的 `Nat.succ.inj` 和 4.39 的 `Nat.brecOn.eq`。
 
 第 42 阶段的[编译驱动](windows/BUILDER.md)从打包清单生成固定选项。改动汇编代码、Clang 参数或依赖文件后，运行 `Builder-Test.cmd --batch` 及 `tests/export/builder_check.py` 的默认与 `--everything` 两种测试，分别比较 COFF、反汇编、链接结果和程序输出。
 

@@ -79,6 +79,8 @@ bin/lean-assemble --check examples/Demo.s examples/Demo.o
 
 [依赖对与子类型](../tests/core-check/cache.md#依赖对与子类型)用 `branches.py --dependent` 生成。打包时传入 `DEPENDENT_FIXTURES="$PWD/build/dependent"` 可随包测试依赖投影、子类型证明及错误的字段类型。
 
+[零与后继](../tests/core-check/cache.md#零与后继)使用 `branches.py --peano`。打包时传入 `PEANO_FIXTURES="$PWD/build/peano"`，解压后可执行 `bin/lean-v5-check examples/v5/PeanoTests.olean PeanoTests.twice` 检查连续两次递归归约。
+
 ```sh
 python3 tests/core-check/native.py build/lean4/lean-cache-check --lean /path/to/lean --save build/cache-samples
 python3 tests/core-check/relations.py build/lean4/lean-cache-check --lean /path/to/lean --save build/relation-samples

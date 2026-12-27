@@ -151,6 +151,14 @@ DependentTests 检查第二个字段的类型取决于第一个字段的情况�
 
 把 DependentTests.neutral 改为 DependentTests.wrong 应返回 1。这个结构的第二个字段包含全称量词，不符合支持的子类型结构。
 
+PeanoTests 使用零和后继两个构造器。可分别检查依赖归纳、两次递归和跨模块调用。
+
+  bin\lean-cache-check.exe examples\PeanoTests.olean PeanoTests.dependentStep
+  bin\lean-cache-check.exe examples\PeanoTests.olean PeanoTests.twice
+  bin\lean-v5-check.exe examples\v5\PeanoForward.olean importedStep PeanoTests=examples/v5/PeanoTests.olean
+
+把 PeanoTests.twice 改为 PeanoTests.binary 应返回 1。二叉树有两个递归字段，当前只支持一个前驱的形状。
+
 一次检查整个样例模块中的定理
 
   bin\lean-v5-check.exe examples\v5\RelationForward.olean --all RelationTests=examples\v5\RelationTests.olean

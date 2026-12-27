@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Two finite, nonrecursive declarations, with no universe parameters.
+# Two finite, nonrecursive declarations and a zero/successor family.
 # T : Type                      A B : T
 # S : Prop -> Prop -> Prop      L : P -> S P Q   R : Q -> S P Q
 # Rebuild the complete telescopes. No name identifies a built-in type.
@@ -121,6 +121,15 @@
     lea rbx,[rip+.Lbr_bit_ctor]
     cmp rcx,1
     jne 1f
+.if \index == 1
+    cmp qword ptr [r12+BR_RECURSIVE],1
+    jne 5f
+    cmp qword ptr [rax+40],3
+    jne .Lix_bad
+    lea rbx,[rip+.Lpe_succ]
+    jmp 2f
+5:
+.endif
     cmp qword ptr [rax+40],1
     jne .Lix_bad
     jmp 2f
@@ -222,8 +231,15 @@
     jne .Lix_bad
     cmp qword ptr [rax+48],1         # no nested inductives
     jne .Lix_bad
-    cmp word ptr [rax+56],0          # nonrecursive, safe
+    movzx ecx,word ptr [rax+56]      # recursion flag, unsafe flag
+    cmp ecx,1
+    ja .Lix_bad
+    mov [r12+BR_RECURSIVE],rcx
+    test ecx,ecx
+    jz .Lbr_safe
+    cmp qword ptr [rax+16],1         # only parameterless recursion
     jne .Lix_bad
+.Lbr_safe:
     cmp byte ptr [rax+58],0
     jne .Lix_bad
     mov rcx,[rax+16]
@@ -330,6 +346,13 @@
     jne .Lix_bad
     mov rsi,[rax+24]
     lea rbx,[rip+.Lbr_bit_\side]
+    cmp qword ptr [r12+BR_RECURSIVE],1
+    jne 4f
+    cmp qword ptr [rax+16],2*\index+1
+    jne .Lix_bad
+    lea rbx,[rip+.Lpe_\side]
+    jmp 2f
+4:
     cmp qword ptr [r12+BR_PARAMS],3
     jne 3f
     cmp qword ptr [rax+16],3
@@ -388,6 +411,9 @@
 .Lbr_match_type:
     mov rax,[r13+XI_CV]
     mov rsi,[rax+24]
+    lea rbx,[rip+.Lpe_elim]
+    cmp qword ptr [r12+BR_RECURSIVE],1
+    je .Lix_match_elim
     lea rbx,[rip+.Lbr_bit_elim]
     cmp qword ptr [r12+BR_PARAMS],1
     je .Lix_match_elim

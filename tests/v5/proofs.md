@@ -73,6 +73,8 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 
 第 67 阶段支持[依赖对与子类型](../core-check/cache.md#依赖对与子类型)。全库单模块通过 68 条，包含 SDK 63 条、Mathlib 5 条，另有 585,736 条暂不支持，0 条拒绝。新增的两条是 `Exists.of_psigma_prop` 和 `Subtype.property`。六个 Init 模块单独通过 58 条，带依赖通过 221 条，另 441 条暂不支持，0 条拒绝。两个配置逐条对比均保留此前的通过项。
 
+第 68 阶段支持[零与后继](../core-check/cache.md#零与后继)。单模块新增 `Init.Prelude` 中的 `Nat.brecOn.eq`，全库通过 69 条，包含 SDK 64 条、Mathlib 5 条。其余 585,735 条暂不支持，0 条拒绝。六个 Init 模块单独通过 59 条，带依赖另可核对 `Init.Core` 中的 `Nat.succ.inj`。带依赖总计 223 条通过，439 条暂不支持，0 条拒绝。逐行对照上一版，未丢失原有通过项。
+
 ## 读取与验证的范围
 
 - 版本与分片规则见 [v5 模块](README.md)。[适配层](../../lean4/cache-v5.inc)为每个模块保存一至三个独立的只读映射。读取时按当前模块的区域表检查地址、对齐、文件头和本次访问长度，随后才将文件里的地址换算成本进程的指针。不会将三个文件按字节简单拼接。旧式单文件也必须符合固定的 v5 版本和布局。`.ltar` 和 v2 缓存不进入该入口。

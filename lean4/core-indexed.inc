@@ -155,4 +155,5 @@ asm_core_same_level:
     jmp .Lj_release
 
 .include "lean4/core-branch.inc"
+.include "lean4/core-peano.inc"
 .include "lean4/core-witness.inc"

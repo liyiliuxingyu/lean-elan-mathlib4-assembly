@@ -10,6 +10,9 @@
 .equ BX_W,2
 .equ BX_SUCC,3
 .equ BX_MAX,4
+.ifdef CACHE_V5
+.equ BX_X,5
+.endif
 
 .section .rodata
 .macro bx_head form,binder
@@ -141,6 +144,10 @@ bx_templates subtype,BX_SUBTYPE
 .Lbx_dimensions:
     cmp rcx,1
     jne .Lix_bad
+.ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lhet_dimensions
+.endif
     cmp rax,3
     je .Lix_indices
     cmp rax,5
@@ -183,6 +190,10 @@ bx_templates subtype,BX_SUBTYPE
     mov qword ptr [r12+IX_FORM],BX_SUBTYPE
     jmp .Lbx_last_type
 .Lbx_type:
+.ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lhet_type
+.endif
     mov eax,BX_ULIFT
     cmp qword ptr [r12+IX_PARAMS],3
     je 1f
@@ -219,9 +230,12 @@ bx_templates subtype,BX_SUBTYPE
 .include "cache-dual.inc"
 .ifdef CACHE_V5
 .include "cache-tagged.inc"
+.include "cache-heterogeneous.inc"
 .endif
 .Lbx_ctor:
 .ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lhet_ctor
     cmp qword ptr [r12+IX_FORM],BX_TAGGED
     je .Ltagged_check_ctor
 .endif
@@ -237,6 +251,11 @@ bx_templates subtype,BX_SUBTYPE
 .Lbx_params:
     cmp qword ptr [r13+XI_W],0
     je .Lix_one_param
+.ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lhet_params
+.Lbx_pair_params:
+.endif
     sub rsp,24
     mov rdi,r14
     mov edx,24
@@ -279,6 +298,10 @@ bx_templates subtype,BX_SUBTYPE
     cmp [rax+8],rcx
     jne .Lix_expr_fail
     mov rsi,[rsp+16]
+.ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lhet_tail
+.endif
     call .Lsingleton_ptr
     test rax,rax
     jz .Lix_expr_fail
@@ -322,6 +345,11 @@ bx_templates subtype,BX_SUBTYPE
     cmp dword ptr [rsp+8],BX_W
     cmove rdi,[r13+XI_W]
     cmove rcx,[r13+XI_WLABEL]
+.ifdef CACHE_V5
+    cmp dword ptr [rsp+8],BX_X
+    cmove rdi,[r13+XI_X]
+    cmove rcx,[r13+XI_XLABEL]
+.endif
     cmp [rax+8],rcx
     jne .Lix_expr_fail
     jmp .Lix_retain
@@ -358,6 +386,10 @@ bx_templates subtype,BX_SUBTYPE
     jmp .Lix_expr_done
 
 .Lbx_rec:
+.ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lhet_rec
+.endif
     mov eax,2
     cmp qword ptr [r12+IX_LEVEL2],0
     je 1f
@@ -377,6 +409,8 @@ bx_templates subtype,BX_SUBTYPE
     jne .Lix_bad
     mov rsi,[rax+24]
 .ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lhet_rule
     cmp qword ptr [r12+IX_FORM],BX_SORT_MEASURE
     je .Lop_rule
     cmp qword ptr [r12+IX_FORM],BX_TAGGED
@@ -390,6 +424,8 @@ bx_templates subtype,BX_SUBTYPE
     jmp .Lix_match_rule
 .Lbx_elim:
 .ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lhet_elim
     cmp qword ptr [r12+IX_FORM],BX_SORT_MEASURE
     je .Lop_elim
     cmp qword ptr [r12+IX_FORM],BX_TAGGED

@@ -168,3 +168,9 @@ python -B tests/v5/proofs.py build/windows/bin/lean-v5-check.exe build/windows/b
 [样例生成器](proof_fixtures.py)复用原有关系、结构与导入测试的 Lean 源码，增加 `module` 和公开导入，并将空前导环境中的 `ident` 标为 `noncomputable` 以免依赖代码生成用的 `lcAny`。测试只检查其定义体。另含[私有定理与两种不同类型的选择证明](ChoiceProof.lean)、单文件样本和跨三个分片的构造样例。
 
 [测试程序](proofs.py)在 Windows x64 和 Linux x86-64 上各执行 245 项单条检查，含 127 次通过、109 次拒绝或超出范围、9 次输入错误。另有 22 次批量调用。91 项独立改动覆盖互换闭合证明、替换构造器、删改规则、混用两个归纳族的索引数、伪造分配长度和更换束缚变量等。改坏的文件只交给汇编程序。测试使用 `--sdk-lib` 额外验证了 `Init.Prelude`、`Init.Core` 和 `Init.Data.Nat.Basic` 的 38 条真实定理。`recSubsingleton` 用于回归测试可判定命题的消去。
+
+### 第 97 阶段 · [三个类型参数的二元运算](HETEROGENEOUS.md)
+
+完整导入图中的 585,804 条定理，手写汇编检查器通过了 **10,541 条**，其中 Mathlib 6,554 条。比上一阶段新增 996 条，保留了之前通过的 9,545 条。暂不支持 575,263 条，拒绝 0 条。之前的首次停止位置包含 `HAdd` 307 条、`HMul` 293 条、`HSMul` 141 条。找到对应声明后，仍要逐一核对实际证明。
+
+全库单独检查模块时通过 92 条，其中 Lean SDK 87 条、Mathlib 5 条。六个 Init 模块共 662 条，单独检查通过 82 条，带导入通过 299 条。这两组已通过的证明在完整导入图中也都通过。

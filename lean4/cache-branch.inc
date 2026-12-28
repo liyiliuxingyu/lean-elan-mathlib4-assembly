@@ -203,6 +203,9 @@
     mov r13,rsp
     mov qword ptr [r13+XI_KIND],J_SUM
     mov qword ptr [r13+XI_W],0
+.ifdef CACHE_V5
+    mov qword ptr [r13+XI_X],0        # nullary families also use .Lix_find
+.endif
     mov qword ptr [r13+XI_V],1
     call .Lparts
     test rax,rax

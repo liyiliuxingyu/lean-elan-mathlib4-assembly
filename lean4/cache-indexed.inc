@@ -132,7 +132,13 @@
 .equ XI_KIND,96
 .equ XI_W,104
 .equ XI_WLABEL,112
+.ifdef CACHE_V5
+.equ XI_X,120                         # optional third record level
+.equ XI_XLABEL,128
+.equ XI_LOCAL,144
+.else
 .equ XI_LOCAL,128
+.endif
 .equ XI_FRAME,XI_LOCAL+((IX_BYTES+15)&-16)
 .if BR_BYTES > (XI_FRAME-XI_LOCAL)
     .error "indexed scratch too small for branch"
@@ -418,12 +424,24 @@
     mov qword ptr [r13+XI_V],1
     mov qword ptr [r13+XI_VLABEL],0
     mov qword ptr [r13+XI_W],0
+.ifdef CACHE_V5
+    mov qword ptr [r13+XI_X],0
+.endif
     cmp qword ptr [rbp+RESULT_KIND],7
     je .Lix_rec_request
     cmp qword ptr [rbp+NARGS],1
     je .Lix_value_levels
     cmp qword ptr [rbp+NARGS],2
+.ifdef CACHE_V5
+    je .Lix_value_second
+    cmp qword ptr [rbp+NARGS],3
     jne .Lix_bad
+    mov rcx,[rbp+ARGS+16]
+    mov [r13+XI_X],rcx
+.Lix_value_second:
+.else
+    jne .Lix_bad
+.endif
     mov rcx,[rbp+ARGS+8]
     mov [r13+XI_W],rcx
 .Lix_value_levels:
@@ -441,7 +459,16 @@
     cmp qword ptr [rbp+NARGS],2
     je .Lix_motive
     cmp qword ptr [rbp+NARGS],3
+.ifdef CACHE_V5
+    je .Lix_motive_second
+    cmp qword ptr [rbp+NARGS],4
     jne .Lix_bad
+    mov rsi,[rbp+ARGS+24]
+    mov [r13+XI_X],rsi
+.Lix_motive_second:
+.else
+    jne .Lix_bad
+.endif
     mov rsi,[rbp+ARGS+16]
     mov [r13+XI_W],rsi
 .Lix_motive:
@@ -498,13 +525,39 @@
     mov rdi,[r12+IX_LEVEL2]
     mov rsi,[r13+XI_W]
     cmp rdi,rsi
+.ifdef CACHE_V5
+    je .Lix_last_level
+.else
     je .Lix_select
+.endif
     test rdi,rdi
     jz .Lix_bad
     test rsi,rsi
     jz .Lix_bad
     call asm_core_same_level
     test eax,eax
+.ifdef CACHE_V5
+    jz .Lix_next
+.Lix_last_level:
+    # The last slot is a second constructor name for variants. Read
+    # it as a level only for the two validated three-parameter schemas.
+    mov rsi,[r13+XI_X]
+    cmp qword ptr [r12+IX_FORM],BX_HET
+    je .Lix_match_x
+    cmp qword ptr [r12+IX_FORM],BX_HET_OUT
+    je .Lix_match_x
+    test rsi,rsi
+    jnz .Lix_bad
+    jmp .Lix_select
+.Lix_match_x:
+    test rsi,rsi
+    jz .Lix_bad
+    mov rdi,[r12+IX_LEVEL3]
+    cmp rdi,rsi
+    je .Lix_select
+    call asm_core_same_level
+    test eax,eax
+.endif
     jnz .Lix_select
 .Lix_next:
     add r12,IX_BYTES
@@ -553,6 +606,10 @@
     mov [r12+IX_INDICES],rcx
     cmp qword ptr [rbx+48],1          # no nested inductives
     jne .Lix_bad
+.ifdef CACHE_V5
+    cmp qword ptr [r13+XI_X],0
+    jne .Lix_single_ctor
+.endif
     cmp rcx,1
     je .Lvx_probe
 .Lix_single_ctor:

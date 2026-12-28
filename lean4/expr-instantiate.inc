@@ -43,6 +43,28 @@ asm_expr_instantiate_pair:
     .cfi_endproc
 .size asm_expr_instantiate_pair,.-asm_expr_instantiate_pair
 
+# Three borrowed replacements under all binders. RSI, RDX and RCX
+# substitute loose #0, #1 and #2 in one capture-avoiding traversal.
+.globl asm_expr_instantiate_triple
+.type asm_expr_instantiate_triple,@function
+asm_expr_instantiate_triple:
+    .cfi_startproc
+    sub rsp,24
+    .cfi_adjust_cfa_offset 24
+    mov [rsp],rsi
+    mov [rsp+8],rdx
+    mov [rsp+16],rcx
+    mov r8,rsp
+    mov edx,3
+    mov ecx,INSTANTIATE
+    xor esi,esi
+    call .Lwalk
+    add rsp,24
+    .cfi_adjust_cfa_offset -24
+    ret
+    .cfi_endproc
+.size asm_expr_instantiate_triple,.-asm_expr_instantiate_triple
+
 .macro instantiate_array entry, operation
 .globl \entry
 .type \entry,@function

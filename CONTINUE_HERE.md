@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第九十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第九十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 97 阶段的独立核对
+
+从[Heterogeneous 的正反例](tests/v5/HETEROGENEOUS.md)开始。测试三个声明层级和动机层级是否独立。还要保留两个实际层级相等、同一结构在不同层级实例化的正例。 Windows 与 Linux 应使用同一组原始分片核对结果。请将新检查器的判断和上个版本按模块、定理名称逐行比较，另行记录诊断变化。
 
 ## 第 96 阶段的独立核对
 

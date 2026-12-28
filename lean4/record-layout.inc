@@ -28,7 +28,7 @@
 .equ IX_TYPE,32
 .equ IX_CTOR,40
 .equ IX_INDICES,48                    # tagged Nat, zero for a witness family
-.equ IX_PARAMS,56                     # tagged Nat, one or two parameters
+.equ IX_PARAMS,56                     # tagged Nat, up to three parameters for records
 .equ IX_RELNAME,64                    # checked external type in a field
 .equ IX_REL,72                        # canonical constant at IX_LEVEL
 .equ IX_DOMAIN,80                     # field type, open over the record parameters
@@ -63,6 +63,9 @@
 .ifdef CACHE_V5
 .equ BX_SORT_MEASURE,27               # A : Sort u, field A -> closed data
 .equ BX_TAGGED,28                     # A : Type u, k : closed data, field A
+.equ BX_HET,29                        # A, B, C : Type _, field A -> B -> C
+.equ BX_HET_OUT,30                    # same, with an identity marker on C
+.equ IX_LEVEL3,104                    # only BX_HET and BX_HET_OUT, disjoint from VX_*
 .endif
 .equ VX_OPTION,32
 .equ VX_LIST,33

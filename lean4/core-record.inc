@@ -211,6 +211,8 @@
     mov rax,r10
     jmp .Lproj_plain
 .Lproj_class:
+    cmp qword ptr [rax+IX_PARAMS],7
+    je .Lproj_triple
     cmp qword ptr [rax+IX_PARAMS],5
     je .Lproj_dual
     mov rsi,r10                       # instantiate A under all field binders
@@ -224,6 +226,17 @@
     mov rsi,[rax+16]
     mov rdx,r10
     call asm_expr_instantiate_pair
+    jmp .Lproj_missing
+
+# The validated spine is R A B C. Its arguments can contain loose
+# variables, so substitute C, B, A together, including beneath both Pis.
+.Lproj_triple:
+    mov rax,[rsp]
+    mov rsi,[rax+16]
+    mov rax,[rax+8]
+    mov rdx,[rax+16]
+    mov rcx,r10
+    call asm_expr_instantiate_triple
     jmp .Lproj_missing
 
 # A decision record D P carries x : B and h : F x P. Check even the

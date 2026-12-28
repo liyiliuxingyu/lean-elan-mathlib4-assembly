@@ -100,11 +100,24 @@ if [ -n "${NATIVE_LEAN-}" ]; then
     echo "ELF64 direct object writer and recovered assembly: $count functions, 64 calls each matched GNU as"
 fi
 
+# Previously the lexer rejected 0x11. It must now produce the same code as 17.
+for lit in 0x11 17; do
+    printf 'def u64PortHex : UInt64 := %s\n' "$lit" > "$w/$lit.lean"
+    "$bin" "$w/$lit.lean" > "$w/$lit.s"
+    if [ -n "${NATIVE_LEAN-}" ]; then
+        "$NATIVE_LEAN" --compile-u64-o "$w/$lit.lean" "$w/$lit.o"
+    fi
+done
+cmp "$w/0x11.s" "$w/17.s"
+if [ -n "${NATIVE_LEAN-}" ]; then cmp "$w/0x11.o" "$w/17.o"; fi
+
 bad() {
     rc=0
     "$bin" "$w/Reject.lean" > "$w/stdout" 2> "$w/stderr" || rc=$?
     test "$rc" = 1 && test ! -s "$w/stdout" && test -s "$w/stderr" || {
-        echo 'incorrect status or partial assembly on rejected input' >&2; exit 1; }
+        echo 'incorrect status or partial assembly on rejected input' >&2
+        head -c 160 "$w/Reject.lean" >&2
+        exit 1; }
     if [ -n "${NATIVE_LEAN-}" ]; then
         rc=0
         "$NATIVE_LEAN" --compile-u64-o "$w/Reject.lean" "$w/Rejected.o" > "$w/stdout" 2>"$w/binerr" || rc=$?
@@ -121,7 +134,7 @@ def u64PortBad (x : Nat) : UInt64 := x
 def u64PortBad (x : UInt64) : Nat := x
 def u64PortBad : UInt64 := (2 + 4
 def u64PortBad : UInt64 := 2(3)
-def u64PortBad : UInt64 := 0x11
+def u64PortBad : UInt64 := 0x11g
 def u64PortBad : UInt64 := 2 + 4 * /- incomplete
 def u64PortBad (a b c d e f g : UInt64) : UInt64 := a
 def u64PortBad : UInt64 := 1 def u64PortExtra : UInt64 := missingSecondBody

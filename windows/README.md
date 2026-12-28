@@ -52,6 +52,8 @@ bin\lean-assemble.exe --check restored.s examples\Demo.o
 
 ## 先运行便携包
 
+第 93 阶段的便携编译器支持[二进制、八进制、十进制和十六进制整数](../lean4/UINT64-COMPILER.md#多进制整数)。在便携版根目录运行 `examples\JoinBytes.exe 18 52`，应看到 4660。也可以把 [JoinBytes.lean](../examples/JoinBytes.lean) 拖到 `Build-UInt64.cmd`，比较生成目录里的汇编和目标文件。WinCheck 会重新编译这个例子并核对目标文件，再运行两组输入。
+
 想弄清 Lean 生成 C、汇编和目标文件之间的关系，可以先读 [Lean 编译对照实验](LAB.md)。文中用同一个函数逐条解释两套工具的实际输出。
 
 完整解压 ZIP 到一个较短、可写的本地目录。打开 `LeanAsm.exe` 可以看到 `mix` 和实际生成的汇编。上方的“生成 .o”“生成 .exe”使用 Lean 编辑框。下方的“组装 .o”“链接 .exe”使用汇编编辑框。要检查证明，选择“命题证明”示例，点“载入示例”，再点“检查证明”。详细操作见 [QuickStart.txt](QuickStart.txt)。
@@ -167,7 +169,14 @@ python -B windows/check_package.py build/LeanAsm-Windows-x64.zip
 python -B windows/audit.py build/LeanAsm-Windows-x64
 ```
 
-基础包带 44 项自测（包括 Elan 归档及缺少清单的拒绝测试），含 7 项独立程序用例、3 项 UInt64 汇编写回用例、[闭包与惰性求值](../lean4/closure.md)、字符串、两份 UInt64 目标文件还原、COFF 双向转换、整文件回编、静态库索引、拒绝错误输入以及标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的 33 个缓存样本后增加 132 项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 32 个 v5 证明样本后增加 135 项，含公开、完整和私有声明查询、表达式图遍历、单条与批量证明复核、宇宙层级等价和版本隔离。两套样例都覆盖空命题、单元素命题、异构相等、[双分支样例](../tests/core-check/cache.md#两个构造器的分支)、[见证与依赖字段](../tests/core-check/cache.md#见证与依赖字段)、[可判定命题](../tests/core-check/cache.md#可判定命题)、[空类型与单元素类型](../tests/core-check/cache.md#空类型与单元素类型)、[单个全称证明字段](../tests/core-check/cache.md#单个全称证明字段)、[乘积与提升类型](../tests/core-check/cache.md#乘积与提升类型)、[依赖对与子类型](../tests/core-check/cache.md#依赖对与子类型)、[零与后继](../tests/core-check/cache.md#零与后继)、[可选值、链表与和类型](../tests/core-check/cache.md#可选值、链表与和类型)、[单字段运算与谓词](../tests/core-check/cache.md#单字段运算与谓词)、[双参数单字段结构](../tests/core-check/cache.md#双参数单字段结构)、[三分支枚举与同类型字段](../tests/core-check/cache.md#三分支枚举与同类型字段)和[自然数索引上的证明](../tests/core-check/cache.md#自然数索引上的证明)。第 88 阶段便携包启用了全部 311 项，新增向量示例的文本和回编检查。`Win7-Test.cmd` 另比较[导入闭包及指定模块清单](../tests/v5/proofs.md#带导入的全库检查)两份报告，预期各有七条定理通过。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
+如果已有第 88 阶段的原版便携 ZIP，可以离线复用其中的 Lean 证明样本。打包器先核对完整 ZIP 的 SHA-256，再逐一比对样本源文件，仅读取匹配的 `.lean` 和 `.olean` 系列文件。可执行程序都从本次构建目录取。选用此方式时不要同时传入 `--lean419` 或 `--nightly`。
+
+```bat
+python -B windows/package.py --dest build/full/LeanAsm-Windows-x64 --zip build/full.zip --fixtures-from ../Stage88/LeanAsm-Windows-x64.zip
+python -B windows/check_package.py build/full.zip
+```
+
+第 93 阶段基础包带 47 项自测（包括 Elan 归档及缺少清单的拒绝测试），含 9 项独立程序用例、3 项 UInt64 汇编写回用例、[闭包与惰性求值](../lean4/closure.md)、字符串、两份 UInt64 目标文件还原、COFF 双向转换、整文件回编、静态库索引、拒绝错误输入以及标准库及 Mathlib 的 12 个函数。加入 `--lean419` 生成的 33 个缓存样本后增加 132 项，包含显式映射、自动导入、投影、定义、蕴含字段、自反关系的消去、跨模块传递性和拒绝公理。加入 `--nightly` 的 32 个 v5 证明样本后增加 135 项，含公开、完整和私有声明查询、表达式图遍历、单条与批量证明复核、宇宙层级等价和版本隔离。两套样例都覆盖空命题、单元素命题、异构相等、[双分支样例](../tests/core-check/cache.md#两个构造器的分支)、[见证与依赖字段](../tests/core-check/cache.md#见证与依赖字段)、[可判定命题](../tests/core-check/cache.md#可判定命题)、[空类型与单元素类型](../tests/core-check/cache.md#空类型与单元素类型)、[单个全称证明字段](../tests/core-check/cache.md#单个全称证明字段)、[乘积与提升类型](../tests/core-check/cache.md#乘积与提升类型)、[依赖对与子类型](../tests/core-check/cache.md#依赖对与子类型)、[零与后继](../tests/core-check/cache.md#零与后继)、[可选值、链表与和类型](../tests/core-check/cache.md#可选值、链表与和类型)、[单字段运算与谓词](../tests/core-check/cache.md#单字段运算与谓词)、[双参数单字段结构](../tests/core-check/cache.md#双参数单字段结构)、[三分支枚举与同类型字段](../tests/core-check/cache.md#三分支枚举与同类型字段)和[自然数索引上的证明](../tests/core-check/cache.md#自然数索引上的证明)。第 88 阶段便携包启用了当时的 311 项。第 93 阶段加入 JoinBytes 的一次编译检查和两次运行检查，全包共 314 项。`Win7-Test.cmd` 另比较[导入闭包及指定模块清单](../tests/v5/proofs.md#带导入的全库检查)两份报告，预期各有七条定理通过。附加调用示例中的路径均指独立工作区的物理副本，实际运行前根据工作区调整。编译对照直接调用复制来的 `clang.exe`，避免 `leanc` 内嵌的安装路径指向原目录。
 
 附加的[缓存验证套件](../tests/core-check/cache.md)从官方 Lean 4.19 的副本生成缓存，随后在清空 PATH 的子进程中运行。`--save` 可保存跨平台复验用的输入。目标目录应为空。
 

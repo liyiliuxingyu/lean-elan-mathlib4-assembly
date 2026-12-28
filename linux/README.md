@@ -138,6 +138,8 @@ LEAN_PATH=build/cache-samples build/lean4/lean-cache-check build/cache-samples/R
 
 ## 直接从 UInt64 定义写出可链接的目标文件
 
+第 93 阶段支持[多进制整数](../lean4/UINT64-COMPILER.md#多进制整数)。可在便携目录运行 `examples/JoinBytes 18 52`，检查两个字节拼出的十进制值 4660。也可以从源码根目录用 `build/lean4/lean --compile-u64-exe examples/JoinBytes.lean ./join-bytes` 生成程序。
+
 ```sh
 build/lean4/lean examples/Proof.lean
 build/lean4/lean --compile-u64 examples/Mix.lean > build/mix.s

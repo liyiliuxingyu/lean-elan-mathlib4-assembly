@@ -18,6 +18,7 @@ $(runtime)/lean-u64-compile: $(runtime)/u64-main.o $(runtime)/u64-lexer.o $(runt
 test-uint64-compiler: $(runtime)/lean-u64-compile $(runtime)/lean
 	NATIVE_LEAN="$(runtime)/lean" sh tests/uint64/check.sh "$<"
 	python3 -B tests/uint64/program.py "$(runtime)/lean"
+	python3 -B tests/uint64/numerals.py "$(runtime)/lean" "$<"
 
 test-uint64-compiler-oracle: $(runtime)/lean-u64-compile
 	sh tests/uint64/check.sh "$<" "$(LEAN)"

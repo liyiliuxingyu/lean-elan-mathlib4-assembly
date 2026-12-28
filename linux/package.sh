@@ -32,7 +32,7 @@ for exe in "$root"/bin/* "$root"/elan/*; do
     fi
 done
 cp "$out/lean4/liblean-asm-standalone.a" "$root/lib/"
-for file in Proof Reject Mix Six Core; do cp "examples/$file.lean" "$root/examples/"; done
+for file in Proof Reject Mix Six JoinBytes Core; do cp "examples/$file.lean" "$root/examples/"; done
 if [ -n "${CACHE_FIXTURES:-}" ]; then
     for file in CacheImportLeaf CacheImportMiddle CacheImportRoot RecordTests RecordForward; do
         cp "$CACHE_FIXTURES/$file.lean" "$CACHE_FIXTURES/$file.olean" "$root/examples/"
@@ -116,7 +116,7 @@ fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"
-for example in Mix Six; do
+for example in Mix Six JoinBytes; do
     "$root/bin/lean" --compile-u64 "$root/examples/$example.lean" > "$root/examples/$example.s"
     "$root/bin/lean" --compile-u64-o "$root/examples/$example.lean" "$root/examples/$example.o"
     "$root/bin/lean" --link-u64-o "$root/examples/$example.o" "$root/examples/$example"

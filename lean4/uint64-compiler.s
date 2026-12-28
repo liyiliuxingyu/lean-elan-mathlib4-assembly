@@ -374,7 +374,7 @@ parse_expression:
     jmp .binary_emitter
 .shift_types:
     # Lean's heterogeneous shifts can fix an untyped subexpression to Nat.
-    # Admit two self-typed UInt64s, or one paired with a decimal literal.
+    # Admit two self-typed UInt64s, or one paired with a numeral.
     # An explicit (e : UInt64) also supplies a self-typed operand.
     test edx, NEEDS_CONTEXT
     jnz fail_syntax

@@ -354,20 +354,79 @@ next_token:
 .decimal:
     xor r9d, r9d
 .ifdef U64_COMPILER
-    xor r10d, r10d
-    movabs r11, 1844674407370955161  # UINT64_MAX / 10
-.endif
+    # Only the UInt64 compiler consumes a reduced machine word. The
+    # proposition and core frontends still expect a decimal source slice.
+    xor r10d, r10d                   # sticky high bits before reduction
+    mov r11d, 10
+    cmp byte ptr [rdi], '0'
+    jne .u64_need_digit
+    lea rax, [rdi+1]
+    cmp rax, r8
+    jae .u64_need_digit
+    movzx eax, byte ptr [rax]
+    # Lean does not admit a separator immediately after the initial
+    # zero of a decimal numeral. 00_1 and 0x_1 are both well formed.
+    cmp al, '_'
+    je fail_syntax
+    or al, 32                        # fold the case of B, O or X
+    cmp al, 'b'
+    je .u64_binary
+    cmp al, 'o'
+    je .u64_octal
+    cmp al, 'x'
+    jne .u64_need_digit
+    mov r11d, 16
+    jmp .u64_prefix
+.u64_binary:
+    mov r11d, 2
+    jmp .u64_prefix
+.u64_octal:
+    mov r11d, 8
+.u64_prefix:
+    add rdi, 2
+.u64_need_digit:
+    mov ecx, 1                       # after a prefix or underscore
+.u64_read_digit:
+    cmp rdi, r8
+    jae .u64_number_end
+    movzx esi, byte ptr [rdi]
+    cmp sil, '_'
+    je .u64_separator
+    sub esi, '0'
+    cmp esi, 9
+    jbe .u64_accumulate
+    cmp r11d, 16
+    jne .u64_number_end
+    movzx esi, byte ptr [rdi]
+    or esi, 32
+    sub esi, 'a'
+    cmp esi, 5
+    ja .u64_number_end
+    add esi, 10
+.u64_accumulate:
+    cmp esi, r11d
+    jae fail_syntax                  # 2 in binary or 8/9 in octal
+    mov rax, r9
+    mul r11
+    add rax, rsi
+    adc rdx, 0
+    or r10, rdx                      # preserve overflow across all later digits
+    mov r9, rax
+    inc rdi
+    xor ecx, ecx
+    jmp .u64_read_digit
+.u64_separator:
+    inc rdi
+    jmp .u64_need_digit
+.u64_number_end:
+    test ecx, ecx
+    jnz fail_syntax
+    xor eax, eax
+    test r10, r10
+    setnz al
+    mov [rip + token_oversized], rax
+.else
 .digit:
-.ifdef U64_COMPILER
-    cmp r9, r11
-    jb .digit_in_range
-    ja .oversized_digit
-    cmp byte ptr [rdi], '5'          # UINT64_MAX % 10
-    jbe .digit_in_range
-.oversized_digit:
-    mov r10d, 1
-.digit_in_range:
-.endif
     imul r9, r9, 10
     movzx eax, byte ptr [rdi]
     sub eax, '0'
@@ -377,8 +436,6 @@ next_token:
     sub eax, '0'
     cmp eax, 9
     jbe .digit
-.ifdef U64_COMPILER
-    mov [rip + token_oversized], r10
 .endif
     mov [rip + token_number], r9
     mov qword ptr [rip + token], T_NUM

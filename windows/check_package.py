@@ -57,9 +57,12 @@ def verify(archive, scratch):
         log, = root.glob("WinCheck-OS-*.txt")
         check(b"PASS - desktop assembly edit and link" in log.read_bytes())
         shell = Path(system) / "System32/cmd.exe"
-        for name, ext, args, answer in [
+        programs = [
                 ("Mix", ".lean", [7, 2], b"22\n"), ("Six", ".o", [2, 3, 5, 7, 11, 13], b"184\n"),
-                ("Six", ".s", [2, 3, 5, 7, 11, 13], b"184\n")]:
+                ("Six", ".s", [2, 3, 5, 7, 11, 13], b"184\n")]
+        if (root/"examples/JoinBytes.lean").is_file():
+            programs.extend(("JoinBytes", ext, [18, 52], b"4660\n") for ext in (".lean", ".s", ".o"))
+        for name, ext, args, answer in programs:
             original = (root/"examples"/(name + ext)).read_bytes()
             src = base / ("有 空格 ! & 示例" + ext)
             src.write_bytes(original)

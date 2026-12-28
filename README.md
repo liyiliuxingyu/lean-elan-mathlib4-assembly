@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第九十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第九十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 93 阶段 · 用手写汇编处理多进制整数
+
+两个平台的 UInt64 编译器都能直接读 `0b`、`0o`、`0x` 前缀和带下划线的整数。用[拼接两个字节](examples/JoinBytes.lean)的例子，在第 93 阶段便携目录试运行 `examples\JoinBytes.exe 18 52`（Windows）或 `examples/JoinBytes 18 52`（Linux）。结果是 4660，也就是十六进制的 `0x1234`。
+
+[手写词法分析器](lean/frontend/lexer.s)逐位计算低 64 位并保留溢出记录。这条路线可以直接生成汇编、COFF、ELF64 和独立程序，适用范围见 [UInt64 子集](lean4/UINT64-COMPILER.md#多进制整数)。[回归用例](tests/uint64/numerals.py)会比较不同写法产生的字节，并检查输入错误时是否留下不完整输出。命令行参数仍使用十进制。
 
 ## 第 92 阶段 · 用汇编查看 Windows 目标文件
 

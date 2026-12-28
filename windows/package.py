@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Stage a self-contained Windows directory, then test and audit its exact bytes."""
 import argparse
+from hashlib import sha256
+from io import BytesIO
 import os
 from pathlib import Path
 import shutil
@@ -22,6 +24,7 @@ from image_fixture import reference as image_source, vector_sample, write_vector
 
 LEAN = b"lean-asm (partial Lean 4.19.0 port, Windows x86-64)\n"
 TOOLCHAIN = "assembly/lean:v4.19.0"
+FIXTURE_ZIP = "cbeced6eeacec1f4fdde40dfb932ae1e8ad9d36c4a2745d894995bff55fad95f"
 
 
 def run(*args, **opts):
@@ -37,17 +40,18 @@ def table(work, tests):
     lines = [f".equ WC_REPORT_CHARS,{chars}", ".balign 8", "case_table:"]
     for i, (_, _, code, answer) in enumerate(tests):
         lines += [f".quad .Lcmd{i}, .Llabel{i}, .Lanswer{i}", f".long {len(answer)}, {code}"]
-    lines += [".quad 0"]
+    lines += [".quad 0", ".Lcase_bytes:"]
+    payload = bytearray()
     for i, (label, command, _, answer) in enumerate(tests):
         # The exact byte count is checked as well as the expected exit status.
         # Including binary files also covers embedded zeroes and raw stdout.
         for kind, data in (("label", label.encode()+b"\0"), ("cmd", command.encode()+b"\0"),
                            ("answer", answer)):
-            filename = f"{kind}{i}.bin"
-            (work / filename).write_bytes(data)
-            lines.append(f'.L{kind}{i}:')
-            if data:
-                lines.append(f'.incbin "{filename}"')
+            lines.append(f".set .L{kind}{i}, .Lcase_bytes+{len(payload)}")
+            payload.extend(data)
+    # One contiguous include also keeps zero-length replies at their exact offsets.
+    (work / "cases.bin").write_bytes(payload)
+    lines.append('.incbin "cases.bin"')
     (work / "cases.inc").write_bytes(("\n".join(lines) + "\n").encode("ascii"))
 
 
@@ -90,13 +94,33 @@ def desktop_files(work, res, lean, examples):
     print("Desktop: saved edited .s and .o, reopened .s, linked EXE returned 32, kept existing file", flush=True)
 
 
-def baseline(toolchain, examples, checker):
-    env = dict(os.environ, LEAN_PATH=str(examples) + ";" + str(toolchain / "lib/lean"),
-               LEAN_SYSROOT=str(toolchain), TEMP=str(examples), TMP=str(examples))
-    lean = toolchain / "bin/lean.exe"
-    if run(lean, "--githash", env=env, cwd=examples, stdout=subprocess.PIPE).stdout.strip() != (
-            b"6caaee842e9495688c1567e78c0e68dbb96942aa"):
-        raise ValueError("--lean419 must point to the official 4.19.0 Windows distribution")
+def fixture_data(archive):
+    """Reuse only the proof samples in the exact stage 88 Windows release."""
+    with archive.open("rb") as stream:
+        data = stream.read(32 << 20)
+        if sha256(data).hexdigest() != FIXTURE_ZIP or stream.read(1):
+            raise ValueError("need the unchanged stage 88 LeanAsm-Windows-x64.zip")
+    with zipfile.ZipFile(BytesIO(data)) as z:
+        prefix = "LeanAsm-Windows-x64/examples/"
+        suffixes = (".lean", ".olean", ".olean.private", ".olean.server")
+        # Use only as a data source. Select output paths from our own list.
+        return {name[len(prefix):]: z.read(name) for name in z.namelist()
+                if name.startswith(prefix) and name.endswith(suffixes)}
+
+
+def same_source(saved, key, current):
+    if saved[key].replace(b"\r\n", b"\n") != current.replace(b"\r\n", b"\n"):
+        raise ValueError("fixture source changed, rebuild with a copied toolchain: " + key)
+
+
+def baseline(toolchain, examples, checker, saved=None):
+    env = dict(os.environ, LEAN_PATH=str(examples), TEMP=str(examples), TMP=str(examples))
+    if saved is None:
+        env.update(LEAN_PATH=str(examples) + ";" + str(toolchain / "lib/lean"), LEAN_SYSROOT=str(toolchain))
+        lean = toolchain / "bin/lean.exe"
+        if run(lean, "--githash", env=env, cwd=examples, stdout=subprocess.PIPE).stdout.strip() != (
+                b"6caaee842e9495688c1567e78c0e68dbb96942aa"):
+            raise ValueError("--lean419 must point to the official 4.19.0 Windows distribution")
     stems = ("CacheImportLeaf", "CacheImportMiddle", "CacheImportRoot",
              "RecordTests", "RecordForward", "RelationTests", "RelationForward",
              "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
@@ -108,7 +132,11 @@ def baseline(toolchain, examples, checker):
     for stem in stems:
         original = "c"+stem[1:] if stem.startswith("Cache") else stem
         shutil.copyfile(ROOT / ("tests/core-check/" + original + ".lean"), examples / (stem+".lean"))
-        run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
+        if saved is None:
+            run(lean, "-j1", "-o", stem+".olean", stem+".lean", cwd=examples, env=env)
+        else:
+            same_source(saved, stem + ".lean", (examples / (stem + ".lean")).read_bytes())
+            (examples / (stem + ".olean")).write_bytes(saved[stem + ".olean"])
     for label in ("direct", "transitive", "transitiveLevel"):
         run(checker, "CacheImportRoot.olean", "CacheImportRoot." + label,
             "CacheImportMiddle=CacheImportMiddle.olean", "CacheImportLeaf=CacheImportLeaf.olean", cwd=examples)
@@ -127,16 +155,16 @@ def baseline(toolchain, examples, checker):
     run(checker, "DualForward.olean", "foreignRec", "--lean-path", cwd=examples, env=env)
     run(checker, "AlternativeForward.olean", "importedField", "--lean-path", cwd=examples, env=env)
     run(checker, "OrderForward.olean", "localInduct", "--lean-path", cwd=examples, env=env)
-    print(f"Lean 4.19.0: built and checked {len(stems)} local proof fixtures", flush=True)
+    print(f"Lean 4.19.0: checked {len(stems)} local proof fixtures", flush=True)
 
 
-def stage(out, root, work, lean419, nightly):
+def stage(out, root, work, lean419, nightly, saved=None):
     root.mkdir(parents=True, exist_ok=True)
     if any(root.iterdir()):
         raise ValueError("Use an empty package directory")
     examples = root / "examples"
     examples.mkdir()
-    for name in ("Mix", "Six", "Proof", "Reject", "Core"):
+    for name in ("Mix", "Six", "JoinBytes", "Proof", "Reject", "Core"):
         shutil.copyfile(ROOT / "examples" / (name+".lean"), examples / (name+".lean"))
     shutil.copyfile(ROOT / "LICENSE", root / "LICENSE.txt")
     (examples / "Demo.o").write_bytes(sample())
@@ -170,7 +198,7 @@ def stage(out, root, work, lean419, nightly):
     (examples / "Tiny.ltar").write_bytes(tiny)
     run(root / "bin/mathlib-ltar.exe", "--restore", work / "extract", examples / "Tiny.ltar")
     shutil.copyfile(work / "extract/lib/Tiny.olean", examples / "Tiny.olean")
-    for name in ("Mix", "Six"):
+    for name in ("Mix", "Six", "JoinBytes"):
         asm = run(lean, "--compile-u64", examples / (name + ".lean"), stdout=subprocess.PIPE).stdout
         obj = examples / (name + ".o")
         (examples / (name + ".s")).write_bytes(asm)
@@ -227,6 +255,10 @@ def stage(out, root, work, lean419, nightly):
          (examples/"Six.o").read_bytes()),
         ("UInt64 / reject Demo.s", "bin/lean.exe --assemble-u64 examples/Demo.s -", 1,
          b"lean: expected canonical native UInt64 assembly\n"),
+        ("UInt64 / hex octal binary", "bin/lean.exe --compile-u64-o examples/JoinBytes.lean -", 0,
+         (examples/"JoinBytes.o").read_bytes()),
+        ("UInt64 / join bytes", "examples/JoinBytes.exe 18 52", 0, b"4660\n"),
+        ("UInt64 / mask both bytes", "examples/JoinBytes.exe 4660 43981", 0, b"13517\n"),
         ("UInt64 / run linked EXE", "examples/Mix.exe 7 2", 0, b"22\n"),
         ("UInt64 / wraparound", "examples/Mix.exe 2 3", 0, b"18446744073709551615\n"),
         ("UInt64 / six inputs", "examples/Six.exe 2 3 5 7 11 13", 0, b"184\n"),
@@ -251,8 +283,8 @@ def stage(out, root, work, lean419, nightly):
          b"remote leanprover/lean4 v4.19.0\n"),
         ("Elan / local proxy", "elan/lean.exe +" + TOOLCHAIN + " --version", 0, LEAN),
     ]
-    if lean419:
-        baseline(lean419.resolve(), examples, root / "bin/lean-cache-check.exe")
+    if lean419 or saved is not None:
+        baseline(lean419.resolve() if lean419 else None, examples, root / "bin/lean-cache-check.exe", saved)
         root_check = "bin/lean-cache-check.exe examples/CacheImportRoot.olean CacheImportRoot.transitive "
         middle = "CacheImportMiddle=examples/CacheImportMiddle.olean"
         leaf = "CacheImportLeaf=examples/CacheImportLeaf.olean"
@@ -441,25 +473,32 @@ def stage(out, root, work, lean419, nightly):
             ("4.19 / reject untrusted field", decision+"axiomField", 1,
              b"lean-cache-check: unsupported or malformed term\n"),
         ]
-    if nightly:
-        tc = nightly.resolve()
-        env = dict(os.environ, LEAN_PATH=str(tc / "lib/lean"), LEAN_SYSROOT=str(tc),
-                   TEMP=str(work), TMP=str(work), HOME=str(work), ELAN_HOME=str(work/"home"))
-        fixture_lean = tc / "bin/lean.exe"
-        if run(fixture_lean, "--githash", env=env, cwd=work, stdout=subprocess.PIPE).stdout.strip() != (
-                b"d633083e56e123dccdbeb6ca4e392fa47ad54e5a"):
-            raise ValueError("--nightly must point to the copied 2026-12-19 Windows development build")
-        shutil.copyfile(examples / "Mix.lean", work / "Mix.lean")
-        run(fixture_lean, "-j1", "-o", "Mix.olean", "Mix.lean", cwd=work, env=env)
-        shutil.copyfile(work / "Mix.olean", examples / "Mix-v5.olean")
-        shutil.copyfile(ROOT / "tests/v5/PartExample.lean", work / "PartExample.lean")
-        run(fixture_lean, "-j1", "-o", "PartExample.olean", "PartExample.lean", cwd=work, env=env)
-        for ext in ("lean", "olean", "olean.server", "olean.private"):
-            src = work / ("PartExample." + ext)
-            shutil.copyfile(src, examples / src.name)
+    if nightly or saved is not None:
+        if saved is None:
+            tc = nightly.resolve()
+            env = dict(os.environ, LEAN_PATH=str(tc / "lib/lean"), LEAN_SYSROOT=str(tc),
+                       TEMP=str(work), TMP=str(work), HOME=str(work), ELAN_HOME=str(work/"home"))
+            fixture_lean = tc / "bin/lean.exe"
+            if run(fixture_lean, "--githash", env=env, cwd=work, stdout=subprocess.PIPE).stdout.strip() != (
+                    b"d633083e56e123dccdbeb6ca4e392fa47ad54e5a"):
+                raise ValueError("--nightly must point to the copied 2026-12-19 Windows development build")
+            shutil.copyfile(examples / "Mix.lean", work / "Mix.lean")
+            run(fixture_lean, "-j1", "-o", "Mix.olean", "Mix.lean", cwd=work, env=env)
+            shutil.copyfile(work / "Mix.olean", examples / "Mix-v5.olean")
+            shutil.copyfile(ROOT / "tests/v5/PartExample.lean", work / "PartExample.lean")
+            run(fixture_lean, "-j1", "-o", "PartExample.olean", "PartExample.lean", cwd=work, env=env)
+            for ext in ("lean", "olean", "olean.server", "olean.private"):
+                src = work / ("PartExample." + ext)
+                shutil.copyfile(src, examples / src.name)
+        else:
+            same_source(saved, "Mix.lean", (examples / "Mix.lean").read_bytes())
+            same_source(saved, "PartExample.lean", (ROOT / "tests/v5/PartExample.lean").read_bytes())
+            for name in ("Mix-v5.olean", "PartExample.lean", "PartExample.olean",
+                         "PartExample.olean.server", "PartExample.olean.private"):
+                (examples / name).write_bytes(saved[name])
         split = "examples/PartExample.olean AssemblyV5.flipEquality"
         sys.path.insert(0, str(ROOT/"tests/v5"))
-        from proof_fixtures import PACKAGE, PARTS, prepare
+        from proof_fixtures import PACKAGE, PARTS, prepare, source
         proofs = work/"proofs-v5"
         stems = (*PACKAGE, "CacheImportLeaf", "CacheImportMiddle", "CacheImportRoot",
                  "BranchTests", "BranchForward", "WitnessTests", "WitnessForward",
@@ -468,12 +507,18 @@ def stage(out, root, work, lean419, nightly):
                  "DependentTests", "DependentForward", "PeanoTests", "PeanoForward",
                  "VariantTests", "VariantForward", "OperationTests", "OperationForward",
                  "DualTests", "DualForward", "AlternativeTests", "AlternativeForward", "OrderTests", "OrderForward")
-        prepare(tc, proofs, stems)
+        if saved is None:
+            prepare(tc, proofs, stems)
         (examples/"v5").mkdir()
         for stem in stems:
+            if saved is not None:
+                same_source(saved, "v5/" + stem + ".lean", source(stem))
             for suffix in PARTS:
-                item = proofs/(stem+suffix)
-                shutil.copyfile(item, examples/"v5"/item.name)
+                target = examples / "v5" / (stem + suffix)
+                if saved is None:
+                    shutil.copyfile(proofs / target.name, target)
+                else:
+                    target.write_bytes(saved["v5/" + target.name])
         # Fixed expected names and order, independent of the checker under test.
         imports = examples/"v5"
         direct = (b"checked\tCacheImportRoot.transitiveLevel\nchecked\tCacheImportRoot.transitive\n"
@@ -702,10 +747,13 @@ def stage(out, root, work, lean419, nightly):
     print(f"WinCheck: {len(cases)+2} cases", flush=True)
 
 
-def package(out, dest, archive, lean419, nightly):
+def package(out, dest, archive, lean419, nightly, fixtures_from=None):
+    if fixtures_from and (lean419 or nightly):
+        raise ValueError("choose saved fixtures or local toolchains")
+    saved = fixture_data(fixtures_from) if fixtures_from else None
     with tempfile.TemporaryDirectory(dir=out, prefix="kit-") as temp:
         work = Path(temp)
-        stage(out, dest, work, lean419, nightly)
+        stage(out, dest, work, lean419, nightly, saved)
         for name, encoding in (("Win7-Test.cmd", "ascii"), ("Object-To-Asm.cmd", "ascii"),
                                ("Asm-To-Object.cmd", "ascii"), ("Object-Image.cmd", "ascii"),
                                ("Build-Library.cmd", "ascii"),
@@ -735,5 +783,7 @@ if __name__ == "__main__":
     parser.add_argument("--zip", type=Path, help="new ZIP file")
     parser.add_argument("--lean419", type=Path, help="also generate the v2 cache proof fixtures")
     parser.add_argument("--nightly", type=Path, help="copied 2026-12-19 nightly root for an optional v5 fixture")
+    parser.add_argument("--fixtures-from", type=Path, help="reuse proof data in the exact stage 88 Windows ZIP")
     options = parser.parse_args()
-    package(options.out.resolve(), options.dest.resolve(), options.zip, options.lean419, options.nightly)
+    package(options.out.resolve(), options.dest.resolve(), options.zip, options.lean419, options.nightly,
+            options.fixtures_from)

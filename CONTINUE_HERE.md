@@ -1,6 +1,20 @@
 # 接续说明
 
-当前基线是第九十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第九十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 93 阶段的独立核对
+
+[多进制整数测试](tests/uint64/numerals.py)同时检查独立编译器和 `lean` 驱动。运行时指定同一构建目录中两个程序的路径。可追加 `--official` 和官方 Lean 的完整路径做对照。
+
+```sh
+python3 -B tests/uint64/numerals.py build/lean4/lean build/lean4/lean-u64-compile
+```
+
+```powershell
+python -B tests/uint64/numerals.py build\windows\bin\lean.exe build\windows\bin\lean-u64-compile.exe
+```
+
+大常量首次越过 64 位后，后续的零也不能清除越界标志。修改这段代码时要保留超大字面量参与减法、除法和取余的反例。用第 93 阶段生成的两个便携包分别运行系统自测，核对 `JoinBytes`、`Mix` 和 `Six`。
 
 ## 第 92 阶段的独立核对
 

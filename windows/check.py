@@ -20,6 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 FRONT = TESTS / "frontend"
 U64 = TESTS / "uint64"
+# Each suite starts many independently timed processes. A single-process
+# limit can expire during normal file creation on an external drive.
+SUITE_TIMEOUT = 3600
 
 
 def run(*args, status=0, data=b"", timeout=90, **options):
@@ -139,8 +142,8 @@ def portable_assembler(out, work):
 
 def runtime(out):
     exe = out / "test"
-    print(run(sys.executable, "-B", TESTS / "core-check/levels.py", exe / "core-level.exe")
-          .stdout.decode().strip(), flush=True)
+    print(run(sys.executable, "-B", TESTS / "core-check/levels.py", exe / "core-level.exe",
+              timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
     names = ("core-check", "env", "standalone-memory", "array-core", "nat-arith",
              "level-construct", "hash", "utf8", "utf8-extra", "kernel-data",
              "olean", "descriptor", "settings")
@@ -322,9 +325,13 @@ def native(out, work):
         check(not r2.stdout and r2.stderr == r.stderr and not blocked.exists(), line[:100])
     print(f"Win64 ABI: {count} functions x 64 inputs, GAS, direct COFF and recovered assembly "
           f"matched Lean 4.19.0, {len(bad)} source rejections per backend", flush=True)
-    print(run(sys.executable, "-B", U64 / "recover.py", lean).stdout.decode().strip(), flush=True)
-    print(run(sys.executable, "-B", U64 / "assemble.py", lean, timeout=600).stdout.decode().strip(), flush=True)
-    p = run(sys.executable, "-B", U64 / "program.py", lean, "--scratch", work, timeout=600)
+    print(run(sys.executable, "-B", U64 / "recover.py", lean, timeout=SUITE_TIMEOUT)
+          .stdout.decode().strip(), flush=True)
+    print(run(sys.executable, "-B", U64 / "assemble.py", lean, timeout=SUITE_TIMEOUT)
+          .stdout.decode().strip(), flush=True)
+    p = run(sys.executable, "-B", U64 / "program.py", lean, "--scratch", work, timeout=SUITE_TIMEOUT)
+    print(p.stdout.decode().strip(), flush=True)
+    p = run(sys.executable, "-B", U64 / "numerals.py", lean, compiler, "--scratch", work, timeout=SUITE_TIMEOUT)
     print(p.stdout.decode().strip(), flush=True)
 
 
@@ -445,18 +452,18 @@ def main():
     with tempfile.TemporaryDirectory(prefix="check ", dir=out) as tmp:
         work = Path(tmp)
         print(run(sys.executable, "-B", TESTS / "v5/check.py", out / "bin/mathlib-v5.exe",
-                  "--scratch", work).stdout.decode().strip(), flush=True)
+                  "--scratch", work, timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         print(run(sys.executable, "-B", TESTS / "v5/proofs.py", out / "bin/lean-v5-check.exe",
-                  out / "bin/mathlib-v5.exe", "--scratch", work).stdout.decode().strip(), flush=True)
+                  out / "bin/mathlib-v5.exe", "--scratch", work, timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         mathlib(out, work)
         elan(out, work)
         runtime(out)
         portable_object(out, work)
         portable_assembler(out, work)
         print(run(sys.executable, "-B", TESTS / "export/image_check.py", out / "bin/lean-object.exe",
-                  out / "bin/lean-assemble.exe", timeout=300).stdout.decode().strip(), flush=True)
+                  out / "bin/lean-assemble.exe", timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         print(run(sys.executable, "-B", TESTS / "export/pack_check.py", out / "bin/lean-pack.exe",
-                  timeout=300).stdout.decode().strip(), flush=True)
+                  timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         native(out, work)
         frontend(out, work)
 

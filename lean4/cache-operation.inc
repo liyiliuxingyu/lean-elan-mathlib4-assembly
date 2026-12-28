@@ -9,8 +9,8 @@
 .Lop_value_type:
     .byte IX_PI,IX_SORTTREE,BX_SUCC,BX_U,IX_SORTTREE,BX_SUCC,BX_U
 
-.macro op_parameter form,binder
-    .if \form == BX_DEFAULT
+.macro op_parameter sort,binder
+    .if \sort
         .byte \binder,IX_U
     .else
         .byte \binder,IX_SORTTREE,BX_SUCC,BX_U
@@ -41,30 +41,31 @@
     .endif
 .endm
 
-.macro op_motive form,binder
-    op_parameter \form,\binder
+.macro op_motive form,binder,sort
+    op_parameter \sort,\binder
     .byte \binder,IX_PI,IX_APP,IX_R,0,IX_V
     .byte \binder,IX_PI
     op_field \form,1
     .byte IX_APP,1,IX_APP,IX_APP,IX_C,2,0
 .endm
 
-.macro op_templates name,form
+# Use the same field template for Sort and Type when explicitly enabled.
+.macro op_templates name,form,sort=0
 .Lop_\name\()_ctor:
-    op_parameter \form,IX_PI
+    op_parameter \sort,IX_PI
     .byte IX_PI
     op_field \form,0
     .byte IX_APP,IX_R,1
 .Lop_\name\()_elim:
-    op_motive \form,IX_PI
+    op_motive \form,IX_PI,\sort
     .byte IX_PI,IX_APP,IX_R,2,IX_APP,2,0
 .Lop_\name\()_rhs:
-    op_motive \form,IX_LAM
+    op_motive \form,IX_LAM,\sort
     .byte IX_LAM
     op_field \form,2
     .byte IX_APP,1,0
 .endm
-op_templates default,BX_DEFAULT
+op_templates default,BX_DEFAULT,1
 op_templates value,BX_VALUE
 op_templates unary,BX_UNARY
 op_templates binary,BX_BINARY
@@ -73,12 +74,20 @@ op_templates relation,BX_RELATION
 op_templates measure,BX_MEASURE
 op_templates compare,BX_COMPARE
 op_templates container,BX_CONTAINER
+.ifdef CACHE_V5
+op_templates sort_measure,BX_MEASURE,1
+.endif
 
 .macro op_select part
     mov rax,[r12+IX_FORM]
     lea rbx,[rip+.Lop_default_\part]
     cmp rax,BX_DEFAULT
     je 8f
+.ifdef CACHE_V5
+    lea rbx,[rip+.Lop_sort_measure_\part]
+    cmp rax,BX_SORT_MEASURE
+    je 8f
+.endif
     lea rbx,[rip+.Lop_value_\part]
     cmp rax,BX_VALUE
     je 8f
@@ -109,8 +118,8 @@ op_templates container,BX_CONTAINER
 .text
 
 # Called only after checking dimensions, flags and the single universe.
-# A Sort-valued parameter accepts just a plain field. Arbitrary u may be
-# zero, so we check the universe max (succ 0) u without simplifying it.
+# A Sort-valued parameter may have u = 0. Check max (succ 0) u exactly.
+# V5 also admits a field A -> B for a checked closed data type B.
 .Lop_type:
     mov qword ptr [r12+IX_FORM],BX_DEFAULT
     mov rsi,[r13+XI_IND_CV]
@@ -128,8 +137,8 @@ op_templates container,BX_CONTAINER
     jz .Lix_bad
     jmp .Lix_insert_type
 
-# Only the Type u -> Type u signature is shared. Until a full constructor
-# succeeds the family is private, and no rule can refer to it.
+# Select a field only by its complete constructor. Until that succeeds the
+# family is private, and no rule can refer to it.
 .Lop_ctor:
     mov [r13+XI_RULE],rsi
 .Lop_retry:
@@ -139,6 +148,10 @@ op_templates container,BX_CONTAINER
     test rax,rax
     jnz .Lix_save_domain
     mov rax,[r12+IX_FORM]
+.ifdef CACHE_V5
+    cmp rax,BX_DEFAULT
+    je .Lop_private
+.endif
     cmp rax,BX_VALUE
     jb .Lix_bad
     cmp rax,BX_CONTAINER
@@ -146,6 +159,7 @@ op_templates container,BX_CONTAINER
     cmp rax,BX_RELATION
     jb .Lop_next
     ja .Lop_external
+.Lop_private:
     # An external type may consume the next slot in the family table.
     # Keep this incomplete record off that table and forbid cycles.
     cmp qword ptr [rip+.Lchecking_field],0
@@ -155,6 +169,12 @@ op_templates container,BX_CONTAINER
     mov rdi,r12
     mov ecx,IX_BYTES/8
     rep movsq
+.ifdef CACHE_V5
+    cmp qword ptr [r12+IX_FORM],BX_DEFAULT
+    jne .Lop_external
+    mov qword ptr [r12+IX_FORM],BX_SORT_MEASURE
+    jmp .Lop_retry
+.endif
 .Lop_external:
     mov qword ptr [r12+IX_REL],0
     mov qword ptr [r12+IX_RELNAME],0
@@ -163,7 +183,7 @@ op_templates container,BX_CONTAINER
     jmp .Lop_retry
 # Validate B : Type from a closed two-constructor family. Its descriptor
 # must be the one returned by normal module lookup from this field.
-# Bind once, in the constructor. A recursor may only reuse the same name.
+# Bind at the first occurrence. Every later occurrence must use that name.
 .Lop_result:
     cmp qword ptr [rax+16],1
     jne .Lix_expr_fail

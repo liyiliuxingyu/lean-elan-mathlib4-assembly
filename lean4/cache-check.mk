@@ -8,7 +8,7 @@ $(runtime)/v5-catalog_input.o $(runtime)/v5-catalog_memory.o: mathlib4/catalog_l
 $(runtime)/v5-%.o: mathlib4/%.s mathlib4/olean_layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 -I mathlib4 -o "$@" "$<"
 
-$(runtime)/cache-v5.o: lean4/cache-check.s lean4/cache-v5.inc lean4/cache-batch.inc lean4/cache-explain.inc lean4/cache-dag.inc lean4/cache-names.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc mathlib4/v5_stream.inc | $(runtime)
+$(runtime)/cache-v5.o: lean4/cache-check.s lean4/cache-v5.inc lean4/cache-batch.inc lean4/cache-explain.inc lean4/cache-metadata.inc lean4/cache-literal.inc lean4/cache-tagged.inc lean4/cache-dag.inc lean4/cache-names.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc mathlib4/v5_stream.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 -I mathlib4 -I lean4 -o "$@" "$<"
 
 $(runtime)/lean-v5-check: $(runtime)/cache-v5.o $(v5_reader) $(standalone)
@@ -38,6 +38,7 @@ test-v5-proofs: $(runtime)/lean-v5-check mathlib4
 	python3 -B tests/v5/proofs.py "$<" "$(mathlib_out)/mathlib-v5"
 	python3 -B tests/v5/library_check.py "$<" --scratch "$(runtime)"
 	python3 -B tests/v5/explain.py "$<" --scratch "$(runtime)"
+	python3 -B tests/v5/literal.py "$<" --scratch "$(runtime)"
 test-upstream: test-cache-check-init test-cache-check-imports test-cache-native
 test-cache-native: $(runtime)/lean-cache-check
 	@set -eu; $(shift_lean_environment); \

@@ -158,7 +158,33 @@ def baseline(toolchain, examples, checker, saved=None):
     print(f"Lean 4.19.0: checked {len(stems)} local proof fixtures", flush=True)
 
 
-def stage(out, root, work, lean419, nightly, saved=None):
+def nat_cases(directory, examples):
+    target = examples/"Nat"
+    (target/"Init").mkdir(parents=True)
+    files = ["SmallNat.lean", "Lean-LICENSE.txt", "Lean-NOTICES.txt", "report.tsv"]
+    for suffix in (".olean", ".olean.server", ".olean.private"):
+        files.extend(["SmallNat"+suffix, "Init/Prelude"+suffix])
+    for rel in files:
+        shutil.copyfile(directory/rel, target/rel)
+    if (target/"SmallNat.lean").read_bytes() != (ROOT/"tests/v5/SmallNat.lean").read_bytes():
+        raise ValueError("regenerate the SmallNat sample from this checkout")
+    names = "z o t bound applyCount applyCell countRec cellRec countBeta cellBeta neutral neutralPoly".split()
+    report = (target/"report.tsv").read_bytes()
+    want = [b"checked\tSmallNat."+n.encode() for n in names]
+    want += [b"unsupported\tSmallNat.over\ttype\tliteral\t-"]
+    if (not report.endswith(b"module\t13\t12\t1\t0\n") or
+            sorted(report.splitlines()[:-1]) != sorted(want)):
+        raise ValueError("incorrect SmallNat reference")
+    prefix = "bin/lean-v5-check.exe --explain examples/Nat/SmallNat.olean "
+    suffix = " Init.Prelude=examples/Nat/Init/Prelude.olean"
+    cases = [("4.39 / SmallNat."+n, prefix+"SmallNat."+n+suffix, 0, b"") for n in names]
+    cases.append(("4.39 / SmallNat.over (65)", prefix+"SmallNat.over"+suffix, 1,
+                  b"issue\ttype\tliteral\t-\nlean-v5-check: unsupported or malformed term\n"))
+    cases.append(("4.39 / SmallNat complete report", prefix+"--all"+suffix, 1, report))
+    return cases
+
+
+def stage(out, root, work, lean419, nightly, saved=None, nat_fixtures=None):
     root.mkdir(parents=True, exist_ok=True)
     if any(root.iterdir()):
         raise ValueError("Use an empty package directory")
@@ -745,6 +771,8 @@ def stage(out, root, work, lean419, nightly, saved=None):
             ("4.39 / reject untrusted field", decision+"axiomField", 1,
              b"lean-v5-check: unsupported or malformed term\n"),
         ]
+    if nat_fixtures:
+        cases.extend(nat_cases(nat_fixtures, examples))
     table(work, cases)
     gui(root / "WinCheck.exe", "wincheck.s", work, (examples / "Mix.o", work / "six-test.o"))
     res = work / "desktop-res.o"
@@ -759,13 +787,13 @@ def stage(out, root, work, lean419, nightly, saved=None):
     print(f"WinCheck: {len(cases)+2} cases", flush=True)
 
 
-def package(out, dest, archive, lean419, nightly, fixtures_from=None):
+def package(out, dest, archive, lean419, nightly, fixtures_from=None, nat_fixtures=None):
     if fixtures_from and (lean419 or nightly):
         raise ValueError("choose saved fixtures or local toolchains")
     saved = fixture_data(fixtures_from) if fixtures_from else None
     with tempfile.TemporaryDirectory(dir=out, prefix="kit-") as temp:
         work = Path(temp)
-        stage(out, dest, work, lean419, nightly, saved)
+        stage(out, dest, work, lean419, nightly, saved, nat_fixtures)
         for name, encoding in (("Win7-Test.cmd", "ascii"), ("Object-To-Asm.cmd", "ascii"),
                                ("Asm-To-Object.cmd", "ascii"), ("Object-Image.cmd", "ascii"),
                                ("Build-Library.cmd", "ascii"),
@@ -796,6 +824,7 @@ if __name__ == "__main__":
     parser.add_argument("--lean419", type=Path, help="also generate the v2 cache proof fixtures")
     parser.add_argument("--nightly", type=Path, help="copied 2026-12-19 nightly root for an optional v5 fixture")
     parser.add_argument("--fixtures-from", type=Path, help="reuse proof data in the exact stage 88 Windows ZIP")
+    parser.add_argument("--nat-fixtures", type=Path, help="optional directory exported by tests/v5/small_nat.py")
     options = parser.parse_args()
     package(options.out.resolve(), options.dest.resolve(), options.zip, options.lean419, options.nightly,
-            options.fixtures_from)
+            options.fixtures_from, options.nat_fixtures)

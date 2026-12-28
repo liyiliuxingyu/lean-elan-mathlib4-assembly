@@ -7,6 +7,25 @@ trap 'rm -rf -- "$tmp"' EXIT
 export ELAN_HOME="$tmp/elan"
 sha256sum -c SHA256SUMS >/dev/null
 bin/lean --version
+if [ -d examples/Nat ]; then
+    module=examples/Nat/SmallNat.olean
+    dependency=Init.Prelude=examples/Nat/Init/Prelude.olean
+    for name in z o t bound applyCount applyCell countRec cellRec countBeta cellBeta neutral neutralPoly; do
+        bin/lean-v5-check --explain "$module" "SmallNat.$name" "$dependency" >"$tmp/nat" 2>&1
+        test ! -s "$tmp/nat"
+    done
+    rc=0
+    bin/lean-v5-check --explain "$module" SmallNat.over "$dependency" >"$tmp/nat" 2>&1 || rc=$?
+    test "$rc" = 1
+    printf 'issue\ttype\tliteral\t-\nlean-v5-check: unsupported or malformed term\n' >"$tmp/expected"
+    cmp "$tmp/expected" "$tmp/nat"
+    rc=0
+    bin/lean-v5-check --explain "$module" --all "$dependency" >"$tmp/nat" 2>"$tmp/errors" || rc=$?
+    test "$rc" = 1
+    test ! -s "$tmp/errors"
+    cmp examples/Nat/report.tsv "$tmp/nat"
+    echo 'PASS: SmallNat 12 verified, 65 unsupported, complete report matches'
+fi
 bin/lean-object examples/Demo.o "$tmp/Demo.s"
 cmp "$tmp/Demo.s" examples/Demo.s
 bin/lean-object examples/Demo.o - > "$tmp/stream.s"

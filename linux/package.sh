@@ -113,6 +113,18 @@ fi
 if [ -n "${ORDER_FIXTURES:-}" ]; then
     copy_schemas "$ORDER_FIXTURES" Order
 fi
+if [ -n "${NAT_FIXTURES:-}" ]; then
+    dest="$root/examples/Nat"
+    mkdir -p "$dest/Init"
+    cmp tests/v5/SmallNat.lean "$NAT_FIXTURES/SmallNat.lean"
+    for name_part in SmallNat.lean Lean-LICENSE.txt Lean-NOTICES.txt report.tsv; do
+        cp "$NAT_FIXTURES/$name_part" "$dest/$name_part"
+    done
+    for ext in olean olean.server olean.private; do
+        cp "$NAT_FIXTURES/SmallNat.$ext" "$dest/"
+        cp "$NAT_FIXTURES/Init/Prelude.$ext" "$dest/Init/"
+    done
+fi
 cp linux/lean-math.s "$root/examples/LeanMath.s"
 cp tests/export/leaf.s "$root/examples/LeanMathTest.s"
 chmod +x "$root/check.sh"
@@ -125,7 +137,7 @@ done
     cd "$root"
     {
         sha256sum bin/* elan/* lib/* check.sh QuickStart.txt LICENSE
-        for item in examples/* examples/v5/* examples/Images/* examples/Elan/* \
+        for item in examples/* examples/v5/* examples/Nat/* examples/Nat/Init/* examples/Images/* examples/Elan/* \
                     examples/Elan/Images/* examples/Library/* examples/Library/src/Demo/*; do
             if [ -f "$item" ]; then sha256sum "$item"; fi
         done

@@ -2,6 +2,16 @@ LeanAsm · Linux x86-64
 
 解压并进入 LeanAsm-Linux-x64，运行 sh check.sh 进行离线自测。保留目录结构和符号链接。
 
+验证小自然数和结构体
+
+带 examples/Nat 的版本中运行
+
+    bin/lean-v5-check --explain examples/Nat/SmallNat.olean --all Init.Prelude=examples/Nat/Init/Prelude.olean
+
+13 条定理中有 12 条通过，0 条拒绝。SmallNat.over 用 65，超过当前上限 64，因此整批返回 1。
+把 --all 换成 SmallNat.t，单独检查 2 等于零的后继的后继。成功时返回 0，无输出。
+打开 examples/Nat/SmallNat.lean 对照源码，report.tsv 列出了预期结果。
+
 复查一条跨模块定理
 
 在带 v5 样例的便携版中，先省略依赖，再指定依赖目录。第一条命令应返回 1 并显示

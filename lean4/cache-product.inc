@@ -199,6 +199,10 @@ bx_templates subtype,BX_SUBTYPE
     # Only try another complete telescope with the same parameter and
     # universe count. The last choices are PULift and PSigma respectively.
     mov rax,[r12+IX_FORM]
+.ifdef CACHE_V5
+    cmp rax,BX_SUBTYPE
+    je .Ltagged_try
+.endif
     cmp rax,BX_PLIFT
     je .Lop_type
     cmp rax,BX_ULIFT
@@ -213,7 +217,14 @@ bx_templates subtype,BX_SUBTYPE
     jmp .Lbx_last_type
 .include "cache-operation.inc"
 .include "cache-dual.inc"
+.ifdef CACHE_V5
+.include "cache-tagged.inc"
+.endif
 .Lbx_ctor:
+.ifdef CACHE_V5
+    cmp qword ptr [r12+IX_FORM],BX_TAGGED
+    je .Ltagged_check_ctor
+.endif
     cmp qword ptr [r12+IX_FORM],BX_HAS
     jae .Ldual_ctor
     cmp qword ptr [r12+IX_FORM],BX_DEFAULT
@@ -365,6 +376,12 @@ bx_templates subtype,BX_SUBTYPE
     cmp [rax+16],rcx
     jne .Lix_bad
     mov rsi,[rax+24]
+.ifdef CACHE_V5
+    cmp qword ptr [r12+IX_FORM],BX_SORT_MEASURE
+    je .Lop_rule
+    cmp qword ptr [r12+IX_FORM],BX_TAGGED
+    je .Ltagged_check_rule
+.endif
     cmp qword ptr [r12+IX_FORM],BX_HAS
     jae .Ldual_rule
     cmp qword ptr [r12+IX_FORM],BX_DEFAULT
@@ -372,6 +389,12 @@ bx_templates subtype,BX_SUBTYPE
     bx_select rhs
     jmp .Lix_match_rule
 .Lbx_elim:
+.ifdef CACHE_V5
+    cmp qword ptr [r12+IX_FORM],BX_SORT_MEASURE
+    je .Lop_elim
+    cmp qword ptr [r12+IX_FORM],BX_TAGGED
+    je .Ltagged_check_elim
+.endif
     cmp qword ptr [r12+IX_FORM],BX_HAS
     jae .Ldual_elim
     cmp qword ptr [r12+IX_FORM],BX_DEFAULT

@@ -150,12 +150,12 @@ asm_core_same_level:
     add rsp,24
     ret
 
-# A nullary data constructor can compute the minor premise only on the
-# matching constructor. A neutral variable must not take the K shortcut.
+# A checked zero-field structure has eta. A neutral major can compute
+# only if its inferred type is that exact unit at the recursor's levels.
+# Empty families have arity zero and cannot reach this branch.
 .Lz_reduce:
     sub rsp,24
     mov rax,[rcx+J_FAMILY]
-    mov rax,[rax+IX_CTOR]
     mov [rsp+8],rax
     mov rax,[rdx+16]
     mov [rsp],rax
@@ -164,8 +164,30 @@ asm_core_same_level:
     test rax,rax
     jz .Lj_done
     mov [rsp+16],rax
-    cmp rax,[rsp+8]
+    mov rcx,[rsp+8]
+    cmp rax,[rcx+IX_CTOR]
+    je .Lz_compute
+    cmp qword ptr [rcx+IX_PARAMS],1
     jne .Lj_stuck
+    cmp qword ptr [rcx+IX_INDICES],1
+    jne .Lj_stuck
+    cmp qword ptr [rcx+IX_CTOR],0
+    je .Lj_stuck
+    mov rdi,rax
+    mov rsi,[rbp+40]
+    call .Ltype_head
+    test rax,rax
+    jz .Lj_stuck
+    mov rcx,[rsp+8]
+    mov rdi,rax
+    cmp rax,[rcx+IX_TYPE]
+    jne .Lz_mismatch
+    call lean_dec
+    jmp .Lz_compute
+.Lz_mismatch:
+    call lean_dec
+    jmp .Lj_stuck
+.Lz_compute:
     mov rdi,[rsp]
     call lean_inc
     jmp .Lj_release

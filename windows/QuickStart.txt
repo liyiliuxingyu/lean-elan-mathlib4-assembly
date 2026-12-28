@@ -10,6 +10,19 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 5. 下方是独立的汇编编辑框。“打开 .s”可读取本工具的规范文本，“反汇编 .o”可打开 examples\Mix.o。点“另存 .s”保存文本，“组装 .o”写回目标文件，“链接 .exe”保存独立程序。修改下方的汇编不会改动上方源码。
 6. 要检查这台电脑，双击 WinCheck.exe。程序会核对退出码、输出和两段实际机器码的结果，结束后显示通过或失败。可写目录中会生成 WinCheck-开头的报告。
 
+用汇编程序检查真实 Lean 定理
+-----------------------------
+
+带 examples\Nat 的版本包含 13 条由 Lean 4.39 编译的定理及唯一的直接依赖 Init.Prelude。
+双击 WinCheck.exe 会逐条验证结果。在解压目录的命令提示符中也可运行
+
+  bin\lean-v5-check.exe --explain examples\Nat\SmallNat.olean --all Init.Prelude=examples\Nat\Init\Prelude.olean
+
+最后一行的四个数分别是总数 13、通过 12、暂不支持 1、拒绝 0。
+SmallNat.bound 用 64，能通过。SmallNat.over 用 65，超过本版展开上限，返回 1。
+把 --all 换成 SmallNat.t 就能单独检查 2 等于对零取两次后继。成功时返回 0，不输出文字。
+可在 examples\Nat\SmallNat.lean 查看原定理，在同一目录的 report.tsv 对照逐条结果。
+
 在窗口试改一次
 --------------
 

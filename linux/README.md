@@ -2,6 +2,8 @@
 
 本目录维护 Linux 的[构建规则](build.mk)、[ELF64 目标文件写入器](uint64-format.inc)、[打包脚本](package.sh)和[离线自测](check.sh)。Linux 与 [Windows](../windows/README.md) 共享 [Lean 前端](../lean/frontend/)、[Lean 内核和运行时](../lean4/)、[Elan](../elan/) 及 [Mathlib 缓存读取器](../mathlib4/)。通用汇编只维护一份。Windows 的 COFF 和 Linux 的 ELF64 由各自平台写出。
 
+第 95 阶段支持[小自然数、带数据参数的结构和零字段消去](../tests/v5/SMALL_NAT.md)。打包时设置 `NAT_FIXTURES`，便携包的 `check.sh` 会离线复验 12 条证明，并确认数值 65 在当前范围之外。
+
 第 94 阶段的 `bin/lean-v5-check` 支持[定理诊断](../tests/v5/DIAGNOSTICS.md)。带 v5 证明样本的包可用 `bin/lean-v5-check --explain examples/v5/RelationForward.olean chained` 查看未解析的引用。再用 `LEAN_PATH=examples/v5 bin/lean-v5-check --explain examples/v5/RelationForward.olean chained --lean-path` 复验加载导入后的结果。
 
 需要在 Linux 上导入完整 Mathlib 或使用上游编译器时，请看[上游 Lean 4.39 离线包](FULL.md)。该包已在 Alpine 3.22 x86-64 下通过[离线自测](../tests/export/LINUX-REBUILT.json)。下文是手写汇编工具的构建和自测。

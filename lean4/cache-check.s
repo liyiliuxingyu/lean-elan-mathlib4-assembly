@@ -49,6 +49,9 @@
 .equ MAX_ENV,512
 .Lrecords: .skip 8+REC_LIMIT*REC_BYTES
 .Lbranches: .skip 8+BR_LIMIT*BR_BYTES
+.ifdef CACHE_V5
+.Llit_cache: .skip 8*16               # origin view and validated Nat per slot
+.endif
 .Lchecking_field: .skip 8
 .Lfamilies: .skip 8+IX_LIMIT*IX_BYTES
 .Lrules: .skip 8+J_LIMIT*J_BYTES
@@ -1063,9 +1066,14 @@ _start:
     cmp ecx,10
     jne .Lfailure
     validate 2,32
-    cmp qword ptr [rax+8],1            # only empty metadata
+    cmp qword ptr [rax+8],1
 .ifdef CACHE_V5
-    jne .Lmetadata
+    je .Lmetadata_ok
+    mov rsi,[rax+8]
+    call .Lmetadata_bool
+    test eax,eax
+    jz .Lmetadata
+.Lmetadata_ok:
 .else
     jne .Lfailure
 .endif
@@ -1075,9 +1083,7 @@ _start:
     call lean_expr_mk_mdata
     jmp .Lreturn
 .ifdef CACHE_V5
-.Lliteral:
-    why_set literal
-    jmp .Lfailure
+.include "cache-literal.inc"
 .Lmetadata:
     why_set metadata
     jmp .Lfailure
@@ -1193,6 +1199,9 @@ _start:
     jmp .Lnull
 .endif
 
+.ifdef CACHE_V5
+.include "cache-metadata.inc"
+.endif
 .include "cache-values.inc"
 .include "cache-record.inc"
 .include "cache-indexed.inc"

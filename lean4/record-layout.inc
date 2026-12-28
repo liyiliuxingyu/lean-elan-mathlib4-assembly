@@ -60,6 +60,10 @@
 .equ BX_COE,24                        # A -> B, Sort parameters, annotated A
 .equ BX_COE_OUT,25                    # as BX_COE, annotated B
 .equ BX_MAP_SORT,26                   # A -> B, Sort parameters
+.ifdef CACHE_V5
+.equ BX_SORT_MEASURE,27               # A : Sort u, field A -> closed data
+.equ BX_TAGGED,28                     # A : Type u, k : closed data, field A
+.endif
 .equ VX_OPTION,32
 .equ VX_LIST,33
 .equ VX_SUM,34

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第九十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第九十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,18 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 95 阶段 · 在汇编内核中核验小自然数证明
+
+[离线样例](tests/v5/SMALL_NAT.md)把 `2 = Nat.succ (Nat.succ Nat.zero)` 交给手写汇编程序。带样本的便携包已包含所需分片。在 Windows 命令提示符中运行以下命令，成功时退出码为 0。
+
+```bat
+bin\lean-v5-check.exe --explain examples\Nat\SmallNat.olean SmallNat.t Init.Prelude=examples\Nat\Init\Prelude.olean
+```
+
+把 `SmallNat.t` 换成 `--all`，13 条定理中 12 条通过。剩下的 `SmallNat.over` 使用 65，超过当前上限 64。程序会标明停在字面量检查处，返回 1。另有 8 个替换了证明体的反例均被内核拒绝。
+
+Windows 上对 [12,120 个模块](tests/v5/LIBRARY_RESULTS.tsv)加载完整导入图，汇编内核独立通过 **9,545 / 585,804** 条，比第 94 阶段增加 **2,376** 条。其中 Mathlib 增加 1,326 条，Lean SDK 增加 947 条。之前通过的 7,169 条全部保留。其余 576,259 条暂不支持，拒绝 0 条。[上游内核重放](tests/v5/README.md)单独统计。Windows 便携包在本机通过 331 项自测和 4 项补充测试，Linux x86-64 在离线虚拟机中通过构建、回归测试和包内自测。
 
 ## 第 94 阶段 · 用汇编定位定理检查的停止位置
 

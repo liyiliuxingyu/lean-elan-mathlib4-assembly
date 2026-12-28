@@ -44,6 +44,39 @@ def extra(folder):
     add("self", lambda k: (ty, const(k)))
     add("lit", lambda _: (ty, p.put(9, (p.put(0, (3,)),), bytes(8))))
     add("info", lambda _: (ty, p.put(10, (p.array(), proof), bytes(8))))
+
+    def wrap(entries, value=proof):
+        return p.put(10, (entries, value), bytes(8))
+
+    key = p.name("borrowed")
+    on = p.put(1, (), bytes([1]) + bytes(7))
+    off = p.put(1, (), bytes(8))
+
+    def flag(value=on, label=key, tail=1):
+        return p.put(1, (p.put(0, (label, value)), tail))
+
+    one = flag()
+    add("flag", lambda _: (ty, wrap(one)))
+    add("disabled", lambda _: (wrap(flag(off), ty), proof))
+    add("nested", lambda _: (ty, wrap(one, wrap(flag(off, p.name("other")), proof))))
+    wrong = p.put(6, (1, sort, p.put(6, (1, x, y), bytes(9))), bytes(9))
+    add("invalidProof", lambda _: (ty, wrap(one, wrong)))
+    add("missingBody", lambda _: (ty, wrap(one, const(p.name("noSuch")))))
+    add("badType", lambda _: (wrap(flag(label=1), ty), proof))
+    for label, entries in [
+        ("badTag", p.put(0, (p.put(0, (key, on)), 1))),
+        ("badTail", flag(tail=3)),
+        ("twoFlags", flag(tail=one)),
+        ("badPair", p.put(1, (p.put(1, (key, on)), 1))),
+        ("badKey", flag(label=3)),
+        ("badValue", flag(value=3)),
+        ("otherType", flag(p.put(0, (), bytes(8)))),
+        ("badBool", flag(p.put(1, (), bytes([2])+bytes(7)))),
+        ("padding", flag(p.put(1, (), bytes(7)+bytes([1])))),
+        ("field", flag(p.put(1, (1,)))),
+        ("wrongSize", flag(p.put(1, (), bytes(8), size=9))),
+    ]:
+        add(label, lambda _, a=entries: (ty, wrap(a)))
     add("after", lambda _: (ty, proof))
     root = p.module(p.array(*names), p.array(*infos), empty, split=False)
     (folder / "More.olean").write_bytes(p.finish(root))
@@ -116,7 +149,14 @@ def verify(checker, work):
              b"unsupported\tself\tproof\tcircular\tself\n"
              b"unsupported\tlit\tproof\tliteral\t-\n"
              b"unsupported\tinfo\tproof\tmetadata\t-\n"
-             b"checked\tafter\nmodule\t6\t1\t5\t0\n")
+             b"checked\tflag\nchecked\tdisabled\nchecked\tnested\n"
+             b"rejected\tinvalidProof\tproof\tkernel\t-\n"
+             b"unsupported\tmissingBody\tproof\tunresolved\tnoSuch\n"
+             b"unsupported\tbadType\ttype\tmetadata\t-\n")
+    for key in (b"badTag", b"badTail", b"twoFlags", b"badPair", b"badKey", b"badValue",
+                b"otherType", b"badBool", b"padding", b"field", b"wrongSize"):
+        cases += b"unsupported\t" + key + b"\tproof\tmetadata\t-\n"
+    cases += b"checked\tafter\nmodule\t23\t4\t18\t1\n"
     actual = group([path("More"), "--all"], 1)
     require(actual == cases, actual)
     plain = run([path("Mixed"), "--all"], 1).stdout

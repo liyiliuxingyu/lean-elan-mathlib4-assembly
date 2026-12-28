@@ -114,6 +114,15 @@ if [ -f examples/v5/ChoiceProof.olean ]; then
     test "$rc" = 1
     { printf 'unit\t0\t-\n'; cat "$tmp/checked"; printf 'unit\t1\tRelationTests.olean\n'; cat "$tmp/parents"; } | cmp - "$tmp/closure"
     echo 'PASS: library roots, import closure and unsupported declarations'
+    printf 'RelationForward\000' | LEAN_PATH=examples/v5 bin/lean-v5-check --pack-library --lean-path > "$tmp/graph.bin"
+    LEAN_PATH= bin/lean-v5-check --packed-library < "$tmp/graph.bin" > "$tmp/packed"
+    cmp "$tmp/library" "$tmp/packed"
+    rc=0
+    LEAN_PATH= bin/lean-v5-check --packed-library < "$tmp/library" > "$tmp/invalid" 2> "$tmp/error" || rc=$?
+    test "$rc" = 2
+    test ! -s "$tmp/invalid"
+    test -s "$tmp/error"
+    echo 'PASS: packed library without LEAN_PATH and invalid input'
     rc=0
     bin/lean-v5-check --explain examples/v5/RelationForward.olean chained > "$tmp/why" 2> "$tmp/error" || rc=$?
     test "$rc" = 1

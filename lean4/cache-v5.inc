@@ -7,6 +7,7 @@
 .Lvp_imports: .quad 0
 .Lvp_total: .quad 0
 .Lvp_public: .byte 0
+.equ V5_LIBRARY_STREAM,1
 .include "v5_regions.inc"
 .include "v5_records.inc"
 

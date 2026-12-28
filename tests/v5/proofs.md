@@ -108,6 +108,12 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 
 [单模块和指定依赖结果](PROOF_RESULTS.tsv)中，全库独立检查通过 90 条，其中 Lean SDK 85 条、Mathlib 5 条。六个 Init 模块的 662 条中，单独检查通过 80 条，带导入通过 283 条。两种配置下通过的定理，在完整导入图中也都通过。
 
+### 第 96 阶段的两条输入路径
+
+[二进制输入](PACKED_LIBRARY.md)复用完全相同的检查规则。Windows 上的汇编程序将 12,120 个模块的 36,354 个分片写入一个流，正文合计 8,165,206,192 字节，加上名字与格式字段共 8,166,129,705 字节。整合包内分片与已安装分片分别生成的完整流 SHA-256 均为 `900bcf48437ea91d4797f9d68cbaff82cff7e31ee27774019b91a80c8db3122d`。
+
+把流送入 `--explain --packed-library`，与直接从同一批模块生成的 `--explain --library --lean-path` 报告比较，输出均为 `0c24211a95b3754fb8206ec10149ed1589582010ae4e50e379e3945490bdf794`（SHA-256）。[逐库结果](LIBRARY_RESULTS.tsv)和[单模块、指定导入结果](PROOF_RESULTS.tsv)沿用第 95 阶段的值。跨平台逐字节对照另用三组样本，分别请求 1、32、6 个模块，连同依赖共 3、32、6 个模块。
+
 ### 复验导入图
 
 在 Windows 便携包的 cmd 窗口中可用以下命令复现小样本。`Win7-Test.cmd` 会把两份输出与随包的参考文件逐字节比对。Linux 打包时使用 `V5_PROOFS` 就可以执行下面的 Linux 样例。

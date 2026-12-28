@@ -229,6 +229,13 @@ OrderTests 验证自然数上的归纳关系。trans 证明传递性，localIndu
     LEAN_PATH=examples/v5 bin/lean-v5-check examples/v5/RelationForward.olean --closure --lean-path
 
 每个 unit 行标出模块编号和相对路径，根路径未命名时用减号。--library 按输入顺序只报告指定的模块。--closure 还报告能从根模块导入的模块。模块间可见性由导入关系决定。
+
+也可把分片和依赖按顺序写到一个文件，然后从文件重新检查。请在可写目录操作。若已有 lean-graph.bin，请先给输出另选文件名。
+
+  printf 'RelationForward\000' | LEAN_PATH=examples/v5 bin/lean-v5-check --pack-library --lean-path > lean-graph.bin
+  LEAN_PATH= bin/lean-v5-check --packed-library < lean-graph.bin
+
+文件头为 L4LIBV01，内容是原始模块数据。读取时无需设置 LEAN_PATH。检查器每次重新核验依赖、类型和证明。分片总量最多 8 GiB，每片最多 256 MiB，实际可用量还取决于内存。
 第一条只列出四条通过的定理。第二条还会列出 RelationTests 的 42 条定理，其中两条故意超出支持范围，预期退出码为 1。自制清单时，每个 UTF-8 模块名后跟一个零字节，包含最后一项。不要加文件扩展名、BOM 或换行。
 
 lean-cache-check支持 Lean 4.19.0 的子集。Elan 是离线工具链管理器，lake 等代理需配合真实工具链。

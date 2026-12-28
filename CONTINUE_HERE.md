@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第九十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第九十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 96 阶段的独立核对
+
+改动缓存读取或内核时，用[顺序输入](tests/v5/PACKED_LIBRARY.md)在同一组字节上比较两个版本。保留按文件读取的独立对照，并核对每条定理、诊断、模块边界和失败状态。检查器不得从输入流读取既有判断，也不能在缺片时搜索本机目录。
+
+在 Windows 下运行 `python -B tests/v5/packed.py build/windows/bin/lean-v5-check.exe`。Linux 下运行 `python3 -B tests/v5/packed.py build/lean4/lean-v5-check`。若改动二进制布局，还要在两端分别写出相同的单片和分片模块，再互换读取。
 
 ## 第 95 阶段的独立核对
 

@@ -76,6 +76,15 @@ _start:
     mov ecx,10
     repe cmpsb
     je .Lcb_library_args
+    mov rsi,[rsp+16]
+    lea rdi,[rip+.Lpack_flag]
+    mov ecx,15
+    repe cmpsb
+    jne .Lcb_regular
+    cmp qword ptr [rip+.Lwhy_offset],0
+    jne .Lusage
+    mov byte ptr [rip+.Lpack_mode],2
+    jmp .Lcb_library_args
 .Lcb_regular:
 .endif
     cmp qword ptr [rsp],3
@@ -144,6 +153,12 @@ _start:
     mov rax,[rip+.Lnmodules]
     mov [rip+.Lcb_requested],rax
 .Lcb_prepare:
+    cmp byte ptr [rip+.Lpack_mode],2
+    je .Lpack_write_graph
+    cmp byte ptr [rip+.Lpack_mode],1
+    jne .Lcb_validated
+    call .Lpack_check_closure
+.Lcb_validated:
     call .Lcx_prepare
     jmp .Lcb_group
 .Lmaybe_all:
@@ -390,6 +405,7 @@ _start:
 .endm
 .include "cache-path.inc"
 .ifdef CACHE_V5
+.include "cache-library-io.inc"
 .include "cache-names.inc"
 .endif
 
@@ -1229,7 +1245,8 @@ _start:
 .endm
 .ifdef CACHE_V5
 message .Lunknown,1,"lean-v5-check: unsupported or malformed term"
-message .Lusage,2,"usage: lean-v5-check [--explain] ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check [--explain] ROOT.olean --closure --lean-path\n       lean-v5-check [--explain] --library --lean-path < modules.nul\n       lean-v5-check [--explain] --batch < paths.nul"
+message .Lusage,2,"usage: lean-v5-check [--explain] ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check [--explain] ROOT.olean --closure --lean-path\n       lean-v5-check [--explain] --library --lean-path < modules.nul\n       lean-v5-check [--explain] --batch < paths.nul\n       lean-v5-check --pack-library --lean-path < modules.nul > library.bin\n       lean-v5-check [--explain] --packed-library < library.bin"
+message .Lpack_error,2,"lean-v5-check: invalid library stream, missing import or size limit exceeded"
 message .Lcb_modules,2,"lean-v5-check: expected distinct NUL-terminated module names"
 message .Lcb_paths,2,"lean-v5-check: expected nonempty NUL-terminated module paths"
 message .Lvp_write_error,2,"lean-v5-check: output error"

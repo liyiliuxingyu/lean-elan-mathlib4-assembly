@@ -2,6 +2,8 @@
 
 本目录把上游汇编移植工程的三个部分编成原生 64 位 Windows 命令，另外提供中文窗口和离线自测。主程序、窗口、自测和 COFF 写入器都用 GNU 汇编实现。Python 负责构建和开发测试。`compare.py` 中的 C 程序只用于调用两条路线生成的函数。
 
+第 96 阶段的 `lean-v5-check` 可以把根模块和导入的原始分片写成[一个二进制流](../tests/v5/PACKED_LIBRARY.md)。`--pack-library --lean-path` 负责写出，`--packed-library` 从标准输入复验，不访问 `LEAN_PATH`。请在 cmd 中进行二进制重定向。随包的 `Win7-Test.cmd` 覆盖有效和无效输入。
+
 第 95 阶段支持[小自然数、带数据参数的结构和零字段消去](../tests/v5/SMALL_NAT.md)。打包时传入 `--nat-fixtures`，便携包即可离线检查 13 条由 Lean 4.39 生成的定理。`Win7-Test.cmd` 会核对 12 条通过、1 条超出范围的结果和完整报告。
 
 第 94 阶段的 `bin\lean-v5-check.exe` 能用[诊断选项](../tests/v5/DIAGNOSTICS.md)定位定理检查的停止位置。在含证明样本的便携版中运行 `bin\lean-v5-check.exe --explain examples\v5\RelationForward.olean chained` 可查看未解析的引用。在命令末尾加上 `RelationTests=examples\v5\RelationTests.olean` 后，这条定理应当通过。

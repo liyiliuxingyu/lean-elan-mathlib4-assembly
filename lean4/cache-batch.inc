@@ -76,6 +76,11 @@
     jmp .Lmodules_ready
 .Lcb_stream_args:
     mov rsi,[rsp+16]
+    lea rdi,[rip+.Lpacked_flag]
+    mov ecx,17
+    repe cmpsb
+    je .Lpack_read_graph
+    mov rsi,[rsp+16]
     lea rdi,[rip+.Lcb_list]
     mov ecx,8
     repe cmpsb

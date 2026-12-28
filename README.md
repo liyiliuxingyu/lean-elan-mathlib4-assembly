@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第九十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第九十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,19 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 96 阶段 · 顺序读取完整依赖图
+
+用手写汇编把 Lean 4.39 缓存及依赖封装成一个[二进制流](tests/v5/PACKED_LIBRARY.md)，可在 Windows 和 Linux 之间传递。接收端逐片验证，重建导入图，再独立检查证明。下面的例子在 Windows 便携包根目录的新 cmd 窗口中执行，请使用空闲的输出文件名。
+
+```bat
+set "LEAN_PATH=examples\v5"
+bin\lean-v5-check.exe --pack-library --lean-path < examples\v5\modules.nul > graph.bin
+set "LEAN_PATH="
+bin\lean-v5-check.exe --packed-library < graph.bin
+```
+
+在同一份快照中，汇编写入器从 12,120 个模块生成 8,166,129,705 字节。另从整合包中的原始分片独立生成一次，两个流的 SHA-256 一致。顺序输入和直接打开文件时，585,804 条定理的名字、顺序、状态、诊断和模块汇总逐字节相同。其中 9,545 条通过，576,259 条暂不支持，拒绝 0 条。三组小样本在 Windows x64 和 Linux x86-64 之间也逐字节吻合。
 
 ## 第 95 阶段 · 在汇编内核中核验小自然数证明
 

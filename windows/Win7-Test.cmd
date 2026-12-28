@@ -47,8 +47,16 @@ set "LEAN_PATH=examples\v5"
 "%SystemRoot%\System32\fc.exe" /b "examples\v5\closure.tsv" "%dir%\closure.tsv" >nul || goto graph_error
 "bin\lean-v5-check.exe" --library --lean-path <"examples\v5\modules.nul" >"%dir%\library.tsv" || goto graph_error
 "%SystemRoot%\System32\fc.exe" /b "examples\v5\library.tsv" "%dir%\library.tsv" >nul || goto graph_error
-del /q "%dir%\closure.tsv" "%dir%\library.tsv" || goto graph_error
 echo PASS - v5 import closure and two library roots
+"bin\lean-v5-check.exe" --pack-library --lean-path <"examples\v5\modules.nul" >"%dir%\graph.bin" || goto graph_error
+set "LEAN_PATH="
+"bin\lean-v5-check.exe" --packed-library <"%dir%\graph.bin" >"%dir%\packed.tsv" || goto graph_error
+"%SystemRoot%\System32\fc.exe" /b "examples\v5\library.tsv" "%dir%\packed.tsv" >nul || goto graph_error
+"bin\lean-v5-check.exe" --packed-library <"examples\v5\modules.nul" >"%dir%\invalid.tsv" 2>nul
+if not "%errorlevel%"=="2" goto graph_error
+for %%A in ("%dir%\invalid.tsv") do if not "%%~zA"=="0" goto graph_error
+del /q "%dir%\closure.tsv" "%dir%\library.tsv" "%dir%\packed.tsv" "%dir%\graph.bin" "%dir%\invalid.tsv" || goto graph_error
+echo PASS - v5 packed library without LEAN_PATH and invalid input
 :skip_graph
 del /q "%dir%\Mix.exe" "%dir%\Six.exe" "%dir%\Six.o" || goto program_error
 rmdir "%dir%" || goto program_error

@@ -97,6 +97,10 @@
     jmp .Lgraph_target
 
 .Lgraph_absent:
+.ifdef CACHE_V5
+    cmp byte ptr [rip+.Lpack_mode],1
+    je .Lgraph_bad                    # no fallback to local files
+.endif
     cmp qword ptr [rip+.Lauto_path],0
     je .Lgraph_next_import
     cmp rbx,MAX_MODULES

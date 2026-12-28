@@ -93,6 +93,10 @@
     mov [rip+.Lvp_end],r12
     mov qword ptr [rip+.Lvp_count],0
 .Lvp_open:
+.ifdef V5_LIBRARY_STREAM
+    cmp byte ptr [rip+.Lpack_mode],1
+    je .Lpack_read_region
+.endif
     mov eax,257                           # openat
     mov rdi,-100
     lea rsi,[rip+.Lvp_path]
@@ -140,6 +144,7 @@
     test rax,rax
     js .Lvp_file_error
 
+.Lvp_validate_region:
     cmp dword ptr [rbx],0x61656c6f
     jne .Lvp_bad
     cmp word ptr [rbx+4],0x056e

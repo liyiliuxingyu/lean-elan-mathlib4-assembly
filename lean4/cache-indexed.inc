@@ -765,6 +765,10 @@
 
 # The elimination rule is registered separately for each motive universe.
 .Lix_rec:
+.ifdef CACHE_V5
+    cmp qword ptr [r12+IX_FORM],VX_PSUM
+    ja .Lbx_rec
+.endif
     cmp qword ptr [r12+IX_FORM],VX_OPTION
     jae .Lvx_rec
     cmp qword ptr [r12+IX_FORM],0

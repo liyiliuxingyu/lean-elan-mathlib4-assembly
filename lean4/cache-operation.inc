@@ -37,7 +37,19 @@
     .elseif \form == BX_CONTAINER
         .byte IX_APP,IX_CONTAINER,\d
     .else
-        .error "unknown field type"
+        .ifdef CACHE_V5
+            .if \form == BX_FROM_DATA
+                .byte IX_PI,IX_RESULT,\d+1
+            .elseif \form == BX_RIGHT_DATA
+                .byte IX_PI,\d,IX_PI,IX_RESULT,\d+2
+            .elseif \form == BX_LEFT_DATA
+                .byte IX_PI,IX_RESULT,IX_PI,\d+1,\d+2
+            .else
+                .error "unknown field type"
+            .endif
+        .else
+            .error "unknown field type"
+        .endif
     .endif
 .endm
 
@@ -76,6 +88,9 @@ op_templates compare,BX_COMPARE
 op_templates container,BX_CONTAINER
 .ifdef CACHE_V5
 op_templates sort_measure,BX_MEASURE,1
+op_templates from_data,BX_FROM_DATA
+op_templates right_data,BX_RIGHT_DATA
+op_templates left_data,BX_LEFT_DATA
 .endif
 
 .macro op_select part
@@ -84,6 +99,15 @@ op_templates sort_measure,BX_MEASURE,1
     cmp rax,BX_DEFAULT
     je 8f
 .ifdef CACHE_V5
+    lea rbx,[rip+.Lop_from_data_\part]
+    cmp rax,BX_FROM_DATA
+    je 8f
+    lea rbx,[rip+.Lop_right_data_\part]
+    cmp rax,BX_RIGHT_DATA
+    je 8f
+    lea rbx,[rip+.Lop_left_data_\part]
+    cmp rax,BX_LEFT_DATA
+    je 8f
     lea rbx,[rip+.Lop_sort_measure_\part]
     cmp rax,BX_SORT_MEASURE
     je 8f
@@ -151,6 +175,20 @@ op_templates sort_measure,BX_MEASURE,1
 .ifdef CACHE_V5
     cmp rax,BX_DEFAULT
     je .Lop_private
+    # Only the Type-valued path reaches BX_CONTAINER in private storage.
+    # Reuse IX_RESULT to bind a checked domain D. Restart the binding
+    # for every shape, even after a partially successful match.
+    cmp rax,BX_CONTAINER
+    je .Lop_inputs
+    cmp rax,BX_FROM_DATA
+    jb 1f
+    cmp rax,BX_LEFT_DATA
+    jae .Lix_bad
+    jmp .Lop_external
+.Lop_inputs:
+    mov qword ptr [r12+IX_FORM],BX_FROM_DATA-1
+    jmp .Lop_external
+1:
 .endif
     cmp rax,BX_VALUE
     jb .Lix_bad

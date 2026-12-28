@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第九十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第九十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 98 阶段 · 带固定输入类型的转换和运算
+
+`NatCast A` 的字段可以把自然数送入类型 `A`。这次扩展还覆盖左右两个位置上带固定类型的运算，例如自然数幂和自然数倍数。
+
+完整导入图中的 585,804 条定理，手写汇编检查器通过了 **10,696 条**，其中 Mathlib 6,639 条。比上一阶段新增 155 条，保留了之前通过的 10,541 条。暂不支持 575,108 条，拒绝 0 条。
+
+[DataFields.lean 示例和测试步骤](tests/v5/DATA_FIELDS.md) · [逐库结果](tests/v5/LIBRARY_RESULTS.tsv) · [不同导入方式的差异](tests/v5/proofs.md)
 
 ## 第 97 阶段 · 三个类型参数的二元运算
 

@@ -71,6 +71,12 @@
 .equ VX_LIST,33
 .equ VX_SUM,34
 .equ VX_PSUM,35
+.ifdef CACHE_V5
+# V5 record extensions. Keep the older alternatives' numbers unchanged.
+.equ BX_FROM_DATA,36                  # D -> A
+.equ BX_RIGHT_DATA,37                 # A -> D -> A
+.equ BX_LEFT_DATA,38                  # D -> A -> A
+.endif
 .equ IX_ALTNAME,104                   # second constructor for VX_* only
 .equ IX_ALT,112
 .equ IX_FIELDS,120                    # tagged constructor field count for records

@@ -411,6 +411,8 @@ bx_templates subtype,BX_SUBTYPE
 .ifdef CACHE_V5
     cmp qword ptr [r13+XI_X],0
     jne .Lhet_rule
+    cmp qword ptr [r12+IX_FORM],BX_FROM_DATA
+    jae .Lop_rule
     cmp qword ptr [r12+IX_FORM],BX_SORT_MEASURE
     je .Lop_rule
     cmp qword ptr [r12+IX_FORM],BX_TAGGED
@@ -426,6 +428,8 @@ bx_templates subtype,BX_SUBTYPE
 .ifdef CACHE_V5
     cmp qword ptr [r13+XI_X],0
     jne .Lhet_elim
+    cmp qword ptr [r12+IX_FORM],BX_FROM_DATA
+    jae .Lop_elim
     cmp qword ptr [r12+IX_FORM],BX_SORT_MEASURE
     je .Lop_elim
     cmp qword ptr [r12+IX_FORM],BX_TAGGED

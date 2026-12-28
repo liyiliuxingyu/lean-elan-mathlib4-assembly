@@ -69,7 +69,14 @@
     mov esi,255
     xor edx,edx
     cmp qword ptr [r12+BR_SHAPE],BR_PAYLOAD
+.ifdef CACHE_V5
+    je .Ldc_need_data
+    cmp qword ptr [r12+BR_SHAPE],BR_BOUND
+.endif
     jne 1f
+.ifdef CACHE_V5
+.Ldc_need_data:
+.endif
     mov edx,REQUIRE_DATA
 1:
     mov qword ptr [rip+.Lchecking_field],1
@@ -131,6 +138,10 @@
 # Keep the descriptor on our stack until nested declarations have been
 # interned. They may consume the next slot in either global table.
 .Ldc_new:
+.ifdef CACHE_V5
+    cmp qword ptr [rip+.Lchecking_relation],0
+    jne .Lix_bad
+.endif
     cmp qword ptr [rip+.Lchecking_field],0
     jne .Lix_bad
     mov rcx,[r12+BR_NAME]
@@ -177,6 +188,33 @@
     mov rax,[r13+XI_IND_CV]
     mov rsi,[rax+24]
     lea rbx,[rip+.Ldc_type]
+.ifdef CACHE_V5
+    cmp qword ptr [r12+BR_RIGHT_NAME],0
+    jne .Ldc_typed
+    # Only the single-constructor case can have a data parameter.
+    # Select a template here. br_publish checks the entire type below.
+    mov rdi,r14
+    mov edx,41
+    call mathlib_olean_object
+    test rax,rax
+    jz .Lix_bad
+    cmp dword ptr [rax+4],0x07030029
+    jne .Lix_bad
+    mov rsi,[rax+16]
+    mov rdi,r14
+    mov edx,8
+    call mathlib_olean_object
+    test rax,rax
+    jz .Lix_bad
+    cmp byte ptr [rax+7],4
+    jne .Ldc_reload
+    mov qword ptr [r12+BR_SHAPE],BR_BOUND
+    lea rbx,[rip+.Lbound_type]
+.Ldc_reload:
+    mov rax,[r13+XI_IND_CV]
+    mov rsi,[rax+24]
+.Ldc_typed:
+.endif
     br_publish BR_TYPE
     br_constructor 0,left
     cmp qword ptr [r12+BR_RIGHT_NAME],0
@@ -253,7 +291,21 @@
     jne .Lix_bad
     mov rsi,[rax+24]
     lea rbx,[rip+.Ldc_reflect_rhs]
+.ifdef CACHE_V5
+    cmp qword ptr [r12+BR_SHAPE],BR_BOUND
+    jne .Lix_match_rule
+    lea rbx,[rip+.Lbound_rhs]
+.endif
     jmp .Lix_match_rule
 .Ldc_reflect_type:
     lea rbx,[rip+.Ldc_reflect_elim_type]
+.ifdef CACHE_V5
+    cmp qword ptr [r12+BR_SHAPE],BR_BOUND
+    jne .Lix_match_elim
+    lea rbx,[rip+.Lbound_elim]
+.endif
     jmp .Lix_match_elim
+
+.ifdef CACHE_V5
+.include "cache-bound.inc"
+.endif

@@ -119,5 +119,6 @@
 .equ BR_ENUM,1                        # three nullary constructors
 .equ BR_PAYLOAD,2                     # two constructors, one common external field
 .equ BR_ORDER,3                       # fixed first parameter, varying Peano index
+.equ BR_BOUND,4                       # n : D, fields x : D and proof of F x n
 .equ BR_BYTES,128
 .equ BR_LIMIT,128

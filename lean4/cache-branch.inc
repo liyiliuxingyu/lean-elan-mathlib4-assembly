@@ -179,6 +179,11 @@
     cmp qword ptr [rax+40],5
     jne .Lix_bad
     lea rbx,[rip+.Ldc_reflect_ctor]
+.ifdef CACHE_V5
+    cmp qword ptr [r12+BR_SHAPE],BR_BOUND
+    jne 2f
+    lea rbx,[rip+.Lbound_ctor]
+.endif
     jmp 2f
 .endif
 4:

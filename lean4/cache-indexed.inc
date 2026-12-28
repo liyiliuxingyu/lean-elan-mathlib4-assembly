@@ -28,6 +28,9 @@
 .equ IX_MONO,24                      # monomorphic nullary data
 .equ IX_POINT,25
 .equ IX_ALTCTOR,29                    # right constructor of a polymorphic variant
+.ifdef CACHE_V5
+.equ IX_BOUND_TEST,38                 # a closed, checked expression D -> D -> Prop
+.endif
 .equ IX_NAT,35                        # structurally checked Peano domain
 .equ IX_SUCC,36                       # that domain's second constructor
 .equ IX_LE_SELF,37                    # v2 recursive proof rule
@@ -214,6 +217,10 @@
     je .Lbx_sort
     cmp eax,IX_TYPE0
     je .Lix_type0
+.ifdef CACHE_V5
+    cmp eax,IX_BOUND_TEST
+    je .Lbound_test
+.endif
     cmp eax,IX_R
     jae .Lix_const
     cmp eax,IX_P

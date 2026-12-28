@@ -42,7 +42,11 @@ def verify(assembly, toolchain, work, export, stem, accepted, blocked, wrong, eq
                     p.returncode, p.stdout[:80], p.stderr[:120])
             return p.stdout
         require(p.returncode == 1 and not p.stderr, p.returncode, p.stderr[:300])
-        want = {**expected, **(changes or {})}
+        # A redirected field can leave the family well-formed but change
+        # a declaration's type. For such cases assert every diagnostic
+        # column explicitly, including the failing local dependency.
+        strict = {k: v for k, v in (changes or {}).items() if isinstance(v, tuple)}
+        want = {**expected, **(changes or {}), **{k: v[0] for k, v in strict.items()}}
         lines = p.stdout.decode().splitlines()
         counts = Counter(want.values())
         summary = ["module", str(len(want)), *(str(counts[t]) for t in
@@ -54,7 +58,9 @@ def verify(assembly, toolchain, work, export, stem, accepted, blocked, wrong, eq
             key = name.removeprefix(prefix)
             require(name == prefix+key and key not in seen and want.get(key) == state, line)
             seen.add(key)
-            if state == "checked":
+            if key in strict:
+                require((state, *reason) == strict[key], line)
+            elif state == "checked":
                 require(not reason, line)
             elif state == "rejected":
                 require(reason == ["proof", "kernel", "-"], line)

@@ -68,7 +68,12 @@ asm_core_same_level:
     cmp qword ptr [rcx+J_KIND],J_WITNESS
     je .Lw_reduce
     cmp qword ptr [rcx+J_KIND],J_REFLECT
-    je .Lw_reduce
+    jne .Lj_other
+    mov rax,[rcx+J_FAMILY]
+    cmp qword ptr [rax+BR_SHAPE],BR_BOUND
+    je .Lbound_reduce
+    jmp .Lw_reduce
+.Lj_other:
     cmp r8d,3
     jne .Lj_relation
     mov r8,[rdx+16]                   # singleton: J M r h

@@ -64,6 +64,7 @@
     test rax,rax
     jz .Lproduct_reduce_done
     mov [rsp+24],rax
+.Lproduct_start:
     mov qword ptr [rsp+32],0
     mov rdi,[rsp+8]
     call lean_inc
@@ -83,6 +84,52 @@
 .Lproduct_reduce_done:
     add rsp,40
     ret
+
+# RDX = rec n M f, RSI = z, RAX = checked branch descriptor.
+# Build f z.0 z.1 even when z is neutral. Before introducing either
+# projection, check the entire family head and the actual parameter n.
+.Lbound_reduce:
+    sub rsp,40
+    mov [rsp],rsi
+    mov rdi,[rdx+16]
+    mov [rsp+8],rdi
+    mov rax,[rax+BR_TYPE]
+    mov [rsp+16],rax
+    mov rdx,[rdx+8]
+    mov rdx,[rdx+8]
+    mov rdx,[rdx+16]
+    mov [rsp+24],rdx
+    mov rdi,rsi
+    mov rsi,[rbp+40]
+    call .Ltype_head
+    test rax,rax
+    jz .Lproduct_reduce_done
+    mov [rsp+32],rax
+    mov rdi,rax
+    mov rsi,[rsp+16]
+    mov ecx,1
+    xor edx,edx
+    call .Lrecord_arg
+    test rax,rax
+    jz .Lbound_stuck
+    mov rdi,rax
+    mov rsi,[rsp+24]
+    mov rdx,[rbp+40]
+    call .Lequal
+    test eax,eax
+    jz .Lbound_stuck
+    mov rdi,[rsp+32]
+    call lean_dec
+    mov rax,[rsp+16]
+    mov rax,[rax+8]
+    mov [rsp+24],rax
+    mov qword ptr [rsp+16],2
+    jmp .Lproduct_start
+.Lbound_stuck:
+    mov rdi,[rsp+32]
+    call lean_dec
+    xor eax,eax
+    jmp .Lproduct_reduce_done
 
 # Recognize only a saturated constructor. No identity is inferred from
 # an arity, type name, or unverified projection alone.
@@ -116,9 +163,23 @@
 .Lproduct_found:
     mov rdx,[rax+REC_POLY]
     test rdx,rdx
-    jz .Lno
+    jz .Lproduct_bound
     cmp qword ptr [rdx+IX_FORM],0
     je .Lno
+    jmp .Lproduct_arity
+.Lproduct_bound:
+    # Only the verified one-constructor schema with explicit eta and
+    # projection flags is eligible. Other record formats are unchanged.
+    mov rdx,[rax+REC_REFLECT]
+    test rdx,rdx
+    jz .Lno
+    cmp qword ptr [rdx+BR_SHAPE],BR_BOUND
+    jne .Lno
+    cmp qword ptr [rax+REC_PARAMS],1
+    jne .Lno
+    cmp qword ptr [rax+REC_FIELDS],2
+    jne .Lno
+.Lproduct_arity:
     mov rdx,[rax+REC_PARAMS]
     add rdx,[rax+REC_FIELDS]
     cmp rdx,rcx
@@ -163,12 +224,24 @@
     mov [rsp+32],rax
     mov rdi,rax
     mov rsi,[rsp+24]
-    mov ecx,REC_TYPE
     xor edx,edx
+    cmp qword ptr [rsi+REC_POLY],0
+    je .Lproduct_bound_type
+    mov ecx,REC_TYPE
     call .Lproj_instance
     mov rcx,[rsp+24]
     cmp rax,[rcx+REC_POLY]
     jne .Lproduct_type_fail
+    jmp .Lproduct_compare
+.Lproduct_bound_type:
+    # .Lproj_instance can return null on failure. The closed case
+    # needs a positive match of the complete monomorphic type spine.
+    mov rsi,[rsi+REC_TYPE]
+    mov ecx,1
+    call .Lrecord_arg
+    test rax,rax
+    jz .Lproduct_type_fail
+.Lproduct_compare:
     mov rdi,[rsp]
     mov rsi,[rsp+16]
     call .Ltype_head
@@ -190,9 +263,16 @@
     mov rax,[rcx+REC_FIELDS]
     mov [rsp+40],rax
     mov rdi,[rcx+REC_POLY]
+    test rdi,rdi
+    jz .Lproduct_bound_key
     call .Lproduct_key
     test rax,rax
     jz .Lproduct_false
+    jmp .Lproduct_key_ready
+.Lproduct_bound_key:
+    mov rax,[rcx+REC_TYPE]
+    mov rax,[rax+8]
+.Lproduct_key_ready:
     mov [rsp+32],rax
 .Lproduct_eta_field:
     dec qword ptr [rsp+40]

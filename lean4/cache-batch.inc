@@ -23,6 +23,7 @@
 .Lcb_mode: .byte 0
 .Lcb_any: .byte 0
 .Lcb_failed: .byte 0
+.Lcb_status: .byte 0
 .text
 # Read NUL-ended *module names*, never paths or declarations. Validate the
 # complete input and graph before writing any results. Additional imports
@@ -34,6 +35,7 @@
     repe cmpsb
     jne .Lusage
     lea rdi,[rsp+40]                  # envp follows three arguments
+    add rdi,[rip+.Lwhy_offset]
     call .Lget_path
     mov byte ptr [rip+.Lcb_mode],4
 .Lcb_library_read:
@@ -159,6 +161,7 @@
 .Lcb_result:
     cmp ebx,2
     ja .Linternal
+    mov [rip+.Lcb_status],bl           # the name renderer uses RBX
     lea rdi,[rip+.Lcb_counts]
     inc qword ptr [rdi+rbx*8]
     mov byte ptr [rip+.Lcb_any],1
@@ -181,6 +184,12 @@
     lea rsi,[rip+.Lvp_name]
     mov rdx,[rip+.Lvp_name_size]
     call .Lvp_append
+    cmp qword ptr [rip+.Lwhy_offset],0
+    je .Lcb_no_issue
+    cmp byte ptr [rip+.Lcb_status],0
+    je .Lcb_no_issue
+    call .Lwhy_columns
+.Lcb_no_issue:
     vp_emit .Lvp_stop
     inc qword ptr [rip+.Lcb_ordinal]
     jmp .Lcb_reset
@@ -222,3 +231,43 @@
     je .Lexit
     movzx edi,byte ptr [rip+.Lcb_failed]
     jmp .Lexit
+
+# Preserve the named query's original exit and stderr behavior.
+.Lwhy_single:
+    push rbx
+    vp_emit .Lwhy_issue
+    call .Lwhy_columns
+    vp_emit .Lvp_stop
+    call .Lvp_flush
+    pop rbx
+    ret
+
+# Render only after the verdict and the live object check. Never pass a
+# serialized address to the output helper or retain it beyond this root.
+.Lwhy_columns:
+    sub rsp,8
+    vp_emit .Lvp_field
+    mov rsi,[rip+.Lwhy_phase]
+    call .Lvp_text
+    vp_emit .Lvp_field
+    mov rsi,[rip+.Lroot+WHY_REASON]
+    call .Lvp_text
+    vp_emit .Lvp_field
+    mov rsi,[rip+.Lroot+WHY_NAME]
+    cmp rsi,1
+    jbe .Lwhy_dash
+    mov rdi,[rip+.Lroot+WHY_VIEW]
+    lea rdx,[rip+.Lname_space]
+    mov ecx,4096
+    call mathlib_olean_name_format
+    test eax,eax
+    jle .Lwhy_dash
+    mov edx,eax
+    lea rsi,[rip+.Lname_space]
+    call .Lvp_append
+    add rsp,8
+    ret
+.Lwhy_dash:
+    vp_emit .Lcb_root
+    add rsp,8
+    ret

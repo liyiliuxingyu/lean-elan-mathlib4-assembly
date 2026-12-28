@@ -95,6 +95,21 @@ if [ -f examples/v5/ChoiceProof.olean ]; then
     test "$rc" = 1
     { printf 'unit\t0\t-\n'; cat "$tmp/checked"; printf 'unit\t1\tRelationTests.olean\n'; cat "$tmp/parents"; } | cmp - "$tmp/closure"
     echo 'PASS: library roots, import closure and unsupported declarations'
+    rc=0
+    bin/lean-v5-check --explain examples/v5/RelationForward.olean chained > "$tmp/why" 2> "$tmp/error" || rc=$?
+    test "$rc" = 1
+    printf 'issue\ttype\tunresolved\tRelationTests.Same\n' | cmp - "$tmp/why"
+    grep -q 'unsupported or malformed term' "$tmp/error"
+    LEAN_PATH=examples/v5 bin/lean-v5-check --explain examples/v5/RelationForward.olean \
+        --all --lean-path > "$tmp/resolved"
+    cmp "$tmp/checked" "$tmp/resolved"
+    rc=0
+    bin/lean-v5-check --explain examples/v5/RelationTests.olean RelationTests.viaAxiom \
+        > "$tmp/why" 2> "$tmp/error" || rc=$?
+    test "$rc" = 1
+    printf 'issue\tproof\taxiom\tRelationTests.unverified\n' | cmp - "$tmp/why"
+    grep -q 'unsupported or malformed term' "$tmp/error"
+    echo 'PASS: v5 unresolved, resolved and axiom cases'
     echo 'PASS: v5 proofs, dependent transport, cross-module proofs and axiom rejection'
 fi
 if [ -f examples/RecordForward.olean ]; then

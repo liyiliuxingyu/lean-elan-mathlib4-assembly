@@ -2,6 +2,8 @@
 
 本目录维护 Linux 的[构建规则](build.mk)、[ELF64 目标文件写入器](uint64-format.inc)、[打包脚本](package.sh)和[离线自测](check.sh)。Linux 与 [Windows](../windows/README.md) 共享 [Lean 前端](../lean/frontend/)、[Lean 内核和运行时](../lean4/)、[Elan](../elan/) 及 [Mathlib 缓存读取器](../mathlib4/)。通用汇编只维护一份。Windows 的 COFF 和 Linux 的 ELF64 由各自平台写出。
 
+第 94 阶段的 `bin/lean-v5-check` 支持[定理诊断](../tests/v5/DIAGNOSTICS.md)。带 v5 证明样本的包可用 `bin/lean-v5-check --explain examples/v5/RelationForward.olean chained` 查看未解析的引用。再用 `LEAN_PATH=examples/v5 bin/lean-v5-check --explain examples/v5/RelationForward.olean chained --lean-path` 复验加载导入后的结果。
+
 需要在 Linux 上导入完整 Mathlib 或使用上游编译器时，请看[上游 Lean 4.39 离线包](FULL.md)。该包已在 Alpine 3.22 x86-64 下通过[离线自测](../tests/export/LINUX-REBUILT.json)。下文是手写汇编工具的构建和自测。
 
 在 Linux 便携包里，`bin/lean-object` 用手写汇编从本项目的 LLVM ELF64 模块还原 Intel 汇编。它是静态可执行文件，无动态加载器依赖。[批量恢复](recover_modules.py)使用 Python 调度独立进程。包内 `bin/lean-assemble` 可直接把这些规范文本写回 ELF64。需要第三方工具复验时，可按[验证说明](../tools/RECOVERY.md#linux-便携版还原)使用开发机上的 LLVM。

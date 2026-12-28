@@ -549,7 +549,19 @@ def stage(out, root, work, lean419, nightly, saved=None):
         dual = command+"DualTests.olean DualTests."
         alt = command+"AlternativeTests.olean AlternativeTests."
         order = command+"OrderTests.olean OrderTests."
+        why = "bin/lean-v5-check.exe --explain examples/v5/"
         cases += [
+            ("4.39 / unresolved theorem", why+"CacheImportRoot.olean --all", 1,
+             b"unsupported\tCacheImportRoot.transitiveLevel\tproof\tunresolved\tCacheImportMiddle.throughLevel\n"
+             b"unsupported\tCacheImportRoot.transitive\tproof\tunresolved\tCacheImportLeaf.keep\n"
+             b"unsupported\tCacheImportRoot.direct\tproof\tunresolved\tCacheImportMiddle.throughMiddle\n"
+             b"module\t3\t0\t3\t0\n"),
+            ("4.39 / resolved theorem", why+"CacheImportRoot.olean --all "
+             "CacheImportMiddle=examples/v5/CacheImportMiddle.olean "
+             "CacheImportLeaf=examples/v5/CacheImportLeaf.olean", 0, direct),
+            ("4.39 / named axiom", why+"RelationTests.olean RelationTests.viaAxiom", 1,
+             b"issue\tproof\taxiom\tRelationTests.unverified\n"
+             b"lean-v5-check: unsupported or malformed term\n"),
             ("4.39 / stored declaration", "bin/mathlib-olean.exe --v5-info examples/Mix-v5.olean mix", 0,
              b"stored-definition\tmix\n"),
             ("4.39 / imports", "bin/mathlib-olean.exe --v5-imports examples/Mix-v5.olean", 0,

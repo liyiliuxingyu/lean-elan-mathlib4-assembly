@@ -37,7 +37,12 @@
 .equ REQUIRE_DATA,3               # only a checked inductive, never a projection or definition
 .equ REQUIRE_CTOR,5               # only an actual constructor of a verified type
 .equ REQUIRE_IDENTITY,4           # check the body of a transparent parameter annotation
+.ifdef CACHE_V5
+.equ FRAME_SIZE,1184
+.else
 .equ FRAME_SIZE,1152
+.endif
+.include "cache-explain.inc"
 .if REQUIRE_RECORD+8 > FRAME_SIZE
 .error "reference frame overflow"
 .endif
@@ -58,6 +63,7 @@
 _start:
 .ifdef CACHE_V5
     cld
+    why_flag
     cmp qword ptr [rsp],2
     je .Lcb_stream_args
     cmp qword ptr [rsp],3
@@ -88,6 +94,9 @@ _start:
     repe cmpsb
     jne .Lexplicit
     lea rdi,[rsp+48]                  # envp follows four argv entries and NULL
+.ifdef CACHE_V5
+    add rdi,[rip+.Lwhy_offset]
+.endif
     call .Lget_path
     jmp .Lmodules_ready
 .Lexplicit:
@@ -158,6 +167,9 @@ _start:
 .Lverify_one:
     mov qword ptr [rbp+PARENT],0
 .ifdef CACHE_V5
+    lea rax,[rip+.Lwhy_header]
+    mov [rip+.Lwhy_phase],rax
+    mov qword ptr [rbp+WHY_NAME],0
     mov rax,[rip+.Lcb_current]
     mov [rbp+MODULE],rax
 .else
@@ -194,6 +206,12 @@ _start:
 .ifdef CACHE_V5
     cmp byte ptr [rip+.Lcb_mode],0
     jne .Lcb_result
+    cmp qword ptr [rip+.Lwhy_offset],0
+    je .Lplain_single
+    test ebx,ebx
+    jz .Lplain_single
+    call .Lwhy_single
+.Lplain_single:
 .endif
     cmp ebx,1
     je .Lunknown
@@ -387,6 +405,7 @@ _start:
 # EDX = 0 success, 1 unsupported, 2 rejected. Caller saves rbx/r12/r13.
 .Lverify:
     sub rsp,8
+    why_set declaration
     cmp qword ptr [rbp+RESULT_KIND],2
     je .Lverify_theorem
     cmp qword ptr [rbp+RESULT_KIND],1
@@ -463,6 +482,8 @@ _start:
     cmp [rbp+NARGS],rbx
     jne .Lunsupported
 .Lpair:
+    why_root_phase type
+    why_set expression
     mov rdi,[rbp+RESULT_TYPE]
     add rdi,[r14+VIEW_BASE]
     jc .Lbad
@@ -485,6 +506,8 @@ _start:
     cmp ebx,1
     jne .Lreject_type
 .Lverify_body:
+    why_root_phase body
+    why_set expression
     mov rdi,[rbp+RESULT_PROOF]
     add rdi,[r14+VIEW_BASE]
     jc .Lbad
@@ -512,8 +535,10 @@ _start:
     add rsp,8
     ret
 .Lreject_type:
+    why_set visits
     cmp ebx,-1                        # a spent visit budget cannot refute a proof
     je .Lunsupported_proof
+    why_set kernel
     mov rdi,r12
     call lean_dec
     xor eax,eax
@@ -570,6 +595,11 @@ _start:
     # Check the entire compacted Name chain, including prefix and string
     # bounds. Pointer equality alone cannot validate a forged common name.
     mov rbx,[rdi+8]
+.ifdef CACHE_V5
+    why_set resolution,rsp
+    mov [rsp+WHY_NAME],rbx
+    mov [rsp+WHY_VIEW],r14
+.endif
     cmp rbx,1
     je .Lref_fail
     resolution_probe rbx,.Lref_search
@@ -595,7 +625,11 @@ _start:
     mov ecx,1
     call .Lcx_find
     test eax,eax
-    jz .Lref_fail
+    jnz .Lref_provider
+    # R11 distinguishes a complete miss from a failed or ambiguous scan.
+    mov [rsp+WHY_REASON],r11
+    jmp .Lref_fail
+.Lref_provider:
     dec eax
     mov [rsp+MODULE],rax
     shl rax,9
@@ -656,7 +690,11 @@ _start:
     js .Lref_fail
     jz .Lcross_next
     cmp qword ptr [rsp+CALLEE_VIEW],0
-    jne .Lref_fail                    # duplicate declaration in the import graph
+.ifdef CACHE_V5
+    jne .Lref_ambiguous               # duplicate declaration in the import graph
+.else
+    jne .Lref_fail
+.endif
     mov rax,[rsp+TEMP_RESULT]
     mov [rsp+RESULT_KIND],rax
     mov rax,[rsp+TEMP_RESULT+8]
@@ -677,8 +715,17 @@ _start:
     jmp .Lcross_scan
 .Lcross_done:
     cmp qword ptr [rsp+CALLEE_VIEW],0
+.ifdef CACHE_V5
+    jne .Lref_remember
+    why_set unresolved,rsp
+    jmp .Lref_fail
+.Lref_ambiguous:
+    why_set ambiguous,rsp
+    jmp .Lref_fail
+.else
     je .Lref_fail
     jmp .Lref_remember
+.endif
 
 .Llocal_record:
     mov rdi,r14
@@ -692,6 +739,9 @@ _start:
     resolution_store rbx,rdx,rcx
 .Lrecord_ready:
     mov rax,[rsp+RESULT_KIND]
+.ifdef CACHE_V5
+    why_kind
+.endif
     cmp qword ptr [rsp+REQUIRE_RECORD],REQUIRE_IDENTITY
     je .Ldual_identity
     cmp qword ptr [rsp+REQUIRE_RECORD],REQUIRE_CTOR
@@ -718,17 +768,20 @@ _start:
     mov rdx,rbp
     mov ecx,32
 .Lancestor:
+    why_set chain,rsp
     dec ecx
     jz .Lref_fail
     cmp rax,[rdx+RESULT_RECORD]
     jne .Lnext_ancestor
     mov r8,[rsp+MODULE]
     cmp r8,[rdx+MODULE]
+    why_set circular,rsp
     je .Lref_fail
 .Lnext_ancestor:
     mov rdx,[rdx+PARENT]
     test rdx,rdx
     jnz .Lancestor
+    why_set arguments,rsp
 
     # Arguments belong to the caller. Keep rbp on the parent while
     # decoding even when caller and callee use identical parameter names.
@@ -776,6 +829,7 @@ _start:
     cmp qword ptr [rbp+RESULT_KIND],1
     je .Lref_owned
     mov rdi,rax
+    why_set environment,rbp
     call .Linsert_global
     jmp .Lref_borrowed
 
@@ -835,6 +889,11 @@ _start:
     call lean_dec
     jmp .Lunarg
 .Lref_done:
+.ifdef CACHE_V5
+    mov r8,[rsp+WHY_REASON]
+    mov r9,[rsp+WHY_NAME]
+    mov r10,[rsp+WHY_VIEW]
+.endif
     mov rax,r13
     add rsp,FRAME_SIZE
     pop r14
@@ -848,10 +907,17 @@ _start:
 # against the physical module, including edges that revisit an ancestor.
 # Frame: source, depth, tag, three owned children, address and parameter ordinal.
 .macro frame
+.ifdef CACHE_V5
+    test esi,esi
+    jz .Llimit
+    test r15d,r15d
+    jz .Llimit
+.else
     test esi,esi
     jz .Lnull
     test r15d,r15d
     jz .Lnull
+.endif
     dec r15d
     sub rsp,56
     mov [rsp],rdi
@@ -990,16 +1056,32 @@ _start:
     je .Llet
     cmp ecx,11
     je .Lprojection
+.ifdef CACHE_V5
+    cmp ecx,9
+    je .Lliteral
+.endif
     cmp ecx,10
     jne .Lfailure
     validate 2,32
     cmp qword ptr [rax+8],1            # only empty metadata
+.ifdef CACHE_V5
+    jne .Lmetadata
+.else
     jne .Lfailure
+.endif
     decode 16,16
     mov rsi,rax
     mov edi,1
     call lean_expr_mk_mdata
     jmp .Lreturn
+.ifdef CACHE_V5
+.Lliteral:
+    why_set literal
+    jmp .Lfailure
+.Lmetadata:
+    why_set metadata
+    jmp .Lfailure
+.endif
 .Lprojection:
     validate 3,40
     mov rcx,[rax+16]
@@ -1013,6 +1095,7 @@ _start:
     mov esi,[rsp+8]
     mov edx,1
     call .Lreference
+    why_reference_failed
     test rax,rax
     jz .Lfailure
     mov [rsp+16],rax
@@ -1033,6 +1116,7 @@ _start:
     mov esi,[rsp+8]
     xor edx,edx
     call .Lreference
+    why_reference_failed
     jmp .Lreturn
 .Lbvar:
     validate 1,24
@@ -1103,6 +1187,11 @@ _start:
 .Lnull:
     xor eax,eax
     ret
+.ifdef CACHE_V5
+.Llimit:
+    why_set terms
+    jmp .Lnull
+.endif
 
 .include "cache-values.inc"
 .include "cache-record.inc"
@@ -1131,7 +1220,7 @@ _start:
 .endm
 .ifdef CACHE_V5
 message .Lunknown,1,"lean-v5-check: unsupported or malformed term"
-message .Lusage,2,"usage: lean-v5-check ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check ROOT.olean --closure --lean-path\n       lean-v5-check --library --lean-path < modules.nul\n       lean-v5-check --batch < paths.nul"
+message .Lusage,2,"usage: lean-v5-check [--explain] ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check [--explain] ROOT.olean --closure --lean-path\n       lean-v5-check [--explain] --library --lean-path < modules.nul\n       lean-v5-check [--explain] --batch < paths.nul"
 message .Lcb_modules,2,"lean-v5-check: expected distinct NUL-terminated module names"
 message .Lcb_paths,2,"lean-v5-check: expected nonempty NUL-terminated module paths"
 message .Lvp_write_error,2,"lean-v5-check: output error"

@@ -2,6 +2,16 @@ LeanAsm · Linux x86-64
 
 解压并进入 LeanAsm-Linux-x64，运行 sh check.sh 进行离线自测。保留目录结构和符号链接。
 
+复查一条跨模块定理
+
+在带 v5 样例的便携版中，先省略依赖，再指定依赖目录。第一条命令应返回 1 并显示
+issue、type、unresolved 和 RelationTests.Same。第二次检查应返回 0，无输出。
+
+    bin/lean-v5-check --explain examples/v5/RelationForward.olean chained
+    LEAN_PATH=examples/v5 bin/lean-v5-check --explain examples/v5/RelationForward.olean chained --lean-path
+
+其他离线命令
+
     bin/lean --version
     bin/lean-runtime-check
     bin/lean-math-check

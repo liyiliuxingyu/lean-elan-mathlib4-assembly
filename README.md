@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第九十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第九十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,17 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 94 阶段 · 用汇编定位定理检查的停止位置
+
+手写的 `lean-v5-check` 增加 [`--explain` 选项](tests/v5/DIAGNOSTICS.md)。它能标出检查停在类型还是证明体，显示相关引用名，并区分缺少可用声明、出现公理、归纳规则未获验证和内核拒绝等情况。以带 v5 样例的 Windows 便携版为例，在命令提示符中执行以下命令。
+
+```bat
+bin\lean-v5-check.exe --explain examples\v5\RelationForward.olean chained
+bin\lean-v5-check.exe --explain examples\v5\RelationForward.olean chained RelationTests=examples\v5\RelationTests.olean
+```
+
+第一次显示 `type`、`unresolved` 和 `RelationTests.Same`。第二次提供实际依赖，检查通过。用六个 Init 模块的 662 条定理复验，单独检查通过 71 条，加载导入后通过 260 条。两个配置分别保留了旧版的全部检查结果。剩余 402 条中，314 条停在归纳声明。可用[报告工具](tests/v5/explain_report.py)逐行对照新旧结论、汇总仍需实现的功能。
 
 ## 第 93 阶段 · 用手写汇编处理多进制整数
 

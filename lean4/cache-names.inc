@@ -234,15 +234,21 @@
     js .Lcx_bad
     jz .Lcx_cross
     test r13d,r13d                     # reject ambiguous providers
-    jnz .Lcx_bad
+    jnz .Lcx_ambiguous
     lea r13d,[r12+1]
     mov rdx,[rsp+32]
     resolution_copy rdx,rsp
     jmp .Lcx_cross
 .Lcx_found:
+    lea r11,[rip+.Lwhy_unresolved]     # used only on a zero return value
     mov eax,r13d
     jmp .Lcx_return
+.Lcx_ambiguous:
+    lea r11,[rip+.Lwhy_ambiguous]
+    xor eax,eax
+    jmp .Lcx_return
 .Lcx_bad:
+    lea r11,[rip+.Lwhy_resolution]
     xor eax,eax
 .Lcx_return:
     add rsp,72

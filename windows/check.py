@@ -455,6 +455,10 @@ def main():
                   "--scratch", work, timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         print(run(sys.executable, "-B", TESTS / "v5/proofs.py", out / "bin/lean-v5-check.exe",
                   out / "bin/mathlib-v5.exe", "--scratch", work, timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
+        for script in ("library_check.py", "explain.py"):
+            result = run(sys.executable, "-B", TESTS / "v5" / script, out / "bin/lean-v5-check.exe",
+                         "--scratch", work, timeout=SUITE_TIMEOUT)
+            print(result.stdout.decode().strip(), flush=True)
         mathlib(out, work)
         elan(out, work)
         runtime(out)

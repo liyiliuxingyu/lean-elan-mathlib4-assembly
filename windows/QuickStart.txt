@@ -22,6 +22,17 @@ Lean 4、Elan、Mathlib4 汇编移植  |  Windows x64
 
 预期分别输出 22 和 32。再次点“生成汇编”会用上方源码更新下方内容。下方有修改时窗口会先提示。遇到组装错误可以直接修正文本。
 
+复查一条跨模块定理
+
+在带 v5 样例的便携版中，先省略依赖，再指定依赖目录。第一条命令应返回 1 并显示
+issue、type、unresolved 和 RelationTests.Same。第二次检查应返回 0，无输出。
+
+  bin\lean-v5-check.exe --explain examples\v5\RelationForward.olean chained
+  set "LEAN_PATH=examples\v5"
+  bin\lean-v5-check.exe --explain examples\v5\RelationForward.olean chained --lean-path
+
+请在便携版根目录打开命令提示符执行，关闭该窗口即可结束这次环境变量设置。
+
 把两个字节拼成一个数
 
   examples\JoinBytes.exe 18 52

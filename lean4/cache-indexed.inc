@@ -30,6 +30,10 @@
 .equ IX_ALTCTOR,29                    # right constructor of a polymorphic variant
 .ifdef CACHE_V5
 .equ IX_BOUND_TEST,38                 # a closed, checked expression D -> D -> Prop
+.equ IX_IMAGE_SUM,39                   # the carrier of a two-constructor family
+.equ IX_IMAGE_DOMAIN,40                # the common constructor domain
+.equ IX_IMAGE_TAG,41                   # the selected constructor
+.equ BR_IMAGE,5                        # an indexed proposition, no computational rules
 .endif
 .equ IX_NAT,35                        # structurally checked Peano domain
 .equ IX_SUCC,36                       # that domain's second constructor
@@ -274,6 +278,10 @@
     cmp qword ptr [rax+16],1
     jne .Lix_expr_fail
     mov ecx,[rsp+8]
+.ifdef CACHE_V5
+    cmp ecx,IX_IMAGE_SUM
+    jae .Limage_constant
+.endif
     cmp ecx,IX_NAT
     je .Lle_nat
     cmp ecx,IX_SUCC

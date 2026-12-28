@@ -236,6 +236,10 @@
     mov ecx,BR_BYTES/8
     rep movsq
     inc qword ptr [rip+.Lbranches]
+.ifdef CACHE_V5
+    cmp qword ptr [r12+BR_SHAPE],BR_IMAGE
+    je .Limage_pick
+.endif
     cmp qword ptr [r12+BR_RIGHT_NAME],0
     jne .Lbr_pick
     imul rdx,qword ptr [rip+.Lrecords],REC_BYTES
@@ -308,4 +312,5 @@
 
 .ifdef CACHE_V5
 .include "cache-bound.inc"
+.include "cache-image.inc"
 .endif

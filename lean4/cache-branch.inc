@@ -249,6 +249,10 @@
     jne .Lix_bad
     mov [r13+XI_IND],rax
     mov [r13+XI_IND_CV],rdx
+.ifdef CACHE_V5
+    cmp qword ptr [rax+24],3
+    je .Lbr_two_or_more
+.endif
     cmp qword ptr [rax+16],1
     je .Lz_mono
 .Lbr_two_or_more:
@@ -274,6 +278,13 @@
     mov qword ptr [r12+BR_SHAPE],0
     mov qword ptr [r12+BR_THIRD_NAME],0
     mov qword ptr [r12+BR_THIRD],0
+.ifdef CACHE_V5
+    cmp qword ptr [rax+16],1
+    jne 1f
+    cmp qword ptr [rax+24],3
+    je .Limage_new
+1:
+.endif
     cmp qword ptr [rax+24],3
     je .Lle_new
     cmp qword ptr [rax+24],1         # no indices
@@ -336,6 +347,10 @@
 .Lbr_commit:
     inc qword ptr [rip+.Lbranches]
 .Lbr_pick:
+.ifdef CACHE_V5
+    cmp qword ptr [r12+BR_SHAPE],BR_IMAGE
+    je .Limage_pick
+.endif
     cmp qword ptr [rbp+REQUIRE_RECORD],REQUIRE_DATA
     je .Lbr_select                     # the caller also checks the descriptor
     cmp qword ptr [rbp+REQUIRE_RECORD],0
@@ -463,6 +478,10 @@
     mov rcx,[r12+BR_PARAMS]
     cmp [rbx+24],rcx
     jne .Lix_bad
+.ifdef CACHE_V5
+    cmp qword ptr [r12+BR_SHAPE],BR_IMAGE
+    je .Limage_eliminator
+.endif
     cmp qword ptr [r12+BR_SHAPE],BR_ORDER
     je .Lle_rules
     cmp qword ptr [rbx+32],1

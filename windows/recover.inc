@@ -194,6 +194,13 @@ rc_chars:   .ascii "0123456789abcdef"
 .Lrc_buffer:
     mov rdx,[rip+rc_size]
     shl rdx,5
+.ifdef RC_LISTING
+    # Up to fifteen raw bytes and two offsets per decoded instruction.
+    cmp dword ptr [rip+object_listing],0
+    je .Lrc_room
+    shl rdx,2
+.Lrc_room:
+.endif
     add rdx,65536
     mov eax,RC_MAX_TEXT
     cmp rdx,rax
@@ -222,6 +229,12 @@ rc_chars:   .ascii "0123456789abcdef"
     jmp .Lrc_save
 1:
 .endif
+.ifdef RC_LISTING
+    cmp dword ptr [rip+object_listing],0
+    je .Lrc_preamble
+    rcput list_title
+.Lrc_preamble:
+.endif
     rcput rc_preamble
     rcput rc_file
     rcput rc_quote_end
@@ -234,6 +247,11 @@ rc_chars:   .ascii "0123456789abcdef"
     lea rdx,[rip+rc_order]
     mov r12d,[rdx+rax*4]
     call .Lrc_section
+.ifdef RC_LISTING
+    cmp dword ptr [rip+object_listing],0
+    je .Lrc_next
+    call .Llist_relocs
+.endif
     jmp .Lrc_next
 
 .Lrc_save:

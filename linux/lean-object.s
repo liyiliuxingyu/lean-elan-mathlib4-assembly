@@ -7,6 +7,8 @@ help:
     .ascii "Usage: lean-object INPUT.o NEW.s   (use - for standard output)\n"
     .ascii "       lean-object --image INPUT.o NEW.s   (fixed COFF or ELF image)\n"
     .ascii "Trusted x64 objects only. Reassemble and compare before use.\n"
+# LLVM may still see a label difference as a relocatable expression.
+# Use OFFSET for these lengths so both assemblers load immediates.
 .equ HELP_N,.-help
 option: .asciz "--help"
 image_option: .asciz "--image"
@@ -49,12 +51,12 @@ _start:
     mov ecx,7
     repe cmpsb
     lea rsi,[rip+help]
-    mov edx,HELP_N
+    mov edx,OFFSET HELP_N
     mov edi,1
     je .Lwrite
 .Lusage:
     lea rsi,[rip+help]
-    mov edx,HELP_N
+    mov edx,OFFSET HELP_N
     jmp .Lerror
 .Largs:
     mov r15,[rsp+24]
@@ -175,18 +177,18 @@ _start:
 .Linput:
     cmp byte ptr [rip+image_mode],0
     lea rsi,[rip+image_bad]
-    mov edx,IMAGE_BAD_N
+    mov edx,OFFSET IMAGE_BAD_N
     jne .Lerror
     lea rsi,[rip+bad]
-    mov edx,BAD_N
+    mov edx,OFFSET BAD_N
     jmp .Lerror
 .Lspace:
     lea rsi,[rip+full]
-    mov edx,FULL_N
+    mov edx,OFFSET FULL_N
     jmp .Lerror
 .Lfile_error:
     lea rsi,[rip+failed]
-    mov edx,FAILED_N
+    mov edx,OFFSET FAILED_N
 .Lerror:
     mov edi,2
     mov eax,1

@@ -25,6 +25,12 @@ rc_nops:   .asciz "\t.nops "
 
 .text
 .Lrc_code:
+.ifdef RC_LISTING
+    cmp dword ptr [rip+object_listing],0
+    je .Lrc_no_title
+    call .Llist_code
+.Lrc_no_title:
+.endif
     # Pass 0 marks real instruction boundaries (1) and branch targets (2).
     # Pass 1 only writes labels at the intersection and rejects any target
     # which would have landed in the middle of another instruction.
@@ -74,6 +80,15 @@ rc_nops:   .asciz "\t.nops "
     cmp eax,[r13+RC_CODE_SIZE]
     ja .Lrc_bad
     mov [rip+rc_next],eax
+.ifdef RC_LISTING
+    cmp dword ptr [rip+rc_pass],0
+    je .Lrc_no_column
+    cmp dword ptr [rip+object_listing],0
+    je .Lrc_no_column
+    call .Llist_instruction
+    mov eax,[rip+rc_next]
+.Lrc_no_column:
+.endif
     cmp rbp,[rip+rc_endrel]
     jae .Lrc_no_reloc
     cmp [rbp],eax

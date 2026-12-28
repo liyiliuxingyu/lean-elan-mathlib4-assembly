@@ -5,6 +5,7 @@ comdlg32.dll	GetSaveFileNameW	Windows 2000 Professional	https://learn.microsoft.
 gdi32.dll	CreateFontW	Windows 2000 Professional	https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-createfontw
 gdi32.dll	DeleteObject	Windows 2000 Professional	https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-deleteobject
 kernel32.dll	CloseHandle	Windows 2000 Professional	https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-closehandle
+kernel32.dll	CopyFileW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-copyfilew
 kernel32.dll	CreateDirectoryW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createdirectoryw
 kernel32.dll	CreateFileMappingW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-createfilemappingw
 kernel32.dll	CreateFileW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
@@ -41,6 +42,7 @@ kernel32.dll	GetStdHandle	Windows 2000 Professional	https://learn.microsoft.com/
 kernel32.dll	GetTempFileNameW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettempfilenamew
 kernel32.dll	GetTempPathW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppathw
 kernel32.dll	GetTickCount	Windows 2000 Professional	https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-gettickcount
+kernel32.dll	GetWindowsDirectoryW	Windows 2000 Professional	https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getwindowsdirectoryw
 kernel32.dll	LocalFree	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-localfree
 kernel32.dll	MapViewOfFile	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-mapviewoffile
 kernel32.dll	MoveFileExW	Windows XP	https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw

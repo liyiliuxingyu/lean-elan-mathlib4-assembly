@@ -1,6 +1,6 @@
 LeanAsmBuild · Windows x64 本机编译工具
 
-需要现代 Windows x64。把两个压缩包完整解压到同一个父目录，形成并列的 Lean-4.39 和 Lean-Builder。
+需要现代 Windows x64。本目录与 Lean-4.39 放在同一个父目录。独立更新包使用 Lean-Builder-92 这个新目录名，可以和第 91 阶段的 Lean-Builder 并排存放。
 请保留各自目录内的文件布局。工具直接调用随包的 Lean、Clang、LLVM 和静态库，不调用系统的 Elan、Python 或 leanc。
 图形窗口
 
@@ -43,6 +43,7 @@ Lean 在编译期间可执行代码，请只处理可信输入。这个窗口是
   LeanAsmBuild.exe --via-object examples\Probe.lean Via
   LeanAsmBuild.exe --via-object-only examples\Identity.lean TheoryVia
   LeanAsmBuild.exe --roundtrip Via\Direct.obj Restored
+  LeanAsmBuild.exe --inspect Via\Direct.obj Inspect
   LeanAsmBuild.exe --object-only examples\Identity.lean Theory
   lean-v5-check.exe Theory\Program.olean --all
   LeanAsmBuild.exe --from-c Demo\Program.c FromC
@@ -76,8 +77,9 @@ Lean 在编译期间可执行代码，请只处理可信输入。这个窗口是
 --compare 按字节对比两个标准 AMD64 COFF 文件，仅忽略文件头第 4 至第 7 字节（偏移从 0 开始）的时间戳。
 --roundtrip 只需要本目录的 LeanAsmBuild.exe、lean-object.exe、lean-assemble.exe。
 输入已有的可信 COFF，输出 Direct.obj 副本、符号汇编 Program.s 和复核过的 Program.o，不调用 LLVM。
---via-object 与 --via-object-only 还用 Lean 编译源文件、Clang 生成 COFF、llvm-objdump 输出清单。
---via-object 用 Clang 驱动 LLD 链接，不会运行用户程序。只有生成汇编和写回目标文件两步可脱离 LLVM。
+--inspect 使用相同的三个程序核对 COFF，额外列出文件偏移、节内偏移、机器字节和重定位。
+--via-object 与 --via-object-only 使用 Lean 编译源文件，Clang 生成 COFF，lean-object --listing 输出清单。
+--via-object 用 Clang 驱动 LLD 链接，不会运行用户程序。已有受支持的 COFF 时，恢复汇编、写回目标、比较和输出清单都可独立完成。
 --from-c-via-object 与 --from-c-via-object-only 直接从本包生成的 C 起步，省去 Lean 编译。
 --from-c-only 与 --assemble-only 用 Clang 编译或组装后保留目标文件和清单，均不链接。
 --assemble-native-only 仅用驱动和 lean-assemble.exe 把还原的 .s 写成 Program.o，无须 Lean 或 LLVM。

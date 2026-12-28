@@ -14,6 +14,8 @@ help:
     .ascii "Usage: lean-assemble INPUT.s NEW.o\n"
     .ascii "       lean-assemble --check INPUT.s ORIGINAL.o\n"
     .ascii "Only trusted canonical assembly from lean-object is supported.\n"
+# LLVM may still see a label difference as a relocatable expression.
+# Use OFFSET for these lengths so both assemblers load immediates.
 .equ HELP_N,.-help
 option: .asciz "--help"
 compare:.asciz "--check"
@@ -57,12 +59,12 @@ _start:
     mov ecx,7
     repe cmpsb
     lea rsi,[rip+help]
-    mov edx,HELP_N
+    mov edx,OFFSET HELP_N
     mov edi,1
     je .Lwrite
 .Lusage:
     lea rsi,[rip+help]
-    mov edx,HELP_N
+    mov edx,OFFSET HELP_N
     jmp .Lerror
 .Lcheck:
     mov rdi,[rsp+16]
@@ -167,20 +169,20 @@ _start:
     repe cmpsb
     jne .Lmismatch
     lea rsi,[rip+image_same]
-    mov edx,IMAGE_SAME_N
+    mov edx,OFFSET IMAGE_SAME_N
     cmp byte ptr [rip+image_mode],0
     jne 1f
     lea rsi,[rip+same]
-    mov edx,SAME_N
+    mov edx,OFFSET SAME_N
 1:  mov edi,1
     jmp .Lwrite
 .Lmismatch:
     lea rsi,[rip+image_different]
-    mov edx,IMAGE_DIFF_N
+    mov edx,OFFSET IMAGE_DIFF_N
     cmp byte ptr [rip+image_mode],0
     jne .Lerror
     lea rsi,[rip+different]
-    mov edx,DIFFERENT_N
+    mov edx,OFFSET DIFFERENT_N
     jmp .Lerror
 
 # RDI input path. Return RAX pointer, RDX length, preserving R12-R15.
@@ -244,7 +246,7 @@ _start:
 
 .Linvalid:
     lea rsi,[rip+invalid]
-    mov edx,INVALID_N
+    mov edx,OFFSET INVALID_N
     mov edi,2
     mov eax,1
     syscall
@@ -265,15 +267,15 @@ _start:
     jmp .Lerror
 .Linput:
     lea rsi,[rip+bad]
-    mov edx,BAD_N
+    mov edx,OFFSET BAD_N
     jmp .Lerror
 .Lspace:
     lea rsi,[rip+full]
-    mov edx,FULL_N
+    mov edx,OFFSET FULL_N
     jmp .Lerror
 .Lfile_error:
     lea rsi,[rip+failed]
-    mov edx,FAILED_N
+    mov edx,OFFSET FAILED_N
 .Lerror:
     mov edi,2
     mov eax,1

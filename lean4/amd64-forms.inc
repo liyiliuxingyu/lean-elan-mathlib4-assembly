@@ -28,7 +28,11 @@
 .set _ev_len,0
 .set _ev_scale,0
 .set _ev_mask,0
+# Count emitted rows during macro expansion. The width of the .zero
+# padding may not yet be absolute in LLVM's integrated assembler.
+.set .Lenc_form_count,0
 .macro enc_row name,a,b,c,opcode,mode=0,ext=0,tail=0,d=0
+    .set .Lenc_form_count,.Lenc_form_count+1
 1:  .ascii "\name"
     .zero 16-(.-1b)
     .byte \a,\b,\c,\d
@@ -396,6 +400,6 @@ enc_row psrldq,X,I,0,P66+ESC+0x73,GROUP,3,1
 enc_row psllq,X,I,0,P66+ESC+0x73,GROUP,6,1
 enc_row pslldq,X,I,0,P66+ESC+0x73,GROUP,7,1
 .Lenc_forms_end:
-.if ((.Lenc_forms_end-.Lenc_forms)/28)>=4096
+.if .Lenc_form_count>=4096
     .error "x64 form index is full"
 .endif

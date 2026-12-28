@@ -214,6 +214,8 @@ def assemble(args, dst):
     for name in ("lean-object.exe", "lean-assemble.exe"):
         tool = checker.with_name(name)
         require(inspect(tool.read_bytes())[0] == "console", "expected console " + name)
+        if name == "lean-object.exe":
+            require(b"--listing INPUT.o" in tool.read_bytes(), "build the matching native listing reader first")
         copy(tool, name)
     for src, name in (("Builder-Guide.txt", "README.txt"), ("Builder-Test.cmd", "Builder-Test.cmd"),
                       ("Build-File.cmd", "Build-File.cmd"), ("Recover-Object.cmd", "Recover-Object.cmd")):
@@ -221,7 +223,8 @@ def assemble(args, dst):
         (dst / name).write_bytes(data)
     files = {p.relative_to(dst).as_posix(): hash_path(p) for p in sorted(dst.rglob("*")) if p.is_file()}
     info = dict(schema=1, target=TRIPLE_WIN, clang=version, compiler=offline["files"]["bin/lean.exe"],
-                sdk=SDK, recovery=1, via_object=1, studio=1, flags=options(utf8), files=files)
+                sdk=SDK, recovery=1, via_object=1, native_listing=1, studio=1,
+                flags=options(utf8), files=files)
     (dst / MANIFEST).write_bytes(canonical(info))
     print("Prepared", len(files), "files", flush=True)
 
@@ -239,6 +242,8 @@ def validate(info):
     if "via_object" in info:
         require(info["via_object"] == 1 and {"lean-object.exe", "lean-assemble.exe"} <= files.keys(),
                 "missing native COFF converters")
+    if "native_listing" in info:
+        require(info["native_listing"] == info.get("via_object") == 1, "missing native reader for listing")
     if "studio" in info or "LeanAsmStudio.exe" in files:
         require(info.get("studio") == info.get("via_object") == 1 and
                 {"LeanAsmStudio.exe", "examples/Probe.lean", "examples/Identity.lean"} <= files.keys(),

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第九十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第九十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,15 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 92 阶段 · 用汇编查看 Windows 目标文件
+
+将 Lean-Builder 生成的 `Direct.obj` 或 `Program.o` 拖到 [Inspect-Object.cmd](windows/Inspect-Object.cmd)。[LeanInspect](windows/INSPECT.md) 生成可重新组装的 `Program.s`，重新组装到 `Program.o` 并核对原始 COFF。随后，[手写 x64 程序](windows/listing.inc)列出每条指令在节内和文件内的位置、原始字节、指令文本，以及重定位字段和目标符号。
+
+- 单独查看受支持的目标文件只用三份汇编程序。运行 [打包器](windows/inspect_build.py) 可得到带示例、PE 检查报告和离线自测的独立工具包。用 [独立检查脚本](tests/export/native_listing_check.py) 可从 COFF 头和原始数据复核清单。
+- 本阶段[新编译的 Windows 驱动](windows/BUILDER.md#从-c-先生成目标文件)在 `--via-object` 以及相应的 C 输入路线使用手写清单。Lean 源码到 C、C 到目标文件和最终链接仍分别使用 Lean、Clang 和 LLD。第 91 阶段发布的整合包保留原有程序，[驱动更新包](windows/BUILDER.md#与第-91-阶段并排使用)使用单独目录。
+- 以 `mix x y = (x - y) * 3 + x` 为例，手写 UInt64 路线生成 362 字节的 COFF，经 C 编译的模块为 3,321 字节。两边各自恢复汇编并重新组装后，目标文件都与各自原件逐字节相同。把乘数改为 5，经 C 路线的函数和包装函数各有一条 `lea` 需要修改。加入命令行入口后，入口内联的计算也需修改。手改汇编后链接的程序与修改 Lean 后重新编译的程序逐字节相同，12 组输入得到相同结果。
+- Linux 侧增加了[用 LLVM 构建和运行三种 ELF 工具](linux/README.md#用-llvm-交叉构建三个-linux-工具)的入口。用 [编码表测试](tests/export/form_count_check.py) 可独立核对 GNU as 和 Clang 生成的 x64 指令表。
 
 ## 第 91 阶段 · 同时重建 Windows 上的 Lean 与 Elan
 

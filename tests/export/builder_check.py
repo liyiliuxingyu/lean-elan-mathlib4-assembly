@@ -123,12 +123,16 @@ def exercise(folder, out, everything=False):
             run("reject invalid object " + str(i), tool, "--recover", bad, path, status=1)
             check(bad.read_bytes() == invalid and not (path / "Program.o").exists(), "invalid object")
     via_result = None
+    native_listing = manifest.get("native_listing") == 1
+    native_folders = set()
+    native_reference = None
     if manifest.get("via_object") == 1:
         # The converted object, not the original Direct.obj, must feed the linker.
         via = out / "经过目标文件 & 汇编"
         log = run("Lean via direct COFF", tool, "--via-object", source, via, required=b"MATCH")
         steps = (b"LEAN   ", b"CLANG  Program.c -> Direct.obj", b"READ   Direct.obj -> Program.s",
-                 b"WRITE  Program.s -> Program.o", b"MATCH  AMD64", b"DUMP   ", b"LINK   Program.o")
+                 b"WRITE  Program.s -> Program.o", b"MATCH  AMD64",
+                 b"LIST   " if native_listing else b"DUMP   ", b"LINK   Program.o")
         order = [log.index(step) for step in steps]
         check(order == sorted(order) and b"ASM    " not in log, "unexpected compilation route")
         via_obj = same_object(via)
@@ -172,6 +176,19 @@ def exercise(folder, out, everything=False):
         check({p.name for p in isolated_out.iterdir()} == {"Direct.obj", "Program.o", "Program.s"}
               and all((isolated_out / k).read_bytes() == (via / k).read_bytes()
                       for k in ("Direct.obj", "Program.o", "Program.s")), "wrong round trip")
+        if native_listing:
+            from native_listing_check import check_listing
+            listed = out / "带位置的清单"
+            run("inspect without LLVM", driver, "--inspect", via / "Direct.obj", listed, required=b"LIST ")
+            same_object(listed)
+            obj, asm, text = [(listed / k).read_bytes() for k in
+                              ("Program.o", "Program.s", "Program.disasm.txt")]
+            coverage = check_listing(obj, asm, text)
+            check(coverage["instructions"] > 0 and coverage["relocations"] > 0, "empty native listing")
+            native_reference = builder.hash_path(listed / "Program.disasm.txt")
+            native_folders.add(via)
+            check(text == (via / "Program.disasm.txt").read_bytes(), "different via-object listing")
+            run("reject existing inspect", driver, "--inspect", via / "Direct.obj", listed, status=1)
         run("reject existing round trip", driver, "--roundtrip", via / "Direct.obj", isolated_out,
             status=1)
         run("reject invalid COFF", driver, "--roundtrip", via / "Program.s", "bad-round",
@@ -206,6 +223,8 @@ def exercise(folder, out, everything=False):
                       asm_obj, required=b"LINK   Program.o")
             check(b"WRITE  " in log and b"MATCH" not in log and b"ASM    " not in log and
                   (asm_obj / "Program.o").read_bytes() == via_obj, "unexpected native route")
+            if native_listing:
+                native_folders.add(c_obj)
             comparisons += [c_obj.name, asm_obj.name]
             routes += [("C via COFF", c_obj), ("native assembly", asm_obj)]
             for i, (flag, src, stage) in enumerate((
@@ -221,6 +240,8 @@ def exercise(folder, out, everything=False):
                       "bad object-only route", flag)
                 if i < 2:
                     same_object(path)
+                if i == 1 and native_listing:
+                    native_folders.add(path)
                 if i == 3:
                     check({p.name for p in path.iterdir()} == {"Program.s", "Program.o"} and
                           (path / "Program.o").read_bytes() == via_obj, "native only output")
@@ -239,8 +260,10 @@ def exercise(folder, out, everything=False):
     for path in [out / mode for mode in comparisons]:
         run("compare " + path.name, tool, "--compare", target / "Program.o", path / "Program.o",
             required=b"MATCH")
-        check(outputs["Program.disasm.txt"] == builder.hash_path(path / "Program.disasm.txt"),
-              "listing differs", path)
+        # Both readers must agree on the COFF bytes above. Compare listing text
+        # with the exact reference for the formatter used on this route.
+        expected = native_reference if path in native_folders else outputs["Program.disasm.txt"]
+        check(expected == builder.hash_path(path / "Program.disasm.txt"), "listing differs", path)
     args = [str(n) for n in (*range(256), 256, 257, 65535, 1 << 32, 1 << 63, 2**64-1)]
     oracle = run("bundled native reference", kit / "bin/Everything.exe", *args)
     check(len(oracle.splitlines()) == len(args), "reference row count")

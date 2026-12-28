@@ -11,6 +11,19 @@
 3. 在新建的 `Build-数字-数字` 目录里查看各阶段文件。需要运行时自行启动 `Program.exe`。
 4. 手里已有同工具链生成的可信 `.o` 或 `.obj` 时，拖到 [Recover-Object.cmd](Recover-Object.cmd)。打开新建的 `Recovered-数字-数字`，查看 `Program.s` 和核对用的 `Program.o`。
 
+## 与第 91 阶段并排使用
+
+先完整解压第 91 阶段整合包。在其 `LeanAsm` 目录内解压 `Lean-Builder-92-Windows-x64.zip`，使新目录 `Lean-Builder-92` 与 `Lean-4.39` 和 `Lean-Builder` 同级。启动 `Lean-Builder-92\LeanAsmStudio.exe`。旧驱动、原有测试入口和校验清单保持原样，新目录使用自己的 `BUILDER.json`。
+
+在源码仓库根目录，开发者可以用 Windows x64 上的 GNU as、ld 和 Python 3.11 以上版本运行[更新脚本](inspect_upgrade.py)。脚本先核对完整 ZIP 和原构建清单，再构建三份程序，生成独立 ZIP 并重读全部文件。输出 ZIP 和中间目录须为新路径。
+
+```powershell
+python -B windows/inspect_upgrade.py --base ..\Stage91\LeanAsm-Windows-Complete-x64.zip `
+  --scratch ..\NewDriver --archive ..\Lean-Builder-92-Windows-x64.zip
+```
+
+如只需查看目标文件，使用 [LeanInspect 独立包](INSPECT.md) 即可。该包的 PE 静态检查和自测以 Windows 7 x64 为目标，完整 Studio 编译工具仍需要现代 Windows x64。
+
 ## 在窗口里编译
 
 双击 `Lean-Builder\LeanAsmStudio.exe`，选“有 main 的程序”预览 `Probe.lean`。保留两个勾选，点“开始构建”。完成后点“汇编”查看可重新组装的 `Program.s`，点“反汇编”查看带重定位的指令清单。点“打开输出目录”可找到 `Program.exe`。可拖动边框放大预览，或最大化窗口。
@@ -37,6 +50,7 @@ LeanAsmBuild.exe --via-object examples\Probe.lean Via
 Via\Program.exe 65 97
 LeanAsmBuild.exe --via-object-only examples\Identity.lean TheoryVia
 LeanAsmBuild.exe --roundtrip Via\Direct.obj Round
+LeanAsmBuild.exe --inspect Via\Direct.obj WithListing
 LeanAsmBuild.exe --object-only examples\Identity.lean Theory
 lean-v5-check.exe Theory\Program.olean --all
 LeanAsmBuild.exe --from-c Demo\Program.c FromC
@@ -62,9 +76,11 @@ Program.lean → Program.c → Direct.obj → Program.s → Program.o → Progra
                               └────── 逐字节核对 ────────┘
 ```
 
-`--via-object` 在新目录里把 Lean 编译成 C，让 Clang 用 `-c` 生成 `Direct.obj`。[手写 COFF 读取器](lean-object.s)恢复节、符号、指令和重定位。[手写汇编器](lean-assemble.s)独立计算指令与节布局，写出 `Program.o`。驱动在内存中核对两个文件，只忽略 COFF 时间戳。随后用 `llvm-objdump` 输出阅读清单，让 Clang 驱动 LLD 从新的 `Program.o` 链接程序。`--via-object-only` 到清单为止，适用于无 `main` 的模块。
+`--via-object` 在新目录里把 Lean 编译成 C，让 Clang 用 `-c` 生成 `Direct.obj`。[手写 COFF 读取器](lean-object.s)恢复节、符号、指令和重定位。[手写汇编器](lean-assemble.s)独立计算指令与节布局，写出 `Program.o`。驱动在内存中核对两个文件，只忽略 COFF 时间戳。本阶段构建的驱动随后用 `lean-object.exe --listing` 从 `Program.o` 生成阅读清单，再让 Clang 驱动 LLD 链接程序。`--via-object-only` 到清单为止，适用于无 `main` 的模块。
 
-已有 `.o` 时，`--roundtrip` 只需同目录的 `LeanAsmBuild.exe`、`lean-object.exe` 和 `lean-assemble.exe`。输出为输入副本 `Direct.obj`、`Program.s` 和 `Program.o`，无需 Lean 或 LLVM。它只负责恢复、重组和比较，不链接、不运行。`--recover` 保留 LLVM 的对照路径。手写读写器遇到不支持的指令或布局时返回失败，并停止后续步骤。支持范围见[便携汇编器](../tools/RECOVERY.md#windows-便携汇编器)。
+版本识别可用 `LeanAsmBuild.exe --help` 查找 `--inspect`。第 91 阶段整合包沿用原版驱动，用 `llvm-objdump` 输出清单。请将本阶段驱动和支持 `--listing` 的读取器配套构建。已有整合包的用户可用 [LeanInspect 独立包](INSPECT.md) 查看之前生成的文件。
+
+已有 `.o` 时，`--roundtrip` 只需同目录的 `LeanAsmBuild.exe`、`lean-object.exe` 和 `lean-assemble.exe`。输出为输入副本 `Direct.obj`、`Program.s` 和 `Program.o`，无需 Lean 或 LLVM。它只负责恢复、重组和比较。`--inspect` 追加 [Program.disasm.txt](listing.inc)，显示文件偏移、节内偏移、机器字节和符号重定位。两条路线都不会链接或运行输入。`--recover` 保留 LLVM 的对照路径。手写读写器遇到不支持的指令或布局时返回失败，并停止后续步骤。支持范围见[便携汇编器](../tools/RECOVERY.md#windows-便携汇编器)。
 
 ## 直接输入 C 或汇编
 
@@ -79,7 +95,7 @@ Program.lean → Program.c → Direct.obj → Program.s → Program.o → Progra
 | Lean 检查与生成代码 | `Program.olean`、`Program.ilean`、`Program.c` | 前两个保留模块和交互信息。定理的证明体在生成 C 时通常会被擦除。 |
 | Clang 生成汇编 | `Program.s` | 保留汇编器所需的节、符号、对齐和重定位指令。可单独用 `--assemble` 重新组装并链接。 |
 | 组装与直接编译对照 | `Program.o`、`Direct.obj` | 前者从汇编组装，后者从同一份 C 直接编译。两边使用相同目标和优化选项。比较只忽略 COFF 文件头偏移 4 到 7 的时间戳，不改写输入。 |
-| 反汇编 | `Program.disasm.txt` | 使用 `llvm-objdump -dr`，便于对照机器指令和重定位。缺少重新组装所需的完整节说明。 |
+| 反汇编 | `Program.disasm.txt` | `--inspect`、`--via-object`、`--from-c-via-object` 及它们的仅生成目标文件模式使用手写清单。`--disassemble` 等其他路线保留 `llvm-objdump -dr`。重新组装请用 `Program.s`。 |
 | 从 COFF 还原汇编 | `Direct.obj`、`Program.s`、`Program.o` 和阅读清单 | `--recover` 复制输入，生成可组装的汇编，调用汇编器重建目标并核对字节。成功时显示 `MATCH`。 |
 | 链接 | `Program.exe` | 链接使用 `Program.o` 和静态库。仅构建时不会自动运行程序。 |
 
@@ -87,7 +103,7 @@ Program.lean → Program.c → Direct.obj → Program.s → Program.o → Progra
 
 ## 从目标文件还原
 
-[手写驱动](recover.inc)调用随包的 LLVM 23 解码 x86-64 指令。[COFF 读取器](recover-coff.inc)检查文件布局、节、符号和重定位，[代码生成器](recover-code.inc)给跳转目标建立局部标签并生成 Intel 语法汇编。单文件操作无需 Python、Lean 源码或 C 源码。输出的 `Direct.obj` 是输入副本。数据节可以包含字节字面量，代码节使用指令和对齐伪指令。
+`--recover` 的[手写驱动](recover.inc)调用随包的 LLVM 23 解码 x86-64 指令。[COFF 读取器](recover-coff.inc)检查文件布局、节、符号和重定位，[代码生成器](recover-code.inc)给跳转目标建立局部标签并生成 Intel 语法汇编。单文件操作无需 Python、Lean 源码或 C 源码。输出的 `Direct.obj` 是输入副本。数据节可以包含字节字面量，代码节使用指令和对齐伪指令。
 
 只接受本项目工具链产生的、保留符号表和重定位的可信 AMD64 COFF 模块。遇到不支持的布局、指令或重定位时，应检查返回码及 `MATCH`，丢弃失败输出。不要输入 EXE、DLL、ELF 或来历不明的文件。库模块没有 `main` 时，完成 `--recover` 即可。`--assemble` 还会尝试链接，需要程序入口和相应依赖。
 

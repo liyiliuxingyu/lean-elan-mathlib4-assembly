@@ -2,7 +2,11 @@
 
 本目录把上游汇编移植工程的三个部分编成原生 64 位 Windows 命令，另外提供中文窗口和离线自测。主程序、窗口、自测和 COFF 写入器都用 GNU 汇编实现。Python 负责构建和开发测试。`compare.py` 中的 C 程序只用于调用两条路线生成的函数。
 
+只想看已有的目标文件时，可以用 [LeanInspect](INSPECT.md)。将本项目 Lean-Builder 生成的 `.obj` 或 `.o` 拖到独立包里的 `Inspect-Object.cmd`。三份 EXE 即可恢复汇编、重组 COFF、比较并显示带原始字节的指令清单。运行独立包里的 `Win7-Test.cmd` 可用样例检查跳转、重定位、改写保护和逐字节比较。
+
 现代 Windows x64 建议从[离线整合包](COMPLETE.md)开始。完整解压后可双击 `Test-All.cmd`。打开 [Lean-Builder\\LeanAsmStudio.exe](BUILDER.md#在窗口里编译) 可拖入一个 `.lean`、`.c`、`.s`、`.o` 或 `.obj` 文件，选择构建方式，在同一个窗口读源码、汇编和反汇编。也可以把自己的 Lean 文件拖到 `Lean-Builder\Build-File.cmd`，生成 C、汇编、目标文件和本机程序。把同工具链生成的可信 `.o` 或 `.obj` 拖到 [Recover-Object.cmd](Recover-Object.cmd)，可还原汇编并重新组装核对。`Kernel-Replay` 可以用重建的上游内核重新检查证明体。Windows 7 的兼容检查只覆盖其中的 `LeanAsm-Windows-x64` 便携目录。
+
+第 92 阶段的 [Studio 驱动更新](BUILDER.md#与第-91-阶段并排使用)可以与上一版并排放置。默认经目标文件的编译路线增加手写指令清单，窗口中的“反汇编”可查看原始字节和地址。单独使用 `--inspect` 时无需加载 Lean 和 LLVM。
 
 第 91 阶段的[整合包](COMPLETE.md#从已验收的整合包更新)同时带有两套重建工具。最后两组自测从 13,111 份汇编生成十个程序，并将摘要写入两个独立的 `Run-*` 目录。两套链接布局只适用于本版的固定程序。自己的 Lean 源码由窗口调用配套的 Clang 和 LLVM 处理。
 

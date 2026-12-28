@@ -3,7 +3,14 @@
 # No shell, response-file argument supplied by the user, or system toolchain.
 # The output directory must be new. Never run the resulting program here.
 .intel_syntax noprefix
+.ifdef INSPECT_ONLY
+.section .rdata,"dr"
+input_s:  .short 80,114,111,103,114,97,109,46,115,0
+input_o:  .short 80,114,111,103,114,97,109,46,111,0
+direct_o: .short 68,105,114,101,99,116,46,111,98,106,0
+.else
 .include "build-args.inc"
+.endif
 
 .equ MODE_LINK,0
 .equ MODE_COMPILE,1
@@ -21,6 +28,7 @@
 .equ MODE_C_ONLY,13
 .equ MODE_C_VIA,14
 .equ MODE_C_VIA_ONLY,15
+.equ MODE_INSPECT,16
 .equ CAP,1024
 .equ CHUNK,65536
 .bss
@@ -49,9 +57,16 @@ right:      .skip CHUNK
 .section .rdata,"dr"
 .balign 8
 input_names:
+.ifdef INSPECT_ONLY
+    .zero 8 * MODE_ROUNDTRIP
+    .quad direct_o,0,input_s
+    .zero 8 * (MODE_INSPECT - MODE_NATIVE_ONLY - 1)
+    .quad direct_o
+.else
     .quad input_lean,input_lean,input_s,input_o,0,input_c,direct_o
     .quad input_lean,input_lean,direct_o
-    .quad input_s,input_s,input_s,input_c,input_c,input_c
+    .quad input_s,input_s,input_s,input_c,input_c,input_c,direct_o
+.endif
 inherit: .long 24,0
          .quad 0
          .long 1,0
@@ -67,17 +82,27 @@ opt_c_via_only: .asciz "--from-c-via-object-only"
 opt_via:     .asciz "--via-object"
 opt_via_only:.asciz "--via-object-only"
 opt_round:   .asciz "--roundtrip"
+opt_inspect: .asciz "--inspect"
 opt_native:  .asciz "--assemble-native"
 opt_native_only: .asciz "--assemble-native-only"
 opt_asm_only: .asciz "--assemble-only"
 opt_help:    .asciz "--help"
 usage:
+.ifdef INSPECT_ONLY
+    .ascii "LeanInspect / Windows x64\r\n"
+    .ascii "  LeanInspect [--inspect] file.o NEW_DIR   restore, reassemble, compare and list\r\n"
+    .ascii "  LeanInspect --roundtrip file.o NEW_DIR   same, without listing\r\n"
+    .ascii "  LeanInspect --assemble-native-only restored.s NEW_DIR   write Program.o\r\n"
+    .ascii "  LeanInspect --compare A.o B.o            ignore only COFF timestamps\r\n"
+    .asciz "Use trusted Lean-Builder AMD64 COFF input. No code is executed from the object.\r\n"
+.else
     .ascii "LeanAsmBuild / Windows x64\r\n"
     .ascii "  LeanAsmBuild source.lean NEW_DIR            emit code and link Program.exe\r\n"
     .ascii "  LeanAsmBuild --object-only source.lean NEW_DIR    stop after COFF check\r\n"
     .ascii "  LeanAsmBuild --via-object source.lean NEW_DIR   C -> COFF -> ASM -> COFF -> EXE\r\n"
     .ascii "  LeanAsmBuild --via-object-only source.lean NEW_DIR stop before linking\r\n"
     .ascii "  LeanAsmBuild --roundtrip file.o NEW_DIR    COFF -> ASM -> COFF, no LLVM\r\n"
+    .ascii "  LeanAsmBuild --inspect file.o NEW_DIR      round trip and annotated listing, no LLVM\r\n"
     .ascii "  LeanAsmBuild --from-c source.c NEW_DIR     start at generated C\r\n"
     .ascii "  LeanAsmBuild --from-c-only source.c NEW_DIR     stop before linking\r\n"
     .ascii "  LeanAsmBuild --from-c-via-object source.c NEW_DIR   COFF -> ASM -> COFF -> EXE\r\n"
@@ -90,6 +115,7 @@ usage:
     .ascii "  LeanAsmBuild --recover file.o NEW_DIR      restore Intel ASM and check COFF\r\n"
     .ascii "  LeanAsmBuild --compare A.o B.o             ignore only COFF timestamps\r\n"
     .asciz "Only build trusted input. Each new build uses the module name Program.\r\n"
+.endif
 bad_path: .asciz "Cannot use input, tool or destination path. Use a new, short local folder.\r\n"
 bad_copy: .asciz "Cannot stage input. Check the input file and write permission.\r\n"
 bad_launch: .asciz "Could not start or wait for the selected tool. Check both extracted folders.\r\n"
@@ -108,13 +134,18 @@ step_restore: .asciz "READ   Direct.obj -> Program.s (lean-object)\r\n"
 step_portable: .asciz "WRITE  Program.s -> Program.o (lean-assemble)\r\n"
 step_direct: .asciz "CHECK  Program.c -> Direct.obj\r\n"
 step_dump: .asciz "DUMP   Program.o -> Program.disasm.txt\r\n"
+step_list: .asciz "LIST   Program.o -> Program.disasm.txt (lean-object)\r\n"
 step_link: .asciz "LINK   Program.o + Lean assembly libraries -> Program.exe\r\n"
 # The only substitutions are absolute paths obtained from Windows.
 # @ = builder, # = fresh output, ? = Windows. No input is re-scanned.
 env_spec:
     .asciz "HOME=#"
     .asciz "LEAN_NUM_THREADS=2"
+.ifdef INSPECT_ONLY
+    .asciz "PATH=?\\System32"
+.else
     .asciz "PATH=@\\llvm\\bin;?\\System32"
+.endif
     .asciz "SystemRoot=?"
     .asciz "TEMP=#"
     .asciz "TMP=#"
@@ -122,13 +153,16 @@ env_spec:
     .asciz "USERPROFILE=#"
     .asciz "WINDIR=?"
     .byte 0
+.ifndef INSPECT_ONLY
 lean_tool:  .asciz "@\\..\\Lean-4.39\\bin\\lean.exe"
 cc_tool:    .asciz "@\\llvm\\bin\\clang.exe"
 ld_tool:    .asciz "@\\llvm\\bin\\clang++.exe"
 dump_tool:  .asciz "@\\llvm\\bin\\llvm-objdump.exe"
+.endif
 reader_tool: .asciz "@\\lean-object.exe"
 writer_tool: .asciz "@\\lean-assemble.exe"
 read_flags:  .asciz "Direct.obj Program.s"
+list_flags:  .asciz "--listing Program.o Program.disasm.txt"
 write_flags: .asciz "Program.s Program.o"
 lean_flags: .asciz "-j2 --root=. -o Program.olean -i Program.ilean -c Program.c Program.lean"
 dump_flags: .asciz "-dr --x86-asm-syntax=intel Program.o"
@@ -175,11 +209,21 @@ win_start:
     say usage
     jmp .Lok
 .Lbuild_args:
+.ifdef INSPECT_ONLY
+    mov r12d,MODE_INSPECT
+.else
     xor r12d,r12d
+.endif
     cmp dword ptr [rip+argc],3
     je .Largs
     cmp dword ptr [rip+argc],4
     jne .Lusage
+.ifdef INSPECT_ONLY
+    option opt_compare,MODE_CMP
+    option opt_round,MODE_ROUNDTRIP
+    option opt_inspect,MODE_INSPECT
+    option opt_native_only,MODE_NATIVE_ONLY
+.else
     option opt_compile,MODE_COMPILE
     option opt_asm,MODE_ASM
     option opt_dump,MODE_DUMP
@@ -192,9 +236,11 @@ win_start:
     option opt_via,MODE_VIA
     option opt_via_only,MODE_VIA_ONLY
     option opt_round,MODE_ROUNDTRIP
+    option opt_inspect,MODE_INSPECT
     option opt_native,MODE_NATIVE
     option opt_native_only,MODE_NATIVE_ONLY
     option opt_asm_only,MODE_ASM_ONLY
+.endif
     jmp .Lusage
 .Largs:
     mov eax,[rip+argc]
@@ -271,11 +317,17 @@ win_start:
     call CopyFileW
     test eax,eax
     jz .Lcopy_error
+.ifdef INSPECT_ONLY
+    cmp r12d,MODE_NATIVE_ONLY
+    je .Lnative_input
+.else
     cmp r12d,MODE_DUMP
     je .Ldump
     cmp r12d,MODE_RECOVER
     je .Lrecover
     cmp r12d,MODE_ROUNDTRIP
+    je .Lportable_round
+    cmp r12d,MODE_INSPECT
     je .Lportable_round
     cmp r12d,MODE_NATIVE
     je .Lnative_input
@@ -302,6 +354,7 @@ win_start:
 .Lvia_object:
     say step_obj
     tool cc_tool,direct_flags
+.endif
 .Lportable_round:
     # No fallback to Clang's assembler. Only the new object may be linked.
     say step_restore
@@ -312,6 +365,7 @@ win_start:
     # A standalone .s input has no reference COFF. Do not claim a MATCH.
     cmp r12d,MODE_NATIVE_ONLY
     je .Lround_done
+.ifndef INSPECT_ONLY
     cmp r12d,MODE_NATIVE
     je .Ldump
     jmp .Lverify_object
@@ -329,16 +383,40 @@ win_start:
     je .Lverify_object
     say step_direct
     tool cc_tool,direct_flags
+.endif
 .Lverify_object:
     lea r13,[rip+input_o]
     lea r14,[rip+direct_o]
     call .Lcheck_pair
     say ok_pair
+    cmp r12d,MODE_INSPECT
+    je .Lnative_listing
+.ifndef INSPECT_ONLY
+    cmp r12d,MODE_VIA
+    je .Lnative_listing
+    cmp r12d,MODE_VIA_ONLY
+    je .Lnative_listing
+    cmp r12d,MODE_C_VIA
+    je .Lnative_listing
+    cmp r12d,MODE_C_VIA_ONLY
+    je .Lnative_listing
     cmp r12d,MODE_ROUNDTRIP
     jne .Ldump
+.endif
 .Lround_done:
     say ok_round
     jmp .Lok
+.Lnative_listing:
+    # Restrict the native decoder to objects it has already recovered and
+    # reassembled. An arbitrary standalone --disassemble keeps its old path.
+    say step_list
+    tool reader_tool,list_flags
+.ifndef INSPECT_ONLY
+    cmp r12d,MODE_VIA
+    je .Llink
+    cmp r12d,MODE_C_VIA
+    je .Llink
+    jmp .Lobject
 .Ldump:
     say step_dump
     lea rcx,[rip+listing]
@@ -370,10 +448,12 @@ win_start:
     je .Lobject
     cmp r12d,MODE_RECOVER
     je .Lobject
+.Llink:
     say step_link
     tool ld_tool,link_flags
     say ok_exe
     jmp .Lok
+.endif
 .Lobject:
     say ok_object
     jmp .Lok
@@ -623,4 +703,6 @@ win_start:
     add rsp,56
     ret
 
+.ifndef INSPECT_ONLY
 .include "recover.inc"
+.endif

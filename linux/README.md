@@ -25,6 +25,24 @@ sh LeanAsm-Linux-x64/check.sh
 
 包内 `bin/lean-runtime-check` 独立验证闭包、引用计数、惰性值和 [UTF-8 字符串](../lean4/string-core.md)。使用 `bin/lean-runtime-check strings` 仅测试字符串。`make -C linux test-strings` 另检查两个错误入口。运行 `make -C linux test-closure` 还会检查五个错误入口。与官方 Lean 的对照步骤见[闭包调用](../lean4/closure.md)。
 
+## 用 LLVM 交叉构建三个 Linux 工具
+
+已有 Clang 和 LLD 时，可从 Windows 或 Linux 构建独立的 `lean-object`、`lean-assemble` 和 `lean-pack`。三者直接使用 Linux x86-64 系统调用，无需 C 运行库。此命令只构建这三个 ELF64 程序。完整便携包仍用上面的 GNU Make 入口。
+
+```sh
+python3 -B linux/llvm_tools.py --out ../LinuxTools
+```
+
+在 Windows 上可改用 `python`，并用 `--clang` 和 `--lld` 指定 `clang.exe` 和 `ld.lld.exe` 的位置。构建后把三个程序和 `SHA256SUMS.txt` 放在 Linux x86-64 上同一个目录中。确认文件来自自己的构建，回到同版本源码根目录运行
+
+```sh
+(cd ../LinuxTools && sha256sum -c SHA256SUMS.txt)
+chmod +x ../LinuxTools/lean-object ../LinuxTools/lean-assemble ../LinuxTools/lean-pack
+python3 -B linux/llvm_tools.py --check ../LinuxTools
+```
+
+[验证脚本](llvm_tools.py)检查 ELF 入口、可执行段、静态链接和摘要，再实际运行三个帮助入口及四组测试。测试覆盖还原、重组、固定布局和静态库。仅检查二进制格式无法发现所有运行时错误。例如 Intel 语法里的标签差值用作立即数时，显式的 `OFFSET` 可以避免汇编器把长度解释成内存地址。
+
 ## 从目标文件还原 Intel 汇编
 
 在已解压的便携包里运行下面的命令。输出名必须未被占用。把文件名换成 `-` 会写入标准输出。

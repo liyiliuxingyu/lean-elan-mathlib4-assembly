@@ -1,6 +1,21 @@
 # 接续说明
 
-当前基线是第九十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第九十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 92 阶段的独立核对
+
+在 Windows x64 上，准备 Python 和 MinGW 的 GNU as、ld。以下命令使用全新的输出目录。完整驱动打包时先用当前版本的 `windows/build.py` 构建工具，确认 `lean-object.exe --help` 含 `--listing`。
+
+```powershell
+python -B windows/inspect_build.py --out ..\InspectBuild
+$kit = '..\InspectBuild\LeanInspect-Windows-x64'
+& "$kit\Win7-Test.cmd" --batch
+python -B tests/export/native_listing_check.py --kit $kit --out ..\InspectReport
+```
+
+可在最后一条命令后追加本地 Lean-Builder 生成的可信模块路径。检查器根据 COFF 节表、代码和每个重定位条目独立核对清单。更改 [listing.inc](windows/listing.inc) 后，也要复测 [完整驱动](tests/export/builder_check.py)。[共享解码循环](lean4/recover-x64.inc) 中的清单调用仅在 Windows 读取器定义 `RC_LISTING` 时组装。Linux 路线继续生成 ELF 汇编。
+
+修改 [x64 编码表](lean4/amd64-forms.inc) 时，在具备 GNU as 和 Clang 的开发机上运行 `python -B tests/export/form_count_check.py --out ../FormCount`。可用 `--gas` 和 `--clang` 指定程序路径。该测试核对两份表的内容、每条记录的 28 字节长度和 4096 条上限。超出 12 位索引可用范围时，两种汇编器都必须拒绝输入。
 
 ## 两个平台的入口
 
@@ -8,7 +23,7 @@
 
 `--disassemble-u64-o` 从同平台的直接输出恢复 GNU 汇编。改动指令选择、栈布局或封装格式时，同步检查 [编码器](lean4/uint64-x64.inc)、[读取器](lean4/uint64-decode.inc) 和[往返测试](tests/uint64/recover.py)。两端都应先核对汇编文本，再实际链接并运行。
 
-[一键重建 Elan](windows/ELAN-ASSEMBLY.md#一键重建与独立链接)另有 176 个 MinGW 输入。修改 x87、COFF 内嵌常量、归档清单或链接器打包后，用 [启动对象复验](tests/export/elan_startup_check.py) 核对 785 份汇编及 178 个链接输入、EXE、28 项离线记录。`--stream` 导出的指令流排除两条已检查的 `.quad`。仅额外启用 Elan 代理和 `--elan-rebuild` 生成整合包时，复测下载包解压后的 [六组测试](tests/export/combined_check.py)。
+[一键重建 Elan](windows/ELAN-ASSEMBLY.md#一键重建与独立链接)另有 176 个 MinGW 输入。修改 x87、COFF 内嵌常量、归档清单或链接器打包后，用 [启动对象复验](tests/export/elan_startup_check.py) 核对 785 份汇编及 178 个链接输入、EXE、28 项离线记录。`--stream` 导出的指令流排除两条已检查的 `.quad`。仅额外启用 Elan 代理和 `--elan-rebuild` 时，复测解压后的 [六组测试](tests/export/combined_check.py)。同时包含 Lean 重建包时应通过七组测试。
 
 [Windows Elan 归档](tools/PACK.md#重建-windows-elan-的链接输入)支持 148 个项目库、12 个带双索引的标准库和 2 个导入库。更改 [组装计划](lean4/pack-elan.inc) 或 [符号目录](lean4/pack-coff-index.inc) 后，两端都要运行 [pack_check.py](tests/export/pack_check.py) 和完整 `--elan`，再用 [elan_pack_check.py](tests/export/elan_pack_check.py) 核对 167 个结果、链接后的程序和命令行测试。
 

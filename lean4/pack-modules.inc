@@ -171,7 +171,8 @@ pk_empty:       .byte 0
     mov edx,PK_TABLE
     call .Lpk_read
     mov [rip+pk_table_size],rax
-    cmp eax,PK_HEADER
+    # Explicit immediate for LLVM as well as GNU as. PK_HEADER is a label difference.
+    cmp eax,OFFSET PK_HEADER
     jbe .Lpk_meta
     lea rsi,[rip+pk_table_key]
     call .Lpk_digest_field
@@ -182,7 +183,7 @@ pk_empty:       .byte 0
     jne .Lpk_meta
     lea rsi,[rip+pk_header]
     lea rdi,[rip+pk_table]
-    mov ecx,PK_HEADER
+    mov ecx,OFFSET PK_HEADER
     repe cmpsb
     jne .Lpk_meta
     mov [rip+pk_next],rdi

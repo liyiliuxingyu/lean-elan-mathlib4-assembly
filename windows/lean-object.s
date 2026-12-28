@@ -4,6 +4,7 @@
 .intel_syntax noprefix
 .equ LEANASM_COFF,1
 .equ RC_PORTABLE,1
+.equ RC_LISTING,1
 
 .bss
 .balign 8
@@ -13,12 +14,16 @@ written:       .skip 4
 got_left:      .skip 4
 object_argc:   .skip 4
 object_image:  .skip 4
+object_listing: .skip 4
 
 .section .rdata,"dr"
 object_help:
     .ascii "Usage: lean-object.exe INPUT.o NEW.s   (use - for standard output)\r\n"
+    .ascii "       lean-object.exe --listing INPUT.o NEW.txt   (offsets, code and relocations)\r\n"
     .ascii "       lean-object.exe --image INPUT.o NEW.s   (fixed COFF or ELF image)\r\n"
     .asciz "Trusted x64 objects only. Reassemble and compare before use.\r\n"
+object_list: .short 45,45,108,105,115,116,105,110,103,0
+object_list_ok: .asciz "Wrote a listing for reading. Use ordinary mode for reassembly.\r\n"
 object_img: .short 45,45,105,109,97,103,101,0
 object_option: .short 45,45,104,101,108,112,0
 object_img_bad: .asciz "Cannot recover image. Expected a supported x64 COFF or ELF object.\r\n"
@@ -43,9 +48,18 @@ win_start:
     lea rsi,[rip+object_img]
     mov ecx,8
     repe cmpsw
+    jne .Ltry_list
+    mov dword ptr [rip+object_image],1
+    jmp .Loption
+.Ltry_list:
+    mov rdi,[rax+8]
+    lea rsi,[rip+object_list]
+    mov ecx,10
+    repe cmpsw
     lea rsi,[rip+object_help]
     jne .Lerror
-    mov dword ptr [rip+object_image],1
+    mov dword ptr [rip+object_listing],1
+.Loption:
     add rax,8
     jmp 1f
 2:  cmp dword ptr [rip+object_argc],3
@@ -67,6 +81,9 @@ win_start:
 
 .Lsuccess:
     lea rsi,[rip+object_ok]
+    cmp dword ptr [rip+object_listing],0
+    je .Lprint_ok
+    lea rsi,[rip+object_list_ok]
 .Lprint_ok:
     mov ecx,-11
     call .Lsay
@@ -120,4 +137,5 @@ win_start:
 
 .include "lean4/amd64-decode.inc"
 .include "recover.inc"
+.include "listing.inc"
 .include "lean4/image-dump.inc"

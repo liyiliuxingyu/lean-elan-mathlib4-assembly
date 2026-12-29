@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 115 阶段在两端共用新的 x64 指令和 COFF 扩展重定位检查。Linux 下可用 `python3 tests/export/self_image_check.py /path/to/bin/lean-object /path/to/bin/lean-assemble` 复验。也可以用同一批[Windows 工具的汇编](../windows/SELF-REBUILD.md)测试跨平台重组，Linux 端只读取和写入 COFF 文件。
+
 第 114 阶段的[定理对照实验](../tests/v5/ASSOCIATIVE.md)可单独运行。解压 `LeanAsm-Kernel.zip` 后在包内执行 `sh Test-Kernel.sh`，用两个 ELF64 程序检查同一组分片并核对 Windows 生成的报告。
 
 第 113 阶段为独立的 [lean-module](../tests/export/LOOKUP.md) 增加定理和模块查询。在 `LeanAsm-Theorems` 中运行 `./lean-module --theorem Theorems.tsv Eq.symm` 查看记录，运行 `sh Test-Lookup.sh` 自测。提取汇编需要另备对应平台的模块 ZIP。

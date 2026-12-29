@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 115 阶段的[自重建实验](SELF-REBUILD.md)提供 `LeanAsm-Self-Rebuild.zip`。解压后双击 `Win7-Test.cmd`，检查 160 份 Intel 汇编能否还原工具链自己的目标文件。在开发机上使用 `windows/build.py --tests --from-images` 配合 GNU ld 可重建 37 个程序和 7 个别名。
+
 第 114 阶段的[定理对照实验](../tests/v5/ASSOCIATIVE.md)可单独运行。解压 `LeanAsm-Kernel.zip` 后双击 `Win7-Test.cmd`，用两个 x64 程序读取相同的证明分片，检查 `Nat.add_comm` 和共享项。第 114 阶段查询程序可读取新旧两种定理索引。
 
 第 113 阶段的 [Windows 查找工具](../tests/export/LOOKUP.md)单独打包。在 `LeanAsm-Theorems` 中双击 `Find-Theorem.cmd`，查定理、前缀或模块。运行 `lean-module.exe --theorem Theorems.tsv Nat.add_comm` 会列出 `m000300` 和 `Init.Data.Nat.Basic`。静态核验与离线自测见同一目录的 `Win7-PE.txt` 和 `Win7-Test.cmd`。

@@ -110,6 +110,7 @@ enc_token zmmword,M+XA_Z,0
 .equ E_EXTRA,115
 .equ E_REPEAT,116
 .equ E_ALT,117
+.equ E_NOIMM8,118
 .equ E_FRAME,120
 
 .text
@@ -166,6 +167,20 @@ lean_asm_encode_x64:
     je .Lenc_literal
 1:  cmp r9,4
     jb .Lenc_prefix
+    cmp dword ptr [r12],0x736f7473  # stos
+    je .Lenc_literal
+    cmp dword ptr [r12],0x73646f6c  # lods
+    je .Lenc_literal
+    cmp dword ptr [r12],0x73616373  # scas
+    je .Lenc_literal
+    cmp dword ptr [r12],0x73706d63  # cmps
+    je .Lenc_literal
+    cmp dword ptr [r12],0x7661656c  # leave
+    je .Lenc_literal
+    cmp dword ptr [r12],0x65706572  # repe
+    je .Lenc_literal
+    cmp dword ptr [r12],0x6e706572  # repne
+    je .Lenc_literal
     cmp dword ptr [r12],0x736d6d65  # emms
     je .Lenc_literal
     cmp dword ptr [r12],0x736d6472  # rdmsr
@@ -292,10 +307,24 @@ lean_asm_encode_x64:
     jmp .Lenc_opcode
 1:  movabs rax,0x7d3233707369647b
     cmp [r12],rax
-    jne .Lenc_opcode
+    jne .Lenc_try_wide
     add r12,8
     mov byte ptr [rbp+E_LONG],1
     call .Lenc_space
+    jmp .Lenc_opcode
+.Lenc_try_wide:
+    # Retain a full immediate on a 16-, 32- or 64-bit register ALU operation.
+    lea rax,[r12+10]
+    cmp rax,r13
+    jae .Lenc_bad
+    movabs rax,0x73386d6d696f6e7b    # {noimm8s
+    cmp [r12],rax
+    jne .Lenc_opcode
+    cmp word ptr [r12+8],0x207d
+    jne .Lenc_bad
+    add r12,10
+    mov byte ptr [rbp+E_NOIMM8],1
+    jmp .Lenc_mnemonic
 .Lenc_opcode:
     lea rax,[r12+3]
     cmp rax,r13
@@ -378,6 +407,8 @@ lean_asm_encode_x64:
     jae .Lenc_select
     cmp dword ptr [rbp],0x706f6e2e  # .nops
     jne .Lenc_arg
+    cmp byte ptr [rbp+E_NOIMM8],0
+    jne .Lenc_bad
     cmp byte ptr [rbp+E_EV],0
     jne .Lenc_bad
     cmp word ptr [rbp+E_SHORT],0
@@ -814,6 +845,22 @@ lean_asm_encode_x64:
     mov eax,[rbx+16]
     cmp eax,[rbp+16]
     jne .Lenc_try
+    cmp byte ptr [rbp+E_NOIMM8],0
+    je .Lenc_width_ready
+    cmp byte ptr [rbx+17],I
+    jne .Lenc_bad
+    movzx eax,byte ptr [rbx+16]
+    cmp al,2
+    je 1f
+    cmp al,4
+    je 1f
+    cmp al,8
+    jne .Lenc_bad
+1:  cmp byte ptr [rbx+20],0x81
+    jne .Lenc_try
+    cmp byte ptr [rbx+22],GROUP
+    jne .Lenc_bad
+.Lenc_width_ready:
     cmp byte ptr [rbx+25],0
     setne al
     cmp al,[rbp+E_EV]

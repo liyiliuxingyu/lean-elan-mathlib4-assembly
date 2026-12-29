@@ -159,8 +159,6 @@ im_used:    .skip IM_MAX
     cmp word ptr [r13+34],0
     jne .Lim_bad
     mov ebx,[r13+36]
-    test ebx,0x01000000             # extended relocation count
-    jnz .Lim_bad
     mov eax,ebx
     and eax,0x20000020
     jz 1f
@@ -188,6 +186,8 @@ im_used:    .skip IM_MAX
     mov [r15+IS_LENGTH],ecx
     call .Lim_coff_pool
 .Lim_coff_rel:
+    test ebx,0x01000000             # extended relocation count
+    jnz .Lim_coff_extdata
     movzx edx,word ptr [r13+32]
     test edx,edx
     jz .Lim_coff_next
@@ -211,6 +211,79 @@ im_used:    .skip IM_MAX
     cmp r14d,[rip+im_nsec]
     jbe .Lim_coff_loop
     jmp .Lim_validate_rels
+
+# GNU as stores the extended count, including its marker, in the
+# first relocation. Only initialized non-executable data with ordered
+# ADDR64 fields is admitted here. Code remains on the normal path.
+.Lim_coff_extdata:
+    cmp word ptr [r13+32],0xffff
+    jne .Lim_bad
+    test byte ptr [r12+18],1
+    jnz .Lim_bad
+    mov eax,ebx
+    and eax,0x200000e0
+    cmp eax,0x40
+    jne .Lim_bad
+    cmp dword ptr [r13+20],0
+    je .Lim_bad
+    mov eax,[r13+24]
+    lea rcx,[rax+10]
+    cmp rcx,[rip+im_size]
+    ja .Lim_bad
+    lea r8,[r12+rax]
+    cmp dword ptr [r8+4],0
+    jne .Lim_bad
+    cmp word ptr [r8+8],0
+    jne .Lim_bad
+    mov r9d,[r8]
+    cmp r9d,65536
+    jb .Lim_bad
+    imul rdx,r9,10
+    call .Lim_claim
+    # Mark real primary records inside the already claimed COFF symbol
+    # table. An auxiliary record is never a valid relocation target.
+    mov rdx,[rip+im_sym]
+    mov r10,rdx
+    sub r10,r12
+    lea rax,[rip+im_used]
+    add r10,rax
+    # A second overflow section can reuse the primary-symbol bitmap.
+    # The first symbol is always a primary. Reject an empty table here.
+    cmp dword ptr [rip+im_nsym],0
+    je .Lim_bad
+    cmp byte ptr [r10],2
+    je 2f
+    xor ecx,ecx
+1:  cmp ecx,[rip+im_nsym]
+    je 2f
+    ja .Lim_bad
+    imul eax,ecx,18
+    mov byte ptr [r10+rax],2
+    movzx eax,byte ptr [rdx+rax+17]
+    lea ecx,[rcx+rax+1]
+    jmp 1b
+2:  xor ecx,ecx
+3:  add r8,10
+    cmp word ptr [r8+8],1             # IMAGE_REL_AMD64_ADDR64
+    jne .Lim_bad
+    mov eax,[r8+4]
+    cmp eax,[rip+im_nsym]
+    jae .Lim_bad
+    imul eax,eax,18
+    cmp byte ptr [r10+rax],2
+    jne .Lim_bad
+    mov eax,[r8]
+    cmp eax,ecx
+    jb .Lim_bad
+    add eax,8
+    jc .Lim_bad
+    cmp eax,[r13+16]
+    ja .Lim_bad
+    mov ecx,eax
+    dec r9d
+    cmp r9d,1
+    ja 3b
+    jmp .Lim_coff_next
 
 # Some MinGW x87 objects begin their first .text section with a pool
 # of binary64 constants. Recognize this narrow layout by COFF labels at

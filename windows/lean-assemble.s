@@ -16,13 +16,22 @@ asm_check:    .skip 4
 asm_image:    .skip 4
 written:      .skip 4
 asm_line:     .skip 16
+.ifndef LEANASM_ELF_TOOLS
+asm_expected: .skip 8
+asm_digest:   .skip 32
+.endif
 
 .section .rdata,"dr"
 .ifndef LEANASM_ELF_TOOLS
 asm_help:
     .ascii "Usage: lean-assemble.exe INPUT.s NEW.o\r\n"
     .ascii "       lean-assemble.exe --check INPUT.s ORIGINAL.o\r\n"
+    .ascii "       lean-assemble.exe --expect SHA256 INPUT.s NEW.o\r\n"
+    .ascii "Use 64 lowercase hex digits. Check exact bytes before creating NEW.o.\r\n"
     .asciz "Trusted lean-object source only. Image mode compares every byte.\r\n"
+asm_expect:   .short 45,45,101,120,112,101,99,116,0
+asm_hex:      .ascii "0123456789abcdef"
+asm_mismatch: .asciz "MISMATCH: expected SHA-256 is invalid or the assembled bytes differ.\r\n"
 asm_img_ok:   .asciz "Wrote x64 object image.\r\n"
 asm_img_eq:   .asciz "MATCH: identical object image.\r\n"
 asm_img_diff: .asciz "MISMATCH: object image differs from the reference.\r\n"
@@ -57,6 +66,10 @@ win_start:
     je .Largs
     cmp ecx,4
     je .Lcheck
+.ifndef LEANASM_ELF_TOOLS
+    cmp ecx,5
+    je .Lexpect
+.endif
     cmp ecx,2
     jne .Lusage
     mov rdi,[rax+8]
@@ -68,6 +81,18 @@ win_start:
 .Lusage:
     lea rsi,[rip+asm_help]
     jmp .Lerror
+.ifndef LEANASM_ELF_TOOLS
+.Lexpect:
+    mov rdi,[rax+8]
+    lea rsi,[rip+asm_expect]
+    mov ecx,9
+    repe cmpsw
+    jne .Lusage
+    mov rdx,[rax+16]
+    mov [rip+asm_expected],rdx
+    add rax,16
+    jmp .Largs
+.endif
 .Lcheck:
     mov rdi,[rax+8]
     lea rsi,[rip+asm_compare]
@@ -148,6 +173,42 @@ win_start:
     jle .Linvalid
 .Lwrite_result:
     mov r15,rax
+.ifndef LEANASM_ELF_TOOLS
+    cmp qword ptr [rip+asm_expected],0
+    je .Ldigest_done
+    # Digest the complete output buffer, including any COFF timestamp.
+    # Compare one UTF-16 code unit at a time. A shorter argument ends
+    # with a NUL, which cannot match an expected hex digit.
+    mov rdi,r14
+    mov rsi,r15
+    lea rdx,[rip+asm_digest]
+    call mathlib_sha256
+    lea rsi,[rip+asm_digest]
+    mov rdi,[rip+asm_expected]
+    lea r8,[rip+asm_hex]
+    mov ecx,32
+.Ldigest_next:
+    movzx eax,byte ptr [rsi]
+    inc rsi
+    mov edx,eax
+    shr eax,4
+    and edx,15
+    movzx eax,byte ptr [r8+rax]
+    cmp ax,[rdi]
+    jne .Ldigest_fail
+    movzx eax,byte ptr [r8+rdx]
+    cmp ax,[rdi+2]
+    jne .Ldigest_fail
+    add rdi,4
+    dec ecx
+    jnz .Ldigest_next
+    cmp word ptr [rdi],0
+    je .Ldigest_done
+.Ldigest_fail:
+    lea rsi,[rip+asm_mismatch]
+    jmp .Lerror
+.Ldigest_done:
+.endif
     mov rcx,[rip+asm_target]
     cmp dword ptr [rip+asm_check],0
     jne .Lverify

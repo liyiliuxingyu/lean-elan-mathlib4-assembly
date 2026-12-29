@@ -174,6 +174,8 @@ lean_asm_decode_x64:
     xor r15d,r15d                    # REX byte, zero if absent
     mov r14d,4                       # default width in bytes
     movzx eax,word ptr [rbp]
+    cmp ax,0xf266
+    je .Ldx_literal
     cmp ax,0xf366
     je .Ldx_literal
     cmp ax,0x66f3
@@ -332,7 +334,26 @@ lean_asm_decode_x64:
     cmp r13b,0x62
     je .Ldx_evex
     cmp r13b,0x8f
-    je .Ldx_vex
+    jne .Ldx_not_pop
+    # In 8F /0 the low five bits of ModR/M are less than 8. Preserve
+    # the XOP decoder for the other maps. Only accept qword memory.
+    test byte ptr [r12],0x18
+    jnz .Ldx_vex
+    test byte ptr [r12],0x20
+    jnz .Ldx_bad
+    cmp byte ptr [r12],0xc0
+    jae .Ldx_bad
+    cmp dword ptr [rbp+DX_PFX],0
+    jne .Ldx_bad
+    cmp dword ptr [rbp+DX_SEG],0
+    jne .Ldx_bad
+    cmp dword ptr [rbp+DX_ADDR32],0
+    jne .Ldx_bad
+    mov r14d,8
+    call .Ldx_modrm
+    dx_name pop
+    jmp .Ldx_single
+.Ldx_not_pop:
     cmp r13b,0xc4
     je .Ldx_vex
     cmp r13b,0xc5
@@ -353,9 +374,14 @@ lean_asm_decode_x64:
     je .Ldx_literal
     cmp r13d,0xa5
     je .Ldx_literal
-    cmp r13d,0xaa
+    cmp r13d,0xa6
     je .Ldx_literal
-    cmp r13d,0xab
+    cmp r13d,0xa7
+    je .Ldx_literal
+    lea eax,[r13-0xaa]
+    cmp eax,5
+    jbe .Ldx_literal
+    cmp r13d,0xc9
     je .Ldx_literal
     cmp dword ptr [rbp+DX_SEG],0
     je 1f

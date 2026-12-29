@@ -1,0 +1,27 @@
+LeanAsm · 用 x64 汇编工具重新组装自己的目标文件
+
+完整解压到可写目录，在 LeanAsm-Self-Rebuild 里双击 Win7-Test.cmd。
+需要 x64 Windows。Windows 7 的检查报告为 Win7-PE.txt，实际运行仍需在目标系统上确认。
+脚本只用包内的两个工具和 Windows 系统命令。无需 Python、Lean、GNU as 或网络。
+
+本包从完整的 Windows 工具构建中提取 160 份汇编，包含工具、运行时、Elan、模块检查器和测试。
+例如 Sources\windows-lean-assemble.s 对应汇编器，Sources\lean4-core-check.s 对应核心检查器。
+.image64 COFF 是本项目保留文件布局的汇编格式。可执行节使用 Intel 语法逐条表示指令，
+其他节、符号表、填充和重定位等保留原始字节。只用配套汇编器组装这些文件。
+
+每次运行创建 Objects-数字-数字。逐个组装并在写盘前检查目标文件的完整 SHA-256，
+再从新文件导出汇编，与输入逐字节对照。160 项全部成功才生成 MATCH.txt。
+出错可在 Build.log 查看最后一个文件名。脚本不会运行任何新生成的目标文件。
+OBJECTS.tsv 记录输入和输出摘要。PROGRAMS.txt 记录另行链接得到的程序摘要。
+仅使用来源可信、外部摘要一致的完整包。
+
+如需单独操作一个目标文件，在此目录打开命令提示符并执行
+    bin\lean-assemble.exe Sources\lean4-core-check.s core.o
+    bin\lean-object.exe --image core.o recovered.s
+    fc.exe /b Sources\lean4-core-check.s recovered.s
+
+以上命令需要新文件名。脚本会保留已有输出。
+重组目标文件和链接成可执行程序是两个步骤。要从这批汇编生成 37 个程序和 7 个 Elan 别名，
+请按项目 windows/SELF-REBUILD.md 运行 windows/build.py --tests --from-images。
+该开发步骤另需 Python、GNU ld 和同版导入库。
+https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly

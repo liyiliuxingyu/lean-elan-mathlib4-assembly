@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Explicit data inside executable COFF sections of the pinned Windows
-# libraries. Record = size, whole-object digest and four (start,end,type)
+# libraries. Record = size, whole-object digest and eight (start,end,type)
 # triples. Absolute file offsets are half-open. No instruction bytes here.
 # The log1pl constants have two bytes of padding followed by a real NOP.
 .equ IV_ASCII,1
@@ -8,7 +8,8 @@
 .equ IV_QWORD,3
 .equ IV_EXT,4
 .equ IV_PAD,5
-.equ IV_COUNT,4
+.equ IV_BYTE,6
+.equ IV_COUNT,8
 .equ IV_BYTES,IV_COUNT*12
 .equ IV_STRIDE,36+IV_BYTES
 .bss
@@ -108,6 +109,45 @@ im_inline:
     .byte 0x90,0xf8,0xbd,0x81,0xba,0x39,0xc3,0x81,0xb0,0xe3,0x8f,0x28,0xda,0xf2,0xfd,0x55
     .long 140,156,IV_QWORD
     .zero IV_BYTES-12
+    # Seven partial branch templates from the stage 114 GNU as build.
+    # These are exactly the six two-byte Jcc heads and one single-byte
+    # JMP head copied by uint64-x64.inc. No displacement is stored here.
+    # lean4-uint64-compiler.o
+    .long 30748
+    .byte 0xc2,0xe7,0xd4,0x51,0x2c,0x1a,0x4e,0x22,0x96,0x37,0x72,0x7a,0xc6,0x9f,0xc3,0xe5
+    .byte 0x1c,0xb9,0x0d,0xbc,0x49,0xbe,0x47,0x63,0xa7,0x9a,0x8d,0x47,0x9d,0x49,0xfb,0x07
+    .long 5048,5050,IV_PAD
+    .long 5077,5079,IV_PAD
+    .long 5106,5108,IV_PAD
+    .long 5135,5137,IV_PAD
+    .long 5164,5166,IV_PAD
+    .long 5193,5195,IV_PAD
+    .long 5222,5223,IV_BYTE
+    .zero IV_BYTES-84
+    # u64-raw.o
+    .long 72856
+    .byte 0xba,0xe3,0x9b,0x2f,0xd0,0xe8,0x02,0x3c,0xea,0xf8,0xb6,0xe0,0xe8,0xbd,0xc0,0xb4
+    .byte 0xdf,0x16,0xdf,0xea,0x80,0x58,0xcc,0xe7,0x42,0xaf,0xee,0x0a,0xd9,0x8b,0x9f,0x61
+    .long 7032,7034,IV_PAD
+    .long 7061,7063,IV_PAD
+    .long 7090,7092,IV_PAD
+    .long 7119,7121,IV_PAD
+    .long 7148,7150,IV_PAD
+    .long 7177,7179,IV_PAD
+    .long 7206,7207,IV_BYTE
+    .zero IV_BYTES-84
+    # u64-bundle.o
+    .long 73012
+    .byte 0x44,0x0b,0x70,0x9d,0x43,0x82,0x2d,0x74,0x64,0x73,0xb4,0x67,0xa8,0x48,0x17,0xca
+    .byte 0xb6,0xd6,0xef,0x1c,0xdf,0x12,0xe6,0x8b,0x61,0xcb,0xd4,0x99,0xe3,0x1b,0x0a,0x26
+    .long 7032,7034,IV_PAD
+    .long 7061,7063,IV_PAD
+    .long 7090,7092,IV_PAD
+    .long 7119,7121,IV_PAD
+    .long 7148,7150,IV_PAD
+    .long 7177,7179,IV_PAD
+    .long 7206,7207,IV_BYTE
+    .zero IV_BYTES-84
 im_inline_end:
 im_no_inline: .zero IV_BYTES
 .text

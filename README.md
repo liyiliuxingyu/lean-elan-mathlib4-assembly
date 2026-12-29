@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百一十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 115 阶段 · 用项目汇编器重组 Windows 工具
+
+[自重建实验](windows/SELF-REBUILD.md)把 Windows 工具构建的全部 160 个目标文件导出为 279,775 行 Intel 汇编。双击独立包中的 `Win7-Test.cmd`，用项目自带的两个 x64 程序重组 160 份 COFF 并核对摘要和汇编原文。包中包含汇编器自身的汇编代码。
+
+开发机再用 GNU ld 链接这些重组的目标文件，37 个程序和 7 个 Elan 别名逐字节匹配。此处验证的是本项目的 Windows 工具集。官方 Lean、Elan 和 Mathlib4 的构建范围另见[离线套件](windows/SUITE.md)。
 
 ## 第 114 阶段 · 直接用汇编复核 Nat.add_comm
 

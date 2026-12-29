@@ -152,12 +152,27 @@ native_fragment compare_op
     cmp rax, r10
 9:
 
+# These incomplete branch heads are copied to the output buffer and
+# receive a displacement there. Keep the template data out of .text
+# so a standalone object reader never has to decode a partial branch.
+.macro native_branch key, op, cond=0
+.Lpart_\key:
+    lea rsi,[rip+.Lbytes_\key]
+    mov ecx,1+\cond
+    jmp .Lobj_copy
+    .pushsection .rodata
+.Lbytes_\key:
+    .if \cond
+        .byte 0x0f
+    .endif
+    .byte \op
+    .set .Lwidth_\key,.-.Lbytes_\key
+    .popsection
+.endm
 .macro native_cond key, opcode
 .Lpart_false_\key:
     mov dword ptr [rip+.Lobj_jump], 1
-    native_fragment branch_\key
-    .byte 0x0f,\opcode
-9:
+    native_branch branch_\key,\opcode,1
 .endm
 native_cond eq,0x85
 native_cond ne,0x84
@@ -167,9 +182,7 @@ native_cond gt,0x86
 native_cond ge,0x82
 .Lpart_jump:
     mov dword ptr [rip+.Lobj_jump], 1
-native_fragment near_jump
-    .byte 0xe9
-9:
+native_branch near_jump,0xe9
 native_fragment push_rax
     push rax
 9:

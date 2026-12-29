@@ -21,6 +21,7 @@ im_asciz:   .asciz "\t.asciz \""
 im_long:    .asciz "\t.long 0x"
 im_eight:   .asciz "\t.8byte 0x"
 im_tfloat:  .asciz "\t.tfloat 0x"
+im_byte:    .asciz "\t.byte 0x"
 im_word:    .asciz "\t.word 0x"
 im_note:    .asciz "\t# "
 im_field:   .asciz "\t# fixup "
@@ -239,6 +240,16 @@ lean_asm_image_dump:
     mov eax,[r8+8]
     cmp eax,IV_ASCII
     je .Lim_ascii
+    cmp eax,IV_BYTE
+    jne .Lim_not_byte
+    im_put im_byte
+    movzx eax,byte ptr [r12+rbx]
+    shl eax,24
+    mov ecx,2
+    call .Lim_hex_number
+    inc ebx
+    jmp .Lim_iv_end
+.Lim_not_byte:
     cmp eax,IV_LONG
     jne 1f
     im_put im_long

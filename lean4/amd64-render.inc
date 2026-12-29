@@ -10,6 +10,7 @@
 .else
 .section .rodata
 .endif
+.Lxr_wide:  .asciz "{noimm8s} "
 .Lxr_short: .asciz "{disp8} "
 .Lxr_disp: .asciz "{disp32} "
 .Lxr_rex:  .asciz "rex64 "
@@ -127,7 +128,27 @@ lean_asm_render_x64:
     # A COFF SECREL fixup can require a full four-byte displacement even
     # when all placeholder bytes are zero. Only retry a plain spelling.
     cmp byte ptr [r15],0
-    je .Lxr_long
+    jne .Lxr_retry_disp
+    # 81 /digit can carry a full immediate even for a small value.
+    # Skip a 16-bit operand override and a possible register extension.
+    cmp r14d,5
+    jb .Lxr_long
+    mov rax,r12
+    cmp byte ptr [rax],0x66
+    jne 1f
+    inc rax
+1:  movzx ecx,byte ptr [rax]
+    and cl,0xf0
+    cmp cl,0x40
+    jne 2f
+    inc rax
+2:  cmp byte ptr [rax],0x81
+    jne .Lxr_long
+    cmp byte ptr [rax+1],0xc0
+    jb .Lxr_long
+    lea r15,[rip+.Lxr_wide]
+    jmp .Lxr_line
+.Lxr_retry_disp:
     lea rax,[rip+.Lxr_disp]
     cmp r15,rax
     jne .Lxr_bad

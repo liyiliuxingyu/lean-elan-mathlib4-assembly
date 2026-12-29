@@ -211,6 +211,7 @@ enc_row pop,8,0,0,0x58,OPREG
 enc_row push,I,0,0,0x6a,0,0,SIGN8
 enc_row push,I,0,0,0x68,0,0,SIGN32
 enc_row push,M+8,0,0,0xff,GROUP,6
+enc_row pop,M+8,0,0,0x8f,GROUP,0
 enc_group call,8,0xff,2
 enc_group jmp,8,0xff,4
 enc_row call,I,0,0,0xe8,REL,0,SIGN32

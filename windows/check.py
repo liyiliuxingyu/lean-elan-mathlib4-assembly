@@ -468,6 +468,9 @@ def main():
         portable_assembler(out, work)
         print(run(sys.executable, "-B", TESTS / "export/image_check.py", out / "bin/lean-object.exe",
                   out / "bin/lean-assemble.exe", timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
+        print(run(sys.executable, "-B", TESTS / "export/self_image_check.py", out / "bin/lean-object.exe",
+                  out / "bin/lean-assemble.exe", "--expect", "--scratch", work,
+                  timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         print(run(sys.executable, "-B", TESTS / "export/pack_check.py", out / "bin/lean-pack.exe",
                   timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         native(out, work)

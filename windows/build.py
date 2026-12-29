@@ -87,7 +87,14 @@ ELAN = """manager cached_channel gc gc_args gc_roots dump_state proxy_args comma
 ALIASES = "lean lake leanc leanchecker leanmake leanpkg elan-init".split()
 
 
-def build(out, prefix, jobs, tests):
+def build(out, prefix, jobs, tests, images=None):
+    # Image builds consume a trusted, complete kit and require an empty
+    # destination. The ordinary build still accepts incremental updates.
+    if images is not None:
+        from tool_images import Rebuild
+        if not tests or (out.exists() and any(out.iterdir())):
+            raise ValueError("use --tests and a new output directory with --from-images")
+        images = Rebuild(images)
     obj = out / "obj"
     for d in (obj, out / "bin", out / "elan", out / "test"):
         d.mkdir(parents=True, exist_ok=True)
@@ -171,9 +178,10 @@ def build(out, prefix, jobs, tests):
     target("elan/elan", e(ELAN), e(ELAN_SELECT), binary, m(ZSTD),
            [add("elan/run_proxy", "MANAGER_LAUNCH")])
     if tests:
-        INCLUDES.append(obj)
-        with (obj / "nat-arith-vectors.inc").open("wb") as f:
-            run(sys.executable, ROOT / "lean4/nat-arith-test.py", stdout=f)
+        if images is None:
+            INCLUDES.append(obj)
+            with (obj / "nat-arith-vectors.inc").open("wb") as f:
+                run(sys.executable, ROOT / "lean4/nat-arith-test.py", stdout=f)
         for name in ("core-check", "core-level", "env", "standalone-memory", "array-core", "nat-arith",
                      "level-construct", "hash", "utf8", "utf8-extra", "kernel-data"):
             deps = [add("lean4/kernel-data")] if name == "kernel-data" else rt
@@ -195,20 +203,28 @@ def build(out, prefix, jobs, tests):
             "-o", out / (name + ".exe"), *helpers, *objects, "-lkernel32", *libraries)
 
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        list(pool.map(assemble, tasks.items()))
-        for key, members in libraries.items():
-            # The three lexers have colliding private symbols. Rename only
-            # definitions, preserving references to the host call bridge.
-            temp = obj / (key + "-raw.o")
-            run(linker, "-m", "i386pep", "-r", "-o", temp, *members)
-            defined = run(nm, "-g", "--defined-only", temp, stdout=subprocess.PIPE).stdout
-            syms = [line.split()[-1].decode("ascii") for line in defined.splitlines() if line]
-            rename = obj / (key + "-names.txt")
-            rename.write_bytes("".join(f"{s} {key}_{s}\n" for s in syms).encode("ascii"))
-            run(objcopy, "--redefine-syms", rename, temp, obj / (key + "-bundle.o"))
+        if images is not None:
+            # Four intermediate objects are also supplied as exact images.
+            # No calls to as, nm, objcopy or the relocatable linker here.
+            expected = set(tasks) | set(bundles) | {obj / (k + "-raw.o") for k in libraries}
+            images.assemble(pool, expected)
+        else:
+            list(pool.map(assemble, tasks.items()))
+            for key, members in libraries.items():
+                # The three lexers have colliding private symbols. Rename only
+                # definitions, preserving references to the host call bridge.
+                temp = obj / (key + "-raw.o")
+                run(linker, "-m", "i386pep", "-r", "-o", temp, *members)
+                defined = run(nm, "-g", "--defined-only", temp, stdout=subprocess.PIPE).stdout
+                syms = [line.split()[-1].decode("ascii") for line in defined.splitlines() if line]
+                rename = obj / (key + "-names.txt")
+                rename.write_bytes("".join(f"{s} {key}_{s}\n" for s in syms).encode("ascii"))
+                run(objcopy, "--redefine-syms", rename, temp, obj / (key + "-bundle.o"))
         list(pool.map(link, targets.items()))
     for name in ALIASES:
         shutil.copyfile(out / "elan/elan.exe", out / "elan" / (name + ".exe"))
+    if images is not None:
+        images.check(out)
     print(f"Built {len(targets)} programs and {len(ALIASES)} Elan aliases in {out}")
 
 
@@ -218,5 +234,7 @@ if __name__ == "__main__":
     parser.add_argument("--prefix", default="" if os.name == "nt" else "x86_64-w64-mingw32-")
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--tests", action="store_true")
+    parser.add_argument("--from-images", type=Path, metavar="KIT",
+                        help="assemble a trusted LeanAsm-Self-Rebuild kit with lean-assemble, link using ld")
     options = parser.parse_args()
-    build(options.out.resolve(), options.prefix, options.jobs, options.tests)
+    build(options.out.resolve(), options.prefix, options.jobs, options.tests, options.from_images)

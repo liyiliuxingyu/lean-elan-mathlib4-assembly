@@ -155,6 +155,9 @@ lean_asm_image_build:
     movabs rax,0x783020676e6f6c2e    # .long 0x
     cmp r8,rax
     je .Lim_long
+    movabs rax,0x783020657479622e    # .byte 0x
+    cmp r8,rax
+    je .Lim_byte
     movabs rax,0x78302064726f772e    # .word 0x
     cmp r8,rax
     je .Lim_word
@@ -187,6 +190,18 @@ lean_asm_image_build:
     jnz 1b
     mov byte ptr [rdi],0
     add r14,r9
+    jmp .Lim_row
+.Lim_byte:
+    cmp esi,10
+    jne .Lim_bad
+    mov r9d,1
+    mov r8d,IV_BYTE
+    call .Lim_mark
+    lea rsi,[rbx+8]
+    mov ecx,2
+    call .Lim_parse_hex
+    mov [r14],al
+    inc r14
     jmp .Lim_row
 .Lim_word:
     cmp esi,12

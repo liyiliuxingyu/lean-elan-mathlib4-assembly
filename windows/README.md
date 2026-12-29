@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 109 阶段把两套[离线包](SUITE.md)的汇编检查器和样例更新到同一个版本。完整版含十五组自测，最后一组比较两种证明的原生编译结果。便携版含七组自测，附 Windows 7 x64 静态检查报告和实机自测脚本。
+
 第 108 阶段的[汇编检查器](../tests/v5/INFERRED.md)能复用封闭表达式的推导结果，按名称查询也使用导入图索引。可以先试 `Shared.depth10`，再核对全部 114 个样例。第 108 阶段包预期 94 条通过，20 条暂不支持，0 条拒绝。
 
 第 107 阶段新增[证明擦除实验](proof-lab/README.txt)和[离线证明样例](../tests/v5/EXAMPLES.md)。前者需要现代 Windows 的完整 LeanAsm 套件，后者自带两个平台的汇编检查器，解压后双击 `Test-Examples.cmd` 即可。
@@ -12,7 +14,7 @@ python -B windows\proof-lab\package.py --kit "D:\Apps\LeanAsm" --scratch "D:\Wor
 
 第 106 阶段的 [lean-v5-check](../tests/v5/SHARED.md) 在同一次父声明检查中复用已核验的结果。两个平台可以读取同一个 `Shared.olean` 样例和配套的导入分片，预期 12 条通过、1 条超出内核预算。
 
-已有成品包时，参阅[第 105 阶段使用说明](SUITE.md)。完整包双击 `Test-All.cmd`，便携包双击 `Win7-Test.cmd`。也可以先运行 [Compare-Routes.cmd](suite/Compare-Routes.cmd) 比较手写编译器和 Lean 经 C 编译的结果。脚本从解压目录运行，依赖随包提供的程序。
+已有成品包时，参阅[第 109 阶段使用说明](SUITE.md)。完整包双击 `Test-All.cmd`，便携包双击 `Win7-Test.cmd`。也可以先运行 [Compare-Routes.cmd](suite/Compare-Routes.cmd) 比较手写编译器和 Lean 经 C 编译的结果。脚本从解压目录运行，依赖随包提供的程序。
 
 在仓库根目录运行 `python -B windows/module_tools.py --out build\reader --zip build\LeanModule-Windows-x64.zip`，解压后双击 `Win7-Test.cmd`。可用 `lean-module.exe` 读取 Linux 和 Windows 的配套 ZIP。运行 `lean-module.exe --verify-all Example.zip` 可先检查示例的 4 个文件。[命令和安装说明](../tests/export/EXTRACT.md)
 

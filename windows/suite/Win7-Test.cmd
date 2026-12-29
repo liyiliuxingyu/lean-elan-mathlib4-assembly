@@ -4,8 +4,19 @@ setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 2
 set "PATH=%SystemRoot%\System32"
 set "rc=1"
-set "R=Check-%RANDOM%-%RANDOM%"
-mkdir "%R%" || goto failed
+set "log="
+rem Separate cmd processes can produce the same pair of random numbers.
+set "folder=Check-%RANDOM%-%RANDOM%"
+set "R=%folder%"
+set /a tries=0 >nul
+:reserve
+mkdir "%R%" 2>nul && goto reserved
+if not exist "%R%" goto failed
+if %tries% GEQ 32 goto failed
+set /a tries+=1 >nul
+set "R=%folder%-%tries%"
+goto reserve
+:reserved
 set "TEMP=%CD%\%R%"
 set "TMP=%TEMP%"
 set "LEAN_PATH="
@@ -23,7 +34,7 @@ call :one "[1/7] Assembly desktop, compiler and linker" "LeanAsm-Windows-x64" "W
 call :one "[2/7] Windows COFF tool" "LeanInspect-Windows-x64" "Win7-Test.cmd" || goto failed
 call :one "[3/7] Linux ELF tool" "LeanELF-Windows-x64" "Win7-Test.cmd" || goto failed
 call :one "[4/7] ZIP search, verify and extract" "LeanModule-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[5/7] 101 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
+call :one "[5/7] 114 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
 call :one "[6/7] Mathlib.Data.UInt on both targets" "." "Test-Mathlib.cmd" || goto failed
 call :one "[7/7] UInt64 assembly edit and executable" "." "Test-UInt64.cmd" || goto failed
 echo PASS - seven portable checks on this computer.

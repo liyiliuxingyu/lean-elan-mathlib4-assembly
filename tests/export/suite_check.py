@@ -45,10 +45,18 @@ def probes():
     print("PASS - invalid paths, collisions, digests and existing output")
 
 
+def subpackage(files, prefix, count):
+    local = {k[len(prefix):]: v for k, v in files.items() if k.startswith(prefix)}
+    require(len(local) == count and LIST in local, "incomplete component " + prefix)
+    sums = "".join(f"{digest(v)}  {k}\n" for k, v in sorted(local.items()) if k != LIST)
+    require(local[LIST] == sums.encode(), "component manifest " + prefix)
+    return local
+
+
 def small(path):
     with zipfile.ZipFile(path) as z:
         entries = z.infolist()
-        require(len(entries) == 400 and sum(i.file_size for i in entries) < 64 << 20, "portable size")
+        require(len(entries) == 405 and sum(i.file_size for i in entries) < 64 << 20, "portable size")
         data = {}
         for info in entries:
             require(info.filename.startswith(FOLDER) and info.filename == info.orig_filename, "root")
@@ -59,6 +67,12 @@ def small(path):
     require(data["Win7-PE.txt"].count(b"\nPASS\t") == 42, "PE report")
     for name in ("Win7-Test.cmd", "Test-Mathlib.cmd", "Test-UInt64.cmd"):
         require(data[name] == s.script(name), "script " + name)
+    sample = subpackage(data, "LeanAsm-Examples/", 47)
+    require(sample["bin/lean-v5-check.exe"] == data[PORTABLE + "bin/lean-v5-check.exe"], "checker")
+    require(sample["reports/Shared.tsv"].splitlines()[-1] == b"module\t13\t13\t0\t0", "stale Shared")
+    require(sample["Test-Examples.cmd"] == (s.HERE.parents[1] / "tests/v5/Test-Examples.cmd")
+            .read_text(encoding="ascii").replace("\n", "\r\n").encode(), "sample runner")
+    require(not any(k.startswith("Proof-Lab/") for k in data), "full experiment in portable package")
     require(data["README.txt"] == s.script("Portable.txt"), "portable instructions")
     for system in s.MODULES:
         for name in ("Code.s", "Module.o", "Listing.txt"):
@@ -69,7 +83,7 @@ def small(path):
         bad = {**files, PORTABLE + name: "0" * 64}
         require(not desktop_tools(bad, elan.TOOLS), "changed assembly tool " + name)
     with path.open("rb") as fp:
-        print("PASS - 400 portable files", s.c.transfer(fp))
+        print("PASS - 405 portable files", s.c.transfer(fp))
     return data
 
 
@@ -79,6 +93,14 @@ def large(path, data, reserve):
         for name in ("Compare-Routes.cmd", "Test-All.cmd"):
             require(files[name] == digest(s.script(name)), "script " + name)
         require(files["README.txt"] == digest(s.script("Full.txt")), "full instructions")
+        lab = {k: z.read(FOLDER + k) for k in files if k.startswith("Proof-Lab/")}
+        payload = subpackage(lab, "Proof-Lab/", 18)
+        require(payload["Evidence/Left.olean"] != payload["Evidence/Right.olean"], "proof pair")
+        require(payload["Evidence/Direct.obj"] == payload["Evidence/Program.o"], "round trip")
+        for name in ("Left.lean", "Right.lean", "Invalid.lean", "Test-Erasure.cmd"):
+            require(payload[name].replace(b"\r\n", b"\n") ==
+                    (s.HERE.parent / "proof-lab" / name).read_bytes().replace(b"\r\n", b"\n"), name)
+        print("PASS - proof experiment and both module versions")
         if data:
             for k, body in data.items():
                 if k == LIST:
@@ -88,7 +110,7 @@ def large(path, data, reserve):
                 if k == "Win7-PE.txt":
                     body = body.replace(b"in this folder", b"in the portable components")
                 require(files[k] == digest(body), "different component " + k)
-            print("PASS - all 399 shared files including the portable guide and PE report")
+            print("PASS - all 404 shared files including the portable guide and PE report")
         for k in ("lean-assemble.exe", "lean-v5-check.exe", "lean-object.exe"):
             require(files[s.c.BUILDER + k] == files[PORTABLE + "bin/" + k], "builder " + k)
     s.c.check(path, files, reserve_mib=reserve)

@@ -45,9 +45,10 @@ Compare\Edited.s 只改了乘数。重组后输出 32，与 Compare\Mix5.lean �
   LeanInspect-Windows-x64\Inspect-Object.cmd  查看配套 Windows 目标文件
   LeanELF-Windows-x64\Inspect-ELF.cmd        查看配套 Linux 目标文件
   LeanModule-Windows-x64\Extract-Demo.cmd    从内置小包提取示例
-  LeanAsm-Examples\Test-Examples.cmd         运行 101 个证明样例
+  LeanAsm-Examples\Test-Examples.cmd         运行 114 条定理样例
 
-证明样例包含 81 条通过和 20 条超出当前检查范围的结果。每一条都要与预期报告一致。
+证明样例包含 94 条通过和 20 条超出当前检查范围的结果。每一条都要与预期报告一致。
+Shared 组的 13 条全部通过。报告目录已存在时，脚本会保留它，改用新目录。
 汇编和目标文件核对可执行代码。复核证明还需要 .olean 等信息。
 只使用可信任的输入。各组件附带许可，SHA256SUMS.txt 记录本包原始文件。
 

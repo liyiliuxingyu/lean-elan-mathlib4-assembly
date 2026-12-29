@@ -11,6 +11,8 @@ Windows 7 x64 请单独使用汇编便携版和配套的 Win7-Test.cmd。
   Compare-Routes.cmd                 从相同的函数出发，比较两条编译路线
   Lean-Builder\LeanAsmStudio.exe      中文构建窗口，可预览 C、汇编和指令
   LeanAsm-Windows-x64\LeanAsm.exe     手写汇编版，支持 UInt64 子集
+  Proof-Lab\查看证明和机器码.html     对照两种证明和同一份机器码
+  Proof-Lab\Test-Erasure.cmd          重新编译两个证明，再测试一个错误证明
   Test-Mathlib.cmd                   在 Windows 上重组真实的 COFF 和 ELF64 文件
 
 Compare-Routes.cmd 会把原始输入和改成乘 5 的示例分别编译并执行。
@@ -29,11 +31,19 @@ Edit 来自 Compare\Edited-C.s，Source5 从 Compare\WithMain5.lean 重新编译
 --------
 
 双击 Test-All.cmd。先运行七组便携测试，再测 Lean 与 Lake、构建器、内核复核、
-Elan、汇编重建 Elan、汇编重建 Lean 和编译路线对照，共十四组。
-全部通过会显示 PASS - all fourteen checks on this computer.
+Elan、汇编重建 Elan、汇编重建 Lean、编译路线对照和证明擦除，共十五组。
+全部通过会显示 PASS - all fifteen checks on this computer.
 详细日志在新建的 Full-数字-数字\Report.txt 中。自测可带 --batch 参数运行。
 全套重建耗时较长，每次运行会创建新目录并额外生成数 GB 文件。
 便携部分的详细用法见 Portable.txt。Win7-PE.txt 仅涵盖便携部分。
+
+证明为什么要单独保存
+--------------------
+
+证明实验用两种方式证明加法交换律。运行后，在 Proof-Lab 下新建的 Proof-数字-数字 中，
+Left 与 Right 的 Program.olean 不同。两边的 C、目标文件、汇编、清单和 EXE 完全一致。
+第三个程序的证明有误，Lean 会在生成 C 之前报错。原始报告在 Proof-Lab\Evidence 中。
+随包的手写汇编检查器还会复查七组独立样例，预期 94 条通过，20 条暂不支持。
 
 单独使用各组件
 --------------

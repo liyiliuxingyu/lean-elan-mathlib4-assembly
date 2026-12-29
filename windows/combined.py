@@ -80,11 +80,11 @@ def components(names):
     return result
 
 
-# The Stage104 desktop has a newer object reader. Elan-Rebuild still
-# carries (and authenticates) the exact tools its own driver was built for.
-# Accept the new reader only as part of the whole reviewed desktop.
+# Authenticate every file of each reviewed desktop. Elan-Rebuild
+# separately checks the tools its own driver was built for.
 DESKTOP_MANIFESTS = {
-    "5cfafbd78774c8df7e55c72d70b32b7f2dbb66223601776b652af06eb17c38c3",
+    "5cfafbd78774c8df7e55c72d70b32b7f2dbb66223601776b652af06eb17c38c3",  # Stage 104
+    "26d86844e18ff01d561807588b9f3b0361fd385f7af592d0b659b18f43cf93db",  # Stage 108
 }
 
 

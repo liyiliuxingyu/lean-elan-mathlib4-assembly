@@ -4,7 +4,7 @@
 
 ## 解压后运行
 
-在 Windows 上双击 [Test-Examples.cmd](Test-Examples.cmd)。在脚本中调用时可使用 `Test-Examples.cmd --batch`。Linux 上在解压目录运行 `sh Test-Examples.sh`。如果解压时丢失了文件权限，先执行 `chmod +x bin/lean-v5-check`。
+在 Windows 上双击 [Test-Examples.cmd](Test-Examples.cmd)。在脚本中调用时可使用 `Test-Examples.cmd --batch`。第 109 阶段的脚本会保留已有报告，连续启动时最多另试 32 个目录名。Linux 上在解压目录运行 `sh Test-Examples.sh`。如果解压时丢失了文件权限，先执行 `chmod +x bin/lean-v5-check`。
 
 成功时最后一行为
 

@@ -8,8 +8,18 @@ set "LEAN_SYSROOT="
 set "LEAN_SRC_PATH="
 set "LEAN_NUM_THREADS=2"
 set "rc=1"
-set "d=Objects-%RANDOM%-%RANDOM%"
-mkdir "%d%" || goto failed
+rem Separate cmd processes can produce the same pair of random numbers.
+set "folder=Objects-%RANDOM%-%RANDOM%"
+set "d=%folder%"
+set /a tries=0 >nul
+:reserve
+mkdir "%d%" 2>nul && goto reserved
+if not exist "%d%" goto failed
+if %tries% GEQ 32 goto failed
+set /a tries+=1 >nul
+set "d=%folder%-%tries%"
+goto reserve
+:reserved
 set "TEMP=%CD%\%d%"
 set "TMP=%TEMP%"
 set "sample=Mathlib.Data.UInt"

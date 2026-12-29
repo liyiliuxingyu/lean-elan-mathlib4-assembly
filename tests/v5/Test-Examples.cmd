@@ -6,8 +6,18 @@ pushd "%~dp0" || exit /b 2
 set "PATH=%SystemRoot%\System32"
 set "LEAN_PATH=examples"
 if not defined TEMP goto failed
-set "out=%TEMP%\LeanAsm-Examples-%RANDOM%-%RANDOM%"
-mkdir "%out%" 2>nul || goto failed
+rem Separate cmd processes can produce the same pair of random numbers.
+set "folder=%TEMP%\LeanAsm-Examples-%RANDOM%-%RANDOM%"
+set "out=%folder%"
+set /a tries=0 >nul
+:reserve
+mkdir "%out%" 2>nul && goto reserved
+if not exist "%out%" goto failed
+if %tries% GEQ 32 goto failed
+set /a tries+=1 >nul
+set "out=%folder%-%tries%"
+goto reserve
+:reserved
 echo Reports in "%out%"
 call :check SmallNat t 12 1 || goto failed
 call :check Heterogeneous add 13 3 || goto failed

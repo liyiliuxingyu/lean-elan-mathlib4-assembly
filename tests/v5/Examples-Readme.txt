@@ -2,6 +2,7 @@ LeanAsm　｜　114 个证明样例
 ============================================
 
 Windows x64　解压整个文件夹，双击 Test-Examples.cmd。
+运行时会显示报告目录。如果与已有目录重名，脚本会另选目录并保留原始报告。
 Linux x86-64　解压后进入该目录，执行 sh Test-Examples.sh。
 如果解压工具丢失执行权限，请先运行 chmod +x bin/lean-v5-check。
 

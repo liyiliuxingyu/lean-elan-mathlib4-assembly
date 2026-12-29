@@ -5,9 +5,9 @@
 | 包 | 运行环境 | 先运行 | 查看结果 |
 | --- | --- | --- | --- |
 | LeanAsm-Win7-x64.zip | 64 位 Windows，附 Windows 7 静态检查和自测 | [Win7-Test.cmd](suite/Win7-Test.cmd) | `Check-数字-数字\Report.txt`，共七组 |
-| LeanAsm-Windows-Complete-x64.zip | 现代 Windows x64，建议预留 30 GB | [Test-All.cmd](suite/Test-All.cmd) | `Full-数字-数字\Report.txt` 和便携部分日志，共十四组 |
+| LeanAsm-Windows-Complete-x64.zip | 现代 Windows x64，建议预留 30 GB | [Test-All.cmd](suite/Test-All.cmd) | `Full-数字-数字\Report.txt` 和便携部分日志，共十五组 |
 
-便携包共 400 个文件。42 个 PE 文件按项目维护的[系统 API 清单](audit.py)做了静态检查。请在 Windows 7 x64 上运行自测并保留系统版本和日志。现代 Windows 上的运行结果只代表该测试环境。完整包中的 Lean 4.39、编译器依赖和重建过程未列入 Windows 7 兼容范围。
+便携包共 405 个文件。42 个 PE 文件按项目维护的[系统 API 清单](audit.py)做了静态检查。请在 Windows 7 x64 上运行自测并保留系统版本和日志。现代 Windows 上的运行结果只代表该测试环境。完整包中的 Lean 4.39、编译器依赖和重建过程未列入 Windows 7 兼容范围。
 
 ## 看一条指令如何影响结果
 
@@ -19,11 +19,17 @@
 
 `Program.disasm.txt` 供阅读。要重组时用 `Program.s`。Windows 上 `.o` 和 `.obj` 都可以是 COFF，Linux 样例使用 ELF64。两条路线按各自的格式、符号和重定位逐字节核对。
 
+## 同一份机器码能说明什么
+
+完整包的最后一组运行[证明擦除实验](proof-lab/README.txt)。可先打开 `Proof-Lab\查看证明和机器码.html`，逐条查看五条指令，再双击 `Proof-Lab\Test-Erasure.cmd` 从头编译。两个程序用不同的证明完成同一个定理，生成的 `.olean` 有差异，生成的 C 和原生代码却相同。第三个证明有误，编译在生成 C 前停止。
+
+两个包的第五组都用同一个汇编检查器复验 [114 条定理](../tests/v5/EXAMPLES.md)。预期 94 条通过，20 条暂不支持，0 条拒绝。对每条结果做逐字节比对。多次调用脚本时，如果输出目录已存在，脚本会尝试使用新目录并保留旧记录。
+
 ## 看一个 Mathlib 模块
 
 两个包均可运行 [Test-Mathlib.cmd](suite/Test-Mathlib.cmd)。它处理 [Mathlib.Data.UInt](../tests/export/MODULES.md) 的 Windows 和 Linux 文件，不执行模块代码。脚本先组装随包提供的汇编，再直接从目标文件恢复汇编和指令清单。脚本核对两次组装的结果、汇编文本与清单，保留全部输出。
 
-完整包的内核测试只跑正反样例。要检查更大范围，请看 [内核复核](Replay-Guide.txt) 和包内的 `Kernel-Replay\README.txt`。手写汇编检查器有独立的[能力边界](../tests/v5/RIGID.md)。目标文件重组成功只证明可执行部分的字节相符。
+完整包的内核测试只跑正反样例。要检查更大范围，请看 [内核复核](Replay-Guide.txt) 和包内的 `Kernel-Replay\README.txt`。手写汇编检查器有独立的[能力边界](../tests/v5/INFERRED.md)。目标文件重组成功只证明可执行部分的字节相符。
 
 ## 从各阶段的归档重新打包
 
@@ -31,13 +37,15 @@
 
 | 阶段 | 文件 | 用途 |
 | --- | --- | --- |
-| 104 | LeanAsm-Windows-x64.zip、LeanModule-Windows-x64.zip | 便携工具和模块提取器 |
+| 109 | LeanAsm-Examples-114.zip | [重新编译样例](../tests/v5/EXAMPLES.md)，可使用第 108 阶段的两个平台工具包 |
+| 108 | LeanAsm-Windows-x64.zip | 便携工具及汇编检查器 |
+| 107 | LeanAsm-Proof-Lab.zip | 完整包的证明擦除实验 |
+| 104 | LeanModule-Windows-x64.zip | 模块提取器 |
 | 102 | LeanELF-Windows-x64.zip、LeanAsm-Modules-Windows-x64.zip、LeanAsm-Modules-Linux-x64.zip | ELF 工具及两个平台的样例与许可 |
-| 101 | LeanAsm-Examples-101.zip | 101 条证明样例 |
 | 92 | LeanInspect-Windows-x64.zip | COFF 查看器 |
 | 91、92 | LeanAsm-Windows-Complete-x64.zip、Lean-Builder-92-Windows-x64.zip | 完整版另需的旧套件及构建器 |
 
-在仓库根目录使用 Windows 命令提示符。把第 104 阶段桌面工具解到 `input\LeanAsm-Windows-x64`。如要构建完整包，再把第 91 阶段的 `Lean-4.39` 和第 92 阶段的 `Lean-Builder-92` 两个目录放到 `input` 下。请使用未占用的参考目录和输出文件名。命令提示符的重定向保留汇编输出的原始字节。
+在仓库根目录使用 Windows 命令提示符。把第 108 阶段桌面工具解到 `input\LeanAsm-Windows-x64`。如要构建完整包，再把第 91 阶段的 `Lean-4.39` 和第 92 阶段的 `Lean-Builder-92` 两个目录放到 `input` 下。请使用未占用的参考目录和输出文件名。命令提示符的重定向保留汇编输出的原始字节。
 
 ```bat
 mkdir ref\Native
@@ -54,6 +62,6 @@ python -B windows\suite.py --inputs outputs --reference ref --full --output kits
 python -B tests\export\suite_check.py --portable kits\LeanAsm-Win7-x64.zip --full kits\LeanAsm-Windows-Complete-x64.zip
 ```
 
-在 Windows 上可附加 `--reserve-mib 6144` 等待可用内存。生成器在临时目录打包，完整回读后才发布到新路径。Elan 重建包保留原配工具并核对独立清单。桌面工具若与它不同，需匹配已核验的整套桌面清单。独立测试还会检查重复路径、大小写冲突、错误摘要和已有输出，核对两个包共享的 399 个文件。文件清单本身不参与这 399 项比较。便携说明在完整包中名为 `Portable.txt`，PE 报告的范围说明也相应调整。
+在 Windows 上可附加 `--reserve-mib 6144` 等待可用内存。生成器在临时目录打包，完整回读后才发布到新路径。Elan 重建包保留原配工具并核对独立清单。桌面工具若与它不同，需匹配已核验的整套桌面清单。独立测试还会检查重复路径、大小写冲突、错误摘要和已有输出，核对两个包共享的 404 个文件。文件清单本身不参与这 404 项比较。便携说明在完整包中名为 `Portable.txt`，PE 报告的范围说明也相应调整。
 
 更详细的运行说明见[完整包](suite/Full.txt)和[便携包](suite/Portable.txt)。

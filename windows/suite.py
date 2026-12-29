@@ -16,12 +16,13 @@ from rebuild_sdk import digest, require, stable
 
 HERE = Path(__file__).resolve().parent / "suite"
 PORTABLE = (
-    ("Stage104/LeanAsm-Windows-x64.zip", "6b6b3e2ef83d96f5b2a90d58fd09b9a2a282f9212893b7d777a2241504fa95bc"),
+    ("Stage108/LeanAsm-Windows-x64.zip", "75f3a065cc89b0d77d30d9f1f079b50483a3aedddf07b1b0b2ae1adb550ea0a9"),
     ("Stage92/LeanInspect-Windows-x64.zip", "4d97dd0cd174a1d6c68dec990cbd35cea033774645e229825373025773c01619"),
     ("Stage102/LeanELF-Windows-x64.zip", "a801a4925d21f86981cab28306b2f3d03dced5053fefe2d010c80f1cdd6edd51"),
     ("Stage104/LeanModule-Windows-x64.zip", "8f209aa72e72559dd1ab1f95ddce3c53cd0c3d32767d700abfa5ad66c549f8d4"),
-    ("Stage101/LeanAsm-Examples-101.zip", "72eaabab36c5727f2fc8a6b602188a85e29abbd0139d7c6fb6743c3d4293a117"),
+    ("Stage109/LeanAsm-Examples-114.zip", "ee77ec779c47a7f748855b61860432edea3b86f9927bdead646e23d4c1e94426"),
 )
+LAB = ("Stage107/LeanAsm-Proof-Lab.zip", "857f616232c8e60e02f5f7ffe9201e5790d1e6562b7031d7e01f64689a999b1e")
 BASE = ("Stage91/LeanAsm-Windows-Complete-x64.zip", "ffd41dc665308a65d7aa6d90972ed26b1684989596e7721f41ff94966bb6087e")
 BUILDER = ("Stage92/Lean-Builder-92-Windows-x64.zip", "36bc436bfc42000c69c6a41cbb44b7d22b792f4ecdd3c47a71e2bcdf58e55b95")
 MODULES = {
@@ -99,12 +100,22 @@ def examples(files, reference, full):
         add(files, "Compare/Edited-C.s", asm)
 
 
+def read_lab(files, root):
+    with zipfile.ZipFile(checked(root, LAB)) as z:
+        require(len(z.infolist()) == 18, "unexpected proof experiment")
+        for entry in z.infolist():
+            require(entry.filename.startswith("Proof-Lab/"), "wrong lab root")
+            add(files, entry.filename, z.read(entry))
+
+
 def portable(root, reference, full):
     files = {}
     for spec in PORTABLE:
         with zipfile.ZipFile(checked(root, spec)) as z:
             for entry in z.infolist():
                 add(files, entry.filename, z.read(entry))
+    require(files["LeanAsm-Examples/bin/lean-v5-check.exe"] ==
+            files[c.PORTABLE + "bin/lean-v5-check.exe"], "different proof checkers")
     with tempfile.TemporaryDirectory() as tmp:
         for name, data in files.items():
             if name.lower().endswith((".exe", ".dll")):
@@ -122,6 +133,7 @@ def portable(root, reference, full):
     for name in ("Win7-Test.cmd", "Test-UInt64.cmd", "Test-Mathlib.cmd"):
         add(files, name, script(name))
     if full:
+        read_lab(files, root)
         add(files, "Portable.txt", script("Portable.txt"))
         for name in ("Test-All.cmd", "Compare-Routes.cmd"):
             add(files, name, script(name))

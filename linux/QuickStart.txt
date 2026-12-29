@@ -25,6 +25,7 @@ issue、type、unresolved 和 RelationTests.Same。第二次检查应返回 0，
     bin/lean --version
     bin/lean-runtime-check
     bin/lean-math-check
+    bin/lean-object --listing examples/Demo.o listing.txt
     bin/lean-object examples/Demo.o restored.s
     cmp restored.s examples/Demo.s
     bin/lean-assemble restored.s rebuilt.o
@@ -55,6 +56,8 @@ issue、type、unresolved 和 RelationTests.Same。第二次检查应返回 0，
 生成的程序仍接受十进制命令行参数。
 
 要试改汇编，请复制 examples/Mix.s，把 movabs rax, 0x0000000000000003 的最后一位改成 5，按上面的命令重新组装并链接到新文件。输入 7 2 应输出 32。输入可以是 --compile-u64 或 --disassemble-u64-o 输出的本平台规范文本。保留缩进、标签、寄存器、指令片段和 16 位小写十六进制数字。支持 UTF-8（可有文件头）和 LF 或 CRLF 换行。输入上限为 4 MiB。不能直接处理完整 Lean 编译链的 Program.s 或任意 GNU 汇编。
+
+用 --listing 查看指令在节内和文件内的偏移、字节、Intel 汇编及重定位。RELA 加数是目标文件中的有符号十进制原值。需要修改时，编辑不带 --listing 导出的 restored.s，将它重新组装到新文件。
 
 bin/lean-object 把指定工具链生成的可信 x86-64 ELF 模块还原为 Intel 汇编。用 - 作为输出名可显示到标准输出。bin/lean-assemble 只接受这种规范文本，写出新的 ELF64 目标文件。--check 在内存中重新汇编并逐字节核对原件，一致时显示 MATCH 并返回 0。两个程序都只用系统调用，不执行输入，不依赖 LLVM 或 Python，并拒绝覆盖已有文件。
 

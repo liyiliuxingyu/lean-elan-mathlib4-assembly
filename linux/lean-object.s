@@ -2,17 +2,22 @@
 # Linux x86-64 syscall frontend. Read only a regular file and defer creating
 # the exclusive output file until the whole object has been decoded.
 .intel_syntax noprefix
+.equ RC_LISTING,1
 .section .rodata
 help:
     .ascii "Usage: lean-object INPUT.o NEW.s   (use - for standard output)\n"
     .ascii "       lean-object --image INPUT.o NEW.s   (fixed COFF or ELF image)\n"
+    .ascii "       lean-object --listing INPUT.o NEW.txt   (ELF instruction bytes and RELA)\n"
     .ascii "Trusted x64 objects only. Reassemble and compare before use.\n"
 # LLVM may still see a label difference as a relocatable expression.
 # Use OFFSET for these lengths so both assemblers load immediates.
 .equ HELP_N,.-help
 option: .asciz "--help"
 image_option: .asciz "--image"
+list_option:  .asciz "--listing"
 .bss
+.balign 4
+object_listing: .skip 4
 image_mode: .skip 1
 .section .rodata
 bad:
@@ -37,8 +42,17 @@ _start:
     lea rsi,[rip+image_option]
     mov ecx,8
     repe cmpsb
-    jne .Lusage
+    jne .Llist_option
     mov byte ptr [rip+image_mode],1
+    jmp .Lwith_option
+.Llist_option:
+    mov rdi,[rsp+16]
+    lea rsi,[rip+list_option]
+    mov ecx,10
+    repe cmpsb
+    jne .Lusage
+    mov dword ptr [rip+object_listing],1
+.Lwith_option:
     mov r15,[rsp+32]
     mov rdi,[rsp+24]
     jmp .Lopen
@@ -94,8 +108,12 @@ _start:
 2:
     cmp r12,134217728
     ja .Lspace
+    # A file of one-byte instructions needs room for a complete row per byte.
     mov r13,r12
-    shl r13,5
+    cmp dword ptr [rip+object_listing],0
+    je 1f
+    shl r13,2
+1:  shl r13,5
     add r13,65536
     mov eax,536870912
     cmp r13,rax
@@ -199,5 +217,6 @@ _start:
     syscall
 
 .include "linux/recover-elf.inc"
+.include "linux/listing.inc"
 .include "lean4/image-dump.inc"
 .section .note.GNU-stack,"",@progbits

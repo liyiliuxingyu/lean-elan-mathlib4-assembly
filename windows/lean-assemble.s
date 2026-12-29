@@ -2,8 +2,10 @@
 # Assemble one trusted, canonical Intel source produced by lean-object.
 # No CRT, LLVM, subprocess or execution of the input. File paths use UTF-16.
 .intel_syntax noprefix
+.ifndef LEANASM_ELF_TOOLS
 .include "windows/coff-assemble.inc"
 .include "lean4/image-build.inc"
+.endif
 
 .bss
 .balign 8
@@ -16,6 +18,7 @@ written:      .skip 4
 asm_line:     .skip 16
 
 .section .rdata,"dr"
+.ifndef LEANASM_ELF_TOOLS
 asm_help:
     .ascii "Usage: lean-assemble.exe INPUT.s NEW.o\r\n"
     .ascii "       lean-assemble.exe --check INPUT.s ORIGINAL.o\r\n"
@@ -23,11 +26,14 @@ asm_help:
 asm_img_ok:   .asciz "Wrote x64 object image.\r\n"
 asm_img_eq:   .asciz "MATCH: identical object image.\r\n"
 asm_img_diff: .asciz "MISMATCH: object image differs from the reference.\r\n"
+.endif
 asm_option:   .short 45,45,104,101,108,112,0
 asm_compare:  .short 45,45,99,104,101,99,107,0
+.ifndef LEANASM_ELF_TOOLS
 asm_written:  .asciz "Wrote AMD64 COFF. Timestamp zero.\r\n"
 asm_match:    .asciz "MATCH: identical except for any COFF timestamp.\r\n"
 asm_diff:     .asciz "MISMATCH: assembled COFF differs from the reference.\r\n"
+.endif
 asm_invalid:  .asciz "Unsupported lean-object source or unresolved fixup near line "
 asm_read:     .asciz "Cannot read this input. Use a nonempty file up to 128 MiB.\r\n"
 asm_create:   .asciz "Cannot create a new output file. Existing files are never replaced.\r\n"
@@ -67,14 +73,23 @@ win_start:
     lea rsi,[rip+asm_compare]
     mov ecx,8
     repe cmpsw
+.ifdef LEANASM_ELF_TOOLS
+    jne .Lelf_option
+.else
     jne .Lusage
+.endif
     mov dword ptr [rip+asm_check],1
+.Lgot_option:
     add rax,8
 .Largs:
     mov rcx,[rax+8]
     mov rdx,[rax+16]
     mov [rip+asm_target],rdx
     call .Lread_file
+.ifdef LEANASM_ELF_TOOLS
+    cmp dword ptr [rip+elf_decode],0
+    jne .Lelf_decode
+.endif
     # Normalize CRLF and an optional UTF-8 BOM in our private copy.
     mov r12,rax
     mov rsi,rax
@@ -113,6 +128,9 @@ win_start:
     mov rsi,r13
     mov rdx,rax
     mov rcx,r15
+.ifdef LEANASM_ELF_TOOLS
+    call lean_asm_elf_x64
+.else
     cmp rsi,8
     jb 2f
     movabs rax,0x34366567616d692e     # .image64
@@ -122,10 +140,13 @@ win_start:
     call lean_asm_image_build
     jmp 3f
 2:  call lean_asm_coff_x64
-3:  cmp rax,-2
+3:
+.endif
+    cmp rax,-2
     je .Lfull
     test rax,rax
     jle .Linvalid
+.Lwrite_result:
     mov r15,rax
     mov rcx,[rip+asm_target]
     cmp dword ptr [rip+asm_check],0
@@ -161,9 +182,14 @@ win_start:
     call CloseHandle
     test eax,eax
     jz .Lerror
+.ifdef LEANASM_ELF_TOOLS
+    cmp dword ptr [rip+elf_decode],0
+    jne .Lelf_wrote
+.else
     lea rsi,[rip+asm_img_ok]
     cmp dword ptr [rip+asm_image],0
     jne .Lprint_ok
+.endif
     lea rsi,[rip+asm_written]
     jmp .Lprint_ok
 
@@ -171,23 +197,30 @@ win_start:
     call .Lread_file
     cmp rdx,r15
     jne .Ldifferent
+.ifndef LEANASM_ELF_TOOLS
     cmp dword ptr [rip+asm_image],0
     jne 1f
     mov dword ptr [rax+4],0             # only the in-memory reference copy
-1:  mov rsi,rax
+1:
+.endif
+    mov rsi,rax
     mov rdi,r14
     mov rcx,r15
     repe cmpsb
     jne .Ldifferent
+.ifndef LEANASM_ELF_TOOLS
     lea rsi,[rip+asm_img_eq]
     cmp dword ptr [rip+asm_image],0
     jne .Lprint_ok
+.endif
     lea rsi,[rip+asm_match]
     jmp .Lprint_ok
 .Ldifferent:
+.ifndef LEANASM_ELF_TOOLS
     lea rsi,[rip+asm_img_diff]
     cmp dword ptr [rip+asm_image],0
     jne .Lerror
+.endif
     lea rsi,[rip+asm_diff]
     jmp .Lerror
 

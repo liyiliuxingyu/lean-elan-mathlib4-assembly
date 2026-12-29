@@ -141,6 +141,12 @@ lean_elf_recover_x64:
     call .Lef_symbols
     call .Lef_constants
     mov rdi,[rip+ef_begin]
+.ifdef RC_LISTING
+    cmp dword ptr [rip+object_listing],0
+    je .Lef_start
+    rcput list_title
+.Lef_start:
+.endif
     rcput ef_start
     mov rdx,[rip+ef_syms]
     mov eax,[rdx+24]
@@ -156,6 +162,11 @@ lean_elf_recover_x64:
     inc dword ptr [rip+ef_index]
     ef_header r13,r12
     call .Lef_section
+.ifdef RC_LISTING
+    cmp dword ptr [rip+object_listing],0
+    je .Lef_sections
+    call .Llist_relocs
+.endif
     jmp .Lef_sections
 .Lef_done:
     cmp dword ptr [rip+ef_pending],0

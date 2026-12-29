@@ -10,6 +10,8 @@
 
 需要在 Linux 上导入完整 Mathlib 或使用上游编译器时，请看[上游 Lean 4.39 离线包](FULL.md)。该包已在 Alpine 3.22 x86-64 下通过[离线自测](../tests/export/LINUX-REBUILT.json)。下文是手写汇编工具的构建和自测。
 
+用 `--listing` 查看节内偏移、文件偏移、原始字节和重定位。修改时请使用普通恢复模式写出的 `.s` 文件。可在 [Windows 和 Linux 模块目录说明](../tests/export/MODULES.md)里查看如何重建同一模块，并将两种目标文件分开核对。
+
 在 Linux 便携包里，`bin/lean-object` 用手写汇编从本项目的 LLVM ELF64 模块还原 Intel 汇编。它是静态可执行文件，无动态加载器依赖。[批量恢复](recover_modules.py)使用 Python 调度独立进程。包内 `bin/lean-assemble` 可直接把这些规范文本写回 ELF64。需要第三方工具复验时，可按[验证说明](../tools/RECOVERY.md#linux-便携版还原)使用开发机上的 LLVM。
 
 ## 从仓库根目录构建
@@ -54,6 +56,7 @@ python3 -B linux/llvm_tools.py --check ../LinuxTools
 在已解压的便携包里运行下面的命令。输出名必须未被占用。把文件名换成 `-` 会写入标准输出。
 
 ```sh
+bin/lean-object --listing examples/Demo.o listing.txt
 bin/lean-object examples/Demo.o restored.s
 cmp restored.s examples/Demo.s
 bin/lean-object examples/Demo.o -

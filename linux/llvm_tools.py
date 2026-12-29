@@ -70,10 +70,11 @@ def check(folder):
             raise ValueError(("missing help", exe))
     reader, writer, pack = files
     for test, paths in (("linux_object_check", [reader]), ("linux_assembler_check", [writer, reader]),
-                        ("image_check", [reader, writer]), ("pack_check", [pack])):
+                        ("elf_listing_check", [reader, writer]), ("image_check", [reader, writer]),
+                        ("pack_check", [pack])):
         script = ROOT / "tests/export" / (test + ".py")
         subprocess.run([sys.executable, "-B", script, *paths], check=True, cwd=ROOT)
-    print("PASS - three static Linux x64 commands and four suites", flush=True)
+    print("PASS - three static Linux x64 commands and five suites", flush=True)
 
 
 def main():

@@ -26,6 +26,7 @@ test-linux-object: $(runtime)/lean-object
 	python3 -B tests/export/linux_object_check.py "$<"
 test-linux-assembler: $(runtime)/lean-assemble $(runtime)/lean-object
 	python3 -B tests/export/linux_assembler_check.py "$<" "$(runtime)/lean-object"
+	python3 -B tests/export/elf_listing_check.py "$(runtime)/lean-object" "$<"
 	python3 -B tests/export/image_check.py "$(runtime)/lean-object" "$<"
 test-linux-pack: $(runtime)/lean-pack
 	python3 -B tests/export/pack_check.py "$<"
@@ -33,7 +34,8 @@ test-exported: $(runtime)/lean-math-check
 	"$<"
 
 $(runtime)/lean-object.o: linux/lean-object.s linux/recover-elf.inc linux/recover-symbols.inc \
-    linux/recover-sections.inc lean4/recover-text.inc lean4/recover-x64.inc lean4/amd64-decode.inc lean4/amd64-decode-ext.inc \
+    linux/recover-sections.inc linux/listing.inc lean4/listing-x64.inc \
+    lean4/recover-text.inc lean4/recover-x64.inc lean4/amd64-decode.inc lean4/amd64-decode-ext.inc \
     lean4/amd64-encode.inc lean4/amd64-forms.inc lean4/amd64-literals.inc lean4/amd64-x87.inc \
     lean4/amd64-extended.inc lean4/amd64-evex.inc lean4/amd64-encode-ext.inc lean4/amd64-render.inc lean4/image-dump.inc \
     lean4/image-common.inc lean4/image-inline.inc lean4/image-layout.inc | $(runtime)

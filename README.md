@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百零一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百零二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 102 阶段 · 从目标文件查看、修改和重组汇编
+
+[两种目标格式的操作示例](tests/export/MODULES.md) · [ELF 清单](tests/export/Demo-ELF.txt) · [离线目录生成器](tests/export/module_catalog.py)
+
+Windows x64 可用 `lean-elf.exe` 读写 Linux ELF64 目标文件。Linux 与 Windows 现在共用一份 x86-64 指令列表输出代码。清单列出节内偏移、文件偏移、指令字节和重定位。需要修改程序时，编辑同一模块的 `.s` 文件，再汇编成 `.o`。
+
+以 `Mathlib.Data.UInt` 为例，Windows 包中有 2,265 条指令和 651 项重定位，Linux 包中有 2,255 条指令和 618 项重定位。两个平台各有 12,120 条索引记录，都已经逐项验证重组后的目标文件和恢复的汇编源码。这里统计的是可执行代码。证明检查的范围仍见[第 101 阶段报告](tests/v5/RIGID.md)。
 
 ## 第 101 阶段 · 减少重复检查，保留引用深度限制
 

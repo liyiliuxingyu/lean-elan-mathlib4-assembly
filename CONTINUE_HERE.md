@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第一百零一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百零二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 102 阶段的独立核对
+
+先看[两个平台的模块目录](tests/export/MODULES.md)，按示例验证 `Demo.o` 和 `Mathlib.Data.UInt`。从 Windows 读取 ELF64 时，按 ELF 的节表和重定位表处理目标文件。清单只用来阅读。将原始目标文件重组并比较字节时，使用普通汇编输出。再用[独立 ELF 测试](tests/export/elf_listing_check.py)复算清单中的指令字节、节偏移和重定位记录。
 
 ## 第 101 阶段的独立核对
 

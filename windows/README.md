@@ -2,6 +2,20 @@
 
 本目录把上游汇编移植工程的三个部分编成原生 64 位 Windows 命令，另外提供中文窗口和离线自测。主程序、窗口、自测和 COFF 写入器都用 GNU 汇编实现。Python 负责构建和开发测试。`compare.py` 中的 C 程序只用于调用两条路线生成的函数。
 
+## 用原生 Windows 命令检查 Linux 目标文件
+
+在仓库根目录执行下列命令。构建需要 Python、GNU as 和 MinGW-w64 ld。新生成的独立工具包只依赖 Windows 自带的两个 DLL。
+
+```bat
+python -B windows/elf_tools.py --out build\elf --zip build\LeanELF-Windows-x64.zip
+build\elf\LeanELF-Windows-x64\Win7-Test.cmd --batch
+python -B tests/export/elf_listing_check.py build\elf\LeanELF-Windows-x64\lean-elf.exe
+```
+
+可把项目导出的 Linux 目标文件拖到 `Inspect-ELF.cmd`。选择 `--listing` 查看机器码、节偏移和重定位。用 `--recover` 获取可编辑的 Intel 汇编，再用同一个程序生成新的目标文件。完整操作和格式限制见[模块说明](../tests/export/MODULES.md)。静态兼容检查和新版 Windows 上的自测都无法替代 Windows 7 x64 实机测试。
+
+## Lean 模块与缓存检查
+
 第 96 阶段的 `lean-v5-check` 可以把根模块和导入的原始分片写成[一个二进制流](../tests/v5/PACKED_LIBRARY.md)。`--pack-library --lean-path` 负责写出，`--packed-library` 从标准输入复验，不访问 `LEAN_PATH`。请在 cmd 中进行二进制重定向。随包的 `Win7-Test.cmd` 覆盖有效和无效输入。
 
 第 95 阶段支持[小自然数、带数据参数的结构和零字段消去](../tests/v5/SMALL_NAT.md)。打包时传入 `--nat-fixtures`，便携包即可离线检查 13 条由 Lean 4.39 生成的定理。`Win7-Test.cmd` 会核对 12 条通过、1 条超出范围的结果和完整报告。

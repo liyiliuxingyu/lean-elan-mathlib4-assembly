@@ -30,6 +30,13 @@ bin/lean-object examples/Demo.o "$tmp/Demo.s"
 cmp "$tmp/Demo.s" examples/Demo.s
 bin/lean-object examples/Demo.o - > "$tmp/stream.s"
 cmp "$tmp/stream.s" examples/Demo.s
+bin/lean-object --listing examples/Demo.o "$tmp/Demo.txt"
+bin/lean-object --listing examples/Demo.o - > "$tmp/stream.txt"
+cmp "$tmp/Demo.txt" "$tmp/stream.txt"
+if bin/lean-object --listing examples/Demo.o "$tmp/Demo.txt" 2>/dev/null; then exit 1; fi
+(cd "$tmp" && echo '0e377acb8479da964e8257c5e1c14a93ec6e478df5e88c4b64a8b06ca1ac1a50  Demo.txt' | sha256sum -c -)
+if bin/lean-assemble "$tmp/Demo.txt" "$tmp/forbidden.o" 2>/dev/null; then exit 1; fi
+test ! -e "$tmp/forbidden.o"
 if bin/lean-object examples/Demo.o "$tmp/Demo.s" 2>/dev/null; then exit 1; fi
 cmp "$tmp/Demo.s" examples/Demo.s
 bin/lean-assemble "$tmp/Demo.s" "$tmp/rebuilt.o"

@@ -38,7 +38,8 @@ def coff(path):
         if re.match(r'^\s*\.(?:type|size|hidden|cfi_\w+|section\s+\.note\.GNU-stack)(?=\s|,|$)', line):
             continue
         line = re.sub(r'^(\s*)syscall\b', r'\1call win_syscall', line)
-        line = line.replace("@PLT", "").replace("OFFSET FLAT:", "OFFSET ")
+        # Keep the literal suffix in ELF symbol names emitted by lean-elf.
+        line = re.sub(r"(?<=\w)@PLT(?=\s|$)", "", line).replace("OFFSET FLAT:", "OFFSET ")
         match = SECTION.match(line)
         if match:
             prefix, directive, tail = match.groups()

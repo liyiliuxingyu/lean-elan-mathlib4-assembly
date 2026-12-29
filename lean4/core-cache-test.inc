@@ -5,6 +5,7 @@
     sub rsp,8
     call .Lcollision_case
     call .Lscope_case
+    call .Lupper_case
     call asm_live_objects
     test rax,rax
     jnz .Lfail
@@ -74,67 +75,67 @@
     add rsp,24
     jmp lean_expr_mk_lambda
 
-# Sixty-five differently typed identities necessarily include two with
-# the same six low hash bits. Find a real pair and keep both alive.
+# Among 129 differently typed identities there must be two with
+# the same seven low hash bits. Find a real pair and keep both alive.
 .Lcollision_case:
-    sub rsp,552
+    sub rsp,1064
     mov rdi,rsp
     xor eax,eax
-    mov ecx,64
+    mov ecx,128
     rep stosq
-    mov dword ptr [rsp+512],0
+    mov dword ptr [rsp+1024],0
 .Lcollision_next:
-    mov edi,[rsp+512]
+    mov edi,[rsp+1024]
     call .Lsort_id
     movzx ecx,byte ptr [rax+6]
     mov ecx,[rax+rcx*8+8]
-    and ecx,63
+    and ecx,127
     mov rdx,[rsp+rcx*8]
     test rdx,rdx
     jnz .Lcollision_found
     mov [rsp+rcx*8],rax
-    inc dword ptr [rsp+512]
-    cmp dword ptr [rsp+512],64
+    inc dword ptr [rsp+1024]
+    cmp dword ptr [rsp+1024],128
     jbe .Lcollision_next
     jmp .Lfail
 .Lcollision_found:
     mov qword ptr [rsp+rcx*8],0
-    mov [rsp+520],rdx
-    mov [rsp+528],rax
-    mov dword ptr [rsp+512],64
+    mov [rsp+1032],rdx
+    mov [rsp+1040],rax
+    mov dword ptr [rsp+1024],128
 .Lcollision_drop:
-    dec dword ptr [rsp+512]
+    dec dword ptr [rsp+1024]
     js .Lcollision_run
-    mov eax,[rsp+512]
+    mov eax,[rsp+1024]
     mov rdi,[rsp+rax*8]
     test rdi,rdi
     jz .Lcollision_drop
     call lean_dec
     jmp .Lcollision_drop
 .Lcollision_run:
-    mov rdi,[rsp+520]
+    mov rdi,[rsp+1032]
     call asm_core_infer
     test rax,rax
     jz .Lfail
-    mov [rsp+536],rax
+    mov [rsp+1048],rax
     # First, a valid repeated key. Keep the originals for a second call.
-    .irp offset,520,520,536,536
+    .irp offset,1032,1032,1048,1048
         mov rdi,[rsp+\offset]
         call lean_inc
     .endr
-    mov rdi,[rsp+520]
+    mov rdi,[rsp+1032]
     mov rsi,rdi
-    mov rdx,[rsp+536]
+    mov rdx,[rsp+1048]
     mov rcx,rdx
     call .Lapply_checked
     cmp eax,1
     jne .Lfail
     # An unrelated identity with the same slot has a different type.
-    mov rdi,[rsp+536]
+    mov rdi,[rsp+1048]
     call lean_inc
-    mov rdi,[rsp+520]
-    mov rsi,[rsp+528]
-    mov rdx,[rsp+536]
+    mov rdi,[rsp+1032]
+    mov rsi,[rsp+1040]
+    mov rdx,[rsp+1048]
     mov rcx,rdx
     call .Lapply_checked
     test eax,eax
@@ -142,7 +143,7 @@
     call asm_live_objects
     test rax,rax
     jnz .Lfail
-    add rsp,552
+    add rsp,1064
     ret
 
 # Share exactly the same open application (fun x : Prop => x) #0 under
@@ -200,6 +201,48 @@
     mov rdx,[rsp+16]
     call .Lapply_checked
     test eax,eax
+    jnz .Lfail
+    add rsp,40
+    ret
+
+
+# Force a key in the upper half of a 128-slot table. Releasing only the
+# first bitmap word would strand an owned reference to this identity.
+.Lupper_case:
+    sub rsp,40
+    mov dword ptr [rsp],0
+.Lupper_search:
+    mov edi,[rsp]
+    call .Lsort_id
+    movzx ecx,byte ptr [rax+6]
+    test byte ptr [rax+rcx*8+8],64
+    jnz .Lupper_found
+    mov rdi,rax
+    call lean_dec
+    inc dword ptr [rsp]
+    cmp dword ptr [rsp],128
+    jbe .Lupper_search
+    jmp .Lfail
+.Lupper_found:
+    mov [rsp+8],rax
+    mov rdi,rax
+    call asm_core_infer
+    test rax,rax
+    jz .Lfail
+    mov [rsp+16],rax
+    mov rdi,rax
+    call lean_inc
+    mov rdi,[rsp+8]
+    call lean_inc
+    mov rdi,[rsp+8]
+    mov rsi,rdi
+    mov rdx,[rsp+16]
+    mov rcx,rdx
+    call .Lapply_checked
+    cmp eax,1
+    jne .Lfail
+    call asm_live_objects
+    test rax,rax
     jnz .Lfail
     add rsp,40
     ret

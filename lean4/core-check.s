@@ -18,10 +18,16 @@
     push rbp
     push r14
     push r15
-    sub rsp,80+KC_BYTES
+    sub rsp,80+KC_FRAME+KO_BYTES
     lea rbp,[rsp+24]
 .if KC_SLOTS
     mov qword ptr [rbp+KC_MASK],0
+.if KC_SLOTS > 64
+    mov qword ptr [rbp+KC_MASK+8],0
+.endif
+.endif
+.if KO_SLOTS
+    mov qword ptr [rbp+KO_MASK],0
 .endif
     mov qword ptr [rbp+40],0
     mov [rbp],rdx
@@ -37,13 +43,24 @@
 1:
 .endm
 .macro leave_check
+.if KO_SLOTS
+    cmp qword ptr [rbp+KO_MASK],0
+    je 2f
+    call .Lko_clear
+2:
+.endif
 .if KC_SLOTS
+.if KC_SLOTS > 64
+    mov rcx,[rbp+KC_MASK]
+    or rcx,[rbp+KC_MASK+8]
+.else
     cmp qword ptr [rbp+KC_MASK],0
+.endif
     je 1f
     call .Lkc_clear
 1:
 .endif
-    add rsp,80+KC_BYTES
+    add rsp,80+KC_FRAME+KO_BYTES
     pop r15
     pop r14
     pop rbp
@@ -319,6 +336,7 @@ asm_core_check_numbered:
     jmp .Lreduce_again
 .Lreduce_app:
     sub rsp,24
+    mov [rsp+16],rdi
     mov rax,[rdi+16]
     mov [rsp+8],rax
     mov rdi,[rdi+8]
@@ -363,6 +381,17 @@ asm_core_check_numbered:
     mov rax,[rsp+8]
     jmp .Lreduce_again
 .Lkeep_app:
+    # No beta or recursor step applies. If normalising the head did
+    # nothing, retain the original application along with its sharing.
+    mov rdi,[rsp]
+    mov rdx,[rsp+16]
+    cmp rdi,[rdx+8]
+    jne .Lrebuild_app
+    call lean_dec
+    mov rdi,[rsp+16]
+    add rsp,24
+    jmp .Lretain_expr
+.Lrebuild_app:
     mov rdi,[rsp+8]
     call lean_inc
     mov rdi,[rsp]

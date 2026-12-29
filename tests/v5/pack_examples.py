@@ -24,6 +24,7 @@ SAMPLES = [
     ("Indexed", "enter", 11, 5),
     ("Rigid", "long", 9, 2),
     ("Shared", "depth10", 13, 0),
+    ("Scoped", "four", 9, 2),
 ]
 PARTS = (".olean", ".olean.server", ".olean.private")
 

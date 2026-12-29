@@ -70,8 +70,10 @@ def small(path):
     sample = subpackage(data, "LeanAsm-Examples/", 47)
     require(sample["bin/lean-v5-check.exe"] == data[PORTABLE + "bin/lean-v5-check.exe"], "checker")
     require(sample["reports/Shared.tsv"].splitlines()[-1] == b"module\t13\t13\t0\t0", "stale Shared")
-    require(sample["Test-Examples.cmd"] == (s.HERE.parents[1] / "tests/v5/Test-Examples.cmd")
-            .read_text(encoding="ascii").replace("\n", "\r\n").encode(), "sample runner")
+    # This suite pins the stage 109 kit. The source runner now includes Scoped.
+    require(digest(sample["Test-Examples.cmd"]) ==
+            "cb8111dde672c7c824af72f83b8db59f8a697329e6df7acbf7dde5aa7f30d954",
+            "stage 109 sample runner")
     require(not any(k.startswith("Proof-Lab/") for k in data), "full experiment in portable package")
     require(data["README.txt"] == s.script("Portable.txt"), "portable instructions")
     for system in s.MODULES:

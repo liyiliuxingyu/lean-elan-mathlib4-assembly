@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百零九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,16 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 110 阶段 · 在相同的绑定环境中复用类型推导
+
+[汇编实现](lean4/core-open.inc) · [跨环境反例](lean4/core-open-test.inc) · [复验步骤](tests/v5/SCOPED.md) · [新增的 49 条定理](tests/v5/SCOPED.tsv)
+
+手写汇编检查器现在可以复用带局部变量的子项。它保留每个相关变量的类型，沿依赖向外检查，最多保存四层。上下文不同或依赖更深时，继续常规推导。每次检查的访问预算仍为 100,000 次。
+
+完整导入图下通过 **13,218 / 585,804** 条，其中 Mathlib 7,928 条。原有通过项全部保留。其他 572,586 条暂不支持，拒绝 0 条。新增的定理来自 Lean SDK、Mathlib 和 Batteries。
+
+第 110 阶段的[跨平台样例包](tests/v5/EXAMPLES.md)增加了 `Scoped` 模块，可以直接观察绑定深度的影响。8 个模块共 125 条定理，103 条通过，22 条暂不支持。第 109 阶段的两份 Windows 套件保留原来的 114 条样例和原检查器。
 
 ## 第 109 阶段 · Windows 离线套件
 

@@ -8,6 +8,7 @@ _start:
     jne .Lbad_index
     call .Lnumbered_table
     call .Lclosed_cases
+    call .Lprefix_case
     # max u u should be linear on a deeply shared universe DAG.
     mov r12d,1
     mov ebp,128
@@ -240,6 +241,7 @@ _start:
     mov esi,1
     jmp lean_expr_mk_const
 .include "lean4/core-cache-test.inc"
+.include "lean4/core-open-test.inc"
 .Lbad_index:
     mov edi,0x1fffff
     call lean_expr_mk_bvar

@@ -2,6 +2,8 @@
 
 [汇编实现](../../lean4/core-cache.inc) · [原生测试](../../lean4/core-cache-test.inc) · [431 条定理](INFERRED.tsv) · [逐条核对](inferred.py)
 
+以下为第 108 阶段记录。第 110 阶段将封闭表扩展为 128 槽，另设[开放表达式表](SCOPED.md)。可传 `--defsym KC_SLOTS=64 --defsym KO_SLOTS=0` 选用原有槽数并停用开放表。精确复现历史程序需使用对应提交。
+
 ## 从一个例子开始
 
 在第 108 阶段的[样例包](EXAMPLES.md)解压目录运行下面的命令。程序先读取 `Shared.olean` 和依赖，再独立检查 `Shared.depth10`。
@@ -34,7 +36,7 @@ bin/lean-v5-check --explain examples/Shared.olean --all --lean-path
 
 [原生测试](../../lean4/core-cache-test.inc)用 65 个不同宇宙上的恒等函数找到一对低六位相同的表达式。相同对象重复使用应通过，换成另一对象时应拒绝。另一个测试在两个绑定环境中共用同一棵开放子树。它在第一个环境中类型正确，在第二个环境中类型错误。即使外层函数不用它作为实参，也必须拒绝。测试还核对对象计数是否归零。
 
-GNU as 编译 `core-check.s` 时可传 `--defsym KC_SLOTS=0` 关闭这一层复用，或传 `--defsym KC_SLOTS=1` 让所有候选对象争用同一槽。只允许零或不超过 64 的二次幂。用[对照脚本](shared.py)的 `--previous` 传入关闭复用的程序，可复验预算边界。
+GNU as 编译 `core-check.s` 时可传 `--defsym KC_SLOTS=0` 关闭这一层复用，或传 `--defsym KC_SLOTS=1` 让所有候选对象争用同一槽。第 108 阶段只允许零或不超过 64 的二次幂。用[对照脚本](shared.py)的 `--previous` 传入关闭复用的程序，可复验预算边界。
 
 ## 为什么按名称查找也需要索引
 

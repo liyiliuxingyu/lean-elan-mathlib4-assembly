@@ -2,18 +2,31 @@
 # A bounded table belonging to one invocation of the numbered checker.
 # The eligibility test below uses the loose-bvar range maintained by the
 # native Expr constructors, just like the checker's existing closed macro.
-# Both the checked input and the inferred type must be closed.
+# Both the checked input and the inferred type in this table must be
+# closed. Open terms have their own smaller table in core-open.inc.
 # A low hash prefix selects a slot. Only object identity can produce a hit.
 .ifndef KC_SLOTS
-.equ KC_SLOTS,64
+.equ KC_SLOTS,128
 .endif
-.if (KC_SLOTS < 0) || (KC_SLOTS > 64) || (KC_SLOTS & (KC_SLOTS - 1))
-    .error "KC_SLOTS must be zero or a power of two up to 64"
+.if (KC_SLOTS < 0) || (KC_SLOTS > 128) || (KC_SLOTS & (KC_SLOTS - 1))
+    .error "KC_SLOTS must be zero or a power of two up to 128"
 .endif
 .equ KC_BYTES,KC_SLOTS*16
 .if KC_SLOTS
 .equ KC_MASK,48
+.if KC_SLOTS>64
+.equ KC_TABLE,64
+.else
 .equ KC_TABLE,56
+.endif
+.endif
+.if KC_SLOTS > 64
+.equ KC_FRAME,KC_BYTES+16
+.else
+.equ KC_FRAME,KC_BYTES
+.endif
+.include "lean4/core-open.inc"
+.if KC_SLOTS
 
 # On entry to the cleanup path, RAX is the result of the enclosing call.
 # Each slot owns a reference to both the key and the previously derived type.
@@ -23,7 +36,15 @@
     sub rsp,16
 .Lkc_next:
     bsf rax,[rbp+KC_MASK]
+.if KC_SLOTS > 64
+    jnz .Lkc_occupied
+    bsf rax,[rbp+KC_MASK+8]
     jz .Lkc_empty
+    add eax,64
+.Lkc_occupied:
+.else
+    jz .Lkc_empty
+.endif
     btr [rbp+KC_MASK],rax
     shl rax,4
     mov rdi,[rbp+rax+KC_TABLE]
@@ -46,7 +67,11 @@
     mov rcx,[rdi+rax*8+8]
     mov rdx,rcx
     shr rdx,44
+.if KO_SLOTS
+    jnz .Lko_probe
+.else
     jnz .Linfer_plain
+.endif
     and ecx,KC_SLOTS-1
     bt [rbp+KC_MASK],rcx
     jnc .Lkc_cold

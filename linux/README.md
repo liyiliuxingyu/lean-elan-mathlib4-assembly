@@ -1,8 +1,10 @@
 # Linux x86-64
 
+第 110 阶段的[汇编检查器](../tests/v5/SCOPED.md)会核对局部变量的依赖环境。解压[第 110 阶段的离线样例](../tests/v5/EXAMPLES.md)后运行 `sh Test-Examples.sh`。预期 103 条通过、22 条暂不支持、0 条拒绝。可以比较 `Scoped.four` 与 `Scoped.farDeep` 的结果。
+
 第 108 阶段的[汇编检查器](../tests/v5/INFERRED.md)能复用封闭表达式的推导结果，按名称查询也使用导入图索引。可以先试 `Shared.depth10`，再核对全部 114 个样例。第 108 阶段包预期 94 条通过，20 条暂不支持，0 条拒绝。
 
-[离线证明样例](../tests/v5/EXAMPLES.md)含 7 个模块。在解压目录执行 `sh Test-Examples.sh`，脚本将逐条核对报告。两个平台使用相同的 Lean 模块和参考值。
+第 108 阶段的离线证明样例含 7 个模块。在解压目录执行 `sh Test-Examples.sh`，脚本将逐条核对报告。两个平台使用相同的 Lean 模块和参考值。
 
 第 106 阶段的 [lean-v5-check](../tests/v5/SHARED.md) 在同一次父声明检查中复用已核验的结果。两个平台可以读取同一个 `Shared.olean` 样例和配套的导入分片，预期 12 条通过、1 条超出内核预算。
 

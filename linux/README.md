@@ -1,5 +1,7 @@
 # Linux x86-64
 
+运行 `sh linux/build-module.sh` 可以单独生成静态命令 `build/linux-module/lean-module`。它从配套的 ZIP 直接取出选定模块，两个目标平台的文件都可读取。[命令和安装说明](../tests/export/EXTRACT.md)
+
 本目录维护 Linux 的[构建规则](build.mk)、[ELF64 目标文件写入器](uint64-format.inc)、[打包脚本](package.sh)和[离线自测](check.sh)。Linux 与 [Windows](../windows/README.md) 共享 [Lean 前端](../lean/frontend/)、[Lean 内核和运行时](../lean4/)、[Elan](../elan/) 及 [Mathlib 缓存读取器](../mathlib4/)。通用汇编只维护一份。Windows 的 COFF 和 Linux 的 ELF64 由各自平台写出。
 
 第 96 阶段的 `lean-v5-check` 可以把根模块和导入的原始分片写成[一个二进制流](../tests/v5/PACKED_LIBRARY.md)。`--pack-library --lean-path` 负责写出，`--packed-library` 从标准输入复验，不访问 `LEAN_PATH`。包内 `check.sh` 会比较两种读取方式的结果，并检查无效输入会被拒绝。

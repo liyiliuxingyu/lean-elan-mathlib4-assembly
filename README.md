@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百零二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百零三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,17 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 103 阶段 · 用手写汇编从 ZIP 直接取出模块
+
+[离线自测、构建和使用说明](tests/export/EXTRACT.md) · [Windows 入口](windows/lean-module.s) · [Linux 入口](linux/lean-module.s)
+
+选择一个模块，就可以取出 `Code.s`、`Module.o` 和 `Listing.txt`。两套命令共用[目录读取](lean4/module-zip.inc)和[索引查询](lean4/module-index.inc)代码，在写入前核对固定索引与三个文件的 SHA-256。Windows 版可以直接读取 Linux 包，Linux 版也能读 Windows 包。提取时无需安装 Python、Lean 或任何第三方解压工具。
+
+```bat
+lean-module.exe --find LeanAsm-Modules-Windows-x64.zip Mathlib.Data.UInt
+lean-module.exe --extract LeanAsm-Modules-Windows-x64.zip m007978 WinUInt
+```
 
 ## 第 102 阶段 · 从目标文件查看、修改和重组汇编
 

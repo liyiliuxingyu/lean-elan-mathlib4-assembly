@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第一百零二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百零三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 103 阶段的独立核对
+
+运行[提取器小例子](tests/export/EXTRACT.md)和[损坏输入测试](tests/export/module_check.py)。核对 `m007978` 和 `Mathlib.Data.UInt` 是否输出相同三个文件，再测试 `m012114` 和程序 `Leanc`。Windows 模块包末尾的偏移超过 2 GiB。修改索引或打包方式后需要重新验证目录、数据描述符和 ZIP64 记录。
 
 ## 第 102 阶段的独立核对
 

@@ -47,6 +47,8 @@ bin/lean-assemble --check Demo.s examples/Demo.o
 
 ## 查找与提取
 
+[原生提取器](EXTRACT.md)可以直接从一个 ZIP 中取出三个文件。下面的 Python 脚本也可交互选择模块，一次导出两个平台的六个文件。
+
 把两个模块包放在同一个目录。可用 Python 3.12 从 ZIP 直接取出两个平台的六个文件，目标目录须是新路径。
 
 ```sh

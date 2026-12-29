@@ -66,23 +66,27 @@ def create(parent, archive, prefix):
                                ("ELF-Readme.txt", "README.txt", "utf-8-sig")]:
         s = (ROOT / "windows" / src).read_text(encoding="utf-8")
         save(folder / dst, s.replace("\n", "\r\n").encode(encoding))
+    archive_folder(folder, archive)
+
+
+def archive_folder(folder, archive):
     report = audit.audit(folder)
     save(folder / "Win7-PE.txt", report.replace("\n", "\r\n").encode("ascii"))
-    files = {p.name: p.read_bytes() for p in sorted(folder.iterdir())}
+    files = {p.name: p.read_bytes() for p in sorted(folder.iterdir(), key=lambda p: p.name.casefold())}
     files["SHA256SUMS.txt"] = "".join(f"{digest(data)}  {k}\r\n" for k, data in files.items()).encode("ascii")
     save(folder / "SHA256SUMS.txt", files["SHA256SUMS.txt"])
     archive.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive, "x") as z:
         for k, data in sorted(files.items()):
-            info = zipfile.ZipInfo(NAME + "/" + k, date_time=(1980, 1, 1, 0, 0, 0))
+            info = zipfile.ZipInfo(folder.name + "/" + k, date_time=(1980, 1, 1, 0, 0, 0))
             info.create_system = 0
             info.external_attr = 0x20
             z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     with zipfile.ZipFile(archive) as z:
-        if z.namelist() != [NAME + "/" + k for k in sorted(files)]:
+        if z.namelist() != [folder.name + "/" + k for k in sorted(files)]:
             raise ValueError("file list mismatch")
         for k, data in files.items():
-            if z.read(NAME + "/" + k) != data or (folder / k).read_bytes() != data:
+            if z.read(folder.name + "/" + k) != data or (folder / k).read_bytes() != data:
                 raise ValueError(k)
     print(next(x for x in report.splitlines() if x.startswith("PASS: ")))
     print(digest(archive.read_bytes()), archive.name, len(files), "files")

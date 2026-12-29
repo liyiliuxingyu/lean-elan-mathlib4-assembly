@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+在仓库根目录运行 `python -B windows/module_tools.py --out build\reader --zip build\LeanModule-Windows-x64.zip`，解压后双击 `Win7-Test.cmd`。可用 `lean-module.exe` 读取 Linux 和 Windows 的配套 ZIP。[命令和安装说明](../tests/export/EXTRACT.md)
+
 本目录把上游汇编移植工程的三个部分编成原生 64 位 Windows 命令，另外提供中文窗口和离线自测。主程序、窗口、自测和 COFF 写入器都用 GNU 汇编实现。Python 负责构建和开发测试。`compare.py` 中的 C 程序只用于调用两条路线生成的函数。
 
 ## 用原生 Windows 命令检查 Linux 目标文件

@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Exercise the suite reader, optionally comparing the two reviewed Windows kits."""
+import argparse
+import io
+from pathlib import Path
+import sys
+import tempfile
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "windows"))
+import suite as s
+import elan_rebuild as elan
+from combined import Archive, FOLDER, LIST, PORTABLE, desktop_tools, manifest
+from rebuild_sdk import digest, require
+
+
+def refuses(fn, *args):
+    try:
+        fn(*args)
+    except ValueError:
+        return
+    raise AssertionError("expected a rejected input")
+
+
+def probes():
+    for name in ("../a", "bad//file", "x/COM1.txt", "x/a.", "x\\y", "c:/app", "x/file:stream"):
+        refuses(s.add, {}, name, b"")
+    refuses(s.add, {"dup": b"a"}, "dup", b"b")
+    original = {PORTABLE + k: h for k, h in elan.TOOLS.items()}
+    require(desktop_tools(original, elan.TOOLS), "legacy desktop")
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "probe.zip"
+        with zipfile.ZipFile(p, "x") as z:
+            archive = Archive(z)
+            archive.add("Demo/a", io.BytesIO(b"input"))
+            refuses(archive.add, "demo/A", io.BytesIO(b"other"))
+        expected = {"Demo/a": digest(b"input")}
+        require(s.verify_portable(p, expected) == digest(p.read_bytes()), "readback")
+        refuses(s.verify_portable, p, {"Demo/a": digest(b"replacement")})
+        refuses(s.verify_portable, p, {})
+        refuses(s.checked, p.parent, (p.name, "0" * 64))
+        refuses(s.package, p.parent, p.parent, False, p)
+        require(s.verify_portable(p, expected) == digest(p.read_bytes()), "overwritten ZIP")
+    print("PASS - invalid paths, collisions, digests and existing output")
+
+
+def small(path):
+    with zipfile.ZipFile(path) as z:
+        entries = z.infolist()
+        require(len(entries) == 400 and sum(i.file_size for i in entries) < 64 << 20, "portable size")
+        data = {}
+        for info in entries:
+            require(info.filename.startswith(FOLDER) and info.filename == info.orig_filename, "root")
+            s.add(data, info.filename[len(FOLDER):], z.read(info))
+        require(len({k.casefold() for k in data}) == len(data), "Windows collision")
+    sums = "".join(f"{digest(v)}  {k}\n" for k, v in sorted(data.items()) if k != LIST).encode()
+    require(data[LIST] == sums, "portable manifest")
+    require(data["Win7-PE.txt"].count(b"\nPASS\t") == 42, "PE report")
+    for name in ("Win7-Test.cmd", "Test-Mathlib.cmd", "Test-UInt64.cmd"):
+        require(data[name] == s.script(name), "script " + name)
+    require(data["README.txt"] == s.script("Portable.txt"), "portable instructions")
+    for system in s.MODULES:
+        for name in ("Code.s", "Module.o", "Listing.txt"):
+            require(data["Mathlib.Data.UInt/" + system + "/" + name], "missing example")
+    files = {k: digest(v) for k, v in data.items()}
+    require(desktop_tools(files, elan.TOOLS), "reviewed desktop")
+    for name in elan.TOOLS:
+        bad = {**files, PORTABLE + name: "0" * 64}
+        require(not desktop_tools(bad, elan.TOOLS), "changed assembly tool " + name)
+    with path.open("rb") as fp:
+        print("PASS - 400 portable files", s.c.transfer(fp))
+    return data
+
+
+def large(path, data, reserve):
+    with zipfile.ZipFile(path) as z:
+        files = manifest(z)
+        for name in ("Compare-Routes.cmd", "Test-All.cmd"):
+            require(files[name] == digest(s.script(name)), "script " + name)
+        require(files["README.txt"] == digest(s.script("Full.txt")), "full instructions")
+        if data:
+            for k, body in data.items():
+                if k == LIST:
+                    continue
+                if k == "README.txt":
+                    k = "Portable.txt"
+                if k == "Win7-PE.txt":
+                    body = body.replace(b"in this folder", b"in the portable components")
+                require(files[k] == digest(body), "different component " + k)
+            print("PASS - all 399 shared files including the portable guide and PE report")
+        for k in ("lean-assemble.exe", "lean-v5-check.exe", "lean-object.exe"):
+            require(files[s.c.BUILDER + k] == files[PORTABLE + "bin/" + k], "builder " + k)
+    s.c.check(path, files, reserve_mib=reserve)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--portable", type=Path)
+    p.add_argument("--full", type=Path)
+    p.add_argument("--reserve-mib", type=int, default=0)
+    a = p.parse_args()
+    probes()
+    current = small(a.portable) if a.portable else None
+    if a.full:
+        large(a.full, current, a.reserve_mib)

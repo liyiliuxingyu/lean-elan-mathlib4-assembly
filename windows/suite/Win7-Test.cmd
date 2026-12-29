@@ -1,0 +1,51 @@
+@echo off
+rem SPDX-License-Identifier: Apache-2.0
+setlocal EnableExtensions DisableDelayedExpansion
+pushd "%~dp0" || exit /b 2
+set "PATH=%SystemRoot%\System32"
+set "rc=1"
+set "R=Check-%RANDOM%-%RANDOM%"
+mkdir "%R%" || goto failed
+set "TEMP=%CD%\%R%"
+set "TMP=%TEMP%"
+set "LEAN_PATH="
+set "LEAN_SYSROOT="
+set "LEAN_SRC_PATH="
+set "HOME=%TEMP%"
+set "USERPROFILE=%TEMP%"
+set "ELAN_HOME=%TEMP%\elan"
+set "log=%R%\Report.txt"
+ver
+ver >"%log%"
+echo LeanAsm / Windows x64 / offline test
+echo Report in "%CD%\%log%"
+call :one "[1/7] Assembly desktop, compiler and linker" "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[2/7] Windows COFF tool" "LeanInspect-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[3/7] Linux ELF tool" "LeanELF-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[4/7] ZIP search, verify and extract" "LeanModule-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[5/7] 101 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
+call :one "[6/7] Mathlib.Data.UInt on both targets" "." "Test-Mathlib.cmd" || goto failed
+call :one "[7/7] UInt64 assembly edit and executable" "." "Test-UInt64.cmd" || goto failed
+echo PASS - seven portable checks on this computer.
+echo PASS - seven portable checks on this computer. >>"%log%"
+set "rc=0"
+goto done
+:failed
+echo FAIL - see the last test above. Keep the complete folder on a writable disk.
+if defined log echo FAIL >>"%log%"
+:done
+if defined log echo Report in "%CD%\%log%"
+popd
+if /i not "%~1"=="--batch" pause
+exit /b %rc%
+
+:one
+echo %~1
+echo %~1 >>"%log%"
+pushd "%~2" || exit /b 2
+"%SystemRoot%\System32\cmd.exe" /d /c %~3 --batch >>"%TEMP%\Report.txt" 2>&1
+set "status=%errorlevel%"
+popd
+if not "%status%"=="0" exit /b 1
+echo PASS
+exit /b 0

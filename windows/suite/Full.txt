@@ -1,0 +1,57 @@
+LeanAsm  /  Windows x64  /  完整离线版
+=====================================
+
+面向现代 64 位 Windows。请把整个 LeanAsm 文件夹解压到可写的短路径。
+解压、编译和重建建议预留 30 GB 空间。测试无需联网、全局工具链或 Python。
+Windows 7 x64 请单独使用汇编便携版和配套的 Win7-Test.cmd。
+
+最快看到结果
+------------
+
+  Compare-Routes.cmd                 从相同的函数出发，比较两条编译路线
+  Lean-Builder\LeanAsmStudio.exe      中文构建窗口，可预览 C、汇编和指令
+  LeanAsm-Windows-x64\LeanAsm.exe     手写汇编版，支持 UInt64 子集
+  Test-Mathlib.cmd                   在 Windows 上重组真实的 COFF 和 ELF64 文件
+
+Compare-Routes.cmd 会把原始输入和改成乘 5 的示例分别编译并执行。
+第一条路线用手写汇编编译 UInt64 函数，直接生成 COFF 目标文件。
+第二条路线给同一个函数加上 main，经 Lean 4.39 生成 C，再编译成 Direct.obj，
+还原 Program.s，重新组装成 Program.o，最后链接 Program.exe。
+它还会从生成的 C 文件再编译一次，以验证可以从中间步骤接着做。
+
+两条路线都应得到 22，编辑后都应得到 32。两套编译器生成的代码可以不同。
+字节比较在每条路线内部完成。普通反汇编清单用来阅读，请编辑 .s 文件。
+第二条路线的结果位于 Routes-数字-数字。Via 是初次构建，FromC 从 C 重新开始，
+Edit 来自 Compare\Edited-C.s，Source5 从 Compare\WithMain5.lean 重新编译。
+同一函数可能出现在多处。示例同时修改了编译器在几处生成的乘法。
+
+全套自测
+--------
+
+双击 Test-All.cmd。先运行七组便携测试，再测 Lean 与 Lake、构建器、内核复核、
+Elan、汇编重建 Elan、汇编重建 Lean 和编译路线对照，共十四组。
+全部通过会显示 PASS - all fourteen checks on this computer.
+详细日志在新建的 Full-数字-数字\Report.txt 中。自测可带 --batch 参数运行。
+全套重建耗时较长，每次运行会创建新目录并额外生成数 GB 文件。
+便携部分的详细用法见 Portable.txt。Win7-PE.txt 仅涵盖便携部分。
+
+单独使用各组件
+--------------
+
+  Lean-4.39\bin\lean.exe              完整编译器，配套缓存包含 Mathlib
+  Lean-4.39\Offline-Test.cmd          离线检查编译、导入和运行
+  Lean-Builder\Build-File.cmd         可将源文件拖到脚本上再选择生成方式
+  Lean-Builder\Recover-Object.cmd     从配套 .o 或 .obj 恢复可组装的 .s 并复核
+  Kernel-Replay\Replay-Test.cmd       用上游内核检查正例与反例
+  Elan-4.2.4\Elan-Test.cmd            本地工具链与代理
+  Elan-Rebuild\Build-Elan.cmd         从 785 个汇编输入重建 Elan
+  Lean-Rebuild\Build-Lean.cmd         重建 Lean、库、Lake 和 Mathlib 程序
+
+Test-All.cmd 的内核测试是抽样。要做全库复核，请阅读 Kernel-Replay\README.txt，
+确认可用内存后运行 Kernel-Replay\Replay-Test.cmd --all。全库复核可能需要数小时。
+手写检查器的支持范围另见 Portable.txt。证明信息仍需保留 .olean 等输入。
+
+请只使用可信的源码、目标文件和缓存。Lean 在编译时也可能执行用户代码。
+各组件附有许可。SHA256SUMS.txt 列出本包发布文件，测试产生的新文件不在其中。
+
+https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly

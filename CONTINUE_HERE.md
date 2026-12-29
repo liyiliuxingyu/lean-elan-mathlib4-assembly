@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第一百零四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百零五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 105 阶段的独立核对
+
+按[离线套件](windows/SUITE.md)准备输入，执行 `python -B tests/export/suite_check.py`，再加上 `--portable` 和 `--full` 分别给出两个 ZIP。用全新目录部署。先运行便携包的 `Win7-Test.cmd --batch`，再运行完整包的 `Test-All.cmd --batch`。全套日志位于 `Full-数字-数字`，便携部分的日志位于 `Check-数字-数字`。复核 `Compare-Routes.cmd` 的两次 22 和两次 32，并检查 Lean 与 Elan 的重建产物。Windows 7 x64 需单独记录系统版本、运行日志和失败步骤。
 
 ## 第 104 阶段的独立核对
 

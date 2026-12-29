@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百零四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百零五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,19 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 105 阶段 · Windows 离线自测与两条编译路线
+
+[完整包和便携包说明](windows/SUITE.md) · [从 Lean 开始的示例](windows/suite/WithMain.lean) · [打包程序](windows/suite.py)
+
+在现代 Windows x64 打开完整包，双击 `Compare-Routes.cmd`。用 7 和 2 计算 `(x - y) * 3 + x`，两条路线都输出 **22**。将汇编中的乘数改为 5，两边都输出 **32**。脚本还从修改过的 Lean 源码重新生成目标文件，逐字节核对修改效果。
+
+| 路线 | 生成过程 | 怎样核对 |
+| --- | --- | --- |
+| 手写汇编编译器 | UInt64 子集 → COFF → 汇编 → COFF → EXE | 原始目标文件和重组结果相同，改乘数后与新 Lean 源码生成的目标文件相同 |
+| Lean 4.39 | Lean → C → COFF → 汇编 → COFF → EXE | 核对原件、重组结果和从 C 开始的构建，再对照修改后的目标文件与程序 |
+
+两种编译器可以选用不同的指令。字节比较在每条路线内部进行。Lean 的 C 后端会擦除证明，独立检查定理仍要保留 `.olean` 等数据。便携包附有 `Win7-Test.cmd`。它在 Windows 上也能检查 Linux 的 ELF64 样例。
 
 ## 第 104 阶段 · 用汇编批量校验模块包
 

@@ -80,6 +80,22 @@ def components(names):
     return result
 
 
+# The Stage104 desktop has a newer object reader. Elan-Rebuild still
+# carries (and authenticates) the exact tools its own driver was built for.
+# Accept the new reader only as part of the whole reviewed desktop.
+DESKTOP_MANIFESTS = {
+    "5cfafbd78774c8df7e55c72d70b32b7f2dbb66223601776b652af06eb17c38c3",
+}
+
+
+def desktop_tools(files, expected):
+    if all(files.get(PORTABLE + k) == h for k, h in expected.items()):
+        return True
+    rows = sorted((k[len(PORTABLE):], h) for k, h in files.items() if k.startswith(PORTABLE))
+    body = "".join(f"{h}  {k}\n" for k, h in rows).encode()
+    return hashlib.sha256(body).hexdigest() in DESKTOP_MANIFESTS
+
+
 def native_inventories(files):
     """Check the nested manifests against the source profiles and shipped tools."""
     if REBUILD + "ElanRebuild.exe" in files:
@@ -91,8 +107,7 @@ def native_inventories(files):
                 "incomplete Elan-Rebuild kit")
         entries.pop(elan.EXE)
         elan.validate(entries)
-        require(all(files.get(PORTABLE + k) == h for k, h in elan.TOOLS.items()),
-                "different Elan assembly tools")
+        require(desktop_tools(files, elan.TOOLS), "different Elan assembly tools")
         if ELAN + "ELAN.json" in files:
             from elan_proxies import verify_proxies
             verify_proxies({k[len(ELAN):]: h for k, h in files.items() if k.startswith(ELAN)}, entries)

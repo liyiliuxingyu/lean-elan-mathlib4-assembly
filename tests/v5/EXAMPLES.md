@@ -9,7 +9,7 @@
 成功时最后一行为
 
 ```text
-PASS - 7 named proofs and 114 verdicts, 93 checked, 21 unsupported, 0 rejected
+PASS - 7 named proofs and 114 verdicts, 94 checked, 20 unsupported, 0 rejected
 ```
 
 脚本先在每个模块检查一条定理，再检查该模块的全部定理。7 条指定的定理已计入总数。输出目录会显示在第一行，里面是本次实际生成的 TSV 文件。参考报告保存在 `reports`。Windows 7 x64 仍需实机验证。
@@ -24,7 +24,7 @@ PASS - 7 named proofs and 114 verdicts, 93 checked, 21 unsupported, 0 rejected
 | [Bounded](Bounded.lean) | `Bounded.value` | 22 | 6 | 带边界证据的记录 |
 | [Indexed](Indexed.lean) | `Indexed.enter` | 11 | 5 | 构造器与命题索引 |
 | [Rigid](Rigid.lean) | `Rigid.long` | 9 | 2 | 重复引用和深度边界 |
-| [Shared](Shared.lean) | `Shared.depth9` | 12 | 1 | 同一次父声明检查内复用已验证结果 |
+| [Shared](Shared.lean) | `Shared.depth10` | 13 | 0 | 复用[封闭表达式的类型](INFERRED.md) |
 
 可以在 Windows 包的解压目录单独查看 [引用深度测试](RIGID.md)。
 
@@ -36,7 +36,7 @@ bin\lean-v5-check.exe --explain examples\Rigid.olean Rigid.afterShort --lean-pat
 echo %ERRORLEVEL%
 ```
 
-第一条返回 0，第二条返回 1，报告中含有 `reference-limit`。整组检查预期有暂不支持的边界情形，所以每个模块用 `--all` 都会返回 1。脚本同时核对退出码和每条定理的报告。改动 `.lean` 后，需要重新生成 `.olean` 及其分片才能看到新的判断。
+第一条返回 0，第二条返回 1，报告中含有 `reference-limit`。第 108 阶段的 `Shared` 模块全部通过，使用 `--all` 返回 0。其余 6 个模块含有暂不支持的边界情形，预期返回 1。脚本同时核对退出码和每条定理的报告。改动 `.lean` 后，需要重新生成 `.olean` 及其分片才能看到新的判断。
 
 ## 从源代码制作离线包
 

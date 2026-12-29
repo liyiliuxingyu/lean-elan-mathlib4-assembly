@@ -2,7 +2,7 @@
 
 [汇编代码](../../lean4/cache-local.inc) · [Lean 源码](Shared.lean) · [逐项测试](shared.py)
 
-`Shared.step9` 每层两次引用上一层定义。之前检查同一声明会重复展开相同的依赖，最后用完表达式访问次数。这次在同一个父声明的同一轮检查内保存已通过检查的结果，让 `Shared.depth9` 在相同限制内通过。再增加一层，`Shared.depth10` 仍会报告 `kernel-limit`。
+`Shared.step9` 每层两次引用上一层定义。之前检查同一声明会重复展开相同的依赖，最后用完表达式访问次数。这次在同一个父声明的同一轮检查内保存已通过检查的结果，让 `Shared.depth9` 在相同限制内通过。第 106 和 107 阶段中，`Shared.depth10` 仍报告 `kernel-limit`。[第 108 阶段](INFERRED.md)增加了封闭表达式的推导结果复用，这一条也可以通过。
 
 ## 复用范围
 
@@ -20,18 +20,18 @@
 if not exist build\scratch mkdir build\scratch
 python -B tests\v5\shared.py "%CHECKER%" --toolchain "%LEAN_COPY%" --scratch build\scratch --export build\Shared
 python -B tests\v5\rigid.py "%CHECKER%" --toolchain "%LEAN_COPY%" --scratch build\scratch
-"%CHECKER%" --explain build\Shared\Shared.olean Shared.depth9 Init.Prelude=build\Shared\Init\Prelude.olean
+"%CHECKER%" --explain build\Shared\Shared.olean Shared.depth10 Init.Prelude=build\Shared\Init\Prelude.olean
 ```
 
-`--export` 需要未占用的目录。可再用 `--reference` 给出第 101 阶段检查器或关闭本次复用的构建。新样例中 12 条通过，1 条受内核预算限制。测试逐次替换 15 个定义体或证明，核对具体诊断，再恢复原始分片。包括更改所处宇宙、直接或间接循环、证明类型不符和定义等价的正例。旧样例另外验证 18 个改动、31 层和 32 层的分界。
+`--export` 需要未占用的目录。可再用 `--reference` 给出第 101 阶段检查器或关闭本次复用的构建。用 `--previous` 给出第 106 或 107 阶段检查器，或者设置 `KC_SLOTS=0` 的对照构建，应有 12 条通过，1 条受内核预算限制。当前版本 13 条都通过。测试逐次替换 16 个定义体或证明，核对具体诊断，再恢复原始分片。包括更改所处宇宙、直接或间接循环、证明类型不符和定义等价的正例。旧样例另外验证 18 个改动、31 层和 32 层的分界。
 
-将导出目录复制到 Linux 后，可以直接用同一份原始分片复验。整组包含一条未支持的定理，预期返回 1。
+将导出目录复制到 Linux 后，可以直接用同一份原始分片复验。第 108 阶段整组通过，预期返回 0。
 
 ```sh
-bin/lean-v5-check --explain Shared/Shared.olean Shared.depth9 Init.Prelude=Shared/Init/Prelude.olean
+bin/lean-v5-check --explain Shared/Shared.olean Shared.depth10 Init.Prelude=Shared/Init/Prelude.olean
 rc=0
 bin/lean-v5-check --explain Shared/Shared.olean --all Init.Prelude=Shared/Init/Prelude.olean >tested.tsv || rc=$?
-test "$rc" = 1 && cmp Shared/report.tsv tested.tsv
+test "$rc" = 0 && cmp Shared/report.tsv tested.tsv
 ```
 
 ## 逐条比较

@@ -13,12 +13,16 @@
 .if (CACHE_CHECK_VISITS < 1) || (CACHE_CHECK_VISITS > 100000)
     .error "invalid cache check visit limit"
 .endif
+.include "lean4/core-cache.inc"
 .macro enter_check
     push rbp
     push r14
     push r15
-    sub rsp,80
+    sub rsp,80+KC_BYTES
     lea rbp,[rsp+24]
+.if KC_SLOTS
+    mov qword ptr [rbp+KC_MASK],0
+.endif
     mov qword ptr [rbp+40],0
     mov [rbp],rdx
     mov [rbp+8],rcx
@@ -33,7 +37,13 @@
 1:
 .endm
 .macro leave_check
-    add rsp,80
+.if KC_SLOTS
+    cmp qword ptr [rbp+KC_MASK],0
+    je 1f
+    call .Lkc_clear
+1:
+.endif
+    add rsp,80+KC_BYTES
     pop r15
     pop r14
     pop rbp
@@ -646,6 +656,11 @@ asm_core_check_numbered:
 .Linfer:
     guard .Lno
     check_expr rdi
+.if KC_SLOTS
+    cmp qword ptr [rbp+32],0
+    jne .Lkc_probe
+.Linfer_plain:
+.endif
     movzx eax,byte ptr [rdi+7]
     test eax,eax
     je .Lbound

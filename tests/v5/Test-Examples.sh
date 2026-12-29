@@ -22,5 +22,5 @@ check DataFields cast 14 3
 check Bounded value 22 6
 check Indexed enter 11 5
 check Rigid long 9 2
-check Shared depth9 12 1
-echo 'PASS - 7 named proofs and 114 verdicts, 93 checked, 21 unsupported, 0 rejected'
+check Shared depth10 13 0
+echo 'PASS - 7 named proofs and 114 verdicts, 94 checked, 20 unsupported, 0 rejected'

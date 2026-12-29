@@ -7,6 +7,7 @@ _start:
     cmp qword ptr [rsp],1
     jne .Lbad_index
     call .Lnumbered_table
+    call .Lclosed_cases
     # max u u should be linear on a deeply shared universe DAG.
     mov r12d,1
     mov ebp,128
@@ -238,6 +239,7 @@ _start:
     mov [rdi+24],rax
     mov esi,1
     jmp lean_expr_mk_const
+.include "lean4/core-cache-test.inc"
 .Lbad_index:
     mov edi,0x1fffff
     call lean_expr_mk_bvar

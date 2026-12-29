@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Check each of the 431 stage 108 gains by its own name in a fresh process."""
+import argparse
+from collections import Counter
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+TABLE = Path(__file__).with_name("INFERRED.tsv")
+FINGERPRINT = "2c0a5ab60fc6add6314cd47ac0c6fcfca307cc21ac5b7799fadfa0b86cae8121"
+
+
+def queries():
+    # Git on Windows can check out a text file with CRLF.
+    raw = TABLE.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(raw).hexdigest() != FINGERPRINT:
+        raise ValueError("use the gain table matching this script")
+    title, *rows = raw.decode("utf-8").splitlines()
+    if title != "library\tmodule\tname\tphase\treason\tref":
+        raise ValueError(title)
+    result = []
+    counts = Counter()
+    for row in rows:
+        lib, module, name, phase, cause, _ = row.split("\t")
+        if not re.fullmatch(r"[A-Za-z0-9_']+(?:[.][A-Za-z0-9_']+)*", module):
+            raise ValueError(module)
+        if phase not in ("type", "proof") or cause != "kernel-limit":
+            raise ValueError(row)
+        # The renderer uses #0 for a numeric Name component. The lookup
+        # parser takes decimal digits. The pinned table has no quoted parts.
+        key = re.sub(r"(^|\.)#([0-9]+)(?=\.|$)", r"\1\2", name)
+        if any(c in key for c in ('#', '«', '»', '\\')):
+            raise ValueError(name)
+        counts[lib] += 1
+        result.append((module, key))
+    if (len(result) != 431 or len(set(result)) != len(result) or
+            len({m for m, _ in result}) != 195 or
+            counts != {"LeanSDK": 194, "Mathlib": 220, "batteries": 16, "importGraph": 1}):
+        raise ValueError(counts)
+    return result
+
+
+def invoke(checker, cwd, env, path, key):
+    p = subprocess.run([checker, "--explain", path, key, "--lean-path"],
+                       cwd=cwd, env=env, input=b"", capture_output=True, timeout=1800)
+    if (p.returncode, p.stdout, p.stderr) == (0, b"", b""):
+        return "checked"
+    if p.returncode == 1 and p.stderr == b"lean-v5-check: unsupported or malformed term\n":
+        line = p.stdout.decode("utf-8").splitlines()
+        fields = line[0].split("\t") if len(line) == 1 else []
+        if len(fields) == 4 and fields[0] == "issue" and fields[1] in ("type", "proof"):
+            return fields[2]
+    raise ValueError((checker, path, key, p.returncode, p.stdout[:200], p.stderr[:200]))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("checker", type=Path, help="trusted lean-v5-check for this host")
+    p.add_argument("--lib", type=Path, required=True, help="copied lib/lean including Mathlib and its dependencies")
+    p.add_argument("--previous", type=Path, help="also check the stage 107 baseline")
+    p.add_argument("--scratch", type=Path, required=True)
+    args = p.parse_args()
+    checker = args.checker.resolve(strict=True)
+    previous = args.previous.resolve(strict=True) if args.previous else None
+    root = args.lib.resolve(strict=True)
+    scratch = args.scratch.resolve(strict=True)
+    if not root.is_dir() or not scratch.is_dir() or scratch.is_relative_to(root):
+        p.error("use separate library and scratch directories")
+    todo = queries()
+    files = {m: root / (m.replace(".", "/") + ".olean") for m, _ in todo}
+    for f in files.values():
+        if not f.is_file() or not f.resolve().is_relative_to(root):
+            p.error("missing or nonlocal module: "+str(f))
+    old = Counter()
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
+        env = dict(os.environ, LEAN_PATH=str(root), PATH="", HOME=tmp, USERPROFILE=tmp,
+                   ELAN_HOME=tmp, TEMP=tmp, TMP=tmp, TMPDIR=tmp)
+        for i, (mod, name) in enumerate(todo, 1):
+            result = invoke(checker, tmp, env, files[mod], name)
+            if result != "checked":
+                raise ValueError((mod, name, result))
+            if previous:
+                status = invoke(previous, tmp, env, files[mod], name)
+                if status not in ("kernel-limit", "resolution"):
+                    raise ValueError(("baseline", mod, name, status))
+                old[status] += 1
+            if i % 25 == 0:
+                print(f"{i}/{len(todo)}", flush=True)
+    if previous:
+        print("Previous named results", sorted(old.items()))
+    print(f"PASS - {len(todo)} named checks across {len(files)} modules")
+
+
+if __name__ == "__main__":
+    main()

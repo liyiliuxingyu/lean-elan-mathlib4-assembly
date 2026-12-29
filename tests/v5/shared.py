@@ -18,7 +18,7 @@ BAD = ("rejected", "proof", "kernel", "-")
 DEPTHS = "depth2 depth5 depth7 depth8 depth9 depth10"
 NAMES = DEPTHS + " distinct flip mixed repeated specific useSame wrongTarget"
 BASELINE = {name: GOOD for name in NAMES.split()}
-BASELINE["depth10"] = ("unsupported", "proof", "kernel-limit", "-")
+PREVIOUS = {"depth10": ("unsupported", "proof", "kernel-limit", "-")}
 
 
 def changed(names, phase, reason, ref):
@@ -44,6 +44,7 @@ def controls():
         "specific": BAD, **changed("useSame", "proof", "kernel", "specific")}
     yield "useSame", "specific", {}  # equivalent and accepted
     yield "depth7", "wrongTarget", {"depth7": BAD}
+    yield "depth10", "wrongTarget", {"depth10": BAD}
     yield "flip", "specific", {"flip": BAD}
     yield "repeated", "mixed", {"repeated": ("unsupported", "proof", "expression", "-")}
     yield "distinct", "wrongTarget", {"distinct": BAD}
@@ -70,7 +71,7 @@ def report(checker, work, env, changes=None):
     return p.stdout
 
 
-def verify(checker, tc, work, reference):
+def verify(checker, tc, work, reference, previous):
     env = dict(os.environ, ELAN_HOME=str(work/"unused"), LEAN_SYSROOT=str(tc),
                LEAN_PATH=os.pathsep.join((str(work), str(tc/"lib/lean"))), LEAN_NUM_THREADS="1",
                TEMP=str(work), TMP=str(work), TMPDIR=str(work), HOME=str(work))
@@ -89,6 +90,11 @@ def verify(checker, tc, work, reference):
             "depth9": ("unsupported", "type", "expression-limit", "Shared.first"),
             "depth10": ("unsupported", "type", "expression-limit", "Shared.step4"),
         })
+    if previous:
+        report(previous, work, env, PREVIOUS)
+    for name in ("depth9", "depth10"):
+        p = invoke(checker, work, env, ["--explain", "Shared.olean", "Shared."+name, "--lean-path"])
+        require((p.returncode, p.stdout, p.stderr) == (0, b"", b""), name, p.stderr[:250])
     img = Module(target)
     total = 0
     for name, replacement, expected in controls():
@@ -107,7 +113,7 @@ def verify(checker, tc, work, reference):
     require(not packed.returncode and not packed.stderr and packed.stdout, packed.stderr[:300])
     p = invoke(checker, work, dict(env, LEAN_PATH=""),
                ["--explain", "--packed-library"], packed.stdout)
-    require(p.returncode == 1 and not p.stderr and p.stdout.endswith(original),
+    require(p.returncode == 0 and not p.stderr and p.stdout.endswith(original),
             p.returncode, p.stderr[:300], p.stdout[-400:])
     return original, total
 
@@ -130,6 +136,7 @@ def main():
     parser.add_argument("--toolchain", type=Path, required=True)
     parser.add_argument("--scratch", type=Path, required=True)
     parser.add_argument("--reference", type=Path, help="optional stage 101 checker or LC_MAX=0 build")
+    parser.add_argument("--previous", type=Path, help="optional stage 106/107 checker or KC_SLOTS=0 build")
     parser.add_argument("--export", type=Path, help="new directory for the unmodified cross-platform sample")
     args = parser.parse_args()
     tc = args.toolchain.resolve(strict=True)
@@ -141,10 +148,11 @@ def main():
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         work = Path(tmp).resolve()
         original, total = verify(args.checker.resolve(strict=True), tc, work,
-                                 args.reference.resolve(strict=True) if args.reference else None)
+                                 args.reference.resolve(strict=True) if args.reference else None,
+                                 args.previous.resolve(strict=True) if args.previous else None)
         if args.export:
             export_sample(work, tc, args.export, original)
-    print(f"Shared: 12 checked, 1 kernel limit, {total} body changes, restored and packed reports agree")
+    print(f"Shared: 13 checked, 0 kernel limits, {total} body changes, restored and packed reports agree")
 
 
 if __name__ == "__main__":

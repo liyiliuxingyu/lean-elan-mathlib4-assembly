@@ -182,6 +182,12 @@ _start:
     test eax,eax
     js .Lbad
     jz .Lmissing
+.ifdef CACHE_V5
+    # A named query must resolve the same imported declarations as --all.
+    # Build the graph index only after the requested root has been found.
+    # Single-module checks and unavailable indexes use the linear fallback.
+    call .Lcx_prepare
+.endif
 .Lverify_one:
     mov qword ptr [rbp+PARENT],0
 .ifdef CACHE_V5

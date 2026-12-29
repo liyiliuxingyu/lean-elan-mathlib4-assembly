@@ -15,8 +15,8 @@ call :check DataFields cast 14 3 || goto failed
 call :check Bounded value 22 6 || goto failed
 call :check Indexed enter 11 5 || goto failed
 call :check Rigid long 9 2 || goto failed
-call :check Shared depth9 12 1 || goto failed
-echo PASS - 7 named proofs and 114 verdicts, 93 checked, 21 unsupported, 0 rejected
+call :check Shared depth10 13 0 || goto failed
+echo PASS - 7 named proofs and 114 verdicts, 94 checked, 20 unsupported, 0 rejected
 set "rc=0"
 goto done
 :failed

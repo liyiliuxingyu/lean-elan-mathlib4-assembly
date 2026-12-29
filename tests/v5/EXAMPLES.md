@@ -1,6 +1,6 @@
 # 用同一批模块测试 Windows 和 Linux
 
-[六个样例](#样例清单)合计有 101 条定理。两套手写汇编检查器读取相同的 Lean 4.39 模块，分别把逐条结果与包内的参考报告作字节比较。运行离线包只需要对应的 x64 系统和自带的命令行工具。
+[七个样例](#样例清单)合计有 114 条定理。两套手写汇编检查器读取相同的 Lean 4.39 模块，分别把逐条结果与包内的参考报告作字节比较。运行离线包只需要对应的 x64 系统和自带的命令行工具。
 
 ## 解压后运行
 
@@ -9,10 +9,10 @@
 成功时最后一行为
 
 ```text
-PASS - 6 named proofs and 101 verdicts, 81 checked, 20 unsupported, 0 rejected
+PASS - 7 named proofs and 114 verdicts, 93 checked, 21 unsupported, 0 rejected
 ```
 
-脚本先在每个模块检查一条定理，再检查该模块的全部定理。6 条指定的定理已计入总数。输出目录会显示在第一行，里面是本次实际生成的 TSV 文件。参考报告保存在 `reports`。Windows 7 x64 仍需实机验证。
+脚本先在每个模块检查一条定理，再检查该模块的全部定理。7 条指定的定理已计入总数。输出目录会显示在第一行，里面是本次实际生成的 TSV 文件。参考报告保存在 `reports`。Windows 7 x64 仍需实机验证。
 
 ## 样例清单
 
@@ -24,6 +24,7 @@ PASS - 6 named proofs and 101 verdicts, 81 checked, 20 unsupported, 0 rejected
 | [Bounded](Bounded.lean) | `Bounded.value` | 22 | 6 | 带边界证据的记录 |
 | [Indexed](Indexed.lean) | `Indexed.enter` | 11 | 5 | 构造器与命题索引 |
 | [Rigid](Rigid.lean) | `Rigid.long` | 9 | 2 | 重复引用和深度边界 |
+| [Shared](Shared.lean) | `Shared.depth9` | 12 | 1 | 同一次父声明检查内复用已验证结果 |
 
 可以在 Windows 包的解压目录单独查看 [引用深度测试](RIGID.md)。
 
@@ -49,7 +50,7 @@ python -B tests/v5/pack_examples.py build/windows/bin/lean-v5-check.exe ^
   --windows "%DIST%\LeanAsm-Windows-x64.zip" ^
   --linux "%DIST%\LeanAsm-Linux-x64.tar.gz" ^
   --toolchain "%LEAN_COPY%" --scratch build/scratch ^
-  --output "%DIST%\LeanAsm-Examples-101.zip"
+  --output "%DIST%\LeanAsm-Examples-114.zip"
 ```
 
 脚本核对工具链的提交号 `d633083e56e123dccdbeb6ca4e392fa47ad54e5a`，在临时目录编译全部样例，保留编译模块、源码、用于检查的 Init.Prelude 分片、许可、报告和两个检查器。用来生成参考报告的程序必须与包内同平台程序逐字节相同。临时目录和新 ZIP 都要放在工具链副本之外，已有 ZIP 不会被覆盖。ZIP 里有 `SHA256SUMS.txt`，可以在 Linux 解压目录运行 `sha256sum -c SHA256SUMS.txt`。

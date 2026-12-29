@@ -1,5 +1,13 @@
 # LeanAsm · Windows x64
 
+第 107 阶段新增[证明擦除实验](proof-lab/README.txt)和[离线证明样例](../tests/v5/EXAMPLES.md)。前者需要现代 Windows 的完整 LeanAsm 套件，后者自带两个平台的汇编检查器，解压后双击 `Test-Examples.cmd` 即可。
+
+在仓库根目录可用 Python 3.12 制作独立的实验 ZIP。将命令中的套件和工作目录换成本机已有的目录。使用套件副本，工作目录放在套件外。解压后打开 `查看证明和机器码.html`，即可逐条查看函数的五条 x64 指令。
+
+```bat
+python -B windows\proof-lab\package.py --kit "D:\Apps\LeanAsm" --scratch "D:\Work" --output "D:\Work\Proof-Lab.zip"
+```
+
 第 106 阶段的 [lean-v5-check](../tests/v5/SHARED.md) 在同一次父声明检查中复用已核验的结果。两个平台可以读取同一个 `Shared.olean` 样例和配套的导入分片，预期 12 条通过、1 条超出内核预算。
 
 已有成品包时，参阅[第 105 阶段使用说明](SUITE.md)。完整包双击 `Test-All.cmd`，便携包双击 `Win7-Test.cmd`。也可以先运行 [Compare-Routes.cmd](suite/Compare-Routes.cmd) 比较手写编译器和 Lean 经 C 编译的结果。脚本从解压目录运行，依赖随包提供的程序。

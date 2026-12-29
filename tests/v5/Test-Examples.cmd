@@ -15,7 +15,8 @@ call :check DataFields cast 14 3 || goto failed
 call :check Bounded value 22 6 || goto failed
 call :check Indexed enter 11 5 || goto failed
 call :check Rigid long 9 2 || goto failed
-echo PASS - 6 named proofs and 101 verdicts, 81 checked, 20 unsupported, 0 rejected
+call :check Shared depth9 12 1 || goto failed
+echo PASS - 7 named proofs and 114 verdicts, 93 checked, 21 unsupported, 0 rejected
 set "rc=0"
 goto done
 :failed
@@ -29,8 +30,10 @@ exit /b %rc%
 echo Checking %~1.%~2
 "bin\lean-v5-check.exe" --explain "examples\%~1.olean" "%~1.%~2" --lean-path
 if not "%errorlevel%"=="0" exit /b 1
+set "expected=1"
+if "%~4"=="0" set "expected=0"
 "bin\lean-v5-check.exe" --explain "examples\%~1.olean" --all --lean-path > "%out%\%~1.tsv"
-if not "%errorlevel%"=="1" exit /b 1
+if not "%errorlevel%"=="%expected%" exit /b 1
 fc.exe /b "reports\%~1.tsv" "%out%\%~1.tsv" >nul
 if not "%errorlevel%"=="0" exit /b 1
 echo PASS - %~1  %~3 checked  %~4 unsupported

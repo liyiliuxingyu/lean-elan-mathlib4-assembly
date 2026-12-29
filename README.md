@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百零六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百零七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 107 阶段 · 对照定理证明与机器码
+
+[Windows 实验说明](windows/proof-lab/README.txt) · [离线证明样例](tests/v5/EXAMPLES.md) · [按库统计](tests/v5/LIBRARY_RESULTS.tsv)
+
+同一个加法交换律有多种证法。两个程序导入 Mathlib，分别用 `Nat.add_comm x y` 和 `Eq.symm (Nat.add_comm y x)`。用完整 Windows 套件运行 [Test-Erasure.cmd](windows/proof-lab/Test-Erasure.cmd)，可看到两份 `.olean` 不同，而生成的 C、COFF、可重组汇编、反汇编清单和 EXE 逐字节相同。把证明换成 `by rfl`，Lean 会在生成 C 之前报告错误。
+
+两个平台的汇编检查器可以直接读取另一个离线包中的 7 组证明样例。总计 114 条定理，93 条通过，21 条触及目前的实现边界。样例中的逐条结果可与包内参考报告比较。
 
 ## 第 106 阶段 · 复用同一轮证明检查中已验证的声明
 

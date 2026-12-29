@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百零六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百零七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 107 阶段的复验
+
+1. 按[离线包说明](tests/v5/EXAMPLES.md)生成 7 组样例，分别在 Windows 和 Linux 核对 114 条报告。修改一个参考 TSV 时，脚本应返回失败。此阶段的汇编程序和第 106 阶段相同。
+2. 在 Windows 上按[实验说明](windows/proof-lab/README.txt)从同一个完整套件构建两个有效证明，再试一个错误证明。分别保留 Lean 模块和原生目标文件。
+3. [完整导入图](tests/v5/LIBRARY_RESULTS.tsv)和[独立文件](tests/v5/PROOF_RESULTS.tsv)的统计范围不同，离线样例的 114 条也不计入库的统计。后续改动应单独复验三组结果。
 
 ## 第 106 阶段的独立核对
 

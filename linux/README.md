@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 107 阶段的[离线证明样例](../tests/v5/EXAMPLES.md)含 7 个模块。在解压目录执行 `sh Test-Examples.sh`，脚本将逐条核对报告。两个平台使用相同的 Lean 模块和参考值。114 条定理中预期 93 条通过，21 条暂不支持。
+
 第 106 阶段的 [lean-v5-check](../tests/v5/SHARED.md) 在同一次父声明检查中复用已核验的结果。两个平台可以读取同一个 `Shared.olean` 样例和配套的导入分片，预期 12 条通过、1 条超出内核预算。
 
 运行 `sh linux/build-module.sh` 可以单独生成静态命令 `build/linux-module/lean-module`。它从配套的 ZIP 直接取出选定模块，两个目标平台的文件都可读取。运行 `./lean-module --verify-all Example.zip` 可先核对示例。[命令和安装说明](../tests/export/EXTRACT.md)

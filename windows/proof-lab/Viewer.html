@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>同一条定理，两种证明 · LeanAsm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152b35;background:#f5f6f4;font:16px/1.7 'Segoe UI','Microsoft YaHei',sans-serif}main{max-width:1100px;margin:auto;padding:24px clamp(14px,4vw,52px) 64px}a{color:#075e7a;text-underline-offset:4px}nav,.bar,.links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}nav{padding:0 0 23px;border-bottom:1px solid #cdd5d6}nav b{color:#075e7a;letter-spacing:.03em}header{padding:36px 0 16px}h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,4.4vw,51px);letter-spacing:-.025em;line-height:1.24}h2{font-size:24px;line-height:1.35;margin:34px 0 15px}h3{font-size:16px;margin:0 0 .6em}p{max-width:56em;margin:.7em 0}.eyebrow{font:600 13px Consolas,monospace;letter-spacing:.12em;color:#006d66;margin-bottom:15px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card,section{border:1px solid #d5dfde;border-radius:15px;background:white;padding:clamp(12px,2.2vw,24px);min-width:0}.card b{color:#046861}.card p,.muted{font-size:14px;color:#4a636a}.note{padding:14px 20px;background:#fff4df;color:#6a4509;border-radius:10px;margin-top:16px}.mono,code,pre,output{font-family:Consolas,'Courier New',monospace}code{font-size:.96em}pre{white-space:pre;overflow:auto;padding:14px 17px;background:#102c39;color:#d9fbf3;border-radius:10px;font-size:14px;line-height:1.6;tab-size:4;margin:10px 0}.links{justify-content:flex-start;gap:12px 21px;font-size:14px}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}.table{overflow-x:auto}th,td{border-bottom:1px solid #e0e6e6;padding:.68em .82em;vertical-align:top}th{color:#435c63;font-weight:600;font-size:13px}tbody tr:last-child td{border-bottom:0}.match{color:#056c57}.changed{color:#855714}.tag{font-weight:600;white-space:nowrap}.dig{font:13px/1.65 Consolas,monospace;word-break:break-all}details{margin-top:15px}summary{cursor:pointer;color:#075e7a}summary:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #df9710;outline-offset:3px}button{cursor:pointer;background:#076c64;border-radius:8px;border:0;padding:10px 16px;color:white;font:inherit}button:hover{background:#03524c}button:disabled{opacity:.5}input{width:100%;accent-color:#076c64;cursor:pointer}output{font-size:40px;font-weight:700;color:#046861}.register{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0 10px}.register b{font-size:14px}#trace td{white-space:nowrap}#trace .now td{background:#d8f4e9;color:#03584f;font-weight:600}#stepdesc{min-height:3.5em;font-size:15px}.tally{min-width:6em;font-size:14px}.sub{color:#45636c}footer{font-size:14px;padding-top:20px;color:#435c63}.inset{margin:0;padding:0 6px}.scroll{white-space:nowrap}.path{font-weight:600;color:#03675b} @media(max-width:760px){.grid{grid-template-columns:1fr}.inset{padding:0}.dig{min-width:125px}th,td{padding:8px}.card p{margin:6px 0}nav span{font-size:13px}} @media print{body{background:white}button,input,nav{display:none}.card,section{break-inside:avoid}pre{white-space:pre-wrap;color:#122;background:white}}
+</style></head>
+<body><main>
+<nav><b>&gt;_ &nbsp;LeanAsm</b><span class="sub">Lean 4.39 · Mathlib · AMD64 COFF</span><a href="README.txt">本机复现实验</a></nav>
+<header><div class="eyebrow">WINDOWS X64 &nbsp; / &nbsp; PROOF ERASURE</div>
+<h1>同一条定理，两种证明</h1>
+<p>两份程序都导入 Mathlib，证明自然数加法交换律，再计算同一个函数。把证明换一种写法，Lean 模块变了，生成的 C、目标文件、汇编和最终程序仍逐字节相同。</p></header>
+<section><h3>只改这一行的证明部分</h3><pre>theorem swapProof (x y : Nat) : x + y = y + x := …</pre>
+<div class="grid">
+<div class="card"><b>A &nbsp; 直接使用交换律</b><pre>Nat.add_comm x y</pre><p>应用定理后，左侧是 x + y，右侧是 y + x。</p><a href="Left.lean">打开 Left.lean</a></div>
+<div class="card"><b>B &nbsp; 交换参数，再取对称</b><pre>Eq.symm (Nat.add_comm y x)</pre><p>先得到反向等式，再调换它的两端。</p><a href="Right.lean">打开 Right.lean</a></div>
+</div><div class="note"><b>对照实验</b>　把证明换成 <code>by rfl</code> 后，Lean 拒绝了该文件。含变量的两个表达式无法仅靠定义展开判为相等。此时没有生成 C 或 EXE。<a href="Evidence/Invalid.txt">查看编译器原文</a></div></section>
+<h2>哪些文件变了？</h2>
+<section><div class="bar"><p class="muted">对两次独立构建的输出做二进制比较。数量单位为字节。</p><a href="Evidence/Checks.json">查看核验数据</a></div>
+<div class="table"><table><thead><tr><th>输出</th><th>A</th><th>B</th><th>逐字节比较</th><th>作用</th></tr></thead><tbody>@@ROWS@@</tbody></table></div>
+<details><summary>展开每个文件的 SHA-256</summary><div class="table"><table><thead><tr><th>文件</th><th>A</th><th>B</th></tr></thead><tbody>@@HASH@@</tbody></table></div></details>
+<p>这个例子只改了证明项。编译器在生成可执行代码前会擦除证明，因而从 <code>.o</code> 恢复汇编也无法恢复这两份不同的证明。要复核定理，请保留 Lean 源码和模块数据。</p>
+<div class="links"><a href="Evidence/Program.c">生成的 C</a><a href="Evidence/Program.s">可重组汇编</a><a href="Evidence/Program.disasm.txt">反汇编清单</a><a href="Evidence/Left.olean">模块 A</a><a href="Evidence/Right.olean">模块 B</a></div>
+</section>
+<h2>用五条指令算出 22</h2>
+<section><pre>def mix (x y : UInt64) : UInt64 := (x - y) * 3 + x</pre>
+<p>下方展示两份程序实际生成的 <code>l_mix</code>。Windows x64 的前两个整数参数分别放在 RCX 和 RDX 中。本次输入 7 和 2，14 字节的函数将结果保存在 RAX。</p>
+<div class="grid"><div class="table"><table id="trace"><thead><tr><th>偏移</th><th>机器码</th><th>汇编</th></tr></thead><tbody>@@CODE@@</tbody></table></div>
+<div class="inset"><div class="register"><b>RAX　当前值</b><output id="reg">22</output></div>
+<label for="step" class="muted">从入口逐步执行到返回</label><input type="range" id="step" min="0" max="5" step="1" value="5">
+<div class="bar"><span class="tally" id="pos">第 5 / 5 步</span><button type="button" id="back">上一步</button><button type="button" id="next">从头开始</button></div>
+<p id="stepdesc" role="status">函数返回，两次编译出的程序实测都打印 22。</p></div></div>
+<details><summary>对照这个函数在生成的 C 文件中的写法</summary><pre>@@C@@</pre></details>
+<p class="muted">逐步演示在页面内计算。若要重新编译，请双击本目录的 <code>Test-Erasure.cmd</code>。完整编译需要配套的 Windows x64 离线包。</p></section>
+<footer>实验保留了源文件、模块数据、原始编译输出和核验记录。两个 EXE 可由脚本在本地重建。<a href="Evidence/Result.txt">打开运行记录</a></footer></main>
+<script>
+(function(){
+var doc=document,by=function(i){return doc.getElementById(i)},slider=by('step'),lines=doc.querySelectorAll('#trace tbody tr');
+var notes=['进入函数。RCX 中是 7，RDX 中是 2，RAX 还没有本例的结果。','把 RCX 的值复制到 RAX，得到 7。','减去 RDX 中的 2，得到 5。','lea 计算 5 + 2 × 5，得到 15。这里没有读取内存。','加回最初的 7，得到 22。','函数返回，两次编译出的程序实测都打印 22。'];
+function show(n){
+var a=7,b=2,r=a-b,values=['—',a,r,r+2*r,r+2*r+a,r+2*r+a];
+slider.value=n;by('reg').textContent=values[n];by('pos').textContent=n?'第 '+n+' / 5 步':'函数入口';
+by('stepdesc').textContent=notes[n];by('next').textContent=n===5?'从头开始':'下一步';by('back').disabled=!n;
+for(var i=0;i<lines.length;i++){lines[i].className=i===n-1?'now':''}
+}
+slider.oninput=slider.onchange=function(){show(Number(slider.value))};
+by('next').onclick=function(){show((Number(slider.value)+1)%6)};
+by('back').onclick=function(){show(Math.max(0,Number(slider.value)-1))};show(5)
+}());
+</script></body></html>

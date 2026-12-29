@@ -23,6 +23,7 @@ SAMPLES = [
     ("Bounded", "value", 22, 6),
     ("Indexed", "enter", 11, 5),
     ("Rigid", "long", 9, 2),
+    ("Shared", "depth9", 12, 1),
 ]
 PARTS = (".olean", ".olean.server", ".olean.private")
 
@@ -90,7 +91,7 @@ def reports(exe, data, work):
                 require(p.returncode == 0 and not p.stdout and not p.stderr,
                         name, p.returncode, p.stderr[:180])
                 continue
-            require(p.returncode == 1 and not p.stderr, name, p.returncode, p.stderr[:180])
+            require(p.returncode == int(unsupported > 0) and not p.stderr, name, p.returncode, p.stderr[:180])
             lines = p.stdout.decode().splitlines()
             expected = ["module", str(good+unsupported), str(good), str(unsupported), "0"]
             require(len(lines) == good+unsupported+1 and lines[-1].split("\t") == expected,
@@ -106,7 +107,7 @@ def reports(exe, data, work):
                     states.get(name+"."+single) == "checked", name)
             data["reports/"+name+".tsv"] = p.stdout
             total += len(states)
-    require(total == 101, total)
+    require(total == sum(good+blocked for _, _, good, blocked in SAMPLES), total)
 
 
 def package(data, output):
@@ -126,7 +127,8 @@ def package(data, output):
         require(z.namelist() == [PREFIX+name for name in sorted(data)], "unexpected ZIP contents")
         for name, blob in data.items():
             require(z.read(PREFIX+name) == blob, name)
-    print(f"Verified {len(data)} files and 101 verdicts, ZIP SHA256 {hashlib.sha256(output.read_bytes()).hexdigest()}")
+    total = sum(good+blocked for _, _, good, blocked in SAMPLES)
+    print(f"Verified {len(data)} files and {total} verdicts, ZIP SHA256 {hashlib.sha256(output.read_bytes()).hexdigest()}")
 
 
 def main():

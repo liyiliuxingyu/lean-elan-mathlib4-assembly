@@ -185,6 +185,7 @@ _start:
 .Lverify_one:
     mov qword ptr [rbp+PARENT],0
 .ifdef CACHE_V5
+    mov qword ptr [rip+.Lrigid_count],0
     lea rax,[rip+.Lwhy_header]
     mov [rip+.Lwhy_phase],rax
     mov qword ptr [rbp+WHY_NAME],0
@@ -800,6 +801,9 @@ _start:
     mov rdx,[rdx+PARENT]
     test rdx,rdx
     jnz .Lancestor
+.ifdef CACHE_V5
+    mov [rsp+CANDIDATE],ecx           # reuse the resolved name's scratch slot
+.endif
     why_set arguments,rsp
 
     # Arguments belong to the caller. Keep rbp on the parent while
@@ -833,6 +837,14 @@ _start:
     mov r14,[rsp+CALLEE_VIEW]
     cmp qword ptr [rbp+RESULT_KIND],5
     jae .Lref_indexed
+.ifdef CACHE_V5
+    cmp qword ptr [rbp+NARGS],0
+    je .Ldo_rigid
+    call .Lrigid_probe
+    test eax,eax
+    jnz .Ldo_specialized
+.Ldo_rigid:
+.endif
     call .Lverify                     # rigid parameters, no specialization
     test rax,rax
     jz .Lref_fail
@@ -840,6 +852,10 @@ _start:
     je .Lpublish
     mov rdi,rax
     call lean_dec
+.ifdef CACHE_V5
+    call .Lrigid_save
+.Ldo_specialized:
+.endif
     mov qword ptr [rbp+SPECIALIZE],1
     call .Lverify                     # recheck at the precise caller levels
     test rax,rax
@@ -1217,6 +1233,7 @@ _start:
 
 .ifdef CACHE_V5
 .include "cache-metadata.inc"
+.include "cache-rigid.inc"
 .endif
 .include "cache-values.inc"
 .include "cache-record.inc"

@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第一百阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百零一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 101 阶段的独立核对
+
+从[Rigid 的正反例](tests/v5/RIGID.md)开始。先测 `Rigid.afterShort`，再测不同宇宙参数下的 `Rigid.order`。前者应触发引用深度限制，后者应通过。 Windows 与 Linux 应使用同一组原始分片核对结果。请将新检查器的判断和上个版本按模块、定理名称逐行比较，另行记录诊断变化。
 
 ## 第 100 阶段的独立核对
 

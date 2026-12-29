@@ -8,7 +8,7 @@ b=$(run --theorem Nat.add_comm)
 c=$(run --theorem Set.ext)
 d=$(run --prefix Bool.bne)
 printf '%s\n' "$a" | grep -F 'm000655'
-printf '%s\n' "$b" | grep -F kernel-limit
+printf '%s\n' "$b" | grep -Fx 'checked	Nat.add_comm'
 printf '%s\n' "$c" | grep -F quotient
 printf '%s\n' "$d" | grep -F Bool.bne_assoc
 by_name=$(run --proofs Mathlib.Data.UInt)

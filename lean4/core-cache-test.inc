@@ -51,6 +51,89 @@
     add rsp,40
     ret
 
+# The first operand is a closed lambda with a Sort domain. Exercise the
+# original failure on its own, then repeat it after placing that lambda
+# and four fresh copies in the same set. All five binders share the body.
+# For the open case the domains are equal but are distinct native objects.
+# A fifth valid inference must fall back when all four ways are occupied.
+.Lcrowded:
+    sub rsp,72
+    mov [rsp],rdi
+    mov [rsp+8],rsi
+    mov [rsp+16],rdx
+    mov [rsp+24],rcx
+    .irp off,0,8,16,24
+        mov rdi,[rsp+\off]
+        call lean_inc
+    .endr
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    mov rdx,[rsp+16]
+    mov rcx,[rsp+24]
+    call .Lapply_checked
+    test eax,eax
+    jnz .Lfail
+    mov rax,[rsp]
+    mov [rsp+32],rax
+    mov dword ptr [rsp+40],4
+.Lcrowded_next:
+    mov rax,[rsp]
+    mov rax,[rax+16]
+    mov rdi,[rax+8]
+    mov [rsp+48],rdi
+    call lean_inc
+    mov rdi,[rsp+48]
+    call lean_expr_mk_sort
+    mov [rsp+48],rax
+    mov rax,[rsp]
+    mov rdi,[rax+24]
+    call lean_inc
+    mov rdx,[rsp]
+    mov rdx,[rdx+24]
+    mov rsi,[rsp+48]
+    mov edi,1
+    xor ecx,ecx
+    call lean_expr_mk_lambda
+    mov rdx,[rsp]
+    cmp rax,rdx
+    je .Lfail
+    mov ecx,[rdx+32]
+    cmp [rax+32],ecx
+    jne .Lfail
+    mov [rsp+56],rax
+    # (fun _ : domain => body) copy
+    mov rdi,[rsp+16]
+    call lean_inc
+    mov rsi,[rsp+16]
+    mov rdx,[rsp+32]
+    mov edi,1
+    xor ecx,ecx
+    call lean_expr_mk_lambda
+    mov rdi,rax
+    mov rsi,[rsp+56]
+    call lean_expr_mk_app
+    mov [rsp+32],rax
+    dec dword ptr [rsp+40]
+    jnz .Lcrowded_next
+    # Require the crowded but well-typed prefix to succeed on its own.
+    .irp off,32,32,16,16
+        mov rdi,[rsp+\off]
+        call lean_inc
+    .endr
+    mov rdi,[rsp+32]
+    mov rsi,rdi
+    mov rdx,[rsp+16]
+    mov rcx,rdx
+    call .Lapply_checked
+    cmp eax,1
+    jne .Lfail
+    mov rdi,[rsp+32]
+    mov rsi,[rsp+8]
+    mov rdx,[rsp+16]
+    mov rcx,[rsp+24]
+    add rsp,72
+    jmp .Lapply_checked
+
 # Make the identity on Sort n, n in EDI.
 .Lsort_id:
     sub rsp,24
@@ -137,7 +220,7 @@
     mov rsi,[rsp+1040]
     mov rdx,[rsp+1048]
     mov rcx,rdx
-    call .Lapply_checked
+    call .Lcrowded
     test eax,eax
     jnz .Lfail
     call asm_live_objects
@@ -199,7 +282,7 @@
     mov rdi,[rsp+8]
     mov rsi,[rsp]
     mov rdx,[rsp+16]
-    call .Lapply_checked
+    call .Lcrowded
     test eax,eax
     jnz .Lfail
     add rsp,40

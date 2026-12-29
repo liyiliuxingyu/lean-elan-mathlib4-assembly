@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from proof_index import CATALOG, REPORT, require
+from proof_index import CATALOG, OLD_CATALOG, OLD_REPORT, REPORT, require
 
 MISS = b"No matching record in this snapshot.\n"
 BAD = b"Expected the reviewed Theorems.tsv and a non-empty query.\n"
@@ -16,7 +16,9 @@ LIMIT = b"Showing the first 50 matches. Use a longer prefix or --theorem.\n"
 
 def check(tool, catalog, scratch):
     data = catalog.read_bytes()
-    require(sha256(data).hexdigest() == CATALOG, "check the input catalog")
+    pin = sha256(data).hexdigest()
+    require(pin in (CATALOG, OLD_CATALOG), "check the input catalog")
+    expected_report = REPORT if pin == CATALOG else OLD_REPORT
     calls = 0
 
     def run(mode, query, expected=b"", status=0, path=catalog):
@@ -56,10 +58,11 @@ def check(tool, catalog, scratch):
         for key, rows in prefixes.items():
             if len(rows) <= 50 and name.startswith(key):
                 rows.append(unit + row)
-    require(units == 12120 and restored.hexdigest() == REPORT, "original report did not round-trip")
+    require(units == 12120 and restored.hexdigest() == expected_report, "original report did not round-trip")
     require(exact[b"Ne.eq_1"].count(b"unit\t") == 67, "lost a same-name occurrence")
     require(exact[b"Eq.symm"].startswith(b"unit\tm000655\tInit.Prelude\t"), "wrong ID")
-    require(b"proof\tkernel-limit\tNat.succ_add\n" in exact[b"Nat.add_comm"], "wrong diagnostic")
+    verdict = b"checked\tNat.add_comm\n" if pin == CATALOG else b"proof\tkernel-limit\tNat.succ_add\n"
+    require(exact[b"Nat.add_comm"].endswith(verdict), "wrong Nat.add_comm verdict")
     require(b"proof\tquotient\tQuot\n" in exact[b"Set.ext"], "wrong quotient")
     for key, result in exact.items():
         require(result, "missing test case")
@@ -85,7 +88,7 @@ def check(tool, catalog, scratch):
     run("--theorem", "Eq.symm", BAD, 1, other)
     other.write_bytes(data[:4096])
     run("--proofs", "Init", BAD, 1, other)
-    require(sha256(catalog.read_bytes()).hexdigest() == CATALOG, "input changed")
+    require(sha256(catalog.read_bytes()).hexdigest() == pin, "input changed")
     print("PASS -", calls, "queries, 67 duplicate-name hits, Unicode, 2 prefixes, 2 damaged catalogs")
 
 

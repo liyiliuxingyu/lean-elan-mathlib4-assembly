@@ -4,7 +4,7 @@
 # native Expr constructors, just like the checker's existing closed macro.
 # Both the checked input and the inferred type in this table must be
 # closed. Open terms have their own smaller table in core-open.inc.
-# A low hash prefix selects a slot. Only object identity can produce a hit.
+# A low hash prefix selects a set. Only object identity can produce a hit.
 .ifndef KC_SLOTS
 .equ KC_SLOTS,128
 .endif
@@ -24,6 +24,14 @@
 .equ KC_FRAME,KC_BYTES+16
 .else
 .equ KC_FRAME,KC_BYTES
+.endif
+# An occupied set in the first bank must not take the slot of a
+# different hash prefix. Probe only its counterparts in later banks.
+.ifndef KC_WAYS
+.equ KC_WAYS,4
+.endif
+.if (KC_WAYS < 1) || (KC_WAYS > 4)
+    .error "KC_WAYS must be between one and four"
 .endif
 .include "lean4/core-open.inc"
 .if KC_SLOTS
@@ -73,18 +81,27 @@
     jnz .Linfer_plain
 .endif
     and ecx,KC_SLOTS-1
-    bt [rbp+KC_MASK],rcx
+    mov r11,rbp
+.Lkc_way:
+    bt [r11+KC_MASK],rcx
     jnc .Lkc_cold
     mov rdx,rcx
     shl rdx,4
-    cmp rdi,[rbp+rdx+KC_TABLE]
-    jne .Linfer_plain
-    mov rdi,[rbp+rdx+KC_TABLE+8]
+    cmp rdi,[r11+rdx+KC_TABLE]
+    je .Lkc_hit
+    add r11,KC_STRIDE
+    lea rax,[rbp+KC_WAYS*KC_STRIDE]
+    cmp r11,rax
+    jb .Lkc_way
+    jmp .Linfer_plain
+.Lkc_hit:
+    mov rdi,[r11+rdx+KC_TABLE+8]
     jmp .Lretain_expr
 .Lkc_cold:
     sub rsp,24
     mov [rsp],rdi
     mov [rsp+8],rcx
+    mov [rsp+16],r11
     call .Linfer_plain
     test rax,rax
     jz .Lkc_done
@@ -93,12 +110,22 @@
     shr rdx,44
     jnz .Lkc_done
     mov rcx,[rsp+8]
-    bts [rbp+KC_MASK],rcx
-    jc .Lkc_done                       # a nested call filled this slot
+    mov r11,[rsp+16]
+# While inferring a nested expression may have taken our free slot.
+# Never replace it. Only the same slot in a later bank is eligible.
+.Lkc_claim:
+    bts [r11+KC_MASK],rcx
+    jnc .Lkc_store
+    add r11,KC_STRIDE
+    lea rdx,[rbp+KC_WAYS*KC_STRIDE]
+    cmp r11,rdx
+    jb .Lkc_claim
+    jmp .Lkc_done
+.Lkc_store:
     shl rcx,4
     mov rdi,[rsp]
-    mov [rbp+rcx+KC_TABLE],rdi
-    mov [rbp+rcx+KC_TABLE+8],rax
+    mov [r11+rcx+KC_TABLE],rdi
+    mov [r11+rcx+KC_TABLE+8],rax
     mov [rsp+16],rax
     call lean_inc
     mov rdi,[rsp+16]

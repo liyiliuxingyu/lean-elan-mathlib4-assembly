@@ -20,9 +20,14 @@
 .equ KO_MASK,KC_TABLE+KC_BYTES
 .equ KO_TABLE,KO_MASK+8
 .equ KO_BYTES,16+KO_SLOTS*56
-.if (80+KC_FRAME+KO_BYTES) >= 4096
-    .error "numbered checker frame must stay below one page"
+.else
+.equ KO_BYTES,0
 .endif
+.equ KC_STRIDE,80+KC_FRAME+KO_BYTES
+.if KC_STRIDE >= 4096
+    .error "checker bank larger than stack probe"
+.endif
+.if KO_SLOTS
 
 # RDI is the borrowed expression, RSI the local context. RDX is the
 # nonzero loose variable range. ECX is the low part of the Expr hash.
@@ -30,20 +35,31 @@
     cmp rdx,KO_MAX
     ja .Linfer_plain
     and ecx,KO_SLOTS-1
-    bt [rbp+KO_MASK],rcx
+    mov r11,rbp
+# Keep RDI, RSI and the original loose range intact across probes.
+# A different binder chain can occupy another way for the same Expr.
+.Lko_way:
+    bt [r11+KO_MASK],rcx
     jnc .Lko_miss
     imul r8,rcx,56
-    lea r8,[rbp+r8+KO_TABLE]
+    lea r8,[r11+r8+KO_TABLE]
     cmp [r8+8],rdi
-    jne .Linfer_plain
+    je .Lko_domain
+.Lko_other:
+    add r11,KC_STRIDE
+    lea rax,[rbp+KC_WAYS*KC_STRIDE]
+    cmp r11,rax
+    jb .Lko_way
+    jmp .Linfer_plain
+.Lko_domain:
     mov r9,rsi
     xor eax,eax
 .Lko_match:
     test r9,r9
-    jz .Linfer_plain
+    jz .Lko_other
     mov r10,[r9+8]
     cmp r10,[r8+rax*8+24]
-    jne .Linfer_plain
+    jne .Lko_other
     mov r9,[r9]
     inc eax
     cmp eax,[r8]
@@ -78,6 +94,7 @@
     mov [rsp+8],rsi
     mov [rsp+16],rdx
     mov [rsp+24],rcx
+    mov [rsp+32],r11
     call .Linfer_plain
     test rax,rax
     jz .Lko_done
@@ -87,10 +104,20 @@
     cmp rdx,[rsp+16]
     ja .Lko_done
     mov rcx,[rsp+24]
-    bts [rbp+KO_MASK],rcx
-    jc .Lko_done                      # the recursive call won this slot
+    mov r11,[rsp+32]
+# An inner inference can have completed first. Retain only in a
+# free way. An occupied way and all of its owned domains stay intact.
+.Lko_claim:
+    bts [r11+KO_MASK],rcx
+    jnc .Lko_store
+    add r11,KC_STRIDE
+    lea rdx,[rbp+KC_WAYS*KC_STRIDE]
+    cmp r11,rdx
+    jb .Lko_claim
+    jmp .Lko_done
+.Lko_store:
     imul rcx,rcx,56
-    lea rcx,[rbp+rcx+KO_TABLE]
+    lea rcx,[r11+rcx+KO_TABLE]
     mov rdi,[rsp]
     mov rsi,[rsp+8]
     mov rdx,[rsp+16]
@@ -147,6 +174,4 @@
     add rsp,16
     pop rax
     ret
-.else
-.equ KO_BYTES,0
 .endif

@@ -11,8 +11,10 @@ INDICES = {
     "Windows": "639b73427e316a57ee6f4dd80b9af489251fabb57e453248fbc0dd1b7bbf87ac",
     "Linux": "5153454f63a6c8d5e61c5654e825e302f4aa5df722c2fca3226b845be13506d0",
 }
-REPORT = "362722c3cbad70e6e661452a148907dcf7654322455fd267edf582c65764432a"
-CATALOG = "a63df16adeefe3b744c5ff73a839cc373ae2bff446bed3ab10333054fbf20f3f"
+REPORT = "d334beb9c0559a83fbb91856f13826496a12397b98415ef4d1af8079efeb1360"
+CATALOG = "83967017c59eaab23cdbaed394bbc5e5b36e9d2bb92c5db55ec34c0259447764"
+OLD_REPORT = "362722c3cbad70e6e661452a148907dcf7654322455fd267edf582c65764432a"
+OLD_CATALOG = "a63df16adeefe3b744c5ff73a839cc373ae2bff446bed3ab10333054fbf20f3f"
 
 
 def require(condition, why):
@@ -38,7 +40,8 @@ def index(archive, host):
 
 
 def make(raw, win, linux):
-    require(sha256(raw).hexdigest() == REPORT, "expected the Stage 110 full import report")
+    report = sha256(raw).hexdigest()
+    require(report in (REPORT, OLD_REPORT), "expected the Stage 114 or Stage 110 full import report")
     require(len(win) == 12120 and win.keys() == linux.keys(), "different module sets")
     seen = set()
     totals = Counter()
@@ -73,7 +76,10 @@ def make(raw, win, linux):
         out.extend(line)
         out.append(10)
     require(counts is None and seen == win.keys(), "incomplete report")
-    require(totals == {b"checked": 13218, b"unsupported": 572586}, "unexpected totals")
+    count = 13437 if report == REPORT else 13218
+    require(totals == {b"checked": count, b"unsupported": 585804-count}, "unexpected totals")
+    expected = CATALOG if report == REPORT else OLD_CATALOG
+    require(sha256(out).hexdigest() == expected, "catalog bytes changed")
     return out
 
 
@@ -84,12 +90,11 @@ def main():
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
-    require(a.report.stat().st_size == 51673073, "unexpected report size")
+    require(a.report.stat().st_size in (51662015, 51673073), "unexpected report size")
     raw = make(a.report.read_bytes(), index(a.windows, "Windows"), index(a.linux, "Linux"))
-    require(sha256(raw).hexdigest() == CATALOG, "catalog bytes changed")
     with a.out.open("xb") as f:
         f.write(raw)
-    print("Verified 12120 modules and 585804 theorem records", len(raw), CATALOG)
+    print("Verified 12120 modules and 585804 theorem records", len(raw), sha256(raw).hexdigest())
 
 
 if __name__ == "__main__":

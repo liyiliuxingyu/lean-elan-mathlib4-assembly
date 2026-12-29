@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百一十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 114 阶段 · 直接用汇编复核 Nat.add_comm
+
+解压 `LeanAsm-Kernel.zip`，Windows 运行 `Win7-Test.cmd`，Linux 运行 `sh Test-Kernel.sh`。新版可直接读取 Lean 4.39 的证明，在原有的 10 万次访问上限内检查 `Nat.add_comm`、`Nat.add_assoc` 等定理。查看[运行方法与复现实验](tests/v5/ASSOCIATIVE.md)和[逐条增量](tests/v5/ASSOCIATIVE.tsv)。
+
+保留完整依赖后，手写检查器通过 13,437 条，其中 Mathlib 8,015 条。与上版相比新增 219 条，旧版通过的定理全部保留。还有 572,367 条尚无法判定。更新后的[查询工具](tests/export/LOOKUP.md)可同时读取第 113 和 114 阶段的索引，按名查询保存的结果。
 
 ## 第 113 阶段 · 用汇编按定理名查找模块
 

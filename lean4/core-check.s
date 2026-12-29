@@ -18,7 +18,11 @@
     push rbp
     push r14
     push r15
-    sub rsp,80+KC_FRAME+KO_BYTES
+    # Use equally spaced banks. Touch the stack at intervals below one
+    # page on Windows. Only the lowest bank holds the shared environment.
+    .rept KC_WAYS
+    sub rsp,KC_STRIDE
+    mov qword ptr [rsp],0
     lea rbp,[rsp+24]
 .if KC_SLOTS
     mov qword ptr [rbp+KC_MASK],0
@@ -29,13 +33,15 @@
 .if KO_SLOTS
     mov qword ptr [rbp+KO_MASK],0
 .endif
+    .endr
     mov qword ptr [rbp+40],0
     mov [rbp],rdx
     mov [rbp+8],rcx
     mov [rbp+16],r8
     mov [rbp+24],r9
     mov [rbp+32],r10                  # checked IX_* table for numbered mode
-    lea r14,[rsp-262144]
+    # The floor is relative to the caller, unchanged by associativity.
+    lea r14,[rsp+(KC_WAYS-1)*KC_STRIDE-262144]
     mov r15d,100000
     test r10,r10
     jz 1f
@@ -43,6 +49,9 @@
 1:
 .endm
 .macro leave_check
+    # The cleanup routines only need this bank's masks and entries.
+    # No more inference takes place. The saved caller RBP is popped below.
+    .rept KC_WAYS
 .if KO_SLOTS
     cmp qword ptr [rbp+KO_MASK],0
     je 2f
@@ -60,7 +69,9 @@
     call .Lkc_clear
 1:
 .endif
-    add rsp,80+KC_FRAME+KO_BYTES
+    add rbp,KC_STRIDE
+    .endr
+    add rsp,KC_STRIDE*KC_WAYS
     pop r15
     pop r14
     pop rbp

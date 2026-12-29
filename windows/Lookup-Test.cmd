@@ -16,7 +16,7 @@ ver >"%out%\Report.txt" || goto failed
 "%tool%" --proofs Theorems.tsv m007978 >"%out%\by-id.txt" || goto failed
 fc.exe /b "%out%\module.txt" "%out%\by-id.txt" >nul || goto failed
 findstr.exe /l /c:"m000655" "%out%\Report.txt" >nul || goto failed
-findstr.exe /l /c:"kernel-limit" "%out%\Report.txt" >nul || goto failed
+findstr.exe /b /l /c:"checked	Nat.add_comm" "%out%\Report.txt" >nul || goto failed
 findstr.exe /l /c:"quotient" "%out%\Report.txt" >nul || goto failed
 findstr.exe /l /c:"Bool.bne_assoc" "%out%\Report.txt" >nul || goto failed
 findstr.exe /l /c:"Mathlib.Data.UInt" "%out%\module.txt" >nul || goto failed

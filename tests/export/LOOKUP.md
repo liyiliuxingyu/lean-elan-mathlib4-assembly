@@ -17,7 +17,7 @@ Linux x86-64 将 `lean-module.exe` 换成 `./lean-module`。解压程序如未�
 | 定理 | 提取编号 | 完整模块名 | 手写汇编检查器的记录 |
 | --- | --- | --- | --- |
 | `Eq.symm` | `m000655` | `Init.Prelude` | 通过 |
-| `Nat.add_comm` | `m000300` | `Init.Data.Nat.Basic` | 检查证明时在 `Nat.succ_add` 达到访问预算 |
+| `Nat.add_comm` | `m000300` | `Init.Data.Nat.Basic` | 第 114 阶段通过 |
 | `Set.ext` | `m007893` | `Mathlib.Data.Set.Defs` | 检查证明时遇到暂不支持的商类型 `Quot` |
 
 `unit` 行给出编号、模块全名、Windows 和 Linux 的指令数、Windows 和 Linux 的重定位数。`checked` 和 `unsupported` 行保留[原始诊断](../v5/DIAGNOSTICS.md)。`--proofs` 还会列出 `module` 行，分别给出总数、通过、暂不支持及拒绝的条数。空模块也有行。
@@ -35,13 +35,15 @@ lean-module.exe --extract LeanAsm-Modules-Linux-x64.zip m000300 LinuxNat
 
 这会分别取出模块的 `Code.s`、`Module.o` 和 `Listing.txt`。证明在编译期间通常会被擦除，因此查到所在模块并不保证同名符号还在机器码中。要复核证明，仍应使用原始的 `.olean` 和依赖。参见[证明实验](../../windows/proof-lab/)。
 
-这份索引保留[第 110 阶段完整导入图](../v5/SCOPED.md)的结果，12,120 个模块共 585,804 条定理记录，其中 13,218 条通过、572,586 条暂不支持、0 条拒绝。查询一次只读取既有记录，不能计为一次新的内核复核。
+这份索引保留[第 114 阶段完整导入图](../v5/ASSOCIATIVE.md)的结果，12,120 个模块共 585,804 条定理记录，其中 13,437 条通过、572,367 条暂不支持、0 条拒绝。查询一次只读取既有记录，不能计为一次新的内核复核。
+
+第 114 阶段的程序还可以查询第 113 阶段的原始 `Theorems.tsv`。两个版本分别绑定文件长度和完整摘要。旧表对应第 110 阶段的判定，`Nat.add_comm` 会显示证明检查在 `Nat.succ_add` 达到访问预算。可用 `--theorem` 分别传入两份表查看差异。发布包及包内自测使用第 114 阶段的新表。
 
 ## 构建与复验
 
 原生程序的构建方式沿用[模块读取器](EXTRACT.md)。Windows 构建脚本为 [module_tools.py](../../windows/module_tools.py)，Linux 为 [build-module.sh](../../linux/build-module.sh)。以下 Python 命令只用于构建和交叉验证。
 
-用固定的 Lean 4.39 依赖和第 110 阶段的 `lean-v5-check --explain --library --lean-path` 生成 `details.tsv`，参考[诊断文档](../v5/DIAGNOSTICS.md)。使用原有模块顺序。为防止把别的快照混入报告，生成器核对固定报告和两份模块索引的摘要。
+用固定的 Lean 4.39 依赖和第 114 阶段的 `lean-v5-check --explain --library --lean-path` 生成 `details.tsv`，参考[诊断文档](../v5/DIAGNOSTICS.md)。使用原有模块顺序。为防止把别的快照混入报告，生成器核对固定报告和两份模块索引的摘要。
 
 ```sh
 python3 -B tests/export/proof_index.py --windows LeanAsm-Modules-Windows-x64.zip --linux LeanAsm-Modules-Linux-x64.zip --report details.tsv --out Theorems.tsv

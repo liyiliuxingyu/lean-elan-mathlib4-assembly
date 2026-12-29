@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 114 阶段的[定理对照实验](../tests/v5/ASSOCIATIVE.md)可单独运行。解压 `LeanAsm-Kernel.zip` 后在包内执行 `sh Test-Kernel.sh`，用两个 ELF64 程序检查同一组分片并核对 Windows 生成的报告。
+
 第 113 阶段为独立的 [lean-module](../tests/export/LOOKUP.md) 增加定理和模块查询。在 `LeanAsm-Theorems` 中运行 `./lean-module --theorem Theorems.tsv Eq.symm` 查看记录，运行 `sh Test-Lookup.sh` 自测。提取汇编需要另备对应平台的模块 ZIP。
 
 第 111 阶段为 UInt64 条件增加 `∧`、`∨`、`¬` 和括号。用[区间示例](../examples/Window.lean)观察跨过零时的短路跳转。解压[离线实验包](../tests/uint64/window/README.txt)后运行 `sh Test-Window.sh`，核对 ELF64 目标文件、汇编和独立程序。脚本会在临时目录生成新文件，并测试 32 组输入。

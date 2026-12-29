@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百零五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百零六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 106 阶段 · 复用同一轮证明检查中已验证的声明
+
+[复核方法和边界](tests/v5/SHARED.md) · [手写汇编](lean4/cache-local.inc) · [重复引用样例](tests/v5/Shared.lean)
+
+在完整导入图的 585,804 条定理中，独立汇编检查器通过 **12,738 条**，其中 Mathlib 7,682 条。此前通过的 12,418 条全部保留。新增 320 条，暂不支持 573,066 条，拒绝 0 条。这里统计的是对证明的检查，目标文件的组装和字节核对另行统计。
 
 ## 第 105 阶段 · Windows 离线自测与两条编译路线
 

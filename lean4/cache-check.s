@@ -423,7 +423,14 @@ _start:
 # A theorem produces an owned type. An ordinary definition produces its
 # already checked closed body for delta expansion. Root queries stay theorems.
 # EDX = 0 success, 1 unsupported, 2 rejected. Caller saves rbx/r12/r13.
+.ifdef CACHE_V5
+.include "cache-local.inc"
+.endif
 .Lverify:
+.ifdef CACHE_V5
+    jmp .Llc_enter
+.Lverify_fresh:
+.endif
     sub rsp,8
     why_set declaration
     cmp qword ptr [rbp+RESULT_KIND],2
@@ -803,6 +810,11 @@ _start:
     jnz .Lancestor
 .ifdef CACHE_V5
     mov [rsp+CANDIDATE],ecx           # reuse the resolved name's scratch slot
+    # An injected argument is not identified by a serialized level list.
+    xor eax,eax
+    cmp qword ptr [rsp+NARGS],0
+    cmove rax,r13
+    mov [rsp+LC_LIST],rax
 .endif
     why_set arguments,rsp
 
@@ -838,6 +850,9 @@ _start:
     cmp qword ptr [rbp+RESULT_KIND],5
     jae .Lref_indexed
 .ifdef CACHE_V5
+    call .Llc_probe
+    test rax,rax
+    jnz .Lpublish_checked
     cmp qword ptr [rbp+NARGS],0
     je .Ldo_rigid
     call .Lrigid_probe
@@ -861,6 +876,10 @@ _start:
     test rax,rax
     jz .Lref_fail
 .Lpublish:
+.ifdef CACHE_V5
+    call .Llc_save
+.Lpublish_checked:
+.endif
     cmp qword ptr [rbp+RESULT_KIND],1
     je .Lref_owned
     mov rdi,rax

@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 106 阶段的 [lean-v5-check](../tests/v5/SHARED.md) 在同一次父声明检查中复用已核验的结果。两个平台可以读取同一个 `Shared.olean` 样例和配套的导入分片，预期 12 条通过、1 条超出内核预算。
+
 已有成品包时，参阅[第 105 阶段使用说明](SUITE.md)。完整包双击 `Test-All.cmd`，便携包双击 `Win7-Test.cmd`。也可以先运行 [Compare-Routes.cmd](suite/Compare-Routes.cmd) 比较手写编译器和 Lean 经 C 编译的结果。脚本从解压目录运行，依赖随包提供的程序。
 
 在仓库根目录运行 `python -B windows/module_tools.py --out build\reader --zip build\LeanModule-Windows-x64.zip`，解压后双击 `Win7-Test.cmd`。可用 `lean-module.exe` 读取 Linux 和 Windows 的配套 ZIP。运行 `lean-module.exe --verify-all Example.zip` 可先检查示例的 4 个文件。[命令和安装说明](../tests/export/EXTRACT.md)

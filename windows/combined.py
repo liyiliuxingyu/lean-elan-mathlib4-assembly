@@ -85,6 +85,7 @@ def components(names):
 DESKTOP_MANIFESTS = {
     "5cfafbd78774c8df7e55c72d70b32b7f2dbb66223601776b652af06eb17c38c3",  # Stage 104
     "26d86844e18ff01d561807588b9f3b0361fd385f7af592d0b659b18f43cf93db",  # Stage 108
+    "4fd9ddc19c9b358aafeb7b516bcbbc5bcf8bc8dd061d3427b9e7f2487727bd2e",  # Stage 111
 }
 
 

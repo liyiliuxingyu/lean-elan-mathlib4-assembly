@@ -30,15 +30,16 @@ ver
 ver >"%log%"
 echo LeanAsm / Windows x64 / offline test
 echo Report in "%CD%\%log%"
-call :one "[1/7] Assembly desktop, compiler and linker" "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[2/7] Windows COFF tool" "LeanInspect-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[3/7] Linux ELF tool" "LeanELF-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[4/7] ZIP search, verify and extract" "LeanModule-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[5/7] 114 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
-call :one "[6/7] Mathlib.Data.UInt on both targets" "." "Test-Mathlib.cmd" || goto failed
-call :one "[7/7] UInt64 assembly edit and executable" "." "Test-UInt64.cmd" || goto failed
-echo PASS - seven portable checks on this computer.
-echo PASS - seven portable checks on this computer. >>"%log%"
+call :one "[1/8] Assembly desktop, compiler and linker" "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[2/8] Windows COFF tool" "LeanInspect-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[3/8] Linux ELF tool" "LeanELF-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[4/8] ZIP search, verify and extract" "LeanModule-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[5/8] 125 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
+call :one "[6/8] Mathlib.Data.UInt on both targets" "." "Test-Mathlib.cmd" || goto failed
+call :one "[7/8] UInt64 assembly edit and executable" "." "Test-UInt64.cmd" || goto failed
+call :one "[8/8] UInt64 interval and 32 native executions" "LeanAsm-Window" "Test-Window.cmd" || goto failed
+echo PASS - eight portable checks on this computer.
+echo PASS - eight portable checks on this computer. >>"%log%"
 set "rc=0"
 goto done
 :failed

@@ -31,17 +31,18 @@ ver
 ver >"%log%"
 echo LeanAsm / Windows x64 / offline test
 echo Report in "%CD%\%log%"
-call :one "[1/9] Portable tests for Windows x64" "." "Win7-Test.cmd" || goto failed
-call :one "[2/9] Lean 4.39, Mathlib and Lake" "Lean-4.39" "Offline-Test.cmd" || goto failed
-call :one "[3/9] Studio and C compiler" "Lean-Builder" "Builder-Test.cmd" || goto failed
-call :one "[4/9] Kernel replay" "Kernel-Replay" "Replay-Test.cmd" || goto failed
-call :one "[5/9] Elan and local toolchain" "Elan-4.2.4" "Elan-Test.cmd" || goto failed
-call :one "[6/9] Elan assembly rebuild" "Elan-Rebuild" "Build-Elan.cmd" || goto failed
-call :one "[7/9] Lean assembly rebuild" "Lean-Rebuild" "Build-Lean.cmd" || goto failed
-call :one "[8/9] Two routes to native code" "." "Compare-Routes.cmd" || goto failed
-call :one "[9/9] Proof erasure with Mathlib" "Proof-Lab" "Test-Erasure.cmd" || goto failed
-echo PASS - all fifteen checks on this computer.
-echo PASS - all fifteen checks on this computer. >>"%log%"
+call :one "[1/10] Portable tests for Windows x64" "." "Win7-Test.cmd" || goto failed
+call :one "[2/10] Lean 4.39, Mathlib and Lake" "Lean-4.39" "Offline-Test.cmd" || goto failed
+call :one "[3/10] Studio and C compiler" "Lean-Builder" "Builder-Test.cmd" || goto failed
+call :one "[4/10] Kernel replay" "Kernel-Replay" "Replay-Test.cmd" || goto failed
+call :one "[5/10] Elan and local toolchain" "Elan-4.2.4" "Elan-Test.cmd" || goto failed
+call :one "[6/10] Elan assembly rebuild" "Elan-Rebuild" "Build-Elan.cmd" || goto failed
+call :one "[7/10] Lean assembly rebuild" "Lean-Rebuild" "Build-Lean.cmd" || goto failed
+call :one "[8/10] Two routes to native code" "." "Compare-Routes.cmd" || goto failed
+call :one "[9/10] Proof erasure with Mathlib" "Proof-Lab" "Test-Erasure.cmd" || goto failed
+call :one "[10/10] Interval via Lean and generated C" "LeanAsm-Window" "Test-Window-Full.cmd" || goto failed
+echo PASS - all seventeen checks on this computer.
+echo PASS - all seventeen checks on this computer. >>"%log%"
 set "rc=0"
 goto done
 :failed

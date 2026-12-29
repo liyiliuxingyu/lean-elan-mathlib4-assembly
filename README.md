@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百一十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,15 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 112 阶段 · 在 Windows 套件中试用新编译器
+
+[现代 Windows 完整版和便携版](windows/SUITE.md)均含第 111 阶段的小型编译器、[区间实验](tests/uint64/window/README.txt)和第 110 阶段的[125 条定理样例](tests/v5/EXAMPLES.md)。请将各包解压到独立的新目录。
+
+* 想看整个过程，可打开 `LeanAsm-Window\Index.html` 逐步查看条件跳转。运行 `LeanAsm-Window\Test-Window.cmd` 重新生成目标文件、汇编和程序，核对 32 组输入。
+* 在现代 Windows 上，完整版的 `Test-All.cmd` 执行十七组离线自测，包含从汇编重建 Lean 与 Elan、从 Lean 经 C 编译和从已有 C 重新编译。
+* 在 Windows 7 x64 上请用便携版的 `Win7-Test.cmd`。八组自测在本机 Windows 11 执行，44 个便携 PE 文件做了静态检查。Windows 7 实机结果仍待补充。
+* 在 Linux x86-64 上继续使用独立的 [Linux 工具包](linux/README.md)。区间实验和定理样例也各有独立的跨平台 ZIP。
 
 ## 第 111 阶段 · 直接编译复合条件
 

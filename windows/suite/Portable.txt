@@ -2,8 +2,8 @@ LeanAsm  /  Windows x64  /  汇编便携版
 =====================================
 
 把整个 LeanAsm 文件夹解压到可写的短路径。这里所有测试都能脱机运行。
-双击 Win7-Test.cmd。程序会显示系统版本，依次执行七组测试。
-最后出现 PASS - seven portable checks on this computer. 表示这台电脑通过。
+双击 Win7-Test.cmd。程序会显示系统版本，依次执行八组测试。
+最后出现 PASS - eight portable checks on this computer. 表示这台电脑通过。
 每次重新运行都会新建 Check-数字-数字 文件夹。完整日志保存在其中的 Report.txt。
 如果中途中断，请查看末尾那组测试的输出，并保留日志以便排查。
 
@@ -45,10 +45,14 @@ Compare\Edited.s 只改了乘数。重组后输出 32，与 Compare\Mix5.lean �
   LeanInspect-Windows-x64\Inspect-Object.cmd  查看配套 Windows 目标文件
   LeanELF-Windows-x64\Inspect-ELF.cmd        查看配套 Linux 目标文件
   LeanModule-Windows-x64\Extract-Demo.cmd    从内置小包提取示例
-  LeanAsm-Examples\Test-Examples.cmd         运行 114 条定理样例
+  LeanAsm-Examples\Test-Examples.cmd         运行 125 条定理样例
+  LeanAsm-Window\Test-Window.cmd             编译区间函数，运行 32 组输入
+  LeanAsm-Window\Index.html                  查看区间示意和汇编跳转，需支持 BigInt 的浏览器
 
-证明样例包含 94 条通过和 20 条超出当前检查范围的结果。每一条都要与预期报告一致。
-Shared 组的 13 条全部通过。报告目录已存在时，脚本会保留它，改用新目录。
+Windows 7 x64 只运行直接编译的区间测试。Test-Window-Full.cmd 需要现代 Windows 完整版。
+
+证明样例包含 103 条通过和 22 条超出当前检查范围的结果。每一条都要与预期报告一致。
+Shared 组的 13 条全部通过，Scoped 组的 11 条中通过 9 条。报告目录已存在时，脚本会保留它，改用新目录。
 汇编和目标文件核对可执行代码。复核证明还需要 .olean 等信息。
 只使用可信任的输入。各组件附带许可，SHA256SUMS.txt 记录本包原始文件。
 

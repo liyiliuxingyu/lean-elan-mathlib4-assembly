@@ -56,7 +56,7 @@ def subpackage(files, prefix, count):
 def small(path):
     with zipfile.ZipFile(path) as z:
         entries = z.infolist()
-        require(len(entries) == 405 and sum(i.file_size for i in entries) < 64 << 20, "portable size")
+        require(len(entries) == 435 and sum(i.file_size for i in entries) < 64 << 20, "portable size")
         data = {}
         for info in entries:
             require(info.filename.startswith(FOLDER) and info.filename == info.orig_filename, "root")
@@ -64,16 +64,36 @@ def small(path):
         require(len({k.casefold() for k in data}) == len(data), "Windows collision")
     sums = "".join(f"{digest(v)}  {k}\n" for k, v in sorted(data.items()) if k != LIST).encode()
     require(data[LIST] == sums, "portable manifest")
-    require(data["Win7-PE.txt"].count(b"\nPASS\t") == 42, "PE report")
+    require(data["Win7-PE.txt"].count(b"\nPASS\t") == 44, "PE report")
     for name in ("Win7-Test.cmd", "Test-Mathlib.cmd", "Test-UInt64.cmd"):
         require(data[name] == s.script(name), "script " + name)
-    sample = subpackage(data, "LeanAsm-Examples/", 47)
+    sample = subpackage(data, "LeanAsm-Examples/", 52)
     require(sample["bin/lean-v5-check.exe"] == data[PORTABLE + "bin/lean-v5-check.exe"], "checker")
     require(sample["reports/Shared.tsv"].splitlines()[-1] == b"module\t13\t13\t0\t0", "stale Shared")
-    # This suite pins the stage 109 kit. The source runner now includes Scoped.
-    require(digest(sample["Test-Examples.cmd"]) ==
-            "cb8111dde672c7c824af72f83b8db59f8a697329e6df7acbf7dde5aa7f30d954",
-            "stage 109 sample runner")
+    require(sample["reports/Scoped.tsv"].splitlines()[-1] == b"module\t11\t9\t2\t0", "stale Scoped")
+    src = s.HERE.parents[1] / "tests"
+    require(sample["Test-Examples.cmd"] == (src / "v5/Test-Examples.cmd")
+            .read_text(encoding="ascii").replace("\n", "\r\n").encode(), "sample runner")
+    lab = subpackage(data, "LeanAsm-Window/", 25)
+    require(lab["Windows/lean.exe"] == data[PORTABLE + "bin/lean.exe"], "interval compiler")
+    require(lab["WindowMain.lean"].startswith(lab["Window.lean"]), "different definitions")
+    require(lab["Windows/Window.s"].rstrip() in lab["Index.html"], "assembly trace")
+    require(lab["Windows/Window.o"][:2] == b"\x64\x86" and
+            lab["Linux/Window.o"][:6] == b"\x7fELF\x02\x01", "interval objects")
+    require(b"listing only" in lab["Official/Program.disasm.txt"][:150] and
+            b"listing only" not in lab["Official/Program.s"][:150], "listing versus source")
+    for name in ("Test-Window.cmd", "Test-Window-Full.cmd", "Test-Window.sh"):
+        require(lab[name].replace(b"\r\n", b"\n") ==
+                (src / "uint64/window" / name).read_bytes().replace(b"\r\n", b"\n"), name)
+    cases = lab["Cases.tsv"].decode("ascii").splitlines()
+    require(len(cases) == 33 and cases[0] == "x\tlo\thi\tresult", "interval cases")
+    expected = []
+    for row in cases[1:]:
+        x, lo, hi, result = map(int, row.split("\t"))
+        require(all(0 <= v < 1 << 64 for v in (x, lo, hi)), "range")
+        require(result == int(lo <= x < hi or (hi < lo and (lo <= x or x < hi))), row)
+        expected.append(str(result)+"\n")
+    require(lab["Expected.txt"] == "".join(expected).encode("ascii"), "interval results")
     require(not any(k.startswith("Proof-Lab/") for k in data), "full experiment in portable package")
     require(data["README.txt"] == s.script("Portable.txt"), "portable instructions")
     for system in s.MODULES:
@@ -85,7 +105,7 @@ def small(path):
         bad = {**files, PORTABLE + name: "0" * 64}
         require(not desktop_tools(bad, elan.TOOLS), "changed assembly tool " + name)
     with path.open("rb") as fp:
-        print("PASS - 405 portable files", s.c.transfer(fp))
+        print("PASS - 435 portable files", s.c.transfer(fp))
     return data
 
 
@@ -112,7 +132,7 @@ def large(path, data, reserve):
                 if k == "Win7-PE.txt":
                     body = body.replace(b"in this folder", b"in the portable components")
                 require(files[k] == digest(body), "different component " + k)
-            print("PASS - all 404 shared files including the portable guide and PE report")
+            print("PASS - all 434 shared files including the portable guide and PE report")
         for k in ("lean-assemble.exe", "lean-v5-check.exe", "lean-object.exe"):
             require(files[s.c.BUILDER + k] == files[PORTABLE + "bin/" + k], "builder " + k)
     s.c.check(path, files, reserve_mib=reserve)

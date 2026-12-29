@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+cd "$(dirname "$0")"
+run() { ./lean-module "$1" Theorems.tsv "$2"; }
+a=$(run --theorem Eq.symm)
+b=$(run --theorem Nat.add_comm)
+c=$(run --theorem Set.ext)
+d=$(run --prefix Bool.bne)
+printf '%s\n' "$a" | grep -F 'm000655'
+printf '%s\n' "$b" | grep -F kernel-limit
+printf '%s\n' "$c" | grep -F quotient
+printf '%s\n' "$d" | grep -F Bool.bne_assoc
+by_name=$(run --proofs Mathlib.Data.UInt)
+by_id=$(run --proofs m007978)
+test "$by_name" = "$by_id"
+printf '%s\n' "$by_id" | grep -F Mathlib.Data.UInt
+rc=0
+run --theorem Eq.sym >/dev/null 2>&1 || rc=$?
+test "$rc" -eq 2
+rc=0
+./lean-module --theorem Test-Lookup.sh Eq.symm >/dev/null 2>&1 || rc=$?
+test "$rc" -eq 1
+echo 'PASS - native lookup, diagnostics, prefix, module ID and negative controls.'

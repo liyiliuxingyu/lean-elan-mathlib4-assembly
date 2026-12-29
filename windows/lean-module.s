@@ -9,6 +9,9 @@ mw_find: .short 45,45,102,105,110,100,0
 mw_all: .short 45,45,118,101,114,105,102,121,45,97,108,108,0
 mw_verify: .short 45,45,118,101,114,105,102,121,0
 mw_extract: .short 45,45,101,120,116,114,97,99,116,0
+mw_theorem: .short 45,45,116,104,101,111,114,101,109,0
+mw_proofs: .short 45,45,112,114,111,111,102,115,0
+mw_prefix: .short 45,45,112,114,101,102,105,120,0
 mw_src: .short 67,111,100,101,46,115,0
 mw_obj: .short 77,111,100,117,108,101,46,111,0
 mw_list: .short 76,105,115,116,105,110,103,46,116,120,116,0
@@ -63,6 +66,24 @@ win_start:
     mov rsi,[r12+8]
     lea rdi,[rip+mw_find]
     mov ecx,7
+    repe cmpsw
+    je .Lmw_input
+    mov eax,5
+    mov rsi,[r12+8]
+    lea rdi,[rip+mw_theorem]
+    mov ecx,10
+    repe cmpsw
+    je .Lmw_input
+    mov eax,6
+    mov rsi,[r12+8]
+    lea rdi,[rip+mw_proofs]
+    mov ecx,9
+    repe cmpsw
+    je .Lmw_input
+    mov eax,7
+    mov rsi,[r12+8]
+    lea rdi,[rip+mw_prefix]
+    mov ecx,9
     repe cmpsw
     je .Lmw_input
     mov eax,2
@@ -220,17 +241,25 @@ ma_save:
     ret
 
 ma_fail:
+    lea rdi,[rip+ma_problem]
+    mov esi,OFFSET MA_PROBLEM_N
+mp_invalid:
+    mov ebx,1
+    jmp .Lmw_error
+mp_not_found:
+    mov ebx,2
+.Lmw_error:
     and rsp,-16
     sub rsp,48
     mov ecx,-12
     call GetStdHandle
     mov rcx,rax
-    lea rdx,[rip+ma_problem]
-    mov r8d,OFFSET MA_PROBLEM_N
+    mov rdx,rdi
+    mov r8d,esi
     lea r9,[rip+mw_actual]
     mov qword ptr [rsp+32],0
     call WriteFile
-    mov ecx,1
+    mov ecx,ebx
     call ExitProcess
     ud2
 ma_ok:

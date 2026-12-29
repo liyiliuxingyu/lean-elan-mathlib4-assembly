@@ -1,0 +1,54 @@
+LeanAsm    从定理查找汇编模块
+=============================
+
+请解压整个目录。在 Windows x64 上双击 Find-Theorem.cmd，直接按回车查看 Eq.symm。
+输入 /m 后按回车，切到模块查询。再次按回车查看 Mathlib.Data.UInt。
+输入 /p 切换到前缀查找，/n 切回完整定理名，/q 退出。名称区分大小写。
+
+  lean-module.exe --theorem Theorems.tsv Eq.symm
+  lean-module.exe --theorem Theorems.tsv Nat.add_comm
+  lean-module.exe --theorem Theorems.tsv Set.ext
+  lean-module.exe --prefix Theorems.tsv Bool.bne
+  lean-module.exe --proofs Theorems.tsv m007978
+
+带下标的 Unicode 名称可在现代命令行用 UTF-8 查看。重定向输出采用 UTF-8 编码。
+Linux x86-64 请把命令中的 lean-module.exe 换成 ./lean-module。
+若解压程序没有保留执行权限，先运行 chmod +x lean-module。
+
+结果怎么读
+----------
+
+unit 行依次为提取编号、模块名、Windows 指令数、Linux 指令数、Windows 重定位数、Linux 重定位数。
+checked 表示这条定理已由手写汇编检查器通过。unsupported 表示条件尚不满足。
+后者会列出检查类型或证明时遇到的限制及相关声明。此结果不能判定命题真假。
+module 行给出模块中的定理总数、通过数、暂不支持数、拒绝数。
+--theorem 保留全部同名记录。--prefix 最多显示 50 条。没有匹配时返回 2，参数或文件错误时返回 1。
+
+  Eq.symm       m000655  Init.Prelude          checked
+  Nat.add_comm  m000300  Init.Data.Nat.Basic   证明检查达到预算上限
+  Set.ext       m007893  Mathlib.Data.Set.Defs 商类型尚未支持
+
+这是 Lean 4.39 快照的离线报告查询。12,120 个模块中有 585,804 条定理记录，
+其中 13,218 条通过、572,586 条暂不支持、0 条拒绝。每次查询都会先核对报告的 SHA-256。
+要重新检查证明，请使用 lean-v5-check 和这份快照的 .olean 依赖。
+
+怎样取出汇编
+------------
+
+在工程根目录双击 00-汇编直接提取.cmd，输入查询得到的编号，按回车确认。
+也可把第 102 阶段的模块包放在当前目录，使用同一个汇编程序进行提取。
+每次使用新的输出目录。
+
+  lean-module.exe --extract LeanAsm-Modules-Windows-x64.zip m000300 WinNat
+  lean-module.exe --extract LeanAsm-Modules-Linux-x64.zip m000300 LinuxNat
+
+Code.s 可以重新组装。Module.o 是原始目标文件。Listing.txt 供阅读指令和重定位。
+这里提取的是整个模块的可执行部分。Lean 通常在生成 C 时擦除证明。
+例如，查到 Nat.add_comm 所在的模块后，不能指望在机器码中找到该证明的每一步。
+
+离线自测
+--------
+
+Windows x64 双击 Win7-Test.cmd，结果存到新建的 Lookup-数字-数字 目录。
+附带 Win7-PE.txt 静态检查。Windows 7 x64 实机仍待验证。
+Linux x86-64 运行 sh Test-Lookup.sh。两个平台的查询均不需要 Python 或 Lean。

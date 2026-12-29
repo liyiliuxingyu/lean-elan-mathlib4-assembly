@@ -9,6 +9,9 @@ ml_find: .asciz "--find"
 ml_all: .asciz "--verify-all"
 ml_verify: .asciz "--verify"
 ml_extract: .asciz "--extract"
+ml_theorem: .asciz "--theorem"
+ml_proofs: .asciz "--proofs"
+ml_prefix: .asciz "--prefix"
 ml_src: .asciz "Code.s"
 ml_obj: .asciz "Module.o"
 ml_list: .asciz "Listing.txt"
@@ -53,6 +56,24 @@ _start:
     mov rsi,[rsp+16]
     lea rdi,[rip+ml_find]
     mov ecx,7
+    repe cmpsb
+    je .Lml_input
+    mov eax,5
+    mov rsi,[rsp+16]
+    lea rdi,[rip+ml_theorem]
+    mov ecx,10
+    repe cmpsb
+    je .Lml_input
+    mov eax,6
+    mov rsi,[rsp+16]
+    lea rdi,[rip+ml_proofs]
+    mov ecx,9
+    repe cmpsb
+    je .Lml_input
+    mov eax,7
+    mov rsi,[rsp+16]
+    lea rdi,[rip+ml_prefix]
+    mov ecx,9
     repe cmpsb
     je .Lml_input
     mov eax,2
@@ -202,12 +223,20 @@ ma_save:
     ret
 
 ma_fail:
-    mov eax,1
+    lea rdi,[rip+ma_problem]
+    mov esi,OFFSET MA_PROBLEM_N
+mp_invalid:
+    mov ebx,1
+    jmp .Lml_error
+mp_not_found:
+    mov ebx,2
+.Lml_error:
+    mov rdx,rsi
+    mov rsi,rdi
     mov edi,2
-    lea rsi,[rip+ma_problem]
-    mov edx,OFFSET MA_PROBLEM_N
+    mov eax,1
     syscall
-    mov edi,1
+    mov edi,ebx
     jmp .Lml_exit
 ma_ok:
     xor edi,edi

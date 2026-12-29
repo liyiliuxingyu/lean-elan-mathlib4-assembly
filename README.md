@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百一十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,19 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 113 阶段 · 用汇编按定理名查找模块
+
+在 [Windows 和 Linux 共用的查找工具](tests/export/LOOKUP.md)中，用同一个程序查离线报告和提取汇编。解压 `LeanAsm-Theorems.zip`，在 Windows 上双击 `Find-Theorem.cmd` 或在命令行输入以下命令。
+
+```bat
+lean-module.exe --theorem Theorems.tsv Eq.symm
+lean-module.exe --proofs Theorems.tsv m007978
+```
+
+Linux 上使用 `./lean-module`。查询 `Eq.symm` 得到 `m000655` 和 `Init.Prelude`。把编号交给 [`--extract`](tests/export/EXTRACT.md)，即可从对应平台的模块包提取可重组的汇编、二进制目标文件和指令清单。证明通常会被编译器擦除。
+
+[共用汇编代码](lean4/module-proofs.inc)核对索引后查询第 110 阶段的 585,804 条定理记录，保留全部同名条目。当前通过数仍为 13,218。新版查找工具单独打包，第 112 阶段的完整包和便携包可以继续使用。
 
 ## 第 112 阶段 · 在 Windows 套件中试用新编译器
 

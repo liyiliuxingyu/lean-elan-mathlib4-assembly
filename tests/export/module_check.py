@@ -84,7 +84,8 @@ def check(tool, sandbox, full, complete):
 
     def run(*argv, fail=False):
         nonlocal calls
-        p = subprocess.run([tool, *argv], cwd=sandbox, capture_output=True, timeout=43200 if complete and argv[0] == "--verify-all" else 1800)
+        timeout = 43200 if complete and argv[:1] == ("--verify-all",) else 1800
+        p = subprocess.run([tool, *argv], cwd=sandbox, capture_output=True, timeout=timeout)
         calls += 1
         if fail:
             need(p.returncode == 1 and not p.stdout and p.stderr == PROBLEM, "bad input", argv,

@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百一十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百一十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 113 阶段的复验
+
+1. 按[查询说明](tests/export/LOOKUP.md)生成索引。固定输入为第 110 阶段的完整诊断报告和两个第 102 阶段模块包。按完整模块名关联，检查 Windows 和 Linux 的提取编号是否一致。
+2. 在两个平台分别运行 [proof_lookup.py](tests/export/proof_lookup.py)。从索引反向还原原报告摘要，核对 67 条同名记录、Unicode 名称、损坏文件和退出码。另用 [module_check.py](tests/export/module_check.py) 的 `--catalogs` 和 `--complete` 复测两个模块包。
+3. Windows 上用 `Find-Theorem.cmd` 试用三种查询，另运行 `Win7-Test.cmd`。Linux 上运行 `sh Test-Lookup.sh`。本阶段查阅已有报告，不改变内核通过项。后续扩展归纳类型支持时同时保留旧快照和新报告，分别核对所有判定。
 
 ## 第 112 阶段的复验
 

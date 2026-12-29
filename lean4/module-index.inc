@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Both OS frontends use the same archive reader, index scan and digest checks.
 # 1 = ASCII substring search, 2 = verify, 3 = extract, 4 = verify all.
+# 5 = saved theorem by name, 6 = saved module, 7 = theorem prefix.
 # Only the fixed filenames Code.s, Module.o, Listing.txt may be written.
 .intel_syntax noprefix
 .include "lean4/module-zip.inc"
@@ -14,6 +15,10 @@ ma_intro:
     .ascii "       lean-module --extract INPUT.zip MODULE NEW_FOLDER\n"
     .ascii "Use the reviewed LeanAsm module ZIPs or Example.zip. Exact names or IDs for verify/extract.\n"
     .ascii "Search output: module, ID, instructions, relocations. No input code is executed.\n"
+    .ascii "       lean-module --theorem Theorems.tsv NAME\n"
+    .ascii "       lean-module --prefix Theorems.tsv PREFIX\n"
+    .ascii "       lean-module --proofs Theorems.tsv MODULE_OR_ID\n"
+    .ascii "Saved v5 results. Unit columns: ID, module, Win/Linux instructions, Win/Linux relocations.\n"
 .equ MA_INTRO_N,.-ma_intro
 ma_problem:
     .ascii "Unsupported ZIP, checksum mismatch, invalid arguments, missing module or I/O error.\n"
@@ -121,6 +126,8 @@ ma_report:   .skip MA_OUT
 # Host jumps here with a 16-byte aligned stack. The full index has already
 # passed its independent SHA-256 check before any field becomes a file name.
 ma_process:
+    cmp dword ptr [rip+ma_mode],5
+    jae .Lmp_main
     cmp dword ptr [rip+ma_mode],4
     je 1f
     cmp byte ptr [rip+ma_query],0
@@ -225,3 +232,5 @@ ma_process:
     mov esi,OFFSET MA_DONE_N
     call ma_print
     jmp ma_ok
+
+.include "lean4/module-proofs.inc"

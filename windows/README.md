@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 113 阶段的 [Windows 查找工具](../tests/export/LOOKUP.md)单独打包。在 `LeanAsm-Theorems` 中双击 `Find-Theorem.cmd`，查定理、前缀或模块。运行 `lean-module.exe --theorem Theorems.tsv Nat.add_comm` 会列出 `m000300` 和 `Init.Data.Nat.Basic`。静态核验与离线自测见同一目录的 `Win7-PE.txt` 和 `Win7-Test.cmd`。
+
 第 112 阶段的[离线套件](SUITE.md)整合了复合条件编译器、[区间实验](../tests/uint64/window/README.txt)和 125 条定理样例。在现代 Windows 上运行 `Test-All.cmd` 共十七组，在便携包运行 `Win7-Test.cmd` 共八组。Windows 7 x64 仍需实机测试。
 
 第 111 阶段为 UInt64 条件增加 `∧`、`∨`、`¬` 和括号。用[区间示例](../examples/Window.lean)观察跨过零时的短路跳转。解压[离线实验包](../tests/uint64/window/README.txt)后双击 `Test-Window.cmd`，从 COFF 还原汇编，再组装和链接。现代 Windows 完整版另可比较两条经 C 的路线。脚本会在临时目录生成新文件，并测试 32 组输入。

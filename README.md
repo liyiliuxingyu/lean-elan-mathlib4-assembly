@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百一十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,19 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 111 阶段 · 直接编译复合条件
+
+[手写汇编编译器](lean4/uint64-compiler.s) · [运行和打包](lean4/UINT64-COMPILER.md#不经过-c-的区间判断) · [命令行测试](tests/uint64/conditions.py)
+
+```lean
+def inWindow (x lo hi : UInt64) : UInt64 :=
+  if (lo ≤ x ∧ x < hi) ∨ (hi < lo ∧ (x ≥ lo ∨ ¬ hi ≤ x)) then 1 else 0
+```
+
+[Window.lean](examples/Window.lean) 判断一个值是否位于左闭右开的无符号区间。下界超过上界时区间跨过零。输入 `0 18446744073709551615 1` 输出 `1`，把第一个数改为 `1` 时输出 `0`。直接编译支持在条件中使用 `∧`、`∨` 和 `¬`，按优先级生成短路跳转。每个分支仍须通过编译检查。
+
+[离线实验](tests/uint64/window/README.txt)演示三条编译路径。小型汇编编译器直接生成 COFF 或 ELF。完整 Lean 编译器使用加了输入输出入口的 [WindowMain.lean](examples/WindowMain.lean)，先生成 C，再编译成目标文件。第三次直接读取已有的 C。每条路线都能查看可重组的汇编。测试在同一路线中按字节比较文件，在不同路线间对照同一函数的返回值。
 
 ## 第 110 阶段 · 在相同的绑定环境中复用类型推导
 

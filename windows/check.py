@@ -333,6 +333,8 @@ def native(out, work):
     print(p.stdout.decode().strip(), flush=True)
     p = run(sys.executable, "-B", U64 / "numerals.py", lean, compiler, "--scratch", work, timeout=SUITE_TIMEOUT)
     print(p.stdout.decode().strip(), flush=True)
+    p = run(sys.executable, "-B", U64 / "conditions.py", lean, compiler, "--scratch", work, timeout=SUITE_TIMEOUT)
+    print(p.stdout.decode().strip(), flush=True)
 
 
 def mathlib(out, work):

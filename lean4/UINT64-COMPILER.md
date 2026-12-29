@@ -122,6 +122,50 @@ call       = earlierName { separatedArgument }
 argument   = local | parameter | numeral | earlierNullaryName | "(" expr ")"
 ```
 
+## 不经过 C 的区间判断
+
+[Window.lean](../examples/Window.lean) 对一个左闭右开的区间做无符号判断。下界比上界大时，区间跨过 `2^64 - 1` 后从 0 开始。两个端点相同表示空集。
+
+```lean
+def inWindow (x lo hi : UInt64) : UInt64 :=
+  if (lo ≤ x ∧ x < hi) ∨ (hi < lo ∧ (x ≥ lo ∨ ¬ hi ≤ x)) then 1 else 0
+```
+
+在源码根目录使用新目录保存文件，Windows 构建可以这样做。
+
+```bat
+set "DRIVER=build\windows\bin\lean.exe"
+mkdir build\range
+"%DRIVER%" --compile-u64-o examples\Window.lean build\range\First.o
+"%DRIVER%" --disassemble-u64-o build\range\First.o > build\range\Window.s
+"%DRIVER%" --assemble-u64 build\range\Window.s build\range\Second.o
+fc /b build\range\First.o build\range\Second.o
+"%DRIVER%" --link-u64-o build\range\Second.o build\range\Window.exe
+build\range\Window.exe 0 18446744073709551615 1
+build\range\Window.exe 1 18446744073709551615 1
+```
+
+第一组返回文本 `1`，第二组返回文本 `0`。Linux 下，使用 `build/lean4/lean`、正斜杠和 `cmp`。
+
+比较先于取反，取反先于合取，合取先于析取。编译器按括号里的嵌套关系识别 `(x + 1) < y` 和 `(x < y ∨ x = z)`。预读时跳过注释，恢复当前词法位置，所有预读仍计入解析预算。单次比较的取反使用互补条件跳转。合取的左侧为假或析取的左侧为真时，右侧在运行时跳过。编译时仍检查两边并生成代码。
+
+[条件测试](../tests/uint64/conditions.py)覆盖 14 个函数、每个 32 组输入，核对源码生成的汇编、目标文件、重组输出和链接程序。28 个错误条件分别检查三种输出模式。可以给脚本传入 `--official` 和固定 Lean 4.39 副本中的程序路径，逐项对照 448 个返回值。
+
+换用完整的 [WindowMain.lean](../examples/WindowMain.lean) 时，入口负责读取三个十进制数并调用同一个函数。用现代 Windows [构建器](../windows/BUILDER.md) 的 `--via-object` 生成 C、COFF 和可重组汇编。把其中的 `Program.c` 交给 `--from-c-via-object` 可以只重跑 C 之后的步骤。两种工具的目标格式都可以是 COFF，节、符号、调用约定和运行时依赖各有不同，比较结果时应在同一条路线内逐字节检查。
+
+### 重建区间实验包
+
+[运行说明](../tests/uint64/window/README.txt)列出独立的 Windows、Linux 测试和经 C 的两条构建命令。离线页逐条解释 Windows 的 `Window.s`。它只模拟这个函数的比较与跳转，实际编译和执行请用随包脚本。
+
+1. 分别建立 `Windows` 和 `Linux` 目录，各复制本版对应平台的 `bin/lean.exe` 或 `bin/lean`。在这两个平台上分别对 `examples/Window.lean` 使用 `--compile-u64-o`、`--compile-u64` 和 `--compile-u64-exe`，把产物命名为 `Window.o`、`Window.s` 和 `Window.exe` 或 `Window`，放入相应目录。用命令提示符或 POSIX shell 将汇编文本重定向到新文件。
+2. 在现代 Windows 上由完整版的 `Lean-Builder\LeanAsmBuild.exe --via-object examples\WindowMain.lean Official` 生成对照文件。取两平台的输出到同一个临时目录，保留子目录名。设置 `D` 为该目录，`LEAN_COPY` 为固定 Lean 4.39 副本的根目录。
+3. 在源码根目录生成新包。脚本检查目标格式、证据和样例的一致性，保留固定时间戳及 Linux 执行权限。两个平台都应解压后重新执行各自的测试。
+
+```bat
+python -B tests\uint64\window\pack.py --windows "%D%\Windows" --linux "%D%\Linux" ^
+  --official "%D%\Official" --toolchain "%LEAN_COPY%" --output "%D%\LeanAsm-Window.zip"
+```
+
 ## 局部绑定与条件分支
 
 下例对两个无符号整数求绝对差。交换两个实参，应得到相同的结果。
@@ -135,7 +179,7 @@ def wordDistance (x y : UInt64) : UInt64 :=
 
 `let` 的初值只求一次。新变量从绑定体起可见，初值仍可引用外层同名变量。局部变量可以遮蔽形参或较早定义的函数，离开作用域后恢复原绑定。编译器按生成代码的栈深度计算相对 RBP 的位置，包括已算出的左操作数和之前的调用参数。绑定体结束时，结果覆盖初值槽，栈上只留一个值。可用分号显式分隔初值与绑定体，或按示例将 `let` 和绑定体分别写在缩进相同的两行，行首只允许空格。
 
-`if` 的条件支持一次无符号比较。生成的条件跳转在运行时只执行选中的分支，编译时两个分支都必须通过检查。条件两侧至少有一侧能确定为 UInt64，另一侧可以直接写数字。未标注类型的 `let` 也要求初值能确定为 UInt64。纯数值初值可写成 `let k : UInt64 := 7; k`。直接含超出 UInt64 范围的字面量的初值或比较暂不接受。比较仅用于分支条件，独立 Bool 返回值、复合条件、依赖式条件和完整缩进语法尚未实现。嵌入运算符或调用参数的 `let`、`if` 需要用括号包住。
+`if` 的条件支持无符号比较以及由 `¬`、`∧`、`∨` 和括号组成的复合条件。生成的条件跳转在运行时只执行选中的分支，编译时两个分支都必须通过检查。条件两侧至少有一侧能确定为 UInt64，另一侧可以直接写数字。未标注类型的 `let` 也要求初值能确定为 UInt64。纯数值初值可写成 `let k : UInt64 := 7; k`。直接含超出 UInt64 范围的字面量的初值或比较暂不接受。比较仅用于分支条件，独立 Bool 返回值、依赖式条件和完整缩进语法尚未实现。嵌入运算符或调用参数的 `let`、`if` 需要用括号包住。
 
 ## 运算符
 

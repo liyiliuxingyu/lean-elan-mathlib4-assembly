@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 111 阶段为 UInt64 条件增加 `∧`、`∨`、`¬` 和括号。用[区间示例](../examples/Window.lean)观察跨过零时的短路跳转。解压[离线实验包](../tests/uint64/window/README.txt)后运行 `sh Test-Window.sh`，核对 ELF64 目标文件、汇编和独立程序。脚本会在临时目录生成新文件，并测试 32 组输入。
+
 第 110 阶段的[汇编检查器](../tests/v5/SCOPED.md)会核对局部变量的依赖环境。解压[第 110 阶段的离线样例](../tests/v5/EXAMPLES.md)后运行 `sh Test-Examples.sh`。预期 103 条通过、22 条暂不支持、0 条拒绝。可以比较 `Scoped.four` 与 `Scoped.farDeep` 的结果。
 
 第 108 阶段的[汇编检查器](../tests/v5/INFERRED.md)能复用封闭表达式的推导结果，按名称查询也使用导入图索引。可以先试 `Shared.depth10`，再核对全部 114 个样例。第 108 阶段包预期 94 条通过，20 条暂不支持，0 条拒绝。

@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 111 阶段为 UInt64 条件增加 `∧`、`∨`、`¬` 和括号。用[区间示例](../examples/Window.lean)观察跨过零时的短路跳转。解压[离线实验包](../tests/uint64/window/README.txt)后双击 `Test-Window.cmd`，从 COFF 还原汇编，再组装和链接。现代 Windows 完整版另可比较两条经 C 的路线。脚本会在临时目录生成新文件，并测试 32 组输入。
+
 第 110 阶段的[汇编检查器](../tests/v5/SCOPED.md)会核对局部变量的依赖环境。解压[第 110 阶段的离线样例](../tests/v5/EXAMPLES.md)后双击 `Test-Examples.cmd`。预期 103 条通过、22 条暂不支持、0 条拒绝。可以比较 `Scoped.four` 与 `Scoped.farDeep` 的结果。
 
 第 109 阶段把两套[离线包](SUITE.md)的汇编检查器和样例更新到同一个版本。完整版含十五组自测，最后一组比较两种证明的原生编译结果。便携版含七组自测，附 Windows 7 x64 静态检查报告和实机自测脚本。

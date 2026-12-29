@@ -488,14 +488,102 @@ parse_let:
     pop rbx
     ret
 
-# Emit two distinct jump destinations per conditional. Both branches
-# enter with the same stack depth and leave one result at the join.
+# Parse a condition from the UInt64 comparison fragment. A simple
+# comparison leaves two operands and its relation in r12d. A compound
+# condition leaves one normalized word and the sentinel -1 in r12d.
+# Every emitter below uses the existing branch and stack fragments.
 parse_if:
     guard
     push rbx
     push r12
     push r13
     call next_token
+    call .guard_or
+    expect T_THEN
+    call .guard_begin
+    call expression
+    call word_evidence
+    mov ebx, eax
+    expect T_ELSE
+    call .guard_else
+    call expression
+    call word_evidence
+    or ebx, eax
+    call .guard_end
+    mov eax, ebx
+    test eax, TYPE_MASK
+    jz .joined
+    test eax, IMPLICIT_SHIFT        # same ambiguity across the two branches
+    jnz fail_syntax
+    and eax, ~TYPE_MASK
+    or eax, NEEDS_CONTEXT
+.joined:
+    pop r13
+    pop r12
+    pop rbx
+    ret
+.define_destination:
+    call .destination
+    lea rsi, [rip+end_label]
+    jmp emit_text
+.destination:
+    call emit_text
+    mov rdx, r13
+    jmp emit_hex
+
+# OR and AND associate to the right. The right operand is generated
+# inside exactly one arm. It is still parsed and checked in every case.
+.guard_or:
+    guard
+    push r13
+    call .guard_and
+    cmp dword ptr [rip+token], T_OR
+    jne .guard_return
+    call .guard_begin
+    call .guard_one
+    call .guard_else
+    call next_token
+    call .guard_or
+    call .guard_value
+    jmp .guard_join
+.guard_and:
+    guard
+    push r13
+    call .guard_relation
+    cmp dword ptr [rip+token], T_AND
+    jne .guard_return
+    call .guard_begin
+    call next_token
+    call .guard_and
+    call .guard_value
+    call .guard_else
+    call .guard_zero
+.guard_join:
+    call .guard_end
+    mov r12d, -1
+.guard_return:
+    pop r13
+    ret
+
+.guard_relation:
+    xor r13d, r13d
+.guard_negation:
+    cmp dword ptr [rip+token], T_NOT
+    jne .guard_left
+    xor r13d, 1
+    call next_token
+    jmp .guard_negation
+.guard_left:
+    cmp dword ptr [rip+token], T_LP
+    jne .guard_numbers
+    call .guard_group
+    test eax, eax
+    jz .guard_numbers
+    call next_token
+    call .guard_or
+    expect T_RP
+    jmp .guard_sign
+.guard_numbers:
     xor edi, edi
     call parse_expression
     call word_evidence
@@ -525,7 +613,113 @@ parse_if:
     jz fail_syntax
     test ebx, HAS_WORD | BARE_LITERAL
     jz fail_syntax
-    expect T_THEN
+.guard_sign:
+    test r13d, r13d
+    jz .guard_ready
+    cmp r12d, -1
+    jne .guard_complement
+    call .guard_zero
+    mov r12d, T_U64_EQ - T_U64_EQ
+    ret
+.guard_complement:
+    # 0..5 = eq, ne, lt, le, gt, ge. Complement the comparison.
+    cmp r12d, 2
+    jb .guard_invert_eq
+    mov eax, 7
+    sub eax, r12d
+    mov r12d, eax
+    ret
+.guard_invert_eq:
+    xor r12d, 1
+.guard_ready:
+    ret
+
+# A leading "(" may belong to a UInt64 operand, as in (x + y) < z.
+# Classify it by the token after its matching ")". Use the lexer so
+# comments, nested arithmetic and inner if expressions remain opaque.
+# Restore all token fields. Keep charges for scanning and name lookup.
+.guard_group:
+    push rbx
+    push qword ptr [rip+cursor]
+    push qword ptr [rip+previous_end]
+    push qword ptr [rip+token_start]
+    push qword ptr [rip+token]
+    push qword ptr [rip+token_name]
+    push qword ptr [rip+token_number]
+    push qword ptr [rip+token_oversized]
+    sub rsp, 8
+    mov ebx, 1
+.guard_scan:
+    guard
+    call next_token
+    mov eax, [rip+token]
+    cmp eax, T_EOF
+    je fail_syntax
+    cmp eax, T_LP
+    jne .guard_close
+    inc ebx
+    jmp .guard_scan
+.guard_close:
+    cmp eax, T_RP
+    jne .guard_scan
+    dec ebx
+    jnz .guard_scan
+    call next_token
+    mov ecx, [rip+token]
+    mov eax, 1
+    cmp ecx, T_THEN
+    je .guard_restore
+    cmp ecx, T_RP
+    je .guard_restore
+    cmp ecx, T_AND
+    je .guard_restore
+    cmp ecx, T_OR
+    je .guard_restore
+    xor eax, eax
+.guard_restore:
+    add rsp, 8
+    pop qword ptr [rip+token_oversized]
+    pop qword ptr [rip+token_number]
+    pop qword ptr [rip+token_name]
+    pop qword ptr [rip+token]
+    pop qword ptr [rip+token_start]
+    pop qword ptr [rip+previous_end]
+    pop qword ptr [rip+cursor]
+    pop rbx
+    ret
+
+.guard_value:
+    cmp r12d, -1
+    je .guard_ready
+    push r13
+    call .guard_begin
+    call .guard_one
+    call .guard_else
+    call .guard_zero
+    call .guard_end
+    mov r12d, -1
+    pop r13
+    ret
+.guard_one:
+    mov edx, 1
+    jmp .guard_constant
+.guard_zero:
+    xor edx, edx
+.guard_constant:
+    push rdx
+    lea rsi, [rip+immediate]
+    call emit_text
+    pop rdx
+    call emit_hex
+    lea rsi, [rip+push_rax]
+    jmp emit_text
+
+.guard_begin:
+    cmp r12d, -1
+    jne .guard_jump
+    call .guard_zero
+    mov r12d, T_U64_NE - T_U64_EQ
+.guard_jump:
     mov r13, [rip+branch_count]
     inc qword ptr [rip+branch_count]
     lea rsi, [rip+compare_op]
@@ -538,10 +732,8 @@ parse_if:
     call .destination
     lea rsi, [rip+end_jump]
     call emit_text
-    call expression
-    call word_evidence
-    mov ebx, eax
-    expect T_ELSE
+    ret
+.guard_else:
     lea rsi, [rip+jump]
     call emit_text
     lea rsi, [rip+join_prefix]
@@ -550,31 +742,10 @@ parse_if:
     call emit_text
     lea rsi, [rip+else_prefix]
     call .define_destination
-    call expression
-    call word_evidence
-    or ebx, eax
-    lea rsi, [rip+join_prefix]
-    call .define_destination
-    mov eax, ebx
-    test eax, TYPE_MASK
-    jz .joined
-    test eax, IMPLICIT_SHIFT        # same ambiguity across the two branches
-    jnz fail_syntax
-    and eax, ~TYPE_MASK
-    or eax, NEEDS_CONTEXT
-.joined:
-    pop r13
-    pop r12
-    pop rbx
     ret
-.define_destination:
-    call .destination
-    lea rsi, [rip+end_label]
-    jmp emit_text
-.destination:
-    call emit_text
-    mov rdx, r13
-    jmp emit_hex
+.guard_end:
+    lea rsi, [rip+join_prefix]
+    jmp .define_destination
 
 argument_atom:
     xor edi, edi                    # bare call arguments must have type UInt64

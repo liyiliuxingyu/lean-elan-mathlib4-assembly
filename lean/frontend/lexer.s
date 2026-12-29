@@ -210,6 +210,8 @@ next_token:
     mov edx, T_COMPLEMENT
     cmp al, '~'
     je .triple
+    cmp al, 0xc2
+    je .u64_not
 .else
 .ifdef CORE_CHECK
     cmp al, ','
@@ -524,6 +526,12 @@ next_token:
     je .connective
 .endif
 .ifdef U64_COMPILER
+    mov eax, T_AND
+    cmp word ptr [rdi + 1], 0xa788       # U+2227
+    je .u64_relation
+    mov eax, T_OR
+    cmp word ptr [rdi + 1], 0xa888       # U+2228
+    je .u64_relation
     mov eax, T_U64_NE
     cmp word ptr [rdi + 1], 0xa089       # U+2260
     je .u64_relation
@@ -535,6 +543,11 @@ next_token:
     jne .try_arrow
 .u64_relation:
     inc rdi
+    jmp .double
+.u64_not:
+    cmp byte ptr [rdi + 1], 0xac         # U+00AC
+    jne fail_syntax
+    mov eax, T_NOT
     jmp .double
 .try_arrow:
 .else

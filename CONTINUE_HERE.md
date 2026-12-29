@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第一百零三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百零四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 104 阶段的独立核对
+
+先运行[自测](tests/export/EXTRACT.md)，再使用 `--verify-all` 对两个包分别检查全部 36,383 个成员。修改目录或清单代码时，保留三个压缩级别、乱序记录和损坏输入测试。运行 `tests/export/module_check.py` 时，给出工具路径、`--catalogs` 所在目录和 `--complete`，可同时复核检索结果和整个模块包的内容。ZIP 字节和文件内容应分开验收。
 
 ## 第 103 阶段的独立核对
 

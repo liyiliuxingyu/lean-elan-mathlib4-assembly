@@ -6,6 +6,7 @@
 .section .rodata
 ml_help: .asciz "--help"
 ml_find: .asciz "--find"
+ml_all: .asciz "--verify-all"
 ml_verify: .asciz "--verify"
 ml_extract: .asciz "--extract"
 ml_src: .asciz "Code.s"
@@ -35,7 +36,16 @@ _start:
     call ma_print
     jmp ma_ok
 .Lml_options:
-    cmp r12,5
+    cmp r12,3
+    jne 1f
+    mov rsi,[rsp+16]
+    lea rdi,[rip+ml_all]
+    mov ecx,13
+    repe cmpsb
+    jne ma_fail
+    mov dword ptr [rip+ma_mode],4
+    jmp .Lml_open
+1:  cmp r12,5
     je .Lml_extract
     cmp r12,4
     jne ma_fail
@@ -73,7 +83,9 @@ _start:
     dec ecx
     jnz 1b
     jmp ma_fail
-2:  mov eax,257
+2:
+.Lml_open:
+    mov eax,257
     mov edi,-100
     mov rsi,[rsp+24]
     mov edx,0xa0800                 # read only, O_NONBLOCK for non-regular inputs

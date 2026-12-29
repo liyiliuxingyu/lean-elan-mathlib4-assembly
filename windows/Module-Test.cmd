@@ -8,6 +8,7 @@ set "out=Test-%RANDOM%-%RANDOM%"
 mkdir "%out%" || goto fail
 set "fc=%SystemRoot%\System32\fc.exe"
 ".\lean-module.exe" --help >nul || goto fail
+".\lean-module.exe" --verify-all "Example.zip" || goto fail
 ".\lean-module.exe" --find "Example.zip" "mo.u" || goto fail
 ".\lean-module.exe" --verify "Example.zip" "Demo.Unit" || goto fail
 ".\lean-module.exe" --extract "Example.zip" "m000000" "%out%\Demo" || goto fail
@@ -23,6 +24,8 @@ if exist "%out%\Invalid" goto fail
 ".\lean-module.exe" --extract "Example.txt" "m000000" "%out%\Invalid" >nul 2>&1
 if not "%errorlevel%"=="1" goto fail
 if exist "%out%\Invalid" goto fail
+".\lean-module.exe" --verify-all "Example.txt" >nul 2>&1
+if not "%errorlevel%"=="1" goto fail
 ver
 echo PASS - native ZIP search, verification, extraction, exact bytes and negative checks
 echo Saved results in %out%

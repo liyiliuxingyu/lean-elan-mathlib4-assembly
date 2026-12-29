@@ -14,6 +14,8 @@ from module_catalog import Stream
 from pick_module import FILES, INDEX
 
 OK = b"MATCH - all three SHA-256 digests verified.\n"
+ALL = b"MATCH - all 36383 files verified (SHA-256).\n"
+EXAMPLE = b"MATCH - all 4 files verified (SHA-256).\n"
 SAVED = b"Wrote Code.s, Module.o and Listing.txt to a new folder.\n"
 DEMO = b"Demo.Unit\tm000000\t7\t2\n"
 PROBLEM = b"Unsupported ZIP, checksum mismatch, invalid arguments, missing module or I/O error.\n"
@@ -77,12 +79,12 @@ def check_files(parent, values):
         need((parent/name).read_bytes() == data, name)
 
 
-def check(tool, sandbox, full):
+def check(tool, sandbox, full, complete):
     calls = 0
 
     def run(*argv, fail=False):
         nonlocal calls
-        p = subprocess.run([tool, *argv], cwd=sandbox, capture_output=True, timeout=1800)
+        p = subprocess.run([tool, *argv], cwd=sandbox, capture_output=True, timeout=43200 if complete and argv[0] == "--verify-all" else 1800)
         calls += 1
         if fail:
             need(p.returncode == 1 and not p.stdout and p.stderr == PROBLEM, "bad input", argv,
@@ -91,7 +93,8 @@ def check(tool, sandbox, full):
             need(not p.returncode and not p.stderr, argv, p.returncode, p.stderr[:160])
         return p.stdout
 
-    need(b"--extract INPUT.zip MODULE NEW_FOLDER" in run("--help"), "usage")
+    usage = run("--help")
+    need(b"--extract INPUT.zip MODULE NEW_FOLDER" in usage and b"--verify-all INPUT.zip" in usage, "usage")
     listing = (sample.ROOT/"tests/export/Demo-ELF.txt").read_text(encoding="ascii").encode("ascii")
     src = sandbox/"示例 ! & # (103).zip"
     dest = sandbox/"目标 ! & # (103)"
@@ -99,9 +102,11 @@ def check(tool, sandbox, full):
         data, _ = sample.make(listing, level)
         src.write_bytes(data)
         need(run("--verify", src, "m000000") == DEMO+OK, level)
+        need(run("--verify-all", src) == EXAMPLE, "demo", level)
     need(run("--find", src, "M000") == DEMO, "ID search")
     need(run("--find", src, "mo.UNiT") == DEMO, "module search")
-    for argv in [[], ["--extract"], ["--find", src, ""], ["--findX", src, "Demo"],
+    for argv in [[], ["--verify-all"], ["--verify-all", src, "Demo.Unit"], ["--verify-alL", src],
+                 ["--verify-all", "absent.zip"], ["--extract"], ["--find", src, ""], ["--findX", src, "Demo"],
                  ["--find", src, "空"], ["--verify", src, "m00000"], ["--verify", src, "demo.unit"],
                  ["--verify", src, "Demo.Unit", dest], ["--verify", src, "a"*1024],
                  ["--verify", "absent.zip", "m000000"], ["--extract", src, "../", dest],
@@ -119,13 +124,26 @@ def check(tool, sandbox, full):
         src.write_bytes(corrupt)
         try:
             run("--extract", src, "m000000", bad, fail=True)
+            run("--verify-all", src, fail=True)
         except ValueError as exc:
             raise ValueError(label) from exc
         need(not bad.exists(), label, "corrupt data created output")
         invalid += 1
+    # The central directory order is not part of any checksum.
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        ordered = [(e.filename, z.read(e)) for e in reversed(z.infolist())]
+    with src.open("wb") as dest_zip, zipfile.ZipFile(Stream(dest_zip), "w") as z:
+        for name, payload in ordered:
+            z.writestr(zipfile.ZipInfo(name), payload, compress_type=zipfile.ZIP_DEFLATED)
+    need(run("--verify-all", src) == EXAMPLE, "different directory order")
+    need(run("--verify", src, "Demo.Unit") == DEMO+OK, "reordered lookup")
     print(f"Native module sample: {calls} commands, {invalid} corrupt ZIPs, no overwrite", flush=True)
     for name, folder in full:
         verify_full(name, folder, run, sandbox)
+        if complete:
+            path = folder/f"LeanAsm-Modules-{name}-x64.zip"
+            need(run("--verify-all", path) == ALL, name, "all files")
+            print(f"{name}: all 36383 files verified", flush=True)
 
 
 def verify_full(name, folder, run, sandbox):
@@ -165,10 +183,13 @@ def main():
     parser.add_argument("tool", type=Path)
     parser.add_argument("--scratch", type=Path)
     parser.add_argument("--catalogs", type=Path, help="directory with both stage 102 ZIPs")
+    parser.add_argument("--complete", action="store_true", help="also verify every file inside each ZIP")
     args = parser.parse_args()
+    if args.complete and not args.catalogs:
+        parser.error("--complete requires --catalogs")
     extra = [(k, args.catalogs.resolve()) for k in INDEX] if args.catalogs else []
     with tempfile.TemporaryDirectory(dir=args.scratch) as td:
-        check(args.tool.resolve(strict=True), Path(td).resolve(), extra)
+        check(args.tool.resolve(strict=True), Path(td).resolve(), extra, args.complete)
 
 
 if __name__ == "__main__":

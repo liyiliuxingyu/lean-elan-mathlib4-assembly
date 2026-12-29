@@ -6,6 +6,7 @@
 .section .rodata
 mw_help: .short 45,45,104,101,108,112,0
 mw_find: .short 45,45,102,105,110,100,0
+mw_all: .short 45,45,118,101,114,105,102,121,45,97,108,108,0
 mw_verify: .short 45,45,118,101,114,105,102,121,0
 mw_extract: .short 45,45,101,120,116,114,97,99,116,0
 mw_src: .short 67,111,100,101,46,115,0
@@ -45,7 +46,16 @@ win_start:
     call ma_print
     jmp ma_ok
 .Lmw_options:
-    cmp ecx,5
+    cmp ecx,3
+    jne 1f
+    mov rsi,[r12+8]
+    lea rdi,[rip+mw_all]
+    mov ecx,13
+    repe cmpsw
+    jne ma_fail
+    mov dword ptr [rip+ma_mode],4
+    jmp .Lmw_open
+1:  cmp ecx,5
     je .Lmw_extract
     cmp ecx,4
     jne ma_fail
@@ -85,6 +95,7 @@ win_start:
     call WideCharToMultiByte
     test eax,eax
     jz ma_fail
+.Lmw_open:
     mov rcx,[r12+16]
     mov edx,0x80000000
     mov r8d,1

@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Both OS frontends use the same archive reader, index scan and digest checks.
-# Mode 1 = ASCII substring search, 2 = verify, 3 = extract after verification.
+# 1 = ASCII substring search, 2 = verify, 3 = extract, 4 = verify all.
 # Only the fixed filenames Code.s, Module.o, Listing.txt may be written.
 .intel_syntax noprefix
 .include "lean4/module-zip.inc"
+.include "lean4/module-audit.inc"
 .equ MA_OUT,4194304
 .section .rodata
 ma_intro:
     .ascii "Usage: lean-module --find INPUT.zip TEXT\n"
     .ascii "       lean-module --verify INPUT.zip MODULE\n"
+    .ascii "       lean-module --verify-all INPUT.zip\n"
     .ascii "       lean-module --extract INPUT.zip MODULE NEW_FOLDER\n"
     .ascii "Use the reviewed LeanAsm module ZIPs or Example.zip. Exact names or IDs for verify/extract.\n"
     .ascii "Search output: module, ID, instructions, relocations. No input code is executed.\n"
@@ -119,9 +121,13 @@ ma_report:   .skip MA_OUT
 # Host jumps here with a 16-byte aligned stack. The full index has already
 # passed its independent SHA-256 check before any field becomes a file name.
 ma_process:
+    cmp dword ptr [rip+ma_mode],4
+    je 1f
     cmp byte ptr [rip+ma_query],0
     je ma_fail
-    call .Lma_open
+1:  call .Lma_open
+    cmp dword ptr [rip+ma_mode],4
+    je .Lma_audit
     mov r12,rax
     lea r13,[rax+rcx]
     lea rbx,[rip+ma_report]

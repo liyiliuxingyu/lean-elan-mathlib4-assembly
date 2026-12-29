@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百零三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百零四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,17 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 104 阶段 · 用汇编批量校验模块包
+
+[完整核验流程](tests/export/EXTRACT.md) · [Windows 和 Linux 共用的汇编代码](lean4/module-audit.inc)
+
+```bat
+lean-module.exe --verify-all LeanAsm-Modules-Windows-x64.zip
+lean-module.exe --verify-all LeanAsm-Modules-Linux-x64.zip
+```
+
+Linux 使用 `./lean-module`。每条命令检查 36,383 个文件，包含 12,120 组汇编、目标文件、指令清单，以及索引、许可证等 23 个文件。程序先校验内置摘要对应的文件清单，再逐个解压和核对内容。可先运行 `--verify-all Example.zip`，示例通过会显示 4 个文件。操作只读取 ZIP，无需 Python 或外部解压工具。证明检查范围见[第 101 阶段](tests/v5/RIGID.md)。
 
 ## 第 103 阶段 · 用手写汇编从 ZIP 直接取出模块
 

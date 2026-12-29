@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Reader for the two reviewed LeanAsm module archives and the bundled test.
 # Private SysV ABI. The platform supplies ma_read_at, ma_alloc and ma_fail.
-# Read only the directory, index and requested entries. Never execute input.
+# Read only the entries needed for the requested operation. Never execute input.
 .intel_syntax noprefix
 .equ MA_PACKED, 16777216
 .equ MA_MAX,    67108864
@@ -31,6 +31,10 @@ ma_digest:  .skip 32
 ma_name:    .skip MA_PATH
 ma_end:     .skip 98
 .balign 16
+ma_area:    .skip 8
+ma_slots:   .skip 65536 * 4
+ma_link:    .skip 36384 * 8
+ma_crc_table: .skip 256 * 4
 ma_dir:     .skip MA_DIR
 ma_in:      .skip MA_PACKED + MA_PATH + 46
 
@@ -43,7 +47,7 @@ elan_inflate_reserve:
 
 # Load the directory. The Windows ZIP is larger than 2 GiB: all classic
 # four-byte offsets are unsigned. Accept a matching 56+20 byte ZIP64 tail.
-# Returns the checked index address in RAX and its size in ECX.
+# Returns a checked index or manifest in RAX and its size in ECX.
 .Lma_open:
     push rbx
     mov rdi,[rip+ma_size]
@@ -114,6 +118,7 @@ elan_inflate_reserve:
     lea rcx,[rdx+rsi]
     mov [rip+ma_cd_end],rcx
     call ma_read_at
+    call .Lma_tables
     mov dword ptr [rip+ma_rows],12120
     cmp dword ptr [rip+ma_count],4
     je .Lma_small
@@ -130,7 +135,12 @@ elan_inflate_reserve:
     lea rsi,[rip+ma_e_hash]
 .Lma_root:
     mov [rip+ma_root],rax
-    lea rdi,[rip+ma_index]
+    cmp dword ptr [rip+ma_mode],4
+    jne 1f
+    call .Lma_manifest
+    pop rbx
+    ret
+1:  lea rdi,[rip+ma_index]
     call .Lma_get
     pop rbx
     ret
@@ -146,25 +156,26 @@ elan_inflate_reserve:
     jmp .Lma_copy
 1:  ret
 
-# Look up one exact name. Reject duplicate matches, encryption, data
-# without descriptors, independent disk numbers and arbitrary extra fields.
-# RDI = relative name, returns RAX = matching central directory entry.
-.Lma_lookup:
+# Build one chained table of validated directory offsets. Entries 1..count
+# are stored in reverse order. Zero terminates a chain. This hash selects a
+# bucket only. Every lookup compares full names and rejects ambiguous names.
+# RSI = bytes, ECX = length. Preserve RAX, RCX, R8..R11 and all nonvolatiles.
+.Lma_bucket:
+    mov edx,2166136261
+    lea rdi,[rsi+rcx]
+1:  xor dl,[rsi]
+    imul edx,edx,16777619
+    inc rsi
+    cmp rsi,rdi
+    jb 1b
+    movzx edx,dx
+    ret
+
+.Lma_tables:
     push rbx
-    mov r8,rdi
-    lea rdi,[rip+ma_name]
-    lea rdx,[rdi+MA_PATH]
-    mov rsi,[rip+ma_root]
-    call .Lma_copy
-    mov rsi,r8
-    call .Lma_copy
-    lea r8,[rip+ma_name]
-    sub rdi,r8
-    mov r9d,edi
     lea r10,[rip+ma_dir]
     mov r11,[rip+ma_cd_end]
     mov ebx,[rip+ma_count]
-    xor edx,edx
 .Lma_next:
     lea rax,[r10+46]
     cmp rax,r11
@@ -201,33 +212,24 @@ elan_inflate_reserve:
     cmp dword ptr [r10+42],-1
     je ma_fail
 .Lma_match:
-    cmp ecx,r9d
-    jne .Lma_skip
-    mov rdi,r8
     lea rsi,[r10+46]
-    repe cmpsb
-    jne .Lma_skip
-    test rdx,rdx
-    jnz ma_fail
-    mov rdx,r10
-.Lma_skip:
+    call .Lma_bucket
+    lea r8,[rip+ma_slots]
+    lea r9,[rip+ma_link]
+    mov edi,[r8+rdx*4]
+    mov [r8+rdx*4],ebx
+    mov [r9+rbx*8+4],edi
+    lea rdi,[rip+ma_dir]
+    sub r10,rdi
+    mov [r9+rbx*8],r10d
     mov r10,rax
     dec ebx
     jnz .Lma_next
     cmp r10,r11
     jne ma_fail
-    mov rax,rdx
-    test rax,rax
-    jz ma_fail
-    pop rbx
-    ret
-
-# Verify the CRC supplied twice in the ZIP. Authenticity of module bytes
-# comes from the separately pinned SHA-256 index, never from the CRC alone.
-.Lma_crc:
-    mov eax,-1
-1:  xor al,[rdi]
-    inc rdi
+    # Table for ZIP CRC-32, reflected polynomial 0xedb88320.
+    lea rdi,[rip+ma_crc_table]
+1:  mov eax,ebx
     mov ecx,8
 2:  mov edx,eax
     and edx,1
@@ -237,6 +239,70 @@ elan_inflate_reserve:
     xor eax,edx
     dec ecx
     jnz 2b
+    stosd
+    inc ebx
+    cmp ebx,256
+    jb 1b
+    pop rbx
+    ret
+
+# Look up one exact name. Reject duplicate matches, encryption, data
+# without descriptors, independent disk numbers and arbitrary extra fields.
+# RDI = relative name, returns RAX = matching central directory entry.
+.Lma_lookup:
+    push rbx
+    mov r8,rdi
+    lea rdi,[rip+ma_name]
+    lea rdx,[rdi+MA_PATH]
+    mov rsi,[rip+ma_root]
+    call .Lma_copy
+    mov rsi,r8
+    call .Lma_copy
+    lea r8,[rip+ma_name]
+    sub rdi,r8
+    mov r9d,edi
+    mov rsi,r8
+    mov ecx,r9d
+    call .Lma_bucket
+    lea rdi,[rip+ma_slots]
+    mov ebx,[rdi+rdx*4]
+    lea r10,[rip+ma_link]
+    lea r11,[rip+ma_dir]
+    xor edx,edx
+.Lma_probe:
+    test ebx,ebx
+    jz .Lma_end_probe
+    mov eax,[r10+rbx*8]
+    mov ebx,[r10+rbx*8+4]
+    add rax,r11
+    cmp [rax+28],r9w
+    jne .Lma_probe
+    mov ecx,r9d
+    mov rdi,r8
+    lea rsi,[rax+46]
+    repe cmpsb
+    jne .Lma_probe
+    test rdx,rdx
+    jnz ma_fail
+    mov rdx,rax
+    jmp .Lma_probe
+.Lma_end_probe:
+    mov rax,rdx
+    test rax,rax
+    jz ma_fail
+    pop rbx
+    ret
+
+# Verify the CRC supplied twice in the ZIP. Authenticity of module bytes
+# comes from the independently pinned index or manifest, never the CRC alone.
+.Lma_crc:
+    mov eax,-1
+    lea r8,[rip+ma_crc_table]
+1:  xor al,[rdi]
+    inc rdi
+    movzx ecx,al
+    shr eax,8
+    xor eax,[r8+rcx*4]
     dec esi
     jnz 1b
     not eax
@@ -304,9 +370,14 @@ elan_inflate_reserve:
     mov ecx,12
     repe cmpsb
     jne ma_fail
+    # A complete check needs only one output buffer after reading the
+    # manifest. Single-module extraction retains three distinct buffers.
+    mov rax,[rip+ma_area]
+    test rax,rax
+    jnz 1f
     mov edi,r14d
     call ma_alloc
-    mov r15,rax
+1:  mov r15,rax
     lea rdx,[rip+ma_context]
     mov [rdx],rax
     mov qword ptr [rdx+8],0

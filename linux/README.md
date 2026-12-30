@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 129 阶段新增[小自然数辅助函数](../lean4/TAGS.md)。用 `make -C linux c-tags` 构建，或在独立发布包运行 `sh Test-Cast.sh`，核对两个模式的全部四个比较结果。
+
 第 127 阶段增加[符号变化计数](../lean4/SIGNS.md)。在包内运行 `sh Test-Signs.sh` 或 `./Linux/signs --trace +0-++-`。从源码复验用 `make -C linux test-signs` 并设置 `PAIRS_DIR` 和 `SIGNS_OUT`。
 
 第 126 阶段增加[跨文件编译](../lean4/PAIRS.md)。从源码运行 `make -C linux c-pair`，从包内执行 `sh Test-Pairs.sh` 或 `./Linux/Different 1 2`。

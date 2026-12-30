@@ -1,0 +1,53 @@
+LeanAsm  /  Mathlib 的转换模式  /  Windows 与 Linux x64
+=====================================================
+
+先完整解压，在 LeanAsm-Cast 目录打开命令行。只使用可信任的发布包。
+本例比较 Mathlib.Tactic.DepRewrite.CastMode 中的两种转换模式。
+
+      左边         右边        左边是否小于等于右边
+      proofs (0)   proofs (0)          1
+      proofs (0)   all    (1)          1
+      all    (1)   proofs (0)          0
+      all    (1)   all    (1)          1
+
+Windows 试运行
+
+  Windows\CastMode.exe 1 0
+  Windows\CastMode.exe 0 1
+
+Linux 试运行
+
+  chmod +x Linux/CastMode
+  ./Linux/CastMode 1 0
+
+非零的字节都进入同一个 else 分支。命令行接受无符号 64 位数，进入函数时取低八位。
+真正的两种 Lean 构造器只用 0 和 1。完整的 65,536 对字节测试检查生成代码的行为。
+
+自测与重建
+----------
+
+Windows x64 双击 Win7-Test.cmd。从三个程序重新组装并链接 lean-c-tags.exe，
+再从整个 DepRewrite.c 选取一个比较函数，重建 COFF 和 EXE。逐项比较四组答案，
+核对原来的汇编和目标文件，再试四组字节边界。静态兼容检查见 Windows\Win7-PE.txt。
+Windows 7 x64 仍需在目标系统实测。不可在 32 位系统上运行。
+
+Linux x86-64 在包内执行 sh Test-Cast.sh。脚本将程序复制到新目录，
+从同一份 C 生成 ELF 目标和程序，逐字节对比，然后执行。两端脚本都保留输出。
+
+现代 Windows 可在包内运行 Full.cmd "D:\Full-128\LeanAsm"。请改为完整包的实际路径。
+该步骤使用本地 Lean 4.39 和 Clang。先重新编译 Mathlib 源文件，逐字节比较新生成的六份编译产物和 SDK 中对应的文件。
+然后从完整 SDK 导入已核对的模块，再验证 Oracle.lean
+里的证明和真值表。然后为每个平台核对三条路径产生的目标文件，最后运行重建的比较程序。
+
+  Mathlib/Tactic/DepRewrite.lean    原始模块，附随包许可证
+  Mathlib/Tactic/DepRewrite.c       原始模块生成的完整 C
+  Oracle.lean                      证明两种模式的次序及按字节解码的模型
+  Modules/Windows/DepRewrite       整模块的 Windows COFF 和两种汇编
+  Modules/Linux/DepRewrite         整模块的 Linux ELF64 和两种汇编
+  Selected/Windows、Selected/Linux  手写编译器的比较函数及其内部辅助函数
+  Sources                           编译器的三份可重组汇编
+
+比较函数临时调用一个返回小自然数的辅助函数。手写汇编编译器严格检查每个返回位置，
+再在内部使用未装箱的数字。直接导出返回 Lean 对象的辅助函数会被拒绝。
+完整对象含有对上游运行时的依赖。能从汇编还原整个目标文件，不代表手写编译器能处理整个模块。
+Lean 定理覆盖源级模型。链接后的机器码通过独立的 C 对照测试检查。

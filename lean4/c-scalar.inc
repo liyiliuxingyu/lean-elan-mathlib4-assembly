@@ -34,13 +34,33 @@
 .Lsc_default: .asciz "default"
 .text
 
-# Only full-width, fixed-spelling unsigned results have a scalar ABI here.
+# Only unsigned scalars have an external ABI here. The optional tags
+# reader also admits a helper returning a proven small natural number.
+# Such a helper uses a private calling convention and can never be the root.
 # RDI points just past "LEAN_EXPORT ". Return R9D = 0 on a different line.
 .Lsc_header:
     xor r9d, r9d
     mov rcx, r13
     sub rcx, rdi
     sub rcx, [rip+.Lcu_n]
+.ifdef C_TAGS
+    # Include the opening parenthesis in the bound. The unsigned cases
+    # below still need RDI at the start of the result type on a miss.
+    cmp rcx, 14
+    jb 7f
+    cmp dword ptr [rdi], 0x6e61656c       # lean
+    jne 7f
+    cmp dword ptr [rdi+4], 0x6a626f5f     # _obj
+    jne 7f
+    cmp dword ptr [rdi+8], 0x2a746365     # ect*
+    jne 7f
+    cmp byte ptr [rdi+12], 32
+    jne 7f
+    add rdi, 13
+    mov r9d, SC_NAT
+    ret
+7:
+.endif
     cmp rcx, 9
     jb 9f
     cmp dword ptr [rdi], 0x746e6975   # uint
@@ -160,6 +180,13 @@
     mov [r14+24], r12
     mov eax, [rip+.Lsc_result]
     mov [r14+40], eax
+.ifdef C_TAGS
+    cmp eax, SC_NAT
+    jne 7f
+    cmp dword ptr [rip+.Lsc_count], 1
+    je fail_syntax
+7:
+.endif
     xor ebx, ebx
 .Lsc_scan:
     call .Lcu_token

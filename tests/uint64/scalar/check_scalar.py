@@ -225,16 +225,17 @@ def good():
                       widths, 16, "lp_y")), [((9, M, M, 1, 2, 6), 7), ((0, 0, 1, 2, 3, 7), 6)]
 
 
-def check(tool, driver, root, flow=False):
+def check(tool, driver, root, flow=False, tags=False):
     bad, examples = invalid_inputs(), good()
-    if flow:
+    if flow or tags:
         from check_flow import invalid_joins, valid_joins
         bad = concatenate(bad, invalid_joins())
         examples = concatenate(examples, valid_joins())
     root.mkdir()
     def run(*args, **kw):
         return call(*args, cwd=root, **kw)
-    require((b"lean-c-flow" if flow else b"lean-c-scalar") in run(tool, "--help"), "help")
+    expect = b"lean-c-tags" if tags else (b"lean-c-flow" if flow else b"lean-c-scalar")
+    require(expect in run(tool, "--help"), "help")
     before = source(unit())
     code = run(tool, "--asm", "l_fn", "-", data=before)
     for data in (before, b"\xef\xbb\xbf"+before, before.replace(b"\n", b"\r\n"),
@@ -291,6 +292,8 @@ if __name__ == "__main__":
     parser.add_argument("compiler", type=Path)
     parser.add_argument("lean", type=Path)
     parser.add_argument("--out", required=True, type=Path, help="a new folder")
-    parser.add_argument("--flow", action="store_true", help="exercise a lean-c-flow build")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--tags", action="store_true", help="run the complete flow suite with lean-c-tags")
+    mode.add_argument("--flow", action="store_true", help="exercise a lean-c-flow build")
     a = parser.parse_args()
-    check(a.compiler.resolve(strict=True), a.lean.resolve(strict=True), a.out.absolute(), a.flow)
+    check(a.compiler.resolve(strict=True), a.lean.resolve(strict=True), a.out.absolute(), a.flow, a.tags)

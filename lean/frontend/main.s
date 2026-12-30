@@ -36,6 +36,15 @@ io_msg: .asciz "lean-c-pair: input error\n"
 prefix: .asciz "lean-c-pair:"
 pair_prefix: .asciz "provider:"
 .else
+.ifdef C_TAGS
+usage:
+    .ascii "Usage: lean-c-tags --asm NAME INPUT.c\n"
+    .ascii "       lean-c-tags --object NAME INPUT.c OUTPUT.o\n"
+    .ascii "       lean-c-tags --program NAME INPUT.c OUTPUT\n"
+    .asciz "Use - for stdin or redirected output. Read a scalar export with small natural number helpers.\n"
+io_msg: .asciz "lean-c-tags: input error\n"
+prefix: .asciz "lean-c-tags:"
+.else
 usage:
     .ascii "Usage: lean-c-flow --asm NAME INPUT.c\n"
     .ascii "       lean-c-flow --object NAME INPUT.c OUTPUT.o\n"
@@ -43,6 +52,7 @@ usage:
     .asciz "Use - for stdin or redirected output. Read a scalar export with local joins in Lean-generated C.\n"
 io_msg: .asciz "lean-c-flow: input error\n"
 prefix: .asciz "lean-c-flow:"
+.endif
 .endif
 .else
 usage:

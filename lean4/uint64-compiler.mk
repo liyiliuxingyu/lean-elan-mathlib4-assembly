@@ -100,6 +100,18 @@ $(runtime)/c-flow-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4
 $(runtime)/lean-c-flow: $(runtime)/c-flow-main.o $(runtime)/c-flow-compiler.o
 	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
 
+.PHONY: c-tags
+c-tags: $(runtime)/lean-c-tags
+
+$(runtime)/c-tags-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_FLOW=1 --defsym C_TAGS=1 -o "$@" "$<"
+
+$(runtime)/c-tags-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4/uint64-decode.inc lean4/uint64-assemble.inc lean4/uint64-program.inc linux/uint64-image.inc linux/uint64-format.inc lean/frontend/defs.inc lean4/uint64-c.inc lean4/c-scalar.inc lean4/c-flow.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend -I lean4 -I linux --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_FLOW=1 --defsym C_TAGS=1 -o "$@" "$<"
+
+$(runtime)/lean-c-tags: $(runtime)/c-tags-main.o $(runtime)/c-tags-compiler.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
+
 .PHONY: c-pair
 c-pair: $(runtime)/lean-c-pair
 
@@ -126,3 +138,8 @@ test-c-pair: c-pair $(runtime)/lean
 test-signs: c-pair scalar-link scalar-images $(runtime)/lean
 	test -n "$(PAIRS_DIR)" && test -n "$(SIGNS_OUT)" || { echo 'Set PAIRS_DIR and SIGNS_OUT' >&2; exit 2; }
 	sh tests/uint64/scalar/signs/linux.sh "$(runtime)" "$(PAIRS_DIR)" "$(PAIRS_DIR)/Modules/Linux/SignVariations/Direct.o" "$(PAIRS_DIR)/Modules/Linux/Defs/Direct.o" "$(SIGNS_OUT)"
+
+.PHONY: test-c-tags
+test-c-tags: c-tags $(runtime)/lean
+	@test -n "$(TAGS_OUT)" || { echo 'Set TAGS_OUT to a new test directory' >&2; exit 2; }
+	python3 -B tests/uint64/scalar/check_tags.py "$(runtime)/lean-c-tags" "$(runtime)/lean" --out "$(TAGS_OUT)"

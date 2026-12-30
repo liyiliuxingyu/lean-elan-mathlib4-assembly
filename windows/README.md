@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 129 阶段增加[小自然数辅助函数](../lean4/TAGS.md)。解压 `LeanAsm-Cast.zip`，运行 `Windows\CastMode.exe 1 0` 应输出 0。便携自测使用 `Win7-Test.cmd`，现代 Windows 的 `Full.cmd` 使用第 128 阶段完整包。
+
 第 128 阶段把两种[离线包](DISTRIBUTION.md)更新到第 125 阶段的内核并加入五个从 C 构建的实验。解压后打开 `Start.html`。便携版双击 `Win7-Test.cmd`，完整版双击 `Test-All.cmd`。独立[校验器](VERIFY.md)支持 `--objects` 单独验证 .o 和 .obj。Windows 7 x64 的 85 个便携组件经静态检查，仍待实际系统复验。
 
 第 127 阶段增加[符号变化计数](../lean4/SIGNS.md)。在包内打开 `Demo.html`，或运行 `Windows\SignChanges.exe --trace +0-++-`。双击 `Win7-Test.cmd` 重建程序并核对 6,561 行结果。

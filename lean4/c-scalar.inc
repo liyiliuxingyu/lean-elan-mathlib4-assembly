@@ -138,9 +138,13 @@
 .ifdef C_CHARS
     call .Lch_start
 .else
+.ifdef C_CLOSED
+    call .Lcl_start
+.else
     mov rsi, [rip+.Lcu_name]
     mov rdx, [rip+.Lcu_n]
     call .Lsc_visit
+.endif
 .endif
 .ifdef C_PAIR
     cmp dword ptr [rip+.Lpx_used], 1
@@ -988,4 +992,8 @@
 
 .ifdef C_CHARS
 .include "c-chars.inc"
+.endif
+
+.ifdef C_CLOSED
+.include "c-closed.inc"
 .endif

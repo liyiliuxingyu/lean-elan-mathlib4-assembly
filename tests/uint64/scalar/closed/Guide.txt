@@ -1,0 +1,29 @@
+LeanAsm 134  |  正负号比较与 JSX 文本字符  |  x86-64
+
+解压至可写目录，命令行进入本目录。两个示例以十进制数作为输入。
+Windows\SignCmp.exe 1 0
+Windows\JsxChar.exe 60
+Linux 上分别使用 ./Linux/SignCmp 1 0 与 ./Linux/JsxChar 60。
+
+SignCmp 比较两个 SignType 值。输入标签 0 代表零，1 代表负，2 代表正。
+输出的 0、1、2 依次表示小于、相等、大于。所以比较 1 和 0 时结果为 0。
+每个参数保留低八位。大于 2 的标签只用于检查 C 分支，不对应 Lean 构造器。
+
+JsxChar 输入一个十进制 Unicode 码点，返回 1 表示允许作为 JSX 普通文本字符。
+五个禁用字符是 $、<、>、{、}，对应 36、60、62、123、125，返回 0。
+输入取低 32 位。程序不验证码点是否合法，也不解析完整的 JSX 表达式。
+该判断取自快照中已弃用的 ProofWidgets.Data.Html.Jsx，专供复现实验。
+
+在 Windows x64 执行 Win7-Test.cmd，重建编译器及两个程序并比较 22 行答案。
+Windows 7 x64 仅通过静态检查，实际兼容性以目标机执行结果为准。
+Linux x86-64 执行 sh Test-Closed.sh。测试会留下独立的 Check-* 结果目录。
+现代 Windows 还可执行 Full.cmd "完整包下的 LeanAsm 路径"。它会从 Lean
+重新编译三份模块，和完整包的 SDK 比较，验证两条 Lean 定理，运行原始比较
+与字符判断，再从 C、编译器汇编和目标恢复汇编分别生成 Windows 和 Linux 目标。
+使用第 128 阶段完整包或后续包含相同 SDK 的版本。该流程不用于 Windows 7。
+
+Selected 是两个专用函数的汇编和目标，采用本项目独立的 UInt64 接口。
+Modules 是三个完整模块的双平台目标与汇编，依赖 Lean 运行时和被导入的模块。
+Sources 提供 Windows 编译器的四份可重组汇编。SHA256SUMS.txt 用于检查文件完整性。
+lean-c-closed 仅接收本快照中两份已核定的 C 结构和少量可变字段。
+请查看随附的各项许可证。

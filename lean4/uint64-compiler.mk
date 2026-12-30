@@ -136,6 +136,18 @@ $(runtime)/c-chars-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean
 $(runtime)/lean-c-chars: $(runtime)/c-chars-main.o $(runtime)/c-chars-compiler.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
 
+.PHONY: c-closed
+c-closed: $(runtime)/lean-c-closed
+
+$(runtime)/c-closed-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_CLOSED=1 -o "$@" "$<"
+
+$(runtime)/c-closed-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4/uint64-decode.inc lean4/uint64-assemble.inc lean4/uint64-program.inc linux/uint64-image.inc linux/uint64-format.inc lean/frontend/defs.inc lean4/uint64-c.inc lean4/c-scalar.inc lean4/c-closed.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend -I lean4 -I linux --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_CLOSED=1 -o "$@" "$<"
+
+$(runtime)/lean-c-closed: $(runtime)/c-closed-main.o $(runtime)/c-closed-compiler.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
+
 .PHONY: c-pair
 c-pair: $(runtime)/lean-c-pair
 
@@ -177,3 +189,8 @@ test-c-ctz: c-ctz $(runtime)/lean
 test-c-chars: c-chars $(runtime)/lean
 	@test -n "$(CHARS_OUT)" -a -n "$(CHARS_DIR)" || { echo 'Set CHARS_OUT and CHARS_DIR' >&2; exit 2; }
 	python3 -B tests/uint64/scalar/check_chars.py "$(runtime)/lean-c-chars" "$(runtime)/lean" --ir "$(CHARS_DIR)" --out "$(CHARS_OUT)"
+
+.PHONY: test-c-closed
+test-c-closed: c-closed $(runtime)/lean
+	@test -n "$(CLOSED_OUT)" -a -n "$(CLOSED_DIR)" || { echo 'Set CLOSED_OUT and CLOSED_DIR' >&2; exit 2; }
+	python3 -B tests/uint64/scalar/check_closed.py "$(runtime)/lean-c-closed" "$(runtime)/lean" --ir "$(CLOSED_DIR)" --out "$(CLOSED_OUT)"

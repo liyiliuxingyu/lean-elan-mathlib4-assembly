@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百三十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百三十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 134 阶段 · 消去比较闭包与常量字符串切片
+
+[lean-c-closed](lean4/CLOSED.md) 生成两个独立程序。SignCmp 复用标量编译器编译被捕获的比较函数，JsxChar 将字符串切片编译为字符测试。两个平台各用原始 C 函数体对照 26,607,628 次，Windows 另用官方 Lean 运行库复核。三个完整模块的双平台目标也都从汇编重建。
+
+固定样本中累计 212 / 216 项可生成独立程序，其中两项带非零前提。剩余一项需要文件系统，三项属于不可达分支。范围见[接续说明](CONTINUE_HERE.md)。
 
 ## 第 133 阶段 · 从函数名对照两条汇编路线
 

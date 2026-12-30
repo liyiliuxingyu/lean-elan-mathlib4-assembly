@@ -55,6 +55,15 @@ prefix: .asciz "lean-c-flow:"
 .endif
 .endif
 .else
+.ifdef C_CLOSED
+usage:
+    .ascii "Usage: lean-c-closed --asm NAME INPUT.c\n"
+    .ascii "       lean-c-closed --object NAME INPUT.c OUTPUT.o\n"
+    .ascii "       lean-c-closed --program NAME INPUT.c OUTPUT\n"
+    .asciz "Use - for stdin or redirected output. Specialize a checked order closure or ASCII slice.\n"
+io_msg: .asciz "lean-c-closed: input error\n"
+prefix: .asciz "lean-c-closed:"
+.else
 .ifdef C_CHARS
 usage:
     .ascii "Usage: lean-c-chars --asm NAME INPUT.c\n"
@@ -80,6 +89,7 @@ usage:
     .asciz "Use - for stdin or redirected output. Read a supported scalar export in Lean-generated C.\n"
 io_msg: .asciz "lean-c-scalar: input error\n"
 prefix: .asciz "lean-c-scalar:"
+.endif
 .endif
 .endif
 .endif

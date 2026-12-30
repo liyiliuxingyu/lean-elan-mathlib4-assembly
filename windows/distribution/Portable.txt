@@ -2,13 +2,35 @@ LeanAsm  /  Windows x64  /  汇编便携版
 =====================================
 
 把整个 LeanAsm 文件夹解压到可写的短路径。这里所有测试都能脱机运行。
-双击 Win7-Test.cmd。程序会显示系统版本，依次执行十六组测试。
-最后出现 PASS - sixteen portable checks on this computer. 表示这台电脑通过。
+双击 Win7-Test.cmd。程序会显示系统版本，依次执行二十三组测试。
+最后出现 PASS - 23 portable checks on this computer. 表示这台电脑通过。
 每次重新运行都会新建 Check-数字-数字 文件夹。完整日志保存在其中的 Report.txt。
 如果中途中断，请查看末尾那组测试的输出，并保留日志以便排查。
 
 在 Windows 7 x64 上先运行这个自测。Win7-PE.txt 记录了打包时的静态检查。
 Windows 7 实机结果需在目标设备确认。Windows 7 32 位无法运行本包。
+
+从第 136 阶段的合并程序开始
+-------------------------------
+
+打开 Start.html 可离线浏览。现代浏览器可以单步模拟，命令行直接运行本机程序。
+从编号 100 的三元异或开始，输入 1、0、1 时结果为 0。把中间的 0 换成 1，结果为 1。
+
+  LeanAsm-216\Index.html                搜索 216 个条目并比较 Windows 与 Linux 汇编
+  LeanAsm-216\Windows\Lean216.exe --list Bool
+  LeanAsm-216\Windows\Lean216.exe 100 1 0 1
+  LeanAsm-216\Windows\Lean216.exe --batch LeanAsm-216\Examples.txt
+  LeanAsm-Functions\Index.html          按函数查看 7 个模块的 624 对标签与指令
+  LeanAsm-MathChars\Inspect.html        检查 Mathlib 的允许字符表
+  LeanAsm-Span\README.txt               定位 COFF 和 ELF 目标文件中的函数字节
+  LeanAsm-Cast\README.txt               查看转换模式的次序
+  LeanAsm-Ctz\README.txt                比较 32 位和 64 位尾零计数
+  LeanAsm-Closed\README.txt             查看正负号比较与 JSX 文本字符
+  LeanAsm-Extern\README.txt             查阅外部调用和不可达分支
+
+只有 212 项能直接按数字调用。204 和 205 需要非零的首参。3 依赖文件系统。
+9、55、203 的输入类型没有值。接口检查整数宽度，构造子标签语义请以 Lean 源码为准。
+这些是清单中的函数，完整 Lean、Elan 和 Mathlib4 源码移植仍在进行。
 
 五个从 C 到汇编的例子
 ----------------------

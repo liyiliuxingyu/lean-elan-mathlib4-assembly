@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百三十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百三十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 137 阶段的复验
+
+1. 看 [Windows 发行说明](windows/DISTRIBUTION.md)和[校验器说明](windows/VERIFY.md)。Start.html 是相对路径导航。选择对应平台的解压目录，运行 Win7-Test.cmd 或 Test-All.cmd，检查新目录里的 Report.txt。
+2. 第 137 阶段便携包有 2,251 个文件，完整版有 90,448 个，均含顶层清单。校验器的五种分类检查和完整目录检查都应对照发布清单。Linux 目标的生成与运行另见[合并程序说明](lean4/SHELF.md)。
+3. 现代 Windows 上的通过记录不能替代 Windows 7 x64 实机验证。保留这一限制。可继续扩大独立内核和汇编编译器的范围，按新样本、旧样本、拒绝样本分开复验。
 
 ## 第 136 阶段的复验
 

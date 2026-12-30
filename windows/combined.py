@@ -129,22 +129,40 @@ COMPANIONS = {
 }
 
 
+INDEX_137 = {"74956058ae64b1f1db8087e6250943543516d67674e4f87ffd0518ab3b0d1d1c",
+             "617aca13b6c02ec6168b75e2430f4d10e57810b315cf4fa10ffe4d15b2f6e13c"}
+ADDITIONS_137 = {
+    "LeanAsm-Cast/": (45, "dc0f1ead406eafb6035fcf52e5d37b27bc829d5ed1d7a93562d024ad314d9c79"),
+    "LeanAsm-Ctz/": (58, "2b2c2f42458fdc257b2018544b42326e03ebba35d5d733f223ec8485c62bf7f3"),
+    "LeanAsm-MathChars/": (71, "947354fe9e61a6a01208311cbb3ab836df51ba5e764a8d48767f64707827c2ea"),
+    "LeanAsm-Span/": (41, "ac6d2503ccfd6ae65f2afc63e7d1269702f5e6562359e1e5f341ac1715b0c504"),
+    "LeanAsm-Functions/": (22, "ed76dbec0e9ab9872a711d7e97cde906ddad330865e33d9cc83973a4e568ea58"),
+    "LeanAsm-Closed/": (75, "fbca68311462b4d92e055145efa9ea5c5d85fd1ab594529091923ae1d01282a7"),
+    "LeanAsm-Extern/": (104, "188dfffd31540d70c7b80ce6cf9d7bb420e08768fbcd04b9791d75a4af2d5dd2"),
+    "LeanAsm-216/": (768, "62d4768507f154c8f8e80d18dd4878975fd10f24dbd36df4cb26cf12721790e0"),
+}
+
+
 def c_inventory(files, required=False):
-    """Accept both published indexes and avoid silently falling back to three examples."""
+    """Recognize each fixed landing page and avoid silently falling back to three examples."""
     extra = any(k.startswith(("LeanAsm-Pairs/", "LeanAsm-Signs/")) for k in files)
     modern = extra or "CONGRUENCE.tsv" in files
     index = files.get("Start.html")
+    added = any(k.startswith(tuple(ADDITIONS_137)) for k in files)
+    require(not added or index in INDEX_137, "Stage 137 components require their own index")
     if not required and not modern and index is None and not any(k.startswith(tuple(C_KITS)) for k in files):
         return
-    if modern or index in INDEX_128:
-        require(index in INDEX_128 and files.get("CONGRUENCE.tsv") ==
-                "b6df409a1006be20f5f1f0dfded69db7931ae17b8859018a4fa004fae6a4e421", "missing or changed Stage 128 index")
+    if modern or index in INDEX_128 or index in INDEX_137:
+        require((index in INDEX_128 or index in INDEX_137) and files.get("CONGRUENCE.tsv") ==
+                "b6df409a1006be20f5f1f0dfded69db7931ae17b8859018a4fa004fae6a4e421", "missing or changed distribution index")
         for prefix, (size, pin) in COMPANIONS.items():
             subset = {k[len(prefix):]: h for k, h in files.items() if k.startswith(prefix)}
             text = "".join(f"{v}  {k}\n" for k, v in sorted(subset.items())).encode()
             require(len(subset) == size and hashlib.sha256(text).hexdigest() == pin,
                     "mismatched Windows component " + prefix)
         kits = {**C_KITS, **EXTENDED_KITS}
+        if index in INDEX_137:
+            kits.update(ADDITIONS_137)
     else:
         require(index in INDEX_123, "missing or changed Stage 123 index")
         kits = C_KITS

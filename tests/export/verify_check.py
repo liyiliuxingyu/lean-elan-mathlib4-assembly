@@ -18,7 +18,7 @@ from rebuild_sdk import require, digest
 
 def check_catalog(catalog):
     table = records(catalog)
-    require(".zero 64" in table and "archives:" in table and "manifests:" in table,
+    require(".zero 72" in table and "archives:" in table and "manifests:" in table,
             "missing catalog guard")
     for field, value in (("sha256", "0" * 63), ("bytes", True), ("label", "x\n.byte 0"),
                          ("archive", "../test"), ("extra", 2)):
@@ -45,6 +45,14 @@ def fixture(root):
              "Obj/ignored.o.txt": b"not an object",
              "Obj/aXobj": b"no dot",
              "Obj/aa.oo": b"wrong suffix",
+             "code/普通.LeAn": b"def main := 0",
+             "code/two.lean": b"def main := 1",
+             "code/一.C": b"int n;",
+             "code/two.c": b"int m;",
+             "code/ignored.c.txt": b"not C",
+             "code/sourceXlean": b"no dot",
+             "code/q.olean": b"not a .lean source",
+             "code/Member.cpp": b"not C",
              "z": b"short",
              "Bin/aXexe": b"no dot"}
     for k, data in names.items():
@@ -57,6 +65,7 @@ def fixture(root):
     meta = dict(schema=1, packages=[dict(label="Test", archive="Test.zip",
                 sha256=digest(sample), bytes=len(sample), folder="LeanAsm", paired=True,
                 manifest="SHA256SUMS.txt", files=len(names), sources=2, programs=2, objects=2,
+                lean_files=2, c_files=2,
                 list_sha256=digest(body), list_bytes=len(body))])
     return body, names, sample, meta
 
@@ -78,7 +87,7 @@ def fixtures(work):
     manifest, data, example, catalog = fixture(root)
     exe = work / PROGRAM
     check_catalog(catalog)
-    for key in ("programs", "objects"):
+    for key in ("programs", "objects", "lean_files", "c_files"):
         for count in (-1, 0, True, 15, 2**24, 2**31, "two"):
             bad = deepcopy(catalog)
             bad["packages"][0][key] = count
@@ -105,6 +114,9 @@ def fixtures(work):
     check("--bad", root, code=2)
     check("--objects", archive, code=2)
     check("--objects", standalone, code=1, marker=b"no object selection")
+    for opt in ("--lean", "--c"):
+        check(opt, archive, code=2)
+        check(opt, standalone, code=1, marker=b"selection")
     check("--sources", archive, code=2)
     check("--programs", archive, code=2)
     check("--programs", standalone, code=1, marker=b"no EXE/DLL selection")
@@ -121,10 +133,32 @@ def fixtures(work):
     print("Checked archive identity, CLI and eleven hash lengths", flush=True)
     check(standalone, marker=b"listed files verified: 1")
     check("--sources", standalone, marker=b"assembly sources verified: 1")
-    check(root, marker=b"listed files verified: 14")
+    check(root, marker=b"listed files verified: 22")
     check("--sources", root, marker=b"assembly sources verified: 2")
     check("--programs", root, marker=b"EXE and DLL files verified: 2")
     check("--objects", root, marker=b"object files verified: 2")
+    for opt, other, label, paths in (("--lean", "--c", b"Lean", ["code/普通.LeAn", "code/two.lean"]),
+                                     ("--c", "--lean", b"C", ["code/一.C", "code/two.c"])):
+        check(opt, root, marker=label+b" files verified: 2")
+        for name in paths:
+            path = root/name
+            saved = root/"moved"
+            path.rename(saved)
+            check(opt, root, code=1, marker=name.encode())
+            saved.rename(path)
+            path.write_bytes(b"changed")
+            check(opt, root, code=1, marker=name.encode())
+            check(other, root, marker=b"files verified: 2")
+            check("--sources", root, marker=b"assembly sources verified: 2")
+            check(root, code=1, marker=name.encode())
+            path.write_bytes(data[name])
+    for name in ("code/ignored.c.txt", "code/sourceXlean", "code/q.olean", "code/Member.cpp"):
+        (root/name).write_bytes(b"changed")
+        check("--lean", root, marker=b"Lean files verified: 2")
+        check("--c", root, marker=b"C files verified: 2")
+        check(root, code=1, marker=name.encode())
+        (root/name).write_bytes(data[name])
+    print("PASS - Lean and C modes, mixed case, exact suffix, Unicode, missing and changed sources")
     for name in ("Obj/One.O", "Obj/二 号.ObJ"):
         path = root / name
         saved = root / "moved"
@@ -165,13 +199,15 @@ def fixtures(work):
     check(root, code=1, marker=b"Extra.txt")
     check("--sources", root, marker=b"assembly sources verified: 2")
     extra.write_bytes(b"")
-    check(root, marker=b"listed files verified: 14")
+    check(root, marker=b"listed files verified: 22")
     index = root / "SHA256SUMS.txt"
     index.write_bytes(manifest[:66] + b"../" + manifest[69:])
     check(root, code=1, marker=b"unrecognized manifest")
     check("--sources", root, code=1, marker=b"unrecognized manifest")
     check("--programs", root, code=1, marker=b"unrecognized manifest")
     check("--objects", root, code=1, marker=b"unrecognized manifest")
+    check("--lean", root, code=1, marker=b"unrecognized manifest")
+    check("--c", root, code=1, marker=b"unrecognized manifest")
     index.write_bytes(manifest)
     index.rename(root / "SHA256SUMS")
     check(root, code=1, marker=b"unrecognized manifest")
@@ -208,6 +244,11 @@ def release(exe, inputs, work):
                         marker=f'object files verified: {item["objects"]}\r\n'.encode())
             else:
                 command(exe, work, "--objects", path, code=1, marker=b"no object selection")
+            for key, opt, title in (("lean_files", "--lean", "Lean"), ("c_files", "--c", "C")):
+                if key in item:
+                    command(exe, work, opt, path, marker=f"{title} files verified: {item[key]}\r\n".encode())
+                else:
+                    command(exe, work, opt, path, code=1, marker=b"selection")
             if item["sources"]:
                 command(exe, work, "--sources", path,
                         marker=f'assembly sources verified: {item["sources"]}\r\n'.encode())

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百三十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百三十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 137 阶段 · Windows 离线套件
+
+[便携版和完整版](windows/DISTRIBUTION.md)从 Start.html 打开本地导航。先用 Win7-Test.cmd 做 23 组便携测试。完整版的 Test-All.cmd 还会验证官方 SDK、Elan、Mathlib、从 96 份 Lean 源文件到合并程序的构建等，共 42 组。134 份便携 EXE 与 DLL 做了静态检查，Windows 7 x64 实机结果仍待补充。
+
+这次收录了第 129 至 136 阶段的工具与例子。可用离线页面逐指令模拟，也可直接运行手写汇编程序。两套发行包内含 7 个模块的函数对照小样。完整的 12,120 个模块对照另行保存。[独立汇编校验器](windows/VERIFY.md)支持按 .lean、.c、.s、目标文件或 Windows 程序分别复查。
 
 ## 第 136 阶段 · 按名称运行与单步查看
 

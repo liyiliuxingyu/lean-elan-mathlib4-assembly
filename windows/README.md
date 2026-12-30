@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 137 阶段更新[两套离线包](DISTRIBUTION.md)。解压后打开 Start.html。便携版 Win7-Test.cmd 共 23 组测试，现代 Windows 完整版 Test-All.cmd 共 42 组。另有独立的[汇编文件校验器](VERIFY.md)，支持选择 .lean 和 .c。Windows 7 x64 仍需在目标系统运行便携自测。
+
 第 136 阶段增加[可按编号运行的 Lean216](../lean4/SHELF.md)。独立包内运行 `Windows\Lean216.exe 100 1 0 1`，使用 Win7-Test.cmd 复验。现代浏览器打开 Index.html 可比较两端汇编步骤。
 
 第 135 阶段增加[外部调用与重组工具](../lean4/EXTERN.md)。独立包内运行 `Win7-Test.cmd`，用 `Windows\RootProbe.exe` 查询当前目录中是否存在 Mathlib。另附可选的长符号链接器。

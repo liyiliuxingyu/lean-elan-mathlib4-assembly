@@ -30,24 +30,31 @@ ver
 ver >"%log%"
 echo LeanAsm / Windows x64 / offline test
 echo Report in "%CD%\%log%"
-call :one "[1/16] Assembly desktop, compiler and linker" "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[2/16] Windows COFF tool" "LeanInspect-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[3/16] Linux ELF tool" "LeanELF-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[4/16] ZIP search, verify and extract" "LeanModule-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[5/16] 125 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
-call :one "[6/16] Mathlib.Data.UInt on both targets" "." "Test-Mathlib.cmd" || goto failed
-call :one "[7/16] UInt64 assembly edit and executable" "." "Test-UInt64.cmd" || goto failed
-call :one "[8/16] UInt64 interval and 32 native executions" "LeanAsm-Window" "Test-Window.cmd" || goto failed
-call :one "[9/16] Proof history and wrong input" "LeanAsm-Kernel" "Win7-Test.cmd" || goto failed
-call :one "[10/16] Theorem index and saved diagnostics" "LeanAsm-Theorems" "Win7-Test.cmd" || goto failed
-call :one "[11/16] Two generations of 38 assembly programs" "LeanAsm-Assembly-Build" "Win7-Test.cmd" || goto failed
-call :one "[12/16] Lean-generated C to native UInt64" "LeanAsm-From-C" "Win7-Test.cmd" || goto failed
-call :one "[13/16] Mathlib byte table from six exports" "LeanAsm-Mathlib-C" "Win7-Test.cmd" || goto failed
-call :one "[14/16] Mathlib 8-bit adder, all inputs" "LeanAsm-Add8" "Win7-Test.cmd" || goto failed
-call :one "[15/16] Four scalar functions from paired modules" "LeanAsm-Pairs" "Win7-Test.cmd" || goto failed
-call :one "[16/16] Link sign predicates and compare 6561 answers" "LeanAsm-Signs" "Win7-Test.cmd" || goto failed
-echo PASS - sixteen portable checks on this computer.
-echo PASS - sixteen portable checks on this computer. >>"%log%"
+call :one "[1/23] Assembly desktop, compiler and linker" "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[2/23] Windows COFF tool" "LeanInspect-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[3/23] Linux ELF tool" "LeanELF-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[4/23] ZIP search, verify and extract" "LeanModule-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[5/23] 125 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
+call :one "[6/23] Mathlib.Data.UInt on both targets" "." "Test-Mathlib.cmd" || goto failed
+call :one "[7/23] UInt64 assembly edit and executable" "." "Test-UInt64.cmd" || goto failed
+call :one "[8/23] UInt64 interval and 32 native executions" "LeanAsm-Window" "Test-Window.cmd" || goto failed
+call :one "[9/23] Proof history and wrong input" "LeanAsm-Kernel" "Win7-Test.cmd" || goto failed
+call :one "[10/23] Theorem index and saved diagnostics" "LeanAsm-Theorems" "Win7-Test.cmd" || goto failed
+call :one "[11/23] Two generations of 38 assembly programs" "LeanAsm-Assembly-Build" "Win7-Test.cmd" || goto failed
+call :one "[12/23] Lean-generated C to native UInt64" "LeanAsm-From-C" "Win7-Test.cmd" || goto failed
+call :one "[13/23] Mathlib byte table from six exports" "LeanAsm-Mathlib-C" "Win7-Test.cmd" || goto failed
+call :one "[14/23] Mathlib 8-bit adder, all inputs" "LeanAsm-Add8" "Win7-Test.cmd" || goto failed
+call :one "[15/23] Four scalar functions from paired modules" "LeanAsm-Pairs" "Win7-Test.cmd" || goto failed
+call :one "[16/23] Link sign predicates and compare 6561 answers" "LeanAsm-Signs" "Win7-Test.cmd" || goto failed
+call :one "[17/23] CastMode tags and decision tables" "LeanAsm-Cast" "Win7-Test.cmd" || goto failed
+call :one "[18/23] Trailing-zero counters and guarded inputs" "LeanAsm-Ctz" "Win7-Test.cmd" || goto failed
+call :one "[19/23] UnicodeLinter character set and UTF-8 scan" "LeanAsm-MathChars" "Win7-Test.cmd" || goto failed
+call :one "[20/23] COFF and ELF function byte ranges" "LeanAsm-Span" "Win7-Test.cmd" || goto failed
+call :one "[21/23] SignType order and JSX characters" "LeanAsm-Closed" "Win7-Test.cmd" || goto failed
+call :one "[22/23] Long symbols and external calls" "LeanAsm-Extern" "Win7-Test.cmd" || goto failed
+call :one "[23/23] Link 212 functions and test 16324 inputs" "LeanAsm-216" "Win7-Test.cmd" || goto failed
+echo PASS - 23 portable checks on this computer.
+echo PASS - 23 portable checks on this computer. >>"%log%"
 set "rc=0"
 goto done
 :failed

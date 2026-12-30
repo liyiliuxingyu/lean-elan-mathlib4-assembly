@@ -5,6 +5,31 @@ LeanAsm  /  Windows x64  /  完整离线版
 解压、编译和重建建议预留 35 GB 空间。测试无需联网、全局工具链或 Python。
 Windows 7 x64 请单独使用汇编便携版和配套的 Win7-Test.cmd。
 
+从第 136 阶段的合并程序开始
+-------------------------------
+
+打开 Start.html 可离线浏览。现代浏览器可以单步模拟，命令行直接运行本机程序。
+从编号 100 的三元异或开始，输入 1、0、1 时结果为 0。把中间的 0 换成 1，结果为 1。
+
+  LeanAsm-216\Index.html                搜索 216 个条目并比较 Windows 与 Linux 汇编
+  LeanAsm-216\Windows\Lean216.exe --list Bool
+  LeanAsm-216\Windows\Lean216.exe 100 1 0 1
+  LeanAsm-216\Windows\Lean216.exe --batch LeanAsm-216\Examples.txt
+  LeanAsm-Functions\Index.html          按函数查看 7 个模块的 624 对标签与指令
+  LeanAsm-MathChars\Inspect.html        检查 Mathlib 的允许字符表
+  LeanAsm-Span\README.txt               定位 COFF 和 ELF 目标文件中的函数字节
+  LeanAsm-Cast\README.txt               查看转换模式的次序
+  LeanAsm-Ctz\README.txt                比较 32 位和 64 位尾零计数
+  LeanAsm-Closed\README.txt             查看正负号比较与 JSX 文本字符
+  LeanAsm-Extern\README.txt             查阅外部调用和不可达分支
+
+只有 212 项能直接按数字调用。204 和 205 需要非零的首参。3 依赖文件系统。
+9、55、203 的输入类型没有值。接口检查整数宽度，构造子标签语义请以 Lean 源码为准。
+这些是清单中的函数，完整 Lean、Elan 和 Mathlib4 源码移植仍在进行。
+
+在完整版根目录打开命令提示符，执行 LeanAsm-216\Full.cmd . 可从 96 份 Lean 文件开始
+重建全部 212 个可计算函数。该测试使用附带的现代 SDK，建议等待完整运行结束。
+
 五个从 C 到汇编的例子
 ----------------------
 
@@ -67,10 +92,10 @@ Edit 来自 Compare\Edited-C.s，Source5 从 Compare\WithMain5.lean 重新编译
 全套自测
 --------
 
-双击 Test-All.cmd。先运行十六组便携测试，再测 Lean 与 Lake、构建器、内核复核、
+双击 Test-All.cmd。先运行二十三组便携测试，再测 Lean 与 Lake、构建器、内核复核、
 Elan、从汇编重建和双平台比较、真实 Nat 模块、编译路线、证明擦除和经 C 的区间实验，
-最后重建六个 Lean 与 Mathlib 模块，复查符号变化定理。包含便携测试在内共二十九组。
-全部通过会显示 PASS - all 29 checks on this computer.
+复查符号变化定理和其他 C 实例，最后用 96 份 Lean 源码重建合并程序。包含便携测试在内共四十二组。
+全部通过会显示 PASS - all 42 checks on this computer.
 详细日志在新建的 Full-数字-数字\Report.txt 中。自测可带 --batch 参数运行。
 全套重建耗时较长，每次运行会创建新目录并额外生成数 GB 文件。
 便携部分的详细用法见 Portable.txt。Win7-PE.txt 仅涵盖便携部分。

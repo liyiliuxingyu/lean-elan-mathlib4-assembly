@@ -14,6 +14,8 @@ usage:
     .ascii "  VerifyAssembly.exe [--batch] --sources KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --programs KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --objects KIT-DIRECTORY\r\n"
+    .ascii "  VerifyAssembly.exe [--batch] --lean KIT-DIRECTORY\r\n"
+    .ascii "  VerifyAssembly.exe [--batch] --c KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --sum FILE\r\n"
     .ascii "A directory must contain a supported release manifest.\r\n"
     .asciz "Extra files are ignored. Nothing is run, extracted or changed.\r\n"
@@ -21,6 +23,8 @@ opt_batch:    .asciz "--batch"
 opt_sources:  .asciz "--sources"
 opt_programs: .asciz "--programs"
 opt_objects:  .asciz "--objects"
+opt_lean:     .asciz "--lean"
+opt_c:        .asciz "--c"
 opt_sum:      .asciz "--sum"
 opt_help:     .asciz "--help"
 manifest_txt: .asciz "SHA256SUMS.txt"
@@ -36,6 +40,10 @@ ok_files:     .asciz "PASS - manifest and listed files verified: "
 ok_sources:   .asciz "PASS - assembly sources verified: "
 ok_programs:  .asciz "PASS - EXE and DLL files verified: "
 ok_objects:   .asciz "PASS - object files verified: "
+ok_lean:      .asciz "PASS - Lean files verified: "
+ok_c:         .asciz "PASS - C files verified: "
+no_lean:      .asciz "FAIL - no Lean selection in this catalog entry.\r\n"
+no_c:         .asciz "FAIL - no C selection in this catalog entry.\r\n"
 no_objects:   .asciz "FAIL - no object selection in this catalog entry.\r\n"
 no_sources:   .asciz "FAIL - no source selection in this catalog entry.\r\n"
 no_programs:  .asciz "FAIL - no EXE/DLL selection in this catalog entry.\r\n"
@@ -108,7 +116,7 @@ win_start:
     dec ebx
     jle .Lusage
 .Lmode:
-    xor r15d,r15d                        # 0 full, 1 sources, 2 sum, 3 programs, 5 objects
+    xor r15d,r15d                        # 0 full, 1 sources, 2 sum, 3 PE, 5 objects, 7 Lean, 9 C
     cmp ebx,1
     jne .Loptions
     mov rcx,[r12]
@@ -135,6 +143,16 @@ win_start:
     lea rdx,[rip+opt_objects]
     call .Lequal
     mov r15d,5
+    je 1f
+    mov rcx,[r12]
+    lea rdx,[rip+opt_lean]
+    call .Lequal
+    mov r15d,7
+    je 1f
+    mov rcx,[r12]
+    lea rdx,[rip+opt_c]
+    call .Lequal
+    mov r15d,9
     je 1f
     mov rcx,[r12]
     lea rdx,[rip+opt_sum]
@@ -243,7 +261,17 @@ win_start:
     mov eax,[rip+listing]
     cmp al,[r14+28]
     jne .Llist_error
-    cmp r15d,5
+    cmp r15d,7
+    jne 4f
+    cmp dword ptr [r14+64],0
+    je .Lno_lean
+    jmp 1f
+4:  cmp r15d,9
+    jne 5f
+    cmp dword ptr [r14+68],0
+    je .Lno_c
+    jmp 1f
+5:  cmp r15d,5
     jne 2f
     cmp dword ptr [r14+28],256
     jb .Lno_objects
@@ -332,6 +360,10 @@ win_start:
     je .Lconvert
     jmp .Lcontinue
 .Lother:
+    cmp r15d,7
+    je .Llean_file
+    cmp r15d,9
+    je .Lc_file
     cmp r15d,5
     je .Lobject
     test r15d,r15d
@@ -347,6 +379,25 @@ win_start:
     cmp eax,0x6578652e                    # .exe
     je .Lconvert
     cmp eax,0x6c6c642e                    # .dll
+    je .Lconvert
+    jmp .Lcontinue
+.Llean_file:
+    # RBP points past LF. Check the line length and a literal period.
+    cmp dword ptr [rip+line_size],6
+    jb .Lcontinue
+    cmp byte ptr [rbp-6],'.'
+    jne .Lcontinue
+    mov eax,[rbp-5]
+    or eax,0x20202020
+    cmp eax,0x6e61656c                   # lean
+    je .Lconvert
+    jmp .Lcontinue
+.Lc_file:
+    cmp dword ptr [rip+line_size],3
+    jb .Lcontinue
+    movzx eax,word ptr [rbp-3]
+    or eax,0x2000
+    cmp eax,0x632e                       # .c
     jne .Lcontinue
 .Lconvert:
     mov ecx,65001
@@ -403,7 +454,23 @@ win_start:
     call .Lcount
     jmp .Lsuccess
 .Lend_sources:
-    cmp r15d,5
+    cmp r15d,7
+    jne 3f
+    mov ecx,[r14+64]
+    cmp ecx,[rip+count]
+    jne .Llist_error
+    say ok_lean
+    call .Lcount
+    jmp .Lsuccess
+3:  cmp r15d,9
+    jne 4f
+    mov ecx,[r14+68]
+    cmp ecx,[rip+count]
+    jne .Llist_error
+    say ok_c
+    call .Lcount
+    jmp .Lsuccess
+4:  cmp r15d,5
     jne 2f
     mov ecx,[r14+28]
     shr ecx,8
@@ -580,7 +647,7 @@ win_start:
     mov ecx,4
     repe cmpsq
     je 4f
-2:  add r14,64
+2:  add r14,72
     jmp 1b
 3:  xor r14d,r14d
 4:  ret
@@ -645,6 +712,12 @@ win_start:
     jmp .Lfinish
 .Linput_error:
     say wrong_input
+    jmp .Lfail
+.Lno_lean:
+    say no_lean
+    jmp .Lfail
+.Lno_c:
+    say no_c
     jmp .Lfail
 .Lno_objects:
     say no_objects

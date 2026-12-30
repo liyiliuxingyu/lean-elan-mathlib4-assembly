@@ -21,6 +21,14 @@ COMPLETE = ("Stage112/LeanAsm-Windows-Complete-x64.zip", "92359120cfa03bf91321f5
 NAT = ("Stage114/Nat-Routes.zip", "171b3d1ae8766221dc6b58731874d1467a6be9cea0619e3459098882f748e565")
 BOOT = ("Stage118/LeanAsm-Bootstrap.zip", "2d8b5dbbee7f0ad1dc933b99324cf8819269f11d8bd04f6c769931c0f64d9b35")
 KITS = {
+    "LeanAsm-Cast": (129, "57e353a6f294f126b38bf50bd3794f8bd3fcf902d71f0c54e70eb338a8a6b917"),
+    "LeanAsm-Ctz": (130, "5dc11adc7e0f34d4cd8237ee29b263b6f1b126184fcdcb2de4b4cdc489c2f24b"),
+    "LeanAsm-MathChars": (131, "3058819508c40ef39afc593c63cdb4aa9539bd0578e2889b5028f44292afb66f"),
+    "LeanAsm-Span": (132, "90b7c3a9bfe188f51d5addccc8b0a13427a7d081fa62320b3cfa3c80e8a75eae"),
+    "LeanAsm-Functions": (133, "ca2cb54ab9698c30cdd24df26c7005af0011098b90c5cfb60e35944fc11fd084"),
+    "LeanAsm-Closed": (134, "dda6833fb939f431b0a4e78f7b314df21dfd77c3a82d1bcbd81dd621c687c7a2"),
+    "LeanAsm-Extern": (135, "0f7ff1b718bd4cbba2ad333a8ff04d0fa67295c21620a020983f02eb4b0bb028"),
+    "LeanAsm-216": (136, "6a5270692d913bdc6e591e901f86d18cb16d6a229f4c64129f464628b8a635f0"),
     "LeanAsm-Examples": (128, "ead6613335f13738b4cac3ea9a9b285cc382099f982ce12820d4d5f29009dcae"),
     "LeanAsm-Pairs": (126, "64d5c6e66e8b868df5b9429d594046d26839960f82c0b33d64ffa3fd0857df88"),
     "LeanAsm-Signs": (127, "adbe01c8399f1ecae16c705ab16b0c5939e6314c81e552b42bd673b847fe925e"),
@@ -99,6 +107,8 @@ def portable(root, full):
              not k.startswith((c.PORTABLE, "LeanModule-Windows-x64/", "LeanAsm-Examples/"))}
     for name, (stage, stamp) in KITS.items():
         filename = "LeanAsm-Examples-125" if name == "LeanAsm-Examples" else name
+        if name == "LeanAsm-Functions":
+            filename += "-Demo"
         spec = (f"Stage{stage}/{filename}.zip", stamp)
         with zipfile.ZipFile(checked(root, spec)) as z:
             for e, key in members(z, name + "/"):
@@ -130,7 +140,7 @@ def portable(root, full):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(data)
         report = audit.audit(Path(d))
-    require(report.count("\nPASS\t") == 85, "expected 85 portable programs")
+    require(report.count("\nPASS\t") == 134, "expected 134 portable programs")
     if full:
         report = report.replace("in this folder", "in the portable components")
     add(files, "Win7-PE.txt", report.replace("\n", "\r\n").encode())

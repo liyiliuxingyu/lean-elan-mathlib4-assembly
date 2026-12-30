@@ -41,19 +41,25 @@ footer{margin-top:20px;color:var(--dim)}
 @media(max-width:650px){main{width:92%}.hero,.cards,.run{grid-template-columns:1fr}.hero,.card,section{padding:16px}.hero{gap:18px}.bits{font-size:14px;gap:0 5px}.bits span:nth-child(3n+2){font-size:16px}header{font-size:12px;gap:8px}.hero a{width:100%;text-align:center}.run{gap:18px}summary{font-size:15px}}
 </style></head>
 <body><main>
-<header><strong>LeanAsm</strong><span>Windows x64 &nbsp; / &nbsp; <span class="full">完整离线版</span><span class="portable">汇编便携版</span> &nbsp; / &nbsp; 128</span></header>
+<header><strong>LeanAsm</strong><span>Windows x64 &nbsp; / &nbsp; <span class="full">完整离线版</span><span class="portable">汇编便携版</span> &nbsp; / &nbsp; 137</span></header>
 <section class="hero">
-<div><h1>从 Lean 源码看到机器码</h1><p>从一列正负号开始。先去掉零，合并连续同号项，再和 Mathlib 的答案核对。可以查看 Lean 证明，也可以运行手写汇编链接出的程序。</p>
-<a href="LeanAsm-Signs/Demo.html">试一试符号变化 →</a></div>
-<div class="bits" aria-label="忽略零和连续重复的符号后，正负正负共变化三次">
-<span>输入</span><span>+0-++-</span><span>6</span>
-<span>去零</span><span>+-++-</span><span>5</span>
-<span>变化</span><span>+-+-</span><span>3</span>
+<div><h1>让一个函数跑起来</h1><p>给三元异或输入 1、0、1。看同一份 C 在 Windows 与 Linux 上怎样传参、跳转并返回 0。也可以从 212 个可计算函数中选择另一个，换一组整数试算。</p>
+<a href="LeanAsm-216/Index.html#100">单步查看两端的汇编 →</a></div>
+<div class="bits" aria-label="三元异或输入一、零、一，Windows 和 Linux 都返回零">
+<span>输入</span><span>1 0 1</span><span>3</span>
+<span>Win64</span><span>70 步</span><span>0</span>
+<span>Linux</span><span>58 步</span><span>0</span>
 </div>
 </section>
-<h2>继续查看</h2>
+<h2>沿着程序看源码和指令</h2>
 <div class="cards">
-<article class="card"><span class="num">01 / SignType</span><h3>跟踪一次变号</h3><p>查看程序怎样略过零和同号项，再检查 Lean 写出的等价定理。原生程序另与 6,561 个答案逐项对照。</p><a href="LeanAsm-Signs/README.txt">查看证明和程序说明 →</a></article>
+<article class="card"><span class="num">01 / 目标文件</span><h3>一条指令占几个字节</h3><p>在 7 个模块、624 对公开标签中搜索。对照 C、编译器汇编、目标文件字节和恢复的汇编。</p><a href="LeanAsm-Functions/Index.html">查找函数和机器码 →</a></article>
+<article class="card"><span class="num">02 / 字符</span><h3>检查 Mathlib 字符表</h3><p>输入一段文本，查看每个字符的码点和分类。附带的汇编工具可读取本地 UTF-8 文件。</p><a href="LeanAsm-MathChars/Inspect.html">检查字符 →</a></article>
+<article class="card"><span class="num">03 / 命令行</span><h3>一次执行一批函数</h3><p>用编号或原 C 导出名运行 212 个函数。另有 1 项依赖文件系统，3 项没有合法输入。</p><a href="LeanAsm-216/README.txt">查看命令和边界 →</a></article>
+</div>
+<h2>更多例子</h2>
+<div class="cards">
+<article class="card"><span class="num">01 / SignType</span><h3>跟踪一次变号</h3><p>查看程序怎样略过零和同号项，再检查 Lean 写出的等价定理。原生程序另与 6,561 个答案逐项对照。</p><a href="LeanAsm-Signs/Demo.html">试一试符号变化 →</a></article>
 <article class="card"><span class="num">02 / Bool</span><h3>把 255 加 1</h3><p>翻转二进制位，看进位如何传递。加法器用两个 Mathlib 函数组成，附上全部 131,072 组输入的测试。</p><a href="LeanAsm-Add8/Demo.html">试一试八位加法 →</a></article>
 <article class="card"><span class="num">03 / UInt8</span><h3>一个字节，六个函数</h3><p>输入 65，观察 Mathlib 如何识别大写字母 A。对比两种平台上的寄存器和指令。</p><a href="LeanAsm-Mathlib-C/Demo.html">查看字节表 →</a></article>
 <article class="card"><span class="num">04 / UInt64</span><h3>改一个常量</h3><p>用手写编译器读取 Lean 生成的 C。将乘数从 3 改成 5，核对原程序输出 22，改后输出 32。</p><a href="LeanAsm-From-C/README.txt">打开复现实验 →</a></article>
@@ -64,11 +70,11 @@ footer{margin-top:20px;color:var(--dim)}
 <section class="run">
 <div>
 <h3>先试算一次</h3><p>在解压后的 LeanAsm 文件夹中打开命令提示符，运行</p>
-<code>LeanAsm-Signs\Windows\SignChanges.exe --trace +0-++-</code>
-<p>跟踪输出中，+0-++- 先变成 +-++-，再变成 +-+-。最终的 3 代表正负号共切换三次。</p>
+<code>LeanAsm-216\Windows\Lean216.exe 100 1 0 1</code>
+<p>返回 0。把中间的 0 改成 1，再运行一次，应返回 1。查找其他布尔函数可把参数换成 --list Bool。</p>
 </div>
-<div class="portable"><h3>便携自测 · 16 组</h3><p>在文件夹中双击</p><code>Win7-Test.cmd</code><p>每次建立独立的 Check- 目录。保留 Report.txt。Windows 7 x64 仅作静态兼容检查，需在目标机上运行本自测。</p></div>
-<div class="full"><h3>完整自测 · 29 组</h3><p>在文件夹中双击</p><code>Test-All.cmd</code><p>先运行 16 组便携自测，再验证本地 Lean、Lake、Elan，重建工具和七个 Lean 模块，复查变号定理。详见 Full- 和 Check- 目录中的 Report.txt。</p></div>
+<div class="portable"><h3>便携自测 · 23 组</h3><p>在文件夹中双击</p><code>Win7-Test.cmd</code><p>每次建立独立的 Check- 目录。保留 Report.txt。Windows 7 x64 仅作静态兼容检查，需在目标机上运行本自测。</p></div>
+<div class="full"><h3>完整自测 · 42 组</h3><p>在文件夹中双击</p><code>Test-All.cmd</code><p>先运行 23 组便携自测，再验证本地 Lean、Lake、Elan，从 96 份 Lean 源码重建合并程序，核对变号定理和两端的目标文件。详见 Full- 和 Check- 目录中的 Report.txt。</p></div>
 </section>
 <details>
 <summary>把一个实际的 C 函数变成 .s、.o 和 .exe</summary>
@@ -84,6 +90,18 @@ fc /b MyTest\Direct.o MyTest\Again.o
 Windows\lean.exe --link-u64-o MyTest\Again.o MyTest\Xor3.exe
 MyTest\Xor3.exe 1 1 0</code></pre>
 <p>最后一步应输出 0。手写编译器支持 Lean 生成的部分无符号整数和布尔函数。整模块的 Clang 汇编可从配套的离线对照页查看。</p>
+</details>
+<details>
+<summary>更多汇编程序和数据</summary>
+<p>查看 <a href="LeanAsm-Cast/README.txt">强制类型转换模式</a>、<a href="LeanAsm-Ctz/README.txt">非零数尾零计数</a>、<a href="LeanAsm-Closed/README.txt">比较闭包和 JSX 字符</a>、<a href="LeanAsm-Extern/README.txt">外部调用</a>、<a href="LeanAsm-Span/README.txt">目标文件中的偏移与长度</a> 或 <a href="LeanAsm-216/Index.txt">完整编号表</a>。</p>
+<p>在解压目录的命令提示符中运行以下命令，可将自带的 16,324 个输入与独立 C 参考结果对照。请用空闲的输出文件名。</p>
+<pre><code>LeanAsm-216\Windows\Lean216.exe --batch LeanAsm-216\Control\Inputs.txt &gt; Results.txt
+fc /b Results.txt LeanAsm-216\Control\Golden.txt</code></pre>
+</details>
+<details class="full">
+<summary>从 Lean 重新生成 96 份 C 和一个原生程序</summary>
+<pre><code>LeanAsm-216\Full.cmd .</code></pre>
+<p>使用附带的 SDK 和原始 Lean 文件。先核对新生成的 C，再从中取出 212 个函数，生成汇编与目标文件，合并链接并执行对照。</p>
 </details>
 <details class="full">
 <summary>从 Lean 源文件重建六个完整模块，再复查变号定理</summary>

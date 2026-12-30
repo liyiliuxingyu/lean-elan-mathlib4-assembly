@@ -31,22 +31,28 @@ ver
 ver >"%log%"
 echo LeanAsm / Windows x64 / offline test
 echo Report in "%CD%\%log%"
-call :one "[1/14] Portable tests for Windows x64" "." "Win7-Test.cmd" || goto failed
-call :one "[2/14] Lean 4.39, Mathlib and Lake" "Lean-4.39" "Offline-Test.cmd" || goto failed
-call :one "[3/14] Studio and C compiler" "Lean-Builder" "Builder-Test.cmd" || goto failed
-call :one "[4/14] Kernel replay" "Kernel-Replay" "Replay-Test.cmd" || goto failed
-call :one "[5/14] Elan and local toolchain" "Elan-4.2.4" "Elan-Test.cmd" || goto failed
-call :one "[6/14] Rebuild from three tools and compare proof and code" "." "Test-Bootstrap.cmd" || goto failed
-call :one "[7/14] Real Lean module to C and two native targets" "Nat-Routes" "Rebuild.cmd" || goto failed
-call :one "[8/14] Two routes to native code" "." "Compare-Routes.cmd" || goto failed
-call :one "[9/14] Proof erasure with Mathlib" "Proof-Lab" "Test-Erasure.cmd" || goto failed
-call :one "[10/14] Interval via Lean and generated C" "LeanAsm-Window" "Test-Window-Full.cmd" || goto failed
-call :one "[11/14] Rebuild Mathlib.Data.UInt, C and both native targets" "LeanAsm-Mathlib-C" "Full.cmd .." || goto failed
-call :one "[12/14] Rebuild Mathlib.Data.Bool.Basic and verify all sums" "LeanAsm-Add8" "Full.cmd .." || goto failed
-call :one "[13/14] Regenerate four Lean modules and both targets" "LeanAsm-Pairs" "Full.cmd .." || goto failed
-call :one "[14/14] Check the proof of sign variations and rebuild" "LeanAsm-Signs" "Full.cmd .." || goto failed
-echo PASS - all 29 checks on this computer.
-echo PASS - all 29 checks on this computer. >>"%log%"
+call :one "[1/20] Portable tests for Windows x64" "." "Win7-Test.cmd" || goto failed
+call :one "[2/20] Lean 4.39, Mathlib and Lake" "Lean-4.39" "Offline-Test.cmd" || goto failed
+call :one "[3/20] Studio and C compiler" "Lean-Builder" "Builder-Test.cmd" || goto failed
+call :one "[4/20] Kernel replay" "Kernel-Replay" "Replay-Test.cmd" || goto failed
+call :one "[5/20] Elan and local toolchain" "Elan-4.2.4" "Elan-Test.cmd" || goto failed
+call :one "[6/20] Rebuild from three tools and compare proof and code" "." "Test-Bootstrap.cmd" || goto failed
+call :one "[7/20] Real Lean module to C and two native targets" "Nat-Routes" "Rebuild.cmd" || goto failed
+call :one "[8/20] Two routes to native code" "." "Compare-Routes.cmd" || goto failed
+call :one "[9/20] Proof erasure with Mathlib" "Proof-Lab" "Test-Erasure.cmd" || goto failed
+call :one "[10/20] Interval via Lean and generated C" "LeanAsm-Window" "Test-Window-Full.cmd" || goto failed
+call :one "[11/20] Rebuild Mathlib.Data.UInt, C and both native targets" "LeanAsm-Mathlib-C" "Full.cmd .." || goto failed
+call :one "[12/20] Rebuild Mathlib.Data.Bool.Basic and verify all sums" "LeanAsm-Add8" "Full.cmd .." || goto failed
+call :one "[13/20] Regenerate four Lean modules and both targets" "LeanAsm-Pairs" "Full.cmd .." || goto failed
+call :one "[14/20] Check the proof of sign variations and rebuild" "LeanAsm-Signs" "Full.cmd .." || goto failed
+call :one "[15/20] Lean source and reference C - CastMode tags and decision tables" "LeanAsm-Cast" "Full.cmd .." || goto failed
+call :one "[16/20] Lean source and reference C - Trailing-zero counters and guarded inputs" "LeanAsm-Ctz" "Full.cmd .." || goto failed
+call :one "[17/20] Lean source and reference C - UnicodeLinter character set and UTF-8 scan" "LeanAsm-MathChars" "Full.cmd .." || goto failed
+call :one "[18/20] Lean source and reference C - SignType order and JSX characters" "LeanAsm-Closed" "Full.cmd .." || goto failed
+call :one "[19/20] Lean source and reference C - Long symbols and external calls" "LeanAsm-Extern" "Full.cmd .." || goto failed
+call :one "[20/20] Recompile 96 Lean modules and link 212 exports" "LeanAsm-216" "Full.cmd .." || goto failed
+echo PASS - all 42 checks on this computer.
+echo PASS - all 42 checks on this computer. >>"%log%"
 set "rc=0"
 goto done
 :failed

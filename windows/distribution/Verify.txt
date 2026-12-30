@@ -1,0 +1,19 @@
+LeanAsm · Windows 文件校验器
+第 123 阶段  |  x64  |  只读
+
+把一个可信来源的发布 ZIP 或解压目录拖到 VerifyAssembly.exe 上。也可在命令提示符中执行以下命令。路径应指向清单所在目录，若位置不同请替换。
+
+  VerifyAssembly.exe --batch "D:\Full-123\LeanAsm"
+  VerifyAssembly.exe --batch --programs "D:\Win7-123\LeanAsm"
+  VerifyAssembly.exe --batch --sources "D:\Full-123\LeanAsm"
+  VerifyAssembly.exe --batch LeanAsm-Windows-Complete-x64.zip
+
+默认检查程序内置的清单以及其中的每一份文件。--programs 只检查清单列出的 EXE 和 DLL，--sources 只查汇编文件，均可用于快速复查。额外文件（例如自测生成的工作目录）不参与检查。输入文件不会运行或修改。校验器本身应来自可信来源。
+
+第 123 阶段完整版 89102 份清单记录，13394 份汇编，100 个 EXE 和 DLL。便携版 905 份清单记录，232 份汇编，69 个 EXE 和 DLL。两个顶层清单各自单独核对。第 119 阶段两个版本和第 120 至 122 阶段的三个练习也支持这三种检查。早期版本的选择范围见 verify-packages.json。
+
+重新组装校验器时，请指定可信的第 123 阶段 Windows 便携版或完整版目录，其中已有三个汇编工具。
+
+  Rebuild.cmd "D:\Win7-123\LeanAsm"
+
+脚本会先运行随包校验器，再调用三个工具从 verify.s 和 hash.s 重建校验器。验证两个目标文件、完整程序和两次程序检查报告。每次产生新的 Check- 工作目录。程序的清单记录编入机器码，无需联网。文件完整性检查与系统兼容性检查各自独立。Windows 7 x64 仍需在目标系统自测。

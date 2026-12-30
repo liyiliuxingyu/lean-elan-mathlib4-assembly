@@ -21,6 +21,9 @@ COMPLETE = ("Stage112/LeanAsm-Windows-Complete-x64.zip", "92359120cfa03bf91321f5
 NAT = ("Stage114/Nat-Routes.zip", "171b3d1ae8766221dc6b58731874d1467a6be9cea0619e3459098882f748e565")
 BOOT = ("Stage118/LeanAsm-Bootstrap.zip", "2d8b5dbbee7f0ad1dc933b99324cf8819269f11d8bd04f6c769931c0f64d9b35")
 KITS = {
+    "LeanAsm-From-C": (120, "8e52e31d76370e5c22923ea4cccb3c7417a57e4bf5f054beda52da897ad33dbc"),
+    "LeanAsm-Mathlib-C": (121, "d3fa24b4a498d6fe335aa77b88861f551501d788693431e4b0b7b4e99770f9ff"),
+    "LeanAsm-Add8": (122, "fa9a1afdd6507abf9044e4f04f79447683cc27455a919beddf9b986be3830489"),
     "LeanAsm-Windows-x64": (117, "8a5002963348b417ae05d5875cc62e8f7056c8abc505a353833e21affab1a2bf"),
     "LeanModule-Windows-x64": (117, "1a41b7e7e9360350f7a715e442c9a26d27a647a077f9b68a37008c7ae6bc46c1"),
     "LeanAsm-Kernel": (117, "48d4dce2418ff9dbba6034b85ead2d299e3e275141d219e581ead5946ea00878"),
@@ -104,6 +107,9 @@ def portable(root, full):
     update_example(files, "LeanAsm-Window/", "LeanAsm-Window/Windows/lean.exe",
                    files[c.PORTABLE + "bin/lean.exe"])
     module_map(root, files)
+    page = (HERE / "distribution" / "Start.html").read_text("utf-8")
+    add(files, "Start.html", page.replace("@@MODE@@", "full" if full else "portable").encode())
+    c.c_inventory({k: digest(v) for k, v in files.items()}, required=True)
     with tempfile.TemporaryDirectory() as d:
         for k, data in files.items():
             if k.lower().endswith((".exe", ".dll")):
@@ -111,7 +117,7 @@ def portable(root, full):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(data)
         report = audit.audit(Path(d))
-    require(report.count("\nPASS\t") == 50, "expected fifty portable programs")
+    require(report.count("\nPASS\t") == 69, "expected 69 portable programs")
     if full:
         report = report.replace("in this folder", "in the portable components")
     add(files, "Win7-PE.txt", report.replace("\n", "\r\n").encode())
@@ -197,7 +203,7 @@ def package(root, full, output, reserve_mib=0):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, required=True, help="parent of Stage112 through Stage118 releases")
+    parser.add_argument("--inputs", type=Path, required=True, help="parent of Stage112 through Stage122 releases")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--full", action="store_true", help="include Lean 4.39, complete SDK and bootstrap")
     parser.add_argument("--reserve-mib", type=int, default=0)

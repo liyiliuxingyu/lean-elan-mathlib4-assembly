@@ -36,7 +36,11 @@ def fixture(root):
     names = {"Elan-Rebuild/Unit.s": b"Elan\n",
              "Lean-Rebuild/资料 空格.s": b"Lean\n",
              "Lean-Builder/Other.s": b"outside the two kits\n",
-             "Extra.txt": b""}
+             "Extra.txt": b"",
+             "Bin/one.ExE": b"first executable",
+             "Bin/二号.DLL": b"second library",
+             "Bin/ignored.exe.txt": b"not an executable",
+             "Bin/aXexe": b"no dot"}
     for k, data in names.items():
         path = root / k
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -46,7 +50,7 @@ def fixture(root):
     sample = b"assembly release check\n"
     meta = dict(schema=1, packages=[dict(label="Test", archive="Test.zip",
                 sha256=digest(sample), bytes=len(sample), folder="LeanAsm", paired=True,
-                manifest="SHA256SUMS.txt", files=len(names), sources=2,
+                manifest="SHA256SUMS.txt", files=len(names), sources=2, programs=2,
                 list_sha256=digest(body), list_bytes=len(body))])
     return body, names, sample, meta
 
@@ -68,6 +72,14 @@ def fixtures(work):
     manifest, data, example, catalog = fixture(root)
     exe = work / PROGRAM
     check_catalog(catalog)
+    for count in (-1, 0, True, 7, 2**31, "two"):
+        bad = deepcopy(catalog)
+        bad["packages"][0]["programs"] = count
+        try:
+            records(bad)
+        except ValueError:
+            continue
+        raise AssertionError(count)
     standalone = root / "Elan-Rebuild"
     plain = f'{digest(data["Elan-Rebuild/Unit.s"])}  Unit.s\n'.encode()
     (standalone / "SHA256SUMS").write_bytes(plain)
@@ -85,6 +97,8 @@ def fixtures(work):
     check(code=2)
     check("--bad", root, code=2)
     check("--sources", archive, code=2)
+    check("--programs", archive, code=2)
+    check("--programs", standalone, code=1, marker=b"no EXE/DLL selection")
     check("--sum", root, code=2)
     check(work / "missing", code=1, marker=b"FAIL")
     check(work, code=1, marker=b"unrecognized manifest")
@@ -98,10 +112,25 @@ def fixtures(work):
     print("Checked archive identity, CLI and eleven hash lengths", flush=True)
     check(standalone, marker=b"listed files verified: 1")
     check("--sources", standalone, marker=b"assembly sources verified: 1")
-    check(root, marker=b"listed files verified: 4")
+    check(root, marker=b"listed files verified: 8")
     check("--sources", root, marker=b"assembly sources verified: 2")
+    check("--programs", root, marker=b"EXE and DLL files verified: 2")
+    for name in ("Bin/one.ExE", "Bin/二号.DLL"):
+        path = root / name
+        path.write_bytes(b"changed")
+        check("--programs", root, code=1, marker=name.encode())
+        check("--sources", root, marker=b"assembly sources verified: 2")
+        check(root, code=1, marker=name.encode())
+        path.write_bytes(data[name])
+    for name in ("Bin/ignored.exe.txt", "Bin/aXexe"):
+        path = root / name
+        path.write_bytes(b"ignored in this mode")
+        check("--programs", root, marker=b"EXE and DLL files verified: 2")
+        check(root, code=1, marker=name.encode())
+        path.write_bytes(data[name])
     first = "Lean-Rebuild/资料 空格.s"
     (root / first).write_bytes(b"changed")
+    check("--programs", root, marker=b"EXE and DLL files verified: 2")
     check("--sources", root, code=1, marker=first.encode())
     check(root, code=1, marker=first.encode())
     (root / first).write_bytes(data[first])
@@ -113,15 +142,17 @@ def fixtures(work):
     check(root, code=1, marker=b"Extra.txt")
     check("--sources", root, marker=b"assembly sources verified: 2")
     extra.write_bytes(b"")
-    check(root, marker=b"listed files verified: 4")
+    check(root, marker=b"listed files verified: 8")
     index = root / "SHA256SUMS.txt"
     index.write_bytes(manifest[:66] + b"../" + manifest[69:])
     check(root, code=1, marker=b"unrecognized manifest")
     check("--sources", root, code=1, marker=b"unrecognized manifest")
+    check("--programs", root, code=1, marker=b"unrecognized manifest")
     index.write_bytes(manifest)
     index.rename(root / "SHA256SUMS")
     check(root, code=1, marker=b"unrecognized manifest")
     require((root / "edited.txt").read_bytes() == b"new", "checker changed local contents")
+    print("PASS - EXE/DLL counts, mixed case, Unicode, selective reads and changed inputs")
     print("Checked both directories, selective checks, Unicode, missing files and changed lists",
           flush=True)
 
@@ -145,6 +176,9 @@ def release(exe, inputs, work):
             if not listing.exists():
                 listing = path / "SHA256SUMS"
             item = manifests[digest(listing.read_bytes())]
+            if "programs" in item:
+                command(exe, work, "--programs", path,
+                        marker=f'EXE and DLL files verified: {item["programs"]}\r\n'.encode())
             command(exe, work, "--sources", path,
                     marker=f'assembly sources verified: {item["sources"]}\r\n'.encode())
             command(exe, work, path, marker=f'listed files verified: {item["files"]}\r\n'.encode())

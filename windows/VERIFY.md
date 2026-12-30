@@ -8,24 +8,37 @@
 
 ```powershell
 .\VerifyAssembly.exe --batch .\LeanAsm-Windows-Complete-x64.zip
-.\VerifyAssembly.exe --batch '.\完整版 91\LeanAsm'
-.\VerifyAssembly.exe --batch --sources '.\完整版 91\LeanAsm'
+.\VerifyAssembly.exe --batch '.\完整版 123\LeanAsm'
+.\VerifyAssembly.exe --batch --programs '.\完整版 123\LeanAsm'
+.\VerifyAssembly.exe --batch --sources '.\完整版 123\LeanAsm'
 ```
 
 - **压缩包**按实际长度和整个文件的 SHA-256 识别，文件名可变。与内置记录相同会显示 `PASS - archive matches`。从同一套源码重新打包时，如果压缩设置、工具或输入版本有变化，也可能得到不同的哈希。
 - **目录**要指向含校验清单的那一层。程序先核对清单本身的长度与哈希，再检查其中列出的文件。每 4,096 个文件报告一次进度。测试生成的 `Run-*` 等额外文件不在检查范围内。检查失败时可按输出的相对路径定位文件。
-- **只看重建输入**时加 `--sources`。它仍核对清单，但只检查重建目录里的 `.s`。这一步不验证工具、许可和链接布局，完整验收应再执行目录检查。
+- **只看程序**时加 `--programs`，校验清单和其中列出的全部 `.exe`、`.dll`，适用于第 119 至 123 阶段的下表目录。
+- **只看汇编文件**时加 `--sources`，检查清单和 `.s`。第 91 阶段仅检查 Lean 和 Elan 的重建目录。两种快速检查都不覆盖其他资源，完整验收仍需默认目录检查。
 - **仅计算哈希**时用 `.\VerifyAssembly.exe --batch --sum 路径`。这个选项接受其他普通文件，结果应与独立来源的 SHA-256 对照。成功计算哈希不代表发布版本匹配。
 
 `--batch` 省去回车等待。正常通过返回 0，文件缺失、内容不符、未知版本或读取失败返回 1，参数错误返回 2。PowerShell 可查看 `$LASTEXITCODE`。遇到磁盘断开或程序异常退出，应重新检查。使用稳定的本地路径和可信的输入目录，检查期间请勿编辑或移动文件。
 
-| 支持的解压目录 | 清单文件 | 清单内文件数 | 重建用汇编文件数 |
-| --- | --- | ---: | ---: |
-| `Lean-Rebuild` 第 89 阶段 | `SHA256SUMS` | 12,417 | 12,326 |
-| `Elan-Rebuild` 第 90 阶段 | `SHA256SUMS.txt` | 1,617 | 785 |
-| `LeanAsm` 第 91 阶段 | `SHA256SUMS.txt` | 88,374 | 13,111 |
+| 发布版本 | 解压目录 | 清单文件 | 记录 | 汇编 | EXE 和 DLL |
+| --- | --- | --- | ---: | ---: | ---: |
+| Lean 89 | `Lean-Rebuild` | `SHA256SUMS` | 12,417 | 12,326 | — |
+| Elan 90 | `Elan-Rebuild` | `SHA256SUMS.txt` | 1,617 | 785 | — |
+| Complete 91 | `LeanAsm` | `SHA256SUMS.txt` | 88,374 | 13,111 | — |
+| Win7 119 | `LeanAsm` | `SHA256SUMS.txt` | 759 | 185 | 50 |
+| Complete 119 | `LeanAsm` | `SHA256SUMS.txt` | 88,956 | 13,347 | 81 |
+| LeanAsm-From-C 120 | `LeanAsm-From-C` | `SHA256SUMS.txt` | 24 | 3 | 5 |
+| LeanAsm-Mathlib-C 121 | `LeanAsm-Mathlib-C` | `SHA256SUMS.txt` | 63 | 26 | 7 |
+| LeanAsm-Add8 122 | `LeanAsm-Add8` | `SHA256SUMS.txt` | 55 | 18 | 7 |
+| Win7 123 | `LeanAsm` | `SHA256SUMS.txt` | 905 | 232 | 69 |
+| Complete 123 | `LeanAsm` | `SHA256SUMS.txt` | 89,102 | 13,394 | 100 |
 
-上述文件数不含各自顶层的清单。新版 Windows 整合包实际共 88,375 个文件。便携版只检查第 88 阶段 ZIP，运行测试仍使用整套便携目录下的 [Win7-Test.cmd](Win7-Test.cmd)。Windows 7 x64 尚待实机验证。
+记录总数不含对应的顶层清单。短横线表示旧清单未提供该选择方式。给程序传入未解压的 ZIP 时使用默认模式。使用内置的已知哈希检查内容一致性，校验器本身需要来自可信渠道。Windows 7 x64 仍待实机复验。
+
+## 离线重建校验器
+
+解压独立的 `Verify-Assembly.zip`。在 `Verify-Assembly` 目录运行 `Rebuild.cmd "D:\Win7-123\LeanAsm"`，参数可换成可信的第 123 阶段完整版目录。脚本先检查程序清单，再借用包内的三个汇编工具，把两份可重组的汇编恢复成 AMD64 COFF，并与两份输入往返比对。接着重新链接，逐字节比较两个校验器，再对比它们的程序检查报告。
 
 ## 在开发副本中构建和复验
 
@@ -41,4 +54,15 @@ python -B tests/export/verify_check.py --exe ..\VerifyAssembly.exe `
   ..\Stage91\LeanAsm-Windows-Complete-x64.zip
 ```
 
-[测试程序](../tests/export/verify_check.py)单独编译小型测试清单，检查两种清单文件名、中文路径、空文件、哈希块边界、读取方式切换、源文件变动以及清单内容和名称错误。正式版只使用发布清单中的记录。更新清单之前，应独立复核发布 ZIP 及其内部记录。验收新版整合包还需执行[七组功能测试](COMPLETE.md#整合包回归测试)。
+[测试程序](../tests/export/verify_check.py)单独编译小型测试清单，检查两种清单文件名、中文路径、空文件、哈希块边界、读取方式切换、源文件变动以及清单内容和名称错误。正式版只使用发布清单中的记录。更新清单之前，应独立复核发布 ZIP 及其内部记录。复验第 123 阶段整合包还需执行[本机自测](DISTRIBUTION.md)。
+
+在开发副本里复现双路线构建时，先准备三个手写汇编工具。下列命令把两份对象的汇编、校验值和第二次生成的程序保存在新目录。GNU 和项目工具的同一版本输出必须一致。
+
+```powershell
+$kit = 'D:\Win7-123\LeanAsm'
+python -B windows/verify_build.py --out out\gnu\VerifyAssembly.exe `
+  --tools "$kit\LeanAsm-Assembly-Build\bin" --native out\verifier
+Copy-Item windows\distribution\Verify-Rebuild.cmd out\verifier\Rebuild.cmd
+.\out\verifier\Rebuild.cmd $kit --batch
+python -B tests/export/verify_check.py --exe out\verifier\VerifyAssembly.exe $kit
+```

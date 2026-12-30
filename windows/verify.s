@@ -12,11 +12,13 @@ usage:
     .ascii "VerifyAssembly / Windows x64\r\n"
     .ascii "  VerifyAssembly.exe [--batch] FILE-OR-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --sources KIT-DIRECTORY\r\n"
+    .ascii "  VerifyAssembly.exe [--batch] --programs KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --sum FILE\r\n"
     .ascii "A directory must contain a supported release manifest.\r\n"
     .asciz "Extra files are ignored. Nothing is run, extracted or changed.\r\n"
 opt_batch:    .asciz "--batch"
 opt_sources:  .asciz "--sources"
+opt_programs: .asciz "--programs"
 opt_sum:      .asciz "--sum"
 opt_help:     .asciz "--help"
 manifest_txt: .asciz "SHA256SUMS.txt"
@@ -30,6 +32,8 @@ message_kit:  .asciz "Recognized manifest for "
 ok_zip:       .asciz "PASS - archive matches "
 ok_files:     .asciz "PASS - manifest and listed files verified: "
 ok_sources:   .asciz "PASS - assembly sources verified: "
+ok_programs:  .asciz "PASS - EXE and DLL files verified: "
+no_programs:  .asciz "FAIL - no EXE/DLL selection in this catalog entry.\r\n"
 progress:     .asciz "Checked "
 unlisted:     .asciz "FAIL - unknown or changed archive. Use --sum for other files.\r\n"
 wrong_list:   .asciz "FAIL - missing, changed or unrecognized manifest.\r\n"
@@ -99,7 +103,7 @@ win_start:
     dec ebx
     jle .Lusage
 .Lmode:
-    xor r15d,r15d                        # 0 full, 1 sources, 2 checksum only
+    xor r15d,r15d                        # 0 full, 1 sources, 2 sum, 3 programs
     cmp ebx,1
     jne .Loptions
     mov rcx,[r12]
@@ -118,10 +122,15 @@ win_start:
     mov r15d,1
     je 1f
     mov rcx,[r12]
+    lea rdx,[rip+opt_programs]
+    call .Lequal
+    mov r15d,3
+    je 1f
+    mov rcx,[r12]
     lea rdx,[rip+opt_sum]
     call .Lequal
     jne .Lusage
-    inc r15d
+    mov r15d,2
 1:  add r12,8
 .Ltarget:
     mov r12,[r12]
@@ -133,8 +142,8 @@ win_start:
     jnz .Linput_error
     test eax,16
     jnz .Ldirectory
-    cmp r15d,1
-    je .Lusage
+    test r15d,1
+    jnz .Lusage
     say message_read
     mov rcx,r12
     xor edx,edx
@@ -223,7 +232,11 @@ win_start:
     mov eax,[rip+listing]
     cmp eax,[r14+28]
     jne .Llist_error
-    say message_kit
+    cmp r15d,3
+    jne 1f
+    cmp dword ptr [r14+24],2
+    jb .Lno_programs
+1:  say message_kit
     mov rcx,[r14+8]
     call .Lprint
     say crlf
@@ -261,8 +274,10 @@ win_start:
     jb .Lother
     cmp word ptr [rbp-3],0x732e          # .s
     jne .Lother
-    cmp dword ptr [r14+24],0
-    je .Lsource
+    # Bit 0 selects the older two-directory .s filter. Bits 1..31
+    # hold the pinned number of executable and DLL entries.
+    test byte ptr [r14+24],1
+    jz .Lsource
     cmp edi,16
     jb .Lother
     lea rsi,[r12+66]
@@ -277,10 +292,24 @@ win_start:
     jne .Lother
 .Lsource:
     inc dword ptr [rip+source_n]
+    cmp r15d,3
+    je .Lcontinue
     jmp .Lconvert
 .Lother:
     test r15d,r15d
-    jnz .Lcontinue
+    jz .Lconvert
+    cmp r15d,3
+    jne .Lcontinue
+    cmp dword ptr [rip+line_size],5
+    jb .Lcontinue
+    # RBP points just after LF. Fold ASCII case on the three letters
+    # only. The period must be present. Never execute the selected file.
+    mov eax,[rbp-5]
+    or eax,0x20202000
+    cmp eax,0x6578652e                    # .exe
+    je .Lconvert
+    cmp eax,0x6c6c642e                    # .dll
+    jne .Lcontinue
 .Lconvert:
     mov ecx,65001
     mov edx,8                            # MB_ERR_INVALID_CHARS
@@ -336,7 +365,16 @@ win_start:
     call .Lcount
     jmp .Lsuccess
 .Lend_sources:
+    cmp r15d,3
+    jne 1f
+    mov ecx,[r14+24]
+    shr ecx,1
     cmp ecx,[rip+count]
+    jne .Llist_error
+    say ok_programs
+    call .Lcount
+    jmp .Lsuccess
+1:  cmp ecx,[rip+count]
     jne .Llist_error
     say ok_sources
     call .Lcount
@@ -560,6 +598,9 @@ win_start:
     jmp .Lfinish
 .Linput_error:
     say wrong_input
+    jmp .Lfail
+.Lno_programs:
+    say no_programs
     jmp .Lfail
 .Lunknown:
     say unlisted

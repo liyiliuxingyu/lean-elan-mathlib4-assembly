@@ -2,13 +2,26 @@ LeanAsm  /  Windows x64  /  汇编便携版
 =====================================
 
 把整个 LeanAsm 文件夹解压到可写的短路径。这里所有测试都能脱机运行。
-双击 Win7-Test.cmd。程序会显示系统版本，依次执行十一组测试。
-最后出现 PASS - eleven portable checks on this computer. 表示这台电脑通过。
+双击 Win7-Test.cmd。程序会显示系统版本，依次执行十四组测试。
+最后出现 PASS - fourteen portable checks on this computer. 表示这台电脑通过。
 每次重新运行都会新建 Check-数字-数字 文件夹。完整日志保存在其中的 Report.txt。
 如果中途中断，请查看末尾那组测试的输出，并保留日志以便排查。
 
 在 Windows 7 x64 上先运行这个自测。Win7-PE.txt 记录了打包时的静态检查。
 Windows 7 实机结果需在目标设备确认。Windows 7 32 位无法运行本包。
+
+三个从 C 到汇编的例子
+----------------------
+
+  Start.html                     在现代浏览器中打开离线导航
+  LeanAsm-From-C\Win7-Test.cmd      改动生成的 C，观察结果从 22 变成 32
+  LeanAsm-Mathlib-C\Demo.html       把一个字节展开到六个 Mathlib 函数
+  LeanAsm-Add8\Demo.html            点击二进制位，观察进位如何从右向左传递
+
+在 LeanAsm 根目录打开命令提示符，输入 LeanAsm-Add8\Windows\Add8.exe 255 1。
+输出 0 1 代表低八位为 0，进位为 1。加上第三个参数 1 可以再传入一位进位。
+不带参数运行时验证所有 131072 种组合。每个例子也都附有独立自测程序。
+解压后可不使用浏览器直接运行。新版浏览器和 Lean 开发工具链不在 Windows 7 兼容范围内。
 
 从一个定理找到两套汇编
 ----------------------

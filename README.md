@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百二十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百二十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 123 阶段 · 一次解压，运行三组从 C 到机器码的实验
+
+[Windows 离线包](windows/DISTRIBUTION.md)增加 `Start.html`、从 C 编译、Mathlib 字节函数和八位加法器。便携版有 14 组自测，完整版再加 11 组，包含在本机重建两个 Mathlib 模块。解压后可直接运行 `Win7-Test.cmd` 或 `Test-All.cmd`。
+
+[独立校验器](windows/VERIFY.md)支持校验压缩包、整个解压目录、汇编文件或 EXE 和 DLL。程序由两份汇编目标链接，可用包内的三个工具重新组装并比较机器码。第 123 阶段发布清单和程序源码分开保存，见[固定记录](windows/verify-packages.json)。
 
 ## 第 122 阶段 · 把 Mathlib 的异或与进位编成八位加法器
 

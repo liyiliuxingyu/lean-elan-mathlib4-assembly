@@ -101,6 +101,28 @@ BOOTSTRAP = "LeanAsm-Bootstrap/"
 BOOT_INDEX = "8eee38f200bea9570f2477ebd38e3f34029dc1847550fb6a56f9fc3081782294"
 
 
+# Optional, pinned packages built directly from Lean's generated C.
+# Each digest covers sorted SHA256SUMS.txt rows relative to that kit.
+C_KITS = {
+    "LeanAsm-From-C/": (24, "95eda58a6a17bda877a90764c95eeaf22a50ac79155803e49ec885aa76f6b294"),
+    "LeanAsm-Mathlib-C/": (63, "49bd42579419410645655b0b2049e7534d33a5f4185639be0d164f26057d0e29"),
+    "LeanAsm-Add8/": (55, "d063f7b1c8dc7ab1040c3b28237b7e4303b20a25453a5ac21470b1c16c9fca47"),
+}
+
+
+def c_inventory(files, required=False):
+    """Accept legacy archives or check all three separately built examples."""
+    if not required and "Start.html" not in files and not any(k.startswith(tuple(C_KITS)) for k in files):
+        return
+    require("Start.html" in files, "missing example index")
+    for prefix, (size, pin) in C_KITS.items():
+        subset = {k[len(prefix):]: h for k, h in files.items() if k.startswith(prefix)}
+        found = subset.pop(LIST, None)
+        require(len(subset) == size and found == pin, "missing or changed examples in " + prefix)
+        text = "".join(f"{v}  {k}\n" for k, v in sorted(subset.items())).encode()
+        require(hashlib.sha256(text).hexdigest() == pin, "example digest mismatch in " + prefix)
+
+
 def bootstrap_inventory(files):
     """Keep the three-seed experiment intact, including the non-executable inputs."""
     local = {k[len(BOOTSTRAP):]: h for k, h in files.items() if k.startswith(BOOTSTRAP)}
@@ -130,6 +152,7 @@ def bootstrap_inventory(files):
 def native_inventories(files):
     """Check the nested manifests against the source profiles and shipped tools."""
     bootstrap_inventory(files)
+    c_inventory(files)
     if REBUILD + "ElanRebuild.exe" in files:
         import elan_rebuild as elan
         entries = {k[len(REBUILD):]: v for k, v in files.items() if k.startswith(REBUILD)}

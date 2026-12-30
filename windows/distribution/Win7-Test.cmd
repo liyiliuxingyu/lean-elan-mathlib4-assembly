@@ -30,19 +30,22 @@ ver
 ver >"%log%"
 echo LeanAsm / Windows x64 / offline test
 echo Report in "%CD%\%log%"
-call :one "[1/11] Assembly desktop, compiler and linker" "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[2/11] Windows COFF tool" "LeanInspect-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[3/11] Linux ELF tool" "LeanELF-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[4/11] ZIP search, verify and extract" "LeanModule-Windows-x64" "Win7-Test.cmd" || goto failed
-call :one "[5/11] 125 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
-call :one "[6/11] Mathlib.Data.UInt on both targets" "." "Test-Mathlib.cmd" || goto failed
-call :one "[7/11] UInt64 assembly edit and executable" "." "Test-UInt64.cmd" || goto failed
-call :one "[8/11] UInt64 interval and 32 native executions" "LeanAsm-Window" "Test-Window.cmd" || goto failed
-call :one "[9/11] Proof history and wrong input" "LeanAsm-Kernel" "Win7-Test.cmd" || goto failed
-call :one "[10/11] Theorem index and saved diagnostics" "LeanAsm-Theorems" "Win7-Test.cmd" || goto failed
-call :one "[11/11] Two generations of 38 assembly programs" "LeanAsm-Assembly-Build" "Win7-Test.cmd" || goto failed
-echo PASS - eleven portable checks on this computer.
-echo PASS - eleven portable checks on this computer. >>"%log%"
+call :one "[1/14] Assembly desktop, compiler and linker" "LeanAsm-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[2/14] Windows COFF tool" "LeanInspect-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[3/14] Linux ELF tool" "LeanELF-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[4/14] ZIP search, verify and extract" "LeanModule-Windows-x64" "Win7-Test.cmd" || goto failed
+call :one "[5/14] 125 proof results" "LeanAsm-Examples" "Test-Examples.cmd" || goto failed
+call :one "[6/14] Mathlib.Data.UInt on both targets" "." "Test-Mathlib.cmd" || goto failed
+call :one "[7/14] UInt64 assembly edit and executable" "." "Test-UInt64.cmd" || goto failed
+call :one "[8/14] UInt64 interval and 32 native executions" "LeanAsm-Window" "Test-Window.cmd" || goto failed
+call :one "[9/14] Proof history and wrong input" "LeanAsm-Kernel" "Win7-Test.cmd" || goto failed
+call :one "[10/14] Theorem index and saved diagnostics" "LeanAsm-Theorems" "Win7-Test.cmd" || goto failed
+call :one "[11/14] Two generations of 38 assembly programs" "LeanAsm-Assembly-Build" "Win7-Test.cmd" || goto failed
+call :one "[12/14] Lean-generated C to native UInt64" "LeanAsm-From-C" "Win7-Test.cmd" || goto failed
+call :one "[13/14] Mathlib byte table from six exports" "LeanAsm-Mathlib-C" "Win7-Test.cmd" || goto failed
+call :one "[14/14] Mathlib 8-bit adder, all inputs" "LeanAsm-Add8" "Win7-Test.cmd" || goto failed
+echo PASS - fourteen portable checks on this computer.
+echo PASS - fourteen portable checks on this computer. >>"%log%"
 set "rc=0"
 goto done
 :failed

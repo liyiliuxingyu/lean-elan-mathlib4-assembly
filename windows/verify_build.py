@@ -35,30 +35,64 @@ def records(meta):
     basic = {"archive", "bytes", "label", "sha256"}
     kits = basic | {"folder", "manifest", "files", "sources", "paired", "list_bytes", "list_sha256"}
     for i, item in enumerate(meta["packages"]):
-        require(item.keys() in (basic, kits) and re.fullmatch(r"[-A-Za-z0-9.]+", item["archive"])
+        require(item.keys() in (basic, kits, kits | {"programs"}) and re.fullmatch(r"[-A-Za-z0-9.]+", item["archive"])
                 and re.fullmatch(r"[-a-zA-Z0-9. ]{1,64}", item["label"]), "invalid archive entry")
         label = f"package{i}"
         lines.append(label + ": .asciz " + json.dumps(item["label"]))
         row("archives", label, item["bytes"], item["sha256"])
-        if item.keys() == kits:
+        if "manifest" in item:
             paths = {"LeanAsm": "SHA256SUMS.txt", "Lean-Rebuild": "SHA256SUMS",
                      "Elan-Rebuild": "SHA256SUMS.txt"}
+            for kit in ("LeanAsm-From-C", "LeanAsm-Mathlib-C", "LeanAsm-Add8"):
+                paths[kit] = "SHA256SUMS.txt"
+            programs = item.get("programs", 0)
+            require(type(programs) is int and 0 <= programs < 2**31 and
+                    ("programs" not in item or programs > 0), "invalid program count")
             require(item["folder"] in paths and paths[item["folder"]] == item["manifest"] and
-                    item["paired"] is (item["folder"] == "LeanAsm") and
+                    type(item["paired"]) is bool and (not item["paired"] or item["folder"] == "LeanAsm") and
                     all(type(item[k]) is int for k in ("sources", "files", "list_bytes")) and
-                    0 < item["sources"] <= item["files"] and
+                    0 < item["sources"] <= item["files"] and programs + item["sources"] <= item["files"] and
                     68 * item["files"] <= item["list_bytes"] <= 16 << 20,
                     "invalid directory entry")
             row("manifests", label, item["list_bytes"], item["list_sha256"],
-                item["files"], item["sources"], int(item["paired"]),
+                item["files"], item["sources"], int(item["paired"]) | (programs << 1),
                 1 if item["manifest"].endswith(".txt") else 2)
     for name, entries in groups.items():
         lines.extend([".balign 8", name + ":", *entries, ".zero 64"])
     return "\n".join(lines) + "\n"
 
 
-def build(output, catalog):
+def confirm_native(folder, binary, tools, native):
+    """Round trip both x64 objects and check the complete PE against GNU ld."""
+    native.mkdir(parents=True)
+    checks = []
+    objects = []
+    for name in ("verify", "hash"):
+        original = folder/(name+".o")
+        assembly = native/(name+".s")
+        copy = native/(name+".o")
+        before = original.read_bytes()
+        subprocess.run([tools/"lean-object.exe", "--image", original, assembly], check=True)
+        subprocess.run([tools/"lean-assemble.exe", "--expect", digest(before), assembly, copy], check=True)
+        require(copy.read_bytes() == before, "different object " + name)
+        checks.append(name+" "+digest(before)+"\n")
+        objects.append(copy)
+    rebuilt = native/PROGRAM
+    subprocess.run([tools/"lean-link.exe", "--expect", digest(binary), "win_start", rebuilt, *objects],
+                   check=True)
+    require(rebuilt.read_bytes() == binary, "different native checker")
+    (native/"OBJECTS.txt").write_bytes("".join(checks).encode())
+    (native/"IMAGE.txt").write_bytes((digest(binary)+"\n").encode())
+    print("PASS - native verifier rebuilt from two x86-64 assembly files")
+
+
+def build(output, catalog, *, tools=None, native=None):
     table = records(catalog)
+    require((tools is None) == (native is None), "provide --tools and --native together")
+    if native is not None:
+        require(not native.exists() and not native.is_symlink(), "use a new native folder")
+        require(output != native and not output.is_relative_to(native), "separate outputs")
+        tools = tools.resolve(strict=True)
     require(not output.exists(), "use a new file for the checker")
     output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
@@ -70,7 +104,7 @@ def build(output, catalog):
             subprocess.run(["as", "--64", source, "-o", name + ".o"], cwd=folder, check=True)
         subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.1",
                         "--major-os-version", "6", "--minor-os-version", "1",
-                        "--dynamicbase", "--nxcompat", "--disable-high-entropy-va",
+                        "--stack", "33554432,4194304", "--dynamicbase", "--nxcompat", "--disable-high-entropy-va",
                         "--no-insert-timestamp", "-s", "-e", "win_start",
                         "verify.o", "hash.o", "-lkernel32", "-lshell32", "-o", PROGRAM],
                        cwd=folder, check=True)
@@ -78,6 +112,8 @@ def build(output, catalog):
         kind, imports = inspect(data)
         require(kind == "console" and set(imports) == {"kernel32.dll", "shell32.dll"},
                 "unexpected verification program")
+        if native is not None:
+            confirm_native(folder, data, tools, native)
         with output.open("xb") as fp:
             fp.write(data)
         require(output.read_bytes() == data, "checker copy mismatch")
@@ -87,4 +123,8 @@ def build(output, catalog):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, required=True, help="new output EXE")
-    build(p.parse_args().out.resolve(), json.loads(PROFILE.read_bytes()))
+    p.add_argument("--tools", type=Path, help="directory with the three native assembly tools")
+    p.add_argument("--native", type=Path, help="new directory for assembly sources, objects and the PE")
+    args = p.parse_args()
+    build(args.out.resolve(), json.loads(PROFILE.read_bytes()), tools=args.tools,
+          native=args.native.resolve() if args.native else None)

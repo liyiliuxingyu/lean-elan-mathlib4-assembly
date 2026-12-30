@@ -31,18 +31,20 @@ ver
 ver >"%log%"
 echo LeanAsm / Windows x64 / offline test
 echo Report in "%CD%\%log%"
-call :one "[1/10] Portable tests for Windows x64" "." "Win7-Test.cmd" || goto failed
-call :one "[2/10] Lean 4.39, Mathlib and Lake" "Lean-4.39" "Offline-Test.cmd" || goto failed
-call :one "[3/10] Studio and C compiler" "Lean-Builder" "Builder-Test.cmd" || goto failed
-call :one "[4/10] Kernel replay" "Kernel-Replay" "Replay-Test.cmd" || goto failed
-call :one "[5/10] Elan and local toolchain" "Elan-4.2.4" "Elan-Test.cmd" || goto failed
-call :one "[6/10] Rebuild from three tools and compare proof and code" "." "Test-Bootstrap.cmd" || goto failed
-call :one "[7/10] Real Lean module to C and two native targets" "Nat-Routes" "Rebuild.cmd" || goto failed
-call :one "[8/10] Two routes to native code" "." "Compare-Routes.cmd" || goto failed
-call :one "[9/10] Proof erasure with Mathlib" "Proof-Lab" "Test-Erasure.cmd" || goto failed
-call :one "[10/10] Interval via Lean and generated C" "LeanAsm-Window" "Test-Window-Full.cmd" || goto failed
-echo PASS - all twenty checks on this computer.
-echo PASS - all twenty checks on this computer. >>"%log%"
+call :one "[1/12] Portable tests for Windows x64" "." "Win7-Test.cmd" || goto failed
+call :one "[2/12] Lean 4.39, Mathlib and Lake" "Lean-4.39" "Offline-Test.cmd" || goto failed
+call :one "[3/12] Studio and C compiler" "Lean-Builder" "Builder-Test.cmd" || goto failed
+call :one "[4/12] Kernel replay" "Kernel-Replay" "Replay-Test.cmd" || goto failed
+call :one "[5/12] Elan and local toolchain" "Elan-4.2.4" "Elan-Test.cmd" || goto failed
+call :one "[6/12] Rebuild from three tools and compare proof and code" "." "Test-Bootstrap.cmd" || goto failed
+call :one "[7/12] Real Lean module to C and two native targets" "Nat-Routes" "Rebuild.cmd" || goto failed
+call :one "[8/12] Two routes to native code" "." "Compare-Routes.cmd" || goto failed
+call :one "[9/12] Proof erasure with Mathlib" "Proof-Lab" "Test-Erasure.cmd" || goto failed
+call :one "[10/12] Interval via Lean and generated C" "LeanAsm-Window" "Test-Window-Full.cmd" || goto failed
+call :one "[11/12] Rebuild Mathlib.Data.UInt, C and both native targets" "LeanAsm-Mathlib-C" "Full.cmd .." || goto failed
+call :one "[12/12] Rebuild Mathlib.Data.Bool.Basic and verify all sums" "LeanAsm-Add8" "Full.cmd .." || goto failed
+echo PASS - all 25 checks on this computer.
+echo PASS - all 25 checks on this computer. >>"%log%"
 set "rc=0"
 goto done
 :failed

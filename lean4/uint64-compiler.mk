@@ -31,3 +31,20 @@ test-uint64-bit-matrix: $(runtime)/lean-u64-compile
 .PHONY: test-uint64-control-matrix
 test-uint64-control-matrix: $(runtime)/lean-u64-compile
 	python3 tests/uint64/bit-matrix.py "$<" "$(LEAN)" --control
+
+# Optional standalone reader. No C frontend or C library is linked in.
+.PHONY: c-u64 test-c-u64
+c-u64: $(runtime)/lean-c-u64
+
+$(runtime)/c-u64-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 --defsym U64_FROM_C=1 -o "$@" "$<"
+
+$(runtime)/c-u64-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4/uint64-decode.inc lean4/uint64-assemble.inc lean4/uint64-program.inc linux/uint64-image.inc linux/uint64-format.inc lean/frontend/defs.inc lean4/uint64-c.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend -I lean4 -I linux --defsym U64_FROM_C=1 -o "$@" "$<"
+
+$(runtime)/lean-c-u64: $(runtime)/c-u64-main.o $(runtime)/c-u64-compiler.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
+
+test-c-u64: $(runtime)/lean-c-u64 $(runtime)/lean
+	test -n "$(C_SAMPLE)" || { echo "Use C_SAMPLE=<exported reference folder>" >&2; exit 2; }
+	python3 -B tests/uint64/from-c/c_output.py "$<" "$(runtime)/lean" --scratch "$(output)" --sample "$(C_SAMPLE)"

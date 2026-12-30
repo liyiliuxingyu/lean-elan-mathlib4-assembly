@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Build the standalone Windows reader for a Lean-generated UInt64 function."""
+import argparse
+from hashlib import sha256
+import os
+from pathlib import Path
+
+import audit
+from build import ROOT, coff, run
+
+
+def require(value, why):
+    if not value:
+        raise ValueError(why)
+
+
+def digest(file):
+    return sha256(file.read_bytes()).hexdigest()
+
+
+def build(folder, prefix, native):
+    folder.mkdir(parents=True)
+    units = []
+    for name in ["windows/system", "lean/frontend/main", "lean4/uint64-compiler"]:
+        src = ROOT / (name + ".s")
+        obj = folder / (src.stem + ".o")
+        asm = obj.with_suffix(".s")
+        flags = ["--defsym", "WIN64=1"]
+        if name == "windows/system":
+            asm.write_bytes(src.read_bytes().replace(b"\r\n", b"\n"))
+        else:
+            if name == "lean/frontend/main":
+                flags.extend(["--defsym", "U64_COMPILER=1"])
+            flags.extend(["--defsym", "U64_FROM_C=1"])
+            asm.write_bytes(("\n".join(coff(src)) + "\n").encode())
+        run(prefix + "as", "--64", "-I", ROOT/"mathlib4", "-I", ROOT/"windows",
+            "-I", ROOT, *flags, "-o", obj, asm, cwd=ROOT)
+        units.append(obj)
+    target = folder/"lean-c-u64.exe"
+    run(prefix + "ld", "-m", "i386pep", "--subsystem", "console:6.1",
+        "--major-os-version", "6", "--minor-os-version", "1", "--stack", "33554432,4194304",
+        "--no-insert-timestamp", "--dynamicbase", "--nxcompat", "--disable-high-entropy-va",
+        "-s", "-e", "win_start", "-o", target, *units, "-lkernel32", "-lshell32", "-lbcrypt",
+        cwd=folder)
+    audit.inspect(target.read_bytes())
+    print("GNU link", digest(target))
+    if native is None:
+        return
+    # Use only the existing assembly toolchain for the second build.
+    sources, second = folder/"Sources", folder/"Native"
+    sources.mkdir()
+    second.mkdir()
+    records = []
+    rebuilt = []
+    for item in units:
+        text = sources/item.with_suffix(".s").name
+        obj = second/item.name
+        run(native/"lean-object.exe", "--image", item, text)
+        run(native/"lean-assemble.exe", "--expect", digest(item), text, obj)
+        require(obj.read_bytes() == item.read_bytes(), item)
+        records.append(item.stem + " " + digest(item) + "\n")
+        rebuilt.append(obj)
+    result = second/target.name
+    run(native/"lean-link.exe", "--expect", digest(target), "win_start", result, *rebuilt)
+    require(target.read_bytes() == result.read_bytes(), result)
+    (sources/"OBJECTS.txt").write_bytes("".join(records).encode("ascii"))
+    (sources/"IMAGE.txt").write_bytes((digest(result) + "\n").encode("ascii"))
+    print("PASS - three COFF files and lean-c-u64.exe rebuilt with the assembly tools")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", required=True, type=Path, help="new folder")
+    p.add_argument("--prefix", default="" if os.name == "nt" else "x86_64-w64-mingw32-")
+    p.add_argument("--tools", type=Path, help="Windows bin directory built with --tests --with-linker")
+    a = p.parse_args()
+    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None)

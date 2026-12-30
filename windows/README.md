@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 120 阶段新增[直接读取生成的 C](../lean4/FROM-C.md)的汇编程序。解压 `LeanAsm-From-C.zip` 后双击 `Win7-Test.cmd`。脚本重建读取器，比较改动前后的汇编、目标文件和可执行文件。支持 1 至 6 个 UInt64 参数的直线计算。
+
 第 119 阶段的[离线包](DISTRIBUTION.md)把便携工具、定理索引、证明实验和从汇编重建工具的测试合在一起。Windows 7 x64 先用便携版 `Win7-Test.cmd`。现代 Windows 完整版的 `Test-All.cmd` 还会重建 Lean、Lake 和 Elan，编译真实 Lean 模块，对照 Windows 和 Linux 目标文件。
 
 第 118 阶段可用三个随包程序[从汇编重建 Lean、Lake 和 Elan](BOOTSTRAP.md)。在现代 Windows x64 解压 `LeanAsm-Bootstrap.zip` 后双击 `Build.cmd`，完整运行还会编译一个 Lean 示例并核对两版证明。想先验证工具，可执行 `Build.cmd --tools`。Windows 7 x64 请用单独的便携构建。

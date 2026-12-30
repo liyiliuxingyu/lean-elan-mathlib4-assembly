@@ -49,7 +49,9 @@
 .Lshstr_name: .asciz ".shstrtab"
 .Lstack_name: .asciz ".note.GNU-stack"
 .Lnames_end:
-    .zero (16-((.-.Lhdr) & 15)) & 15
+.if (.-.Lhdr) & 15
+    .zero 16-((.-.Lhdr) & 15)
+.endif
 .Lelf_end:
 .equ HEADER_SIZE,.Lelf_end-.Lhdr
 

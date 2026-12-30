@@ -130,7 +130,11 @@ binary_ops:
     binary_op 75, shl_op
     binary_op 75, shr_op
 hex: .ascii "0123456789abcdef"
+.ifdef U64_FROM_C
+write_failure: .ascii "lean-c-u64: output error\n"
+.else
 write_failure: .ascii "lean-u64-compile: output error\n"
+.endif
 .equ WRITE_FAILURE_LEN, .-write_failure
 
 .text
@@ -142,6 +146,9 @@ check_file:
     push r15
     lea rsi, [rip+preamble]
     call emit_text
+.ifdef U64_FROM_C
+    call .Lcu_function
+.else
 .definition:
     expect T_DEF
     cmp dword ptr [rip+token], T_ID
@@ -217,6 +224,7 @@ check_file:
     je .definition
     cmp dword ptr [rip+token], T_EOF
     jne fail_syntax
+.endif
     lea rsi, [rip+export_last]
     call emit_text
 .ifdef WIN64
@@ -273,6 +281,9 @@ check_file:
     syscall
 .size check_file, .-check_file
 
+.ifdef U64_FROM_C
+.include "uint64-c.inc"
+.else
 # Parse left-associative binary operators at or above the precedence in EDI.
 # Return how the result obtains its type, for checking shift operands. Calls,
 # ascriptions and variables have type UInt64 independently of their context.
@@ -878,6 +889,8 @@ parse_atom:
     call next_token
     pop rax
     ret
+
+.endif
 
 emit_symbol:
     push rdx

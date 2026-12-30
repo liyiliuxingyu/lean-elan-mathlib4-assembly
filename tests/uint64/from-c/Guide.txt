@@ -1,0 +1,42 @@
+从 Lean 生成的 C 到可运行的机器码
+
+Windows x64 双击 Win7-Test.cmd。首次建议用可写的短路径。
+Linux x86-64 解压后运行 sh Test-C.sh。
+两边都只用随包的程序和系统命令，结果放在新的 Check- 开头的目录。
+Windows 7 x64 请在目标机器运行自测。静态检查记录见 Windows\Win7-PE.txt。
+发生错误时保留生成目录和提示信息。目录名冲突时请重试。
+
+先看 Example\Arith.lean 和 Example\Arith.c。C 文件由对应的 Lean 4.39 生成。
+    def mix (x y : UInt64) : UInt64 := (x - y) * 3 + x
+
+在 Windows 命令提示符中进入本目录，使用尚未占用的文件名。
+    Windows\lean-c-u64.exe --asm l_mix Example\Arith.c > Code.s
+    Windows\lean-c-u64.exe --object l_mix Example\Arith.c Direct.o
+    Windows\lean.exe --disassemble-u64-o Direct.o > Recovered.s
+    Windows\lean.exe --assemble-u64 Recovered.s Rebuilt.o
+    fc /b Direct.o Rebuilt.o
+    Windows\lean.exe --link-u64-o Rebuilt.o Result.exe
+    Result.exe 7 2
+
+输入 7 和 2，先减得 5，乘 3 再加 7 得到 22。
+在 Example\Changed.c 的 l_mix 中，只有 v___x_4_ 的值由 3ULL 改成了 5ULL。
+    Windows\lean-c-u64.exe --program l_mix Example\Changed.c Changed.exe
+    Changed.exe 7 2
+
+新结果是 32。打开 Check- 目录下 Mix 和 Changed 中的 Code.s，
+搜索 movabs，比较立即数。两个目录都包含原目标文件和从汇编重建的目标文件。
+还可以查看 Six 和 Quotient 的六参数运算、除法及除零行为。
+Linux 下可用 Linux/lean-c-u64 与 Linux/lean 运行同样的选项，示范见 Test-C.sh。
+
+Windows 自测会先用随包汇编工具从 Sources 中的三份汇编重建 C 读取器，逐字节核实结果。
+Sources 中的 .s 来自已有 COFF 文件的可重组表示。手写解析逻辑见仓库 lean4/uint64-c.inc。
+Windows\lean.exe 是手写汇编工具。若要重新生成 Arith.c，需另用配套的完整 Lean 4.39。
+Oracle.lean 在完整 Lean 上计算了 64 组参数。Expected.txt 每行 13 列，与文件中函数顺序一致。
+
+支持一至六个 UInt64 参数、十二种基础运算、无分支的局部赋值和单一返回值。
+读取可信的固定版本输出，按名称选一个未装箱函数，不处理通用 C、宏、其他用户函数和证明。
+导出名统一为 lean_u64_eval，当前目标为本机。目标文件和 EXE 不包含可供原样还原的 Lean 证明。
+若要用其他程序调用，请注意 Windows x64 与 Linux System V AMD64 的调用约定不同。
+所有校验都在同一目标上进行。只对随包示例和可信文件运行。
+
+https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly

@@ -1,5 +1,7 @@
 # 从 Lean 的 UInt64 定义编译到 x86-64
 
+如需从 Lean 生成的 C 开始，请用独立的 [lean-c-u64](FROM-C.md)。以下路线直接读取 Lean 定义。
+
 `lean-u64-compile [FILE|-]` 从文件或标准输入读取一组按依赖顺序排列的 Lean 定义，将 GNU x86-64 汇编写到标准输出。解析、局部变量解析、常量转换和机器指令选择均由本仓库的手写汇编执行。Linux 上最后一个定义对应的函数以 `lean_u64_eval` 导出，接受 System V AMD64 ABI 的 0 至 6 个 UInt64 参数，用 RAX 返回 UInt64。该入口可以直接同汇编调用程序链接，无需 Lean 运行时。
 
 ```sh

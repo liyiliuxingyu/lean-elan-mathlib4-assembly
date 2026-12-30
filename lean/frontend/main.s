@@ -16,9 +16,19 @@ digits: .skip 32
 
 .section .rodata
 .ifdef U64_COMPILER
+.ifdef U64_FROM_C
+usage:
+    .ascii "Usage: lean-c-u64 --asm l_name INPUT.c\n"
+    .ascii "       lean-c-u64 --object l_name INPUT.c OUTPUT.o\n"
+    .ascii "       lean-c-u64 --program l_name INPUT.c OUTPUT\n"
+    .asciz "Use - for stdin or redirected output. Only straight-line Lean UInt64 exports are supported.\n"
+io_msg: .asciz "lean-c-u64: input error\n"
+prefix: .asciz "lean-c-u64:"
+.else
 usage: .asciz "usage: lean-u64-compile [FILE|-]\n"
 io_msg: .asciz "lean-u64-compile: input error\n"
 prefix: .asciz "lean-u64-compile:"
+.endif
 .else
 .ifdef CORE_CHECK
 usage: .asciz "usage: lean-core-check [FILE|-]\n"
@@ -61,11 +71,28 @@ _start:
     mov [rip + stack_floor], rax
     mov qword ptr [rip + fuel], 8000000
     xor ebx, ebx
+.ifdef U64_FROM_C
+    mov rdi, rsp
+    call cu64_options
+    cmp rdi, -1
+    jne .Lcu_check_arg
+    mov eax, 1
+    mov edi, 1
+    lea rsi, [rip+usage]
+    mov edx, io_msg-usage-1
+    syscall
+    xor edi, edi
+    jmp .exit
+.Lcu_check_arg:
+    test rdi, rdi
+    jz .usage
+.else
     cmp qword ptr [rsp], 1
     je .read_init
     cmp qword ptr [rsp], 2
     jne .usage
     mov rdi, [rsp + 16]
+.endif
     cmp byte ptr [rdi], '-'
     jne .open
     cmp byte ptr [rdi + 1], 0
@@ -140,8 +167,10 @@ from_buffer:
 .endif
 .endif
     mov [rip + source_end], r12
+.ifndef U64_FROM_C
     call init_words
     call next_token
+.endif
 .ifdef LEAN_COMMAND
     # A file beginning with theorem uses the proposition/tactic frontend.
     # All other inputs follow the native Expr frontend with no fallback.

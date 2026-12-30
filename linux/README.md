@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 120 阶段新增[直接读取生成的 C](../lean4/FROM-C.md)的汇编程序。运行 `make -C linux c-u64` 构建，在 `LeanAsm-From-C.zip` 解压目录运行 `sh Test-C.sh` 核对四个 ELF 程序。
+
 第 117 阶段的[序关系证明实验](../tests/v5/HISTORY.md)增加 `Nat.le_trans` 和 `Nat.succ_lt_succ` 等 302 个通过项。解压 `LeanAsm-Kernel.zip` 后执行 `sh Test-Kernel.sh`，用两版手写检查器复验相同的证明分片。另可用[定理查询程序](../tests/export/LOOKUP.md)查看三版离线结果。
 
 第 115 阶段在两端共用新的 x64 指令和 COFF 扩展重定位检查。Linux 下可用 `python3 tests/export/self_image_check.py /path/to/bin/lean-object /path/to/bin/lean-assemble` 复验。也可以用同一批[Windows 工具的汇编](../windows/SELF-REBUILD.md)测试跨平台重组，Linux 端只读取和写入 COFF 文件。

@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百一十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百二十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 120 阶段的复验
+
+1. 按[从 C 编译](lean4/FROM-C.md)在 Windows 重新生成 C 和参考答案，用 GNU 与手写链接器比较三个目标文件和最终 PE。Linux 上用同一份样例独立构建，核对 832 组结果、75 个反例及原有编译器测试。
+2. 用 `LeanAsm-From-C.zip` 分别运行 `Win7-Test.cmd` 和 `sh Test-C.sh`。验证乘数由 3 改为 5 时，结果从 22 变成 32。Windows 7 x64 仍待目标机运行。
+3. 扩展前先检查真实 Mathlib 生成的函数签名和控制流，保留反例和独立的官方参考值。不要把一段可执行的机器码视为定理验证结果。
 
 ## 第 119 阶段的复验
 

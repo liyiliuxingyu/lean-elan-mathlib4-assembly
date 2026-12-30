@@ -107,20 +107,25 @@ cu64_options:
     jne .Lcu_usage
     mov rdi, -1
     ret
+.ifdef C_PAIR
+.equ .Lcu_argc, 5
+.else
+.equ .Lcu_argc, 4
+.endif
 .Lcu_modes:
-    cmp qword ptr [r8], 4
+    cmp qword ptr [r8], .Lcu_argc
     jb .Lcu_usage
     mov rdi, [r8+16]
     lea rsi, [rip+.Lcu_asm]
     call .Lcu_arg_eq
     jne .Lcu_binary
-    cmp qword ptr [r8], 4
+    cmp qword ptr [r8], .Lcu_argc
     jne .Lcu_usage
     jmp .Lcu_input
 .Lcu_binary:
-    cmp qword ptr [r8], 5
+    cmp qword ptr [r8], .Lcu_argc+1
     jne .Lcu_usage
-    mov rdi, [r8+40]
+    mov rdi, [r8+(.Lcu_argc+1)*8]
     cmp byte ptr [rdi], 0
     je .Lcu_usage
     mov [rip+native_object_path], rdi
@@ -132,9 +137,17 @@ cu64_options:
     lea rsi, [rip+.Lcu_prog]
     call .Lcu_arg_eq
     jne .Lcu_usage
-    mov rdi, [r8+40]
+    mov rdi, [r8+(.Lcu_argc+1)*8]
     mov [rip+native_program_path], rdi
 .Lcu_input:
+.ifdef C_PAIR
+    mov rdi, [r8+40]
+    cmp byte ptr [rdi], 0
+    je .Lcu_usage
+    cmp word ptr [rdi], 45
+    je .Lcu_usage
+    mov [rip+pair_path], rdi
+.endif
     mov rsi, [r8+24]
     mov [rip+.Lcu_name], rsi
     xor ecx, ecx
@@ -194,9 +207,29 @@ cu64_options:
 # Locate the two line-leading canonical headers without treating any
 # input substring as a command. Refuse ambiguous headers, NUL, comments
 # spanning lines and C line splices. R12 advances, R13 is one past EOF.
+.ifdef C_PAIR
+.include "c-pair.inc"
+.endif
 .Lcu_locate:
+.ifdef C_PAIR
+    mov qword ptr [rip+.Lpx_proto], 0
+.endif
     lea r12, [rip+source]
     mov r13, [rip+source_end]
+.Lcu_header:
+.ifdef C_PAIR
+    # Windows has already stripped a leading BOM from the caller.
+.ifdef WIN64
+    cmp r13, [rip+source_end]
+    je 1f
+.endif
+    cmp word ptr [r12], 0xbbef
+    jne 1f
+    cmp byte ptr [r12+2], 0xbf
+    jne 1f
+    add r12, 3
+1:
+.else
 .ifndef WIN64
     cmp word ptr [r12], 0xbbef
     jne 1f
@@ -204,6 +237,7 @@ cu64_options:
     jne 1f
     add r12, 3
 1:
+.endif
 .endif
     mov rax, r13
     sub rax, r12
@@ -228,6 +262,13 @@ cu64_options:
     mov [rip+token_start], r12
     cmp byte ptr [r12], 35
     je .Lcu_close
+.ifdef C_PAIR
+    cmp byte ptr [r12], 117
+    jne 1f
+    call .Lpx_plain
+    jmp .Lcu_next_line
+1:
+.endif
     mov rax, r13
     sub rax, r12
     mov rcx, [rip+.Lcu_n]
@@ -313,10 +354,14 @@ cu64_options:
     call .Lcu_block
     cmp r12, r13
     jne fail_syntax
+.ifdef C_PAIR
+    jmp .Lpx_end
+.else
     cmp qword ptr [rip+.Lcu_body], 0
     je fail_syntax
     mov r12, [rip+.Lcu_proto]
     ret
+.endif
 
 # Only the fixed Lean 4.39 prologue and trailer are recognized. An
 # extra conditional or a redefinition could change the code selected.

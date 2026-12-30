@@ -100,7 +100,24 @@ $(runtime)/c-flow-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4
 $(runtime)/lean-c-flow: $(runtime)/c-flow-main.o $(runtime)/c-flow-compiler.o
 	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
 
+.PHONY: c-pair
+c-pair: $(runtime)/lean-c-pair
+
+$(runtime)/c-pair-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_FLOW=1 --defsym C_PAIR=1 -o "$@" "$<"
+
+$(runtime)/c-pair-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4/uint64-decode.inc lean4/uint64-assemble.inc lean4/uint64-program.inc linux/uint64-image.inc linux/uint64-format.inc lean/frontend/defs.inc lean4/uint64-c.inc lean4/c-scalar.inc lean4/c-flow.inc lean4/c-pair.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend -I lean4 -I linux --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_FLOW=1 --defsym C_PAIR=1 -o "$@" "$<"
+
+$(runtime)/lean-c-pair: $(runtime)/c-pair-main.o $(runtime)/c-pair-compiler.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
+
 .PHONY: test-add8
 test-add8: c-flow scalar-link scalar-images $(runtime)/lean
 	test -n "$(ADDER_C)" && test -n "$(ADDER_ELF)" && test -n "$(ADDER_OUT)" || { echo 'Set ADDER_C, ADDER_ELF and ADDER_OUT' >&2; exit 2; }
 	sh tests/uint64/scalar/adder/linux.sh "$(runtime)" "$(ADDER_C)" "$(ADDER_ELF)" "$(ADDER_OUT)"
+
+.PHONY: test-c-pair
+test-c-pair: c-pair $(runtime)/lean
+	test -n "$(PAIR_OUT)" || { echo 'Set PAIR_OUT to a new directory' >&2; exit 2; }
+	python3 -B tests/uint64/scalar/check_pair_bounds.py "$(runtime)/lean-c-pair" "$(runtime)/lean" --out "$(PAIR_OUT)"

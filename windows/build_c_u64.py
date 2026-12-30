@@ -19,9 +19,11 @@ def digest(file):
     return sha256(file.read_bytes()).hexdigest()
 
 
-def build(folder, prefix, native, scalar=False, flow=False):
+def build(folder, prefix, native, scalar=False, flow=False, pair=False):
+    flow = flow or pair
     scalar = scalar or flow
-    program = "lean-c-flow.exe" if flow else ("lean-c-scalar.exe" if scalar else "lean-c-u64.exe")
+    program = ("lean-c-pair.exe" if pair else "lean-c-flow.exe" if flow else
+               "lean-c-scalar.exe" if scalar else "lean-c-u64.exe")
     folder.mkdir(parents=True)
     units = []
     for name in ["windows/system", "lean/frontend/main", "lean4/uint64-compiler"]:
@@ -39,6 +41,8 @@ def build(folder, prefix, native, scalar=False, flow=False):
                 flags.extend(["--defsym", "C_SCALAR=1"])
             if flow:
                 flags.extend(["--defsym", "C_FLOW=1"])
+            if pair:
+                flags.extend(["--defsym", "C_PAIR=1"])
             asm.write_bytes(("\n".join(coff(src)) + "\n").encode())
         run(prefix + "as", "--64", "-I", ROOT/"mathlib4", "-I", ROOT/"windows",
             "-I", ROOT, *flags, "-o", obj, asm, cwd=ROOT)
@@ -81,7 +85,8 @@ if __name__ == "__main__":
     p.add_argument("--prefix", default="" if os.name == "nt" else "x86_64-w64-mingw32-")
     p.add_argument("--tools", type=Path, help="Windows bin directory built with --tests --with-linker")
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--pair", action="store_true", help="link scalar calls across two modules")
     mode.add_argument("--flow", action="store_true", help="also expand typed local joins")
     mode.add_argument("--scalar", action="store_true", help="support narrow operands and structured branches")
     a = p.parse_args()
-    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.scalar, a.flow)
+    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.scalar, a.flow, a.pair)

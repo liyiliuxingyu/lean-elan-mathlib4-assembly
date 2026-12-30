@@ -118,6 +118,10 @@
     mov rsi, [rip+.Lcu_name]
     mov rdx, [rip+.Lcu_n]
     call .Lsc_visit
+.ifdef C_PAIR
+    cmp dword ptr [rip+.Lpx_used], 1
+    jne fail_scope
+.endif
     pop r13
     pop r12
     ret
@@ -183,7 +187,14 @@
     jne .Lsc_scan
     cmp edx, 4
     jb fail_syntax
-4:  call .Lsc_visit
+4:
+.ifdef C_PAIR
+    push r13
+.endif
+    call .Lsc_visit
+.ifdef C_PAIR
+    pop r13
+.endif
     jmp .Lsc_scan
 
 .Lsc_compile:
@@ -482,6 +493,18 @@
     test rax, rax
     jz fail_syntax
     mov rdx, [rax+32]
+.ifdef C_PAIR
+    mov rcx, [rip+token_start]
+    mov [rip+error_pos], rcx
+    cmp r13, [rax+56]
+    je 6f
+    cmp r13, [rip+source_end]
+    jne fail_scope
+    cmp byte ptr [rax+54], 1
+    jne fail_scope
+    mov dword ptr [rip+.Lpx_used], 1
+6:
+.endif
     cmp rdx, [rip+definition_count]
     jae fail_syntax
     push r14

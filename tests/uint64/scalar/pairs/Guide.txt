@@ -1,0 +1,48 @@
+LeanAsm   /   跨文件调用   /   第 126 阶段
+
+请把 ZIP 完整解压到新的可写目录。便携自测不需要 Lean、Python 或网络。
+Windows x64 双击 Win7-Test.cmd，也可从命令提示符运行 Win7-Test.cmd --batch。
+Linux x86-64 先运行 sha256sum -c SHA256SUMS.txt，再运行 sh Test-Pairs.sh。
+每次在新建的 Check- 目录中保存汇编、目标文件、可执行程序和 Report.txt。
+Windows 7 x64 只做了静态兼容检查，仍需在目标机验证。请只运行可信副本。
+
+一、直接运行
+
+在包根目录打开 Windows 命令提示符，试一试以下程序。
+    Windows\Different.exe 1 2       输出 1，负和正不同
+    Windows\Different.exe 2 2       输出 0，两者相同
+    Windows\Nonzero.exe 0           输出 0
+    Windows\TraceFailure.exe 1      输出 1
+    Windows\TraceSuccess.exe 2      输出 0
+
+Linux 使用 ./Linux/Different 1 2 等命令。解压后如果缺少执行权限，运行 chmod +x Linux/*。
+前两种符号判断中 0 表示零，1 表示负，2 表示正。跟踪状态的 0 表示成功，1 表示失败，2 表示异常。
+超出 0 到 2 的字节只用于底层调用约定测试。Cases.tsv 给出每个例子实际编译的函数名。
+
+二、用汇编程序直接编译两个 C 文件中的调用关系
+
+    Windows\lean-c-pair.exe --asm lp_mathlib_List_signVariations___redArg___lam__0 Mathlib\Data\List\SignVariations.c Mathlib\Basic\Sign\Defs.c
+
+用 --object 代替 --asm 并在命令末尾增加一个新文件名，可生成 .o。用 --program 并添加新文件名可生成 EXE。
+程序要求第一个文件里有调用方和完整声明，第二个文件里有类型相符的定义。每个文件不超过 2 MiB。
+两个编译单元之间只允许单向调用。限定于特定 Lean 4.39 后端生成的标量代码。Selected 下放着四个函数和它们需要的被调函数。
+Windows 自测会先用三个汇编工具从 Sources 重建编译器，再编译四例。Linux 自测直接运行静态程序。
+
+三、从原始 Lean 文件复验完整模块
+
+若本包在 Windows 目录下的 Pairs-126 文件夹内，旁边已解压第 123 阶段完整版，运行
+    Full.cmd "..\..\Full-123\LeanAsm"
+也可以传入兼容完整包解压后的 LeanAsm 目录。程序使用自带的 Lean 4.39 和 Clang，在新的 Full- 目录中重建四个模块。
+Modules 下分为 Windows 和 Linux，每个平台有 Message、DefEqAbuse、Defs、SignVariations 四份结果。
+    Direct.o    由 Clang 从整个 C 文件生成，包含符号和重定位等信息。
+    Clang.s     编译器生成的汇编文本，交给配套汇编器可还原同一个 Direct.o。
+    Code.s      从 Direct.o 恢复的本工程汇编格式，保留完整目标文件布局。
+    Listing.txt 可阅读的指令清单，供定位机器码使用。
+程序将 Direct.o、FromCompiler.o、Rebuilt.o 逐字节比较，再从新生成的 C 文件编译四个标量函数。
+编译过程中可能擦除证明。目标文件不能反向恢复 Lean 源文件或证明。
+
+四、记录与许可
+
+Inputs.json、ModuleObjects.json 和 SHA256SUMS.txt 可用于核对随包文件。摘要只提供一致性检查。
+源码和构建说明见 https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly/tree/stage126
+上游 Lean 和 Mathlib 的许可保存在包根目录。

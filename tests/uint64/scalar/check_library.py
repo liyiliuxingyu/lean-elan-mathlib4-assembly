@@ -87,12 +87,13 @@ def run(path, args, code=0, **kwargs):
     return p.stdout
 
 
-def compile_one(row, src, work, tool, driver):
+def compile_one(row, src, work, tool, driver, provider=None):
+    extra = [provider] if provider is not None else []
     name = row["name"]
     calls = [["--asm"], ["--object", "Direct.o"], ["--program", "Native.exe"]]
     for mode, *output in calls:
         accepted = row["status"] == "checked"
-        data = run(work, [tool, mode, name, src, *output], code=0 if accepted else 1)
+        data = run(work, [tool, mode, name, src, *extra, *output], code=0 if accepted else 1)
         if not accepted:
             require(not data and not list(work.iterdir()), name, "failed input left an output")
         elif mode == "--asm":

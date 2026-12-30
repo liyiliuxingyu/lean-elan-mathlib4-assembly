@@ -7,6 +7,13 @@
 source: .skip MAX_SOURCE + 8
 .align 8
 source_end: .quad 0
+.ifdef C_PAIR
+.globl pair_path, pair_source, pair_end
+pair_path: .quad 0
+pair_end: .quad 0
+pair_source: .skip MAX_SOURCE + 8
+.align 8
+.endif
 cursor: .quad 0
 token_start: .quad 0
 error_pos: .quad 0
@@ -19,6 +26,16 @@ digits: .skip 32
 .ifdef U64_FROM_C
 .ifdef C_SCALAR
 .ifdef C_FLOW
+.ifdef C_PAIR
+usage:
+    .ascii "Usage: lean-c-pair --asm NAME INPUT.c PROVIDER.c\n"
+    .ascii "       lean-c-pair --object NAME INPUT.c PROVIDER.c OUTPUT.o\n"
+    .ascii "       lean-c-pair --program NAME INPUT.c PROVIDER.c OUTPUT\n"
+    .asciz "The named scalar export must call a matching export from the second file.\n"
+io_msg: .asciz "lean-c-pair: input error\n"
+prefix: .asciz "lean-c-pair:"
+pair_prefix: .asciz "provider:"
+.else
 usage:
     .ascii "Usage: lean-c-flow --asm NAME INPUT.c\n"
     .ascii "       lean-c-flow --object NAME INPUT.c OUTPUT.o\n"
@@ -26,6 +43,7 @@ usage:
     .asciz "Use - for stdin or redirected output. Read a scalar export with local joins in Lean-generated C.\n"
 io_msg: .asciz "lean-c-flow: input error\n"
 prefix: .asciz "lean-c-flow:"
+.endif
 .else
 usage:
     .ascii "Usage: lean-c-scalar --asm NAME INPUT.c\n"
@@ -187,6 +205,47 @@ from_buffer:
 .endif
 .endif
     mov [rip + source_end], r12
+.ifdef C_PAIR
+    # Keep each input bounded and zero-padded independently. The second
+    # argument here is always a path. Only the caller may come from stdin.
+.Lpair_open:
+    mov rdi, [rip+pair_path]
+    mov eax, 2
+    xor esi, esi
+    xor edx, edx
+    syscall
+    cmp rax, -4
+    je .Lpair_open
+    test rax, rax
+    js .io
+    mov ebx, eax
+    lea r12, [rip+pair_source]
+    mov [rip+token_start], r12
+    lea r13, [r12+MAX_SOURCE+1]
+.Lpair_read:
+    xor eax, eax
+    mov edi, ebx
+    mov rsi, r12
+    mov rdx, r13
+    sub rdx, r12
+    syscall
+    cmp rax, -4
+    je .Lpair_read
+    test rax, rax
+    js .io
+    jz .Lpair_eof
+    add r12, rax
+    cmp r12, r13
+    jb .Lpair_read
+    jmp fail_limit
+.Lpair_eof:
+    mov [rip+pair_end], r12
+    mov edi, ebx
+    mov eax, 3
+    syscall
+    test rax, rax
+    js .io
+.endif
 .ifndef U64_FROM_C
     call init_words
     call next_token
@@ -272,6 +331,15 @@ fail_app:
     lea rdi, [rip + prefix]
     call printz
     lea rax, [rip + source]
+.ifdef C_PAIR
+    lea rcx, [rip+pair_source]
+    cmp rbx, rcx
+    jb 1f
+    lea rdi, [rip+pair_prefix]
+    call printz
+    lea rax, [rip+pair_source]
+1:
+.endif
     mov r13d, 1
     mov r14d, 1
 .scan:

@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 126 阶段增加[跨文件编译](../lean4/PAIRS.md)。从源码运行 `make -C linux c-pair`，从包内执行 `sh Test-Pairs.sh` 或 `./Linux/Different 1 2`。
+
 第 125 阶段的[结构比较](../tests/v5/CONGRUENCE.md)新增 1,081 条通过记录。可在对照实验包中执行 `sh Test-Kernel.sh`。
 
 第 124 阶段的[归约实验](../tests/v5/REDUCTIONS.md)新增 257 条通过项。运行 `make -C linux test-core-keys` 检查冲突与引用释放。在实验包内执行 `sh Test-Kernel.sh`。

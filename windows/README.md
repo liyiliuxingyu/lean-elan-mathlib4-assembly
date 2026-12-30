@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 126 阶段增加[跨文件编译](../lean4/PAIRS.md)。解压 `LeanAsm-Pairs.zip` 后运行 `Win7-Test.cmd`。在包目录下可直接试用 `Windows\Different.exe 1 2`，输出 1。
+
 第 125 阶段的[结构比较](../tests/v5/CONGRUENCE.md)新增 1,081 条通过记录。解压当期 `LeanAsm-Kernel.zip`，双击 `Win7-Test.cmd` 对照两版的结果。
 
 第 124 阶段的[归约实验](../tests/v5/REDUCTIONS.md)单独提供 `LeanAsm-Kernel.zip`。解压后双击 `Win7-Test.cmd`，对比新旧检查器在同一批模块上的结果。第 123 阶段整合包保留旧版程序和索引。

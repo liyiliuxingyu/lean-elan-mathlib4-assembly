@@ -11,14 +11,17 @@ INDICES = {
     "Windows": "639b73427e316a57ee6f4dd80b9af489251fabb57e453248fbc0dd1b7bbf87ac",
     "Linux": "5153454f63a6c8d5e61c5654e825e302f4aa5df722c2fca3226b845be13506d0",
 }
-REPORT = "bded2ba3a4ab741f7a2874c491dc03444b32c1688b7df886dea71cf9dc23ae48"
-CATALOG = "8466ddf6e8c1a073adf498bd0bbd6a1b84a5f6ed64735dcc3dec1b2c6d7fb2a4"
+REPORT = "676e7715f26960e15792c0e25f4685a673d35497e58991552159b1f898cf773e"
+CATALOG = "c009d13bf410f0620340b66643035b019a7df76c64bdc06ecfaad731234834ab"
+HISTORY_REPORT = "bded2ba3a4ab741f7a2874c491dc03444b32c1688b7df886dea71cf9dc23ae48"
+HISTORY_CATALOG = "8466ddf6e8c1a073adf498bd0bbd6a1b84a5f6ed64735dcc3dec1b2c6d7fb2a4"
 ASSOCIATIVE_REPORT = "d334beb9c0559a83fbb91856f13826496a12397b98415ef4d1af8079efeb1360"
 ASSOCIATIVE_CATALOG = "83967017c59eaab23cdbaed394bbc5e5b36e9d2bb92c5db55ec34c0259447764"
 OLD_REPORT = "362722c3cbad70e6e661452a148907dcf7654322455fd267edf582c65764432a"
 OLD_CATALOG = "a63df16adeefe3b744c5ff73a839cc373ae2bff446bed3ab10333054fbf20f3f"
 SNAPSHOTS = {
-    REPORT: (CATALOG, 13739, 51803958),
+    REPORT: (CATALOG, 13996, 51749139),
+    HISTORY_REPORT: (HISTORY_CATALOG, 13739, 51803958),
     ASSOCIATIVE_REPORT: (ASSOCIATIVE_CATALOG, 13437, 51662015),
     OLD_REPORT: (OLD_CATALOG, 13218, 51673073),
 }
@@ -48,7 +51,7 @@ def index(archive, host):
 
 def make(raw, win, linux):
     report = sha256(raw).hexdigest()
-    require(report in SNAPSHOTS, "expected a stage 117, 114 or 110 full import report")
+    require(report in SNAPSHOTS, "expected a stage 124, 117, 114 or 110 full import report")
     require(len(win) == 12120 and win.keys() == linux.keys(), "different module sets")
     seen = set()
     totals = Counter()

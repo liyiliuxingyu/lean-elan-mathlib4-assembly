@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 124 阶段的[归约实验](../tests/v5/REDUCTIONS.md)单独提供 `LeanAsm-Kernel.zip`。解压后双击 `Win7-Test.cmd`，对比新旧检查器在同一批模块上的结果。第 123 阶段整合包保留旧版程序和索引。
+
 第 123 阶段把三个从 C 到机器码的例子并入[离线包](DISTRIBUTION.md)。解压后打开 `Start.html`。本机完整版用 `Test-All.cmd` 执行 25 组检查，便携版用 `Win7-Test.cmd` 执行 14 组检查。移动前后可用[汇编校验器](VERIFY.md)读取整个目录或单独检查 EXE 和 DLL。
 
 第 122 阶段增加[逐位加法器](../lean4/FLOW.md)。在 LeanAsm-Add8 包内运行 `Windows\Add8.exe 255 1` 或双击 `Win7-Test.cmd`。使用现代浏览器打开 `Demo.html` 可以查看每一步。

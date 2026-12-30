@@ -12,6 +12,8 @@ ver >"%out%\Report.txt" || goto failed
 "%tool%" --theorem Theorems.tsv Nat.add_comm >>"%out%\Report.txt" || goto failed
 "%tool%" --theorem Theorems.tsv Nat.le_trans >>"%out%\Report.txt" || goto failed
 "%tool%" --theorem Theorems.tsv Nat.succ_lt_succ >>"%out%\Report.txt" || goto failed
+"%tool%" --theorem Theorems.tsv Nat.pow_pos >>"%out%\Report.txt" || goto failed
+"%tool%" --theorem Theorems.tsv Nat.add_left_comm >>"%out%\Report.txt" || goto failed
 "%tool%" --theorem Theorems.tsv Set.ext >>"%out%\Report.txt" || goto failed
 "%tool%" --prefix Theorems.tsv Bool.bne >>"%out%\Report.txt" || goto failed
 "%tool%" --proofs Theorems.tsv Mathlib.Data.UInt >"%out%\module.txt" || goto failed
@@ -21,6 +23,8 @@ findstr.exe /l /c:"m000655" "%out%\Report.txt" >nul || goto failed
 findstr.exe /b /l /c:"checked	Nat.add_comm" "%out%\Report.txt" >nul || goto failed
 findstr.exe /b /l /c:"checked	Nat.le_trans" "%out%\Report.txt" >nul || goto failed
 findstr.exe /b /l /c:"checked	Nat.succ_lt_succ" "%out%\Report.txt" >nul || goto failed
+findstr.exe /b /l /c:"checked	Nat.pow_pos" "%out%\Report.txt" >nul || goto failed
+findstr.exe /b /l /c:"checked	Nat.add_left_comm" "%out%\Report.txt" >nul || goto failed
 findstr.exe /l /c:"quotient" "%out%\Report.txt" >nul || goto failed
 findstr.exe /l /c:"Bool.bne_assoc" "%out%\Report.txt" >nul || goto failed
 findstr.exe /l /c:"Mathlib.Data.UInt" "%out%\module.txt" >nul || goto failed

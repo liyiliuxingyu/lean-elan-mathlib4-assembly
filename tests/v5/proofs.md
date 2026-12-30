@@ -1,6 +1,6 @@
 # 从 Lean 4.39 分片重新检查定理
 
-要在一台没有安装 Lean 的机器上查看真实定理的检查过程，可先试用[第 117 阶段的独立对照实验](HISTORY.md)，再复查[每个库的完整依赖结果](LIBRARY_RESULTS.tsv)。
+要在一台没有安装 Lean 的机器上查看真实定理的检查过程，可先试用[第 124 阶段的独立对照实验](REDUCTIONS.md)，再复查[每个库的完整依赖结果](LIBRARY_RESULTS.tsv)。
 
 `lean-v5-check` 为指定的定理建立独立的内核对象，检查声明的类型属于 `Prop`，再检查证明是否具有声明的类型。它与检查 4.19 缓存的 `lean-cache-check` 分开构建。两个程序均链接仓库中的[汇编内核](../../lean4/STANDALONE.md)，运行时不需要官方 Lean。
 
@@ -82,6 +82,8 @@ python3 -B tests/v5/proof_corpus.py --checker build/lean4/lean-v5-check --reader
 第 79 阶段支持[可选值、链表与和类型](../core-check/cache.md#可选值、链表与和类型)。全库独立检查 12,120 个模块，77 条通过（SDK 72、Mathlib 5），另 585,727 条暂不支持，0 条拒绝。单模块新增 8 条，包含 `List.brecOn.eq`。六个 Init 模块在单模块模式下通过 67 条。提供完整导入后，六模块的 662 条定理通过 247 条，另 415 条暂不支持，0 条拒绝。新增的 24 条含 `List.cons.inj`、`Option.some.inj` 和 `Sum.nonemptyLeft`。两种设置都保留了上次的通过项，样本存在重叠，应分别统计。
 
 ## 带导入的全库检查
+
+第 124 阶段增加[闭合应用的弱头归约缓存](REDUCTIONS.md)。完整导入图中通过 13,996 条，暂不支持 571,808 条，拒绝 0 条。[新增 257 条](REDUCTIONS.tsv)，其中 Mathlib 新增 90 条。
 
 第 117 阶段增加[序关系递归证明检查](HISTORY.md)。完整导入图中通过 13,739 条，暂不支持 572,065 条，拒绝 0 条。[新增 302 条](HISTORY.tsv)，其中 Mathlib 新增 98 条。下文各阶段保留当时的结果。
 

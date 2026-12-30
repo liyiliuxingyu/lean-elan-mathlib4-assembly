@@ -14,10 +14,18 @@
     .error "invalid cache check visit limit"
 .endif
 .include "lean4/core-cache.inc"
+.include "lean4/core-whnf.inc"
 .macro enter_check
     push rbp
     push r14
     push r15
+.if KW_SLOTS
+    .rept KW_WAYS
+    sub rsp,KW_STRIDE
+    mov qword ptr [rsp],0
+    mov qword ptr [rsp+8],0
+    .endr
+.endif
     # Use equally spaced banks. Touch the stack at intervals below one
     # page on Windows. Only the lowest bank holds the shared environment.
     .rept KC_WAYS
@@ -41,7 +49,7 @@
     mov [rbp+24],r9
     mov [rbp+32],r10                  # checked IX_* table for numbered mode
     # The floor is relative to the caller, unchanged by associativity.
-    lea r14,[rsp+(KC_WAYS-1)*KC_STRIDE-262144]
+    lea r14,[rsp+(KC_WAYS-1)*KC_STRIDE+KW_FRAME-262144]
     mov r15d,100000
     test r10,r10
     jz 1f
@@ -49,6 +57,9 @@
 1:
 .endm
 .macro leave_check
+.if KW_SLOTS
+    call .Lkw_clear
+.endif
     # The cleanup routines only need this bank's masks and entries.
     # No more inference takes place. The saved caller RBP is popped below.
     .rept KC_WAYS
@@ -71,7 +82,7 @@
 .endif
     add rbp,KC_STRIDE
     .endr
-    add rsp,KC_STRIDE*KC_WAYS
+    add rsp,KC_STRIDE*KC_WAYS+KW_FRAME
     pop r15
     pop r14
     pop rbp
@@ -322,6 +333,11 @@ asm_core_check_numbered:
 .Lwhnf:
     guard .Lno
     check_expr rdi
+.if KW_SLOTS
+    cmp qword ptr [rbp+32],0
+    jne .Lkw_probe
+.Lwhnf_plain:
+.endif
     movzx eax,byte ptr [rdi+7]
     cmp eax,10
     je .Lerase

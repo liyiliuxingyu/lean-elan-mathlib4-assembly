@@ -4,7 +4,7 @@
 # native Expr constructors, just like the checker's existing closed macro.
 # Both the checked input and the inferred type in this table must be
 # closed. Open terms have their own smaller table in core-open.inc.
-# A low hash prefix selects a set. Only object identity can produce a hit.
+# Exact object identity or two identical immediate children of Expr.app.
 .ifndef KC_SLOTS
 .equ KC_SLOTS,128
 .endif
@@ -28,12 +28,31 @@
 # An occupied set in the first bank must not take the slot of a
 # different hash prefix. Probe only its counterparts in later banks.
 .ifndef KC_WAYS
-.equ KC_WAYS,4
+.equ KC_WAYS,8
 .endif
-.if (KC_WAYS < 1) || (KC_WAYS > 4)
-    .error "KC_WAYS must be between one and four"
+.if (KC_WAYS < 1) || (KC_WAYS > 8)
+    .error "KC_WAYS must be between one and eight"
 .endif
 .include "lean4/core-open.inc"
+
+# RDI is the validated query and R9 the retained key. Hashes only
+# select a set. In numbered mode an immutable Expr.app is determined
+# by its two child pointers. No recursive equality or name lookup.
+.macro same_cache_key hit,miss
+    cmp rdi,r9
+    je \hit
+    cmp byte ptr [rdi+7],5
+    jne \miss
+    cmp byte ptr [r9+7],5
+    jne \miss
+    mov r10,[rdi+8]
+    cmp r10,[r9+8]
+    jne \miss
+    mov r10,[rdi+16]
+    cmp r10,[r9+16]
+    je \hit
+.endm
+
 .if KC_SLOTS
 
 # On entry to the cleanup path, RAX is the result of the enclosing call.
@@ -87,8 +106,9 @@
     jnc .Lkc_cold
     mov rdx,rcx
     shl rdx,4
-    cmp rdi,[r11+rdx+KC_TABLE]
-    je .Lkc_hit
+    mov r9,[r11+rdx+KC_TABLE]
+    same_cache_key .Lkc_hit,.Lkc_sibling
+.Lkc_sibling:
     add r11,KC_STRIDE
     lea rax,[rbp+KC_WAYS*KC_STRIDE]
     cmp r11,rax

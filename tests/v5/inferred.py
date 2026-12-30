@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check each stage 108, 110, 114 or 117 gain by its own name in a fresh process."""
+"""Check each stage 108, 110, 114, 117 or 124 gain by its own name in a fresh process."""
 import argparse
 from collections import Counter
 import hashlib
@@ -14,7 +14,7 @@ TABLE = Path(__file__).with_name("INFERRED.tsv")
 FINGERPRINT = "2c0a5ab60fc6add6314cd47ac0c6fcfca307cc21ac5b7799fadfa0b86cae8121"
 
 
-def queries(scoped=False, associative=False, history=False):
+def queries(scoped=False, associative=False, history=False, reductions=False):
     table = TABLE.with_name("SCOPED.tsv") if scoped else TABLE
     pin = "6ffa0a1d691806f04524dcd26a2198bec4769d7fdf78b5306f77f48ab675818e" if scoped else FINGERPRINT
     if associative:
@@ -23,6 +23,9 @@ def queries(scoped=False, associative=False, history=False):
     if history:
         table = TABLE.with_name("HISTORY.tsv")
         pin = "e6068a4f9a67f479091850a19cad192fb399483078c68b81821a614e7c1b57b3"
+    if reductions:
+        table = TABLE.with_name("REDUCTIONS.tsv")
+        pin = "fe15d0019aee63539ccbf587daf0b6259791c8431b431af8f52f253d5b0f6da3"
     # Git on Windows can check out a text file with CRLF.
     raw = table.read_bytes().replace(b"\r\n", b"\n")
     if hashlib.sha256(raw).hexdigest() != pin:
@@ -56,6 +59,9 @@ def queries(scoped=False, associative=False, history=False):
     if history:
         groups = {"LeanSDK": 194, "Mathlib": 98, "batteries": 10}
         expected_modules = 71
+    if reductions:
+        groups = {"LeanSDK": 157, "Mathlib": 90, "batteries": 8, "plausible": 2}
+        expected_modules = 91
     if (len(result) != sum(groups.values()) or len(set(result)) != len(result) or
             len({m for m, _ in result}) != expected_modules or counts != groups):
         raise ValueError(counts)
@@ -82,8 +88,9 @@ def main():
     mode = p.add_mutually_exclusive_group()
     mode.add_argument("--associative", action="store_true", help="check the stage 114 table")
     mode.add_argument("--history", action="store_true", help="check the stage 117 table")
+    mode.add_argument("--reductions", action="store_true", help="check the stage 124 table")
     mode.add_argument("--scoped", action="store_true", help="check the stage 110 table instead of stage 108")
-    p.add_argument("--previous", type=Path, help="check the preceding baseline (107, 109, 113 or 116)")
+    p.add_argument("--previous", type=Path, help="check the preceding baseline (107, 109, 113, 116 or 117)")
     p.add_argument("--scratch", type=Path, required=True)
     args = p.parse_args()
     checker = args.checker.resolve(strict=True)
@@ -92,7 +99,7 @@ def main():
     scratch = args.scratch.resolve(strict=True)
     if not root.is_dir() or not scratch.is_dir() or scratch.is_relative_to(root):
         p.error("use separate library and scratch directories")
-    todo = queries(args.scoped, args.associative, args.history)
+    todo = queries(args.scoped, args.associative, args.history, args.reductions)
     files = {m: root / (m.replace(".", "/") + ".olean") for m, _ in todo}
     for f in files.values():
         if not f.is_file() or not f.resolve().is_relative_to(root):
@@ -110,7 +117,7 @@ def main():
                 if args.history:
                     if status != "inductive":
                         raise ValueError(("order baseline", mod, name, status))
-                elif status != "kernel-limit" and (args.associative or status != "resolution"):
+                elif status != "kernel-limit" and (args.associative or args.reductions or status != "resolution"):
                     raise ValueError(("baseline", mod, name, status))
                 old[status] += 1
             if i % 25 == 0:

@@ -13,6 +13,8 @@ printf '%s\n' "$c" | grep -F quotient
 printf '%s\n' "$d" | grep -F Bool.bne_assoc
 run --theorem Nat.le_trans | grep -Fx 'checked	Nat.le_trans'
 run --theorem Nat.succ_lt_succ | grep -Fx 'checked	Nat.succ_lt_succ'
+run --theorem Nat.pow_pos | grep -Fx 'checked	Nat.pow_pos'
+run --theorem Nat.add_left_comm | grep -Fx 'checked	Nat.add_left_comm'
 by_name=$(run --proofs Mathlib.Data.UInt)
 by_id=$(run --proofs m007978)
 test "$by_name" = "$by_id"

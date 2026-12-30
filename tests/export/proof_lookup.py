@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from proof_index import CATALOG, OLD_CATALOG, SNAPSHOTS, require
+from proof_index import CATALOG, HISTORY_CATALOG, OLD_CATALOG, SNAPSHOTS, require
 
 MISS = b"No matching record in this snapshot.\n"
 BAD = b"Expected the reviewed Theorems.tsv and a non-empty query.\n"
@@ -32,7 +32,7 @@ def check(tool, catalog, scratch):
                 (mode, query, p.returncode, p.stdout[:160], p.stderr[:160]))
 
     queries = ["Eq.symm", "Bool.bne_assoc", "Nat.add_comm", "Set.ext", "Ne.eq_1", "List.isEqv_cons₂",
-               "Nat.le_trans", "Nat.succ_lt_succ"]
+               "Nat.le_trans", "Nat.succ_lt_succ", "Nat.pow_pos", "Nat.add_left_comm"]
     exact = {k.encode(): bytearray() for k in queries}
     targets = {b"Init.Prelude", b"Mathlib.Data.UInt", b"Leanc", b"ProofWidgets.Util"}
     groups = {}
@@ -66,8 +66,11 @@ def check(tool, catalog, scratch):
     verdict = b"checked\tNat.add_comm\n" if pin != OLD_CATALOG else b"proof\tkernel-limit\tNat.succ_add\n"
     require(exact[b"Nat.add_comm"].endswith(verdict), "wrong Nat.add_comm verdict")
     for name in (b"Nat.le_trans", b"Nat.succ_lt_succ"):
-        end = b"checked\t" + name + b"\n" if pin == CATALOG else b"proof\tinductive\tNat.LE.below\n"
+        end = b"checked\t" + name + b"\n" if pin in (CATALOG, HISTORY_CATALOG) else b"proof\tinductive\tNat.LE.below\n"
         require(exact[name].endswith(end), ("wrong order verdict", name))
+    for name in (b"Nat.pow_pos", b"Nat.add_left_comm"):
+        verified = exact[name].endswith(b"checked\t" + name + b"\n")
+        require(verified == (pin == CATALOG), ("wrong reduction verdict", name))
     require(b"proof\tquotient\tQuot\n" in exact[b"Set.ext"], "wrong quotient")
     for key, result in exact.items():
         require(result, "missing test case")

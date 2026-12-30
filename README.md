@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百二十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百二十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,10 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 124 阶段 · 复用闭合表达式的归约结果
+
+[新旧内核对照](tests/v5/REDUCTIONS.md)增加 `Nat.pow_pos`、`Nat.sub_lt`、`Nat.add_left_comm` 等 257 条通过项。手写内核在 585,804 条定理记录中通过 13,996 条，另有 571,808 条暂不支持。前版通过项全部保留。用[定理索引](tests/export/LOOKUP.md)查看结果和模块编号，或在新实验包中重新检查证明。
 
 ## 第 123 阶段 · 一次解压，运行三组从 C 到机器码的实验
 

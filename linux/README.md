@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 124 阶段的[归约实验](../tests/v5/REDUCTIONS.md)新增 257 条通过项。运行 `make -C linux test-core-keys` 检查冲突与引用释放。在实验包内执行 `sh Test-Kernel.sh`。
+
 第 122 阶段增加[逐位加法器](../lean4/FLOW.md)。运行 `make -C linux c-flow` 构建读取器。完整验证使用 `test-add8`。便携包内运行 `sh Test-Add8.sh`。
 
 第 121 阶段增加[真实 Mathlib 标量函数](../lean4/SCALAR.md)的读取、汇编和静态链接。在包内运行 `sh Test-Mathlib.sh`，从源码运行 `make -C linux c-scalar scalar-images scalar-link`。独立程序 `./Linux/byte-table 65` 能直接显示六项结果。

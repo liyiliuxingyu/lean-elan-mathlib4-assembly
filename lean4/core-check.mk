@@ -1,11 +1,21 @@
 # Verify closure of the whole standalone library, including normally unused
 # members. Undefined runtime symbols or dynamic loading fail the build.
 .PHONY: test-core-static test-expr-construct-oracle test-core-oracle test-core-cases
-test: test-core-static test-core-levels
+test: test-core-static test-core-levels test-core-keys
 test-upstream: test-expr-construct-oracle test-core-oracle
 
 $(runtime)/core-check-test.o: lean4/core-cache-test.inc lean4/core-open-test.inc
-$(runtime)/core-check.o: lean4/core-cache.inc lean4/core-open.inc lean4/core-record.inc lean4/core-unit.inc lean4/core-product.inc lean4/core-indexed.inc lean4/core-branch.inc lean4/core-peano.inc lean4/core-variant.inc lean4/core-witness.inc lean4/core-level.inc lean4/record-layout.inc
+$(runtime)/core-check.o $(runtime)/core-key-test.o: lean4/core-cache.inc lean4/core-open.inc lean4/core-whnf.inc lean4/core-record.inc lean4/core-unit.inc lean4/core-product.inc lean4/core-indexed.inc lean4/core-branch.inc lean4/core-peano.inc lean4/core-variant.inc lean4/core-witness.inc lean4/core-level.inc lean4/record-layout.inc
+
+$(runtime)/core-key-test.o: lean4/core-check.s
+
+$(runtime)/core-key-test: $(runtime)/core-key-test.o $(standalone)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" "$<" "$(standalone)"
+
+.PHONY: test-core-keys
+test-core-keys: $(runtime)/core-key-test
+	"$<"
+	@echo 'PASS - application keys, WHNF, collisions, full banks and lifetime'
 
 $(runtime)/core-level-test: $(runtime)/core-level-test.o $(standalone)
 	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" "$<" "$(standalone)"

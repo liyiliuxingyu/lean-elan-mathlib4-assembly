@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Build and check 201 real proofs using one to four cache ways."""
+"""Build and check 201 real proofs using the one-, two- and four-or-more-way reports."""
 import argparse
 import hashlib
 import os
@@ -107,7 +107,7 @@ def verify(work, tc, checker, previous, pair):
             continue
         original, success = report(exe, work, env, ways)
         require(earlier < success, ways, earlier - success)
-        print(ways, "ways", len(success), "checked of 201")
+        print("4+" if ways == 4 else str(ways), "ways", len(success), "checked of 201")
         earlier = success
     # Keep the original shards untouched outside this temporary directory.
     # Change a real proof pointer to another well-formed proof, one at a time.
@@ -155,8 +155,8 @@ def main():
     parser.add_argument("checker", type=Path)
     parser.add_argument("--toolchain", type=Path, required=True)
     parser.add_argument("--scratch", type=Path, required=True)
-    parser.add_argument("--previous", type=Path, help="optional stage 113 checker or KC_WAYS=1")
-    parser.add_argument("--pair", type=Path, help="optional build with KC_WAYS=2")
+    parser.add_argument("--previous", type=Path, help="optional stage 113 checker or a matching stage 114 build with KC_WAYS=1")
+    parser.add_argument("--pair", type=Path, help="optional stage 114 build with KC_WAYS=2")
     parser.add_argument("--export", type=Path, help="new cross-platform sample directory")
     args = parser.parse_args()
     tc = args.toolchain.resolve(strict=True)

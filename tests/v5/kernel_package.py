@@ -18,15 +18,15 @@ import audit  # noqa: E402
 
 NAME = "LeanAsm-Kernel"
 EXPECTED = {
-    "prior-prelude": "438d51b1af1ef03adb112fc66e8e9b2bb00f264cc17f0e861b5012f8bc59b267",
-    "current-prelude": "b4d9b462eabe8b95ac73cde304155a77c8bc08d55ce4f7c331f174eca0732989",
-    "prior-nat": "17a334002c18880d46c9ea4091d0599d3aa5bdfe3a4c28e2832aa3ace3b8dc3a",
-    "current-nat": "e26092d0592b217bfe663fbd9ddcb96c2ca9636df6953c752dcd1dd1ff0f0ee0",
-    "prior-history": "c1b20b47fd2563563ede668d2a615f0df78857848ce503ed9b6fbabdea67d450",
+    "prior-prelude": "b4d9b462eabe8b95ac73cde304155a77c8bc08d55ce4f7c331f174eca0732989",
+    "current-prelude": "1cb952dcf350933f4235b07a77310eb50d2b99d57be7205ce69edc59083c3994",
+    "prior-nat": "e26092d0592b217bfe663fbd9ddcb96c2ca9636df6953c752dcd1dd1ff0f0ee0",
+    "current-nat": "6025b491a7ea266b688a1831bcf8a82b26e3d0c3c6f4dfe2a9ba0b3142d001c3",
+    "prior-history": "69dc208d0fc92c4f538d006aaf48c689d0aaa2ed6f712c09313ab09a76640d61",
     "current-history": "69dc208d0fc92c4f538d006aaf48c689d0aaa2ed6f712c09313ab09a76640d61",
     "prior-cases": "e5474ee9c243cef4dc83fb1b5f607a04cef799deb71acc765e794ab380b96a15",
     "current-cases": "e5474ee9c243cef4dc83fb1b5f607a04cef799deb71acc765e794ab380b96a15",
-    "library": "fa913512375014903d7c775ea432dfafef1d84d209cd715d926c19504dc4cb39",
+    "library": "db4a76abf1ed24ac4224639fa6dbf2c72b39ef49386442c9e5a1a2117d726e9e",
 }
 HISTORY = {
     "History.lean": "d455a35bf095efd16e08ea85402589354ab1073357e1bf13757c96c8f26c9e64",
@@ -97,7 +97,7 @@ def generate(files, tmp):
     for key, program in (("prior", prior), ("current", current)):
         report(key + "-prelude", program, ["examples/Init/Prelude.olean", "--all"], 1)
         report(key + "-nat", program, ["examples/Init/Data/Nat/Basic.olean", "--all"], 1)
-        report(key + "-history", program, ["examples/History.olean", "--all"], int(key == "prior"))
+        report(key + "-history", program, ["examples/History.olean", "--all"], 0)
         report(key + "-cases", program, ["examples/Collisions.olean", "--all"], 0)
     report("library", current, ["--library"], 1, files["modules.nul"])
     audit_text = audit.audit(tmp / "Windows")
@@ -133,7 +133,7 @@ def package(a):
     files["Win7-Test.cmd"] = (ROOT / "windows/Kernel-Test.cmd").read_text("ascii").replace("\n", "\r\n").encode()
     files["Test-Kernel.sh"] = (ROOT / "linux/Kernel-Test.sh").read_text("ascii").encode()
     files["README.txt"] = (HERE / "Kernel.txt").read_text("utf-8").replace("\n", "\r\n").encode("utf-8-sig")
-    for name in ("cache-check.s", "core-check.s", "core-check-test.s"):
+    for name in ("cache-check.s", "core-check.s", "core-check-test.s", "core-key-test.s"):
         sources(files, "lean4/" + name)
     with tempfile.TemporaryDirectory(dir=a.scratch.resolve(strict=True)) as temp:
         generate(files, Path(temp))

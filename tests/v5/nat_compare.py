@@ -12,6 +12,7 @@ from proofs import Module, require
 from rigid import invoke
 
 ROOT = Path("Init/Data/Nat/Basic.olean")
+REDUCTIONS = "6025b491a7ea266b688a1831bcf8a82b26e3d0c3c6f4dfe2a9ba0b3142d001c3"
 PRIOR = "ac177a4fb12adc53cd1e48dc529e4effaf97990b3d077ff4bbcb94076af8304e"
 HISTORY = "e26092d0592b217bfe663fbd9ddcb96c2ca9636df6953c752dcd1dd1ff0f0ee0"
 CURRENT = "17a334002c18880d46c9ea4091d0599d3aa5bdfe3a4c28e2832aa3ace3b8dc3a"
@@ -23,11 +24,11 @@ GAINS = {"Nat.not_add_one_le_zero", "Nat.succ_add", "Nat.add_assoc", "Nat.add_co
 def report(checker, work, lib, env, pin):
     result = invoke(checker, work, env, ["--explain", lib/ROOT, "--all", "--lean-path"])
     require(result.returncode == 1 and not result.stderr and
-            sha256(result.stdout).hexdigest() in (pin, HISTORY if pin == CURRENT else pin),
+            sha256(result.stdout).hexdigest() in ((CURRENT, HISTORY, REDUCTIONS) if pin == CURRENT else (pin,)),
             "unexpected Init.Data.Nat.Basic report", result.returncode, result.stderr[:200],
             result.stdout[-150:])
     lines = result.stdout.decode().splitlines()
-    count = {PRIOR: 80, CURRENT: 89, HISTORY: 159}[sha256(result.stdout).hexdigest()]
+    count = {PRIOR: 80, CURRENT: 89, HISTORY: 159, REDUCTIONS: 180}[sha256(result.stdout).hexdigest()]
     require(lines[-1] == f"module\t356\t{count}\t{356-count}\t0", lines[-1])
     seen = set()
     for row in lines[:-1]:

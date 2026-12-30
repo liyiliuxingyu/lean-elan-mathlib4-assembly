@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check two pinned 4.39 modules before and after supporting order histories."""
+"""Check two pinned 4.39 modules for new order and reduction proofs with negative controls."""
 import argparse
 from hashlib import sha256
 import os
+import re
 from pathlib import Path
 import shutil
 import tempfile
@@ -26,7 +27,15 @@ CASES = [
 ]
 
 
-def verify(checker, previous, scratch, lib, case):
+REDUCTIONS = [
+    (CASES[0][0], CASES[0][2], "1cb952dcf350933f4235b07a77310eb50d2b99d57be7205ce69edc59083c3994",
+     164, 97, 109, "Nat.le_refl"),
+    (CASES[1][0], CASES[1][2], "6025b491a7ea266b688a1831bcf8a82b26e3d0c3c6f4dfe2a9ba0b3142d001c3",
+     356, 159, 180, "Nat.zero_eq"),
+]
+
+
+def verify(checker, previous, scratch, lib, case, reductions=False):
     name, old_pin, new_pin, total, before, after, replacement = case
     path = scratch/name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +70,12 @@ def verify(checker, previous, scratch, lib, case):
             continue
         if actual != ("checked",):
             continue
-        require(prior[key][2:] == ("inductive", "Nat.LE.below"), key, prior[key])
+        if reductions:
+            require(prior[key][2] == "kernel-limit", key, prior[key])
+            key = re.sub(r"(^|\.)#([0-9]+)(?=\.|$)", r"\1\2", key)
+            require("#" not in key and key in image.info, key)
+        else:
+            require(prior[key][2:] == ("inductive", "Nat.LE.below"), key, prior[key])
         args = ["--explain", path, key, "--lean-path"]
         p = invoke(checker, scratch, env, args)
         require((p.returncode, p.stdout, p.stderr) == (0, b"", b""), key, p.stdout, p.stderr)
@@ -81,13 +95,16 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     for arg in ("lib", "previous", "scratch"):
         parser.add_argument("--"+arg, type=Path, required=True)
+    parser.add_argument("--reductions", action="store_true", help="compare stages 117 and 124")
     args = parser.parse_args()
     lib = args.lib.resolve(strict=True)
     root = args.scratch.resolve(strict=True)
     if root.is_relative_to(lib):
         parser.error("use scratch space outside the pinned library")
-    for case in CASES:
+    cases = REDUCTIONS if args.reductions else CASES
+    for case in cases:
         with tempfile.TemporaryDirectory(dir=root) as d:
             verify(args.checker.resolve(strict=True), args.previous.resolve(strict=True),
-                   Path(d).resolve(), lib, case)
-    print("PASS - 95 new named proofs, 95 wrong bodies rejected and restored")
+                   Path(d).resolve(), lib, case, args.reductions)
+    count = sum(c[5] - c[4] for c in cases)
+    print(f"PASS - {count} new named proofs, {count} wrong bodies rejected and restored")

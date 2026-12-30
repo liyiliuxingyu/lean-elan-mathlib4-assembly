@@ -53,9 +53,9 @@
 
 # The first operand is a closed lambda with a Sort domain. Exercise the
 # original failure on its own, then repeat it after placing that lambda
-# and four fresh copies in the same set. All five binders share the body.
+# and eight fresh copies in the same set. All nine binders share the body.
 # For the open case the domains are equal but are distinct native objects.
-# A fifth valid inference must fall back when all four ways are occupied.
+# A ninth valid inference must fall back when all eight ways are occupied.
 .Lcrowded:
     sub rsp,72
     mov [rsp],rdi
@@ -75,7 +75,7 @@
     jnz .Lfail
     mov rax,[rsp]
     mov [rsp+32],rax
-    mov dword ptr [rsp+40],4
+    mov dword ptr [rsp+40],8
 .Lcrowded_next:
     mov rax,[rsp]
     mov rax,[rax+16]

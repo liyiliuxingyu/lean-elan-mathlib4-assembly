@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>符号变化次数 · LeanAsm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142f34;background:#f2f4f0;font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}button,input{font:inherit}button,a{touch-action:manipulation}button{color:inherit;cursor:pointer}a{color:#096d65;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ed974d;outline-offset:3px}
+header{border-bottom:1px solid #d4dcd7;background:#fff}nav,main{max-width:1120px;margin:auto;padding:0 32px}nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{min-height:68px}nav strong{font-size:19px;letter-spacing:.4px;display:flex;align-items:center;gap:10px}.mark{background:#10393b;color:white;border-radius:10px;font:700 20px/36px Consolas,monospace;width:38px;text-align:center}.links{display:flex;gap:22px;font-size:14px}.links a{text-decoration:none;color:#426865}.links a:hover{text-decoration:underline}
+h1,h2,p{margin:0}h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.04em;line-height:1.25;margin:8px 0 10px}h2{font-size:19px;letter-spacing:-.015em}.hero{margin:38px 0 25px}.lead{max-width:820px;color:#496461}.over{color:#0a6c5e;font:600 13px/1.6 Consolas,monospace;letter-spacing:.6px}
+.panel{background:white;border:1px solid #d6e0dc;border-radius:20px;box-shadow:0 3px 12px #132d3210;overflow:hidden}.area{display:grid;grid-template-columns:minmax(0,1fr) 300px}.control{padding:28px;min-width:0}.small{font-size:13px;color:#58726e}.input{display:flex;align-items:center;gap:12px;margin:10px 0 16px}#seq{width:100%;min-width:0;line-height:1.4;background:#f5f8f6;padding:12px 15px;border:1px solid #a8bbb6;border-radius:12px;letter-spacing:.13em;font:600 26px/1.45 Consolas,monospace;color:#132f34}.buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}button{background:white;border:1px solid #c5d4cf;border-radius:10px;padding:8px 14px;font-size:14px}button:hover{background:#e8f3ec;border-color:#619b8f}.key{font:700 22px/1.25 Consolas,monospace;min-width:52px}.pos{color:#006d60;background:#e0f3ec;border-color:#a1d9cc}.neg{color:#a3431d;background:#ffeddf;border-color:#efbc9e}.z{color:#48666a;background:#edf2f3}.presets{margin-top:21px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}.presets button{padding:5px 11px;font-size:13px}
+.result{color:#effaf8;background:#113d3e;padding:28px;display:flex;flex-direction:column;justify-content:center}.answer{font-size:20px;color:#bbdbd3;display:flex;align-items:baseline;gap:12px}.answer strong{color:#fcfffa;font:600 78px/1.25 "Segoe UI",sans-serif;letter-spacing:-.06em}.status{font-size:14px;color:#c5ebd9;line-height:1.8;overflow-wrap:anywhere}.result.error{background:#893b26}.error .status{color:#fff}
+.steps{padding:0 28px 22px;margin-top:22px}.steps .row{padding:22px 0 14px;border-bottom:1px solid #dae5e1}.step{display:grid;grid-template-columns:148px minmax(0,1fr);align-items:start;padding:17px 0 15px;border-bottom:1px dashed #d3dfda}.step:last-of-type{border-bottom:none}.label{display:flex;align-items:baseline;gap:9px;font-weight:600;line-height:36px}.label span{color:#65847e;font-size:12px}.track{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:36px}.chip{display:inline-block;text-align:center;width:36px;line-height:36px;border-radius:8px;font-family:Consolas,monospace;font-weight:700;font-size:21px}.edge{color:#59756d;font-family:Consolas,monospace}.note{font-size:14px;color:#435f5a;overflow-wrap:anywhere}.run{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}.platform{padding:20px 22px;min-width:0}.platform button{padding:3px 11px}.platform strong{font-size:15px}code{font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere}pre{white-space:pre-wrap;word-break:break-all;margin:13px 0 1px;max-height:132px;overflow:auto;color:#1a4b4b}details{padding:20px 24px}summary{cursor:pointer;font-weight:600}details p{margin:12px 0 2px}footer{padding:20px 0 36px;font-size:13px;color:#536b6b}.compact{overflow-wrap:anywhere;font:16px/1.65 Consolas,monospace;max-height:122px;overflow:auto;min-height:27px;word-break:break-all}
+@media(max-width:770px){nav,main{padding:0 16px}nav{padding-top:12px;padding-bottom:12px}.hero{margin:24px 0 22px}.area,.run{grid-template-columns:1fr}.control,.result,.platform{padding:20px}.result{display:grid;grid-template-columns:minmax(102px,auto) 1fr;gap:2px 18px;align-items:center}.result .status{grid-column:2;grid-row:1/3}.answer strong{font-size:50px}.answer{font-size:16px;gap:7px}.step{grid-template-columns:1fr;gap:7px;padding:11px 0 14px}.steps{padding:0 18px 18px}.steps .row{padding:16px 0 10px}.chip{width:31px;line-height:32px}.key{min-width:39px;padding:7px 11px}.links{gap:14px}.row{gap:4px}.hero .lead{font-size:15px}#seq{font-size:22px}.buttons{gap:6px}button{padding:7px 10px}.panel{border-radius:15px}.label{line-height:1.5}}
+@media(max-width:390px){.control,.result,.platform{padding:15px}.answer strong{font-size:42px}.links{gap:10px}nav{gap:5px}.result{display:block}.status{padding-top:3px}.panel{border-radius:14px}}
+</style>
+</head>
+<body>
+<header><nav><strong><span class="mark" aria-hidden="true">±</span> LeanAsm</strong><div class="links"><a href="README.txt">使用说明</a><a href="Oracle.lean">Lean 证明</a><a href="Entry.s">汇编入口</a></div></nav></header>
+<main>
+<section class="hero"><div class="over">Mathlib · List.signVariations</div><h1>符号变了几次？</h1>
+<p class="lead">去掉零，再把连续相同的符号合在一起。每从正变到负，或从负变到正，就计一次。</p></section>
+<section class="panel area">
+<div class="control">
+<div class="row"><label for="seq"><strong>输入符号序列</strong></label><span class="small" id="length">0 / 4096</span></div>
+<div class="input"><input id="seq" value="+0-++-" autocomplete="off" spellcheck="false" aria-describedby="status" placeholder="例如 +0-++-"></div>
+<div class="buttons">
+<button class="key pos" data-key="+" aria-label="插入正号">+</button><button class="key neg" data-key="-" aria-label="插入负号">−</button><button class="key z" data-key="0" aria-label="插入零">0</button>
+<button id="back">退格</button><button id="clear">清空</button></div>
+<div class="presets"><span class="small">试一试</span><button data-value="+0-++-">混合</button><button data-value="+-+-+-+-">正负交替</button><button data-value="0--0--00">只有负号</button><button data-value="00000000">全零</button></div>
+</div>
+<div class="result" id="result" aria-live="polite"><div id="total">符号变化</div><div class="answer"><strong id="n">3</strong>次</div><div class="status" id="status"></div></div>
+</section>
+<section class="panel steps"><div class="row"><h2>逐步计算</h2><span class="small" id="stats"></span></div>
+<div class="step"><div class="label"><span>01</span>原始序列</div><div class="track" id="raw"></div></div>
+<div class="step"><div class="label"><span>02</span>去掉零</div><div class="track" id="kept"></div></div>
+<div class="step"><div class="label"><span>03</span>合并同号</div><div class="track" id="runs"></div></div>
+<p class="note" id="desc"></p></section>
+<section class="run">
+<div class="panel platform"><div class="row"><strong>Windows x64</strong><button id="copyW" data-copy="win">复制命令</button></div><pre><code id="win"></code></pre></div>
+<div class="panel platform"><div class="row"><strong>Linux x86-64</strong><button id="copyL" data-copy="lin">复制命令</button></div><pre><code id="lin"></code></pre></div>
+</section>
+<details class="panel"><summary>网页怎样核对汇编程序的结果？</summary>
+<p>网页在本地计算，浏览器不会启动程序。要运行原生汇编，请在解压后的包目录中执行上方命令。Linux 若未保留权限，请先运行 <code>chmod +x Linux/signs</code>。</p>
+<p>页面内嵌了 Mathlib 对全部 6,561 种八位输入的<a href="Expected.txt">参考答案</a>。查表时每次带上前一段最后一个非零符号，再读七个新符号，不足时补零。第一段的起始符号用零表示。这样跨段的变化只会计一次。</p>
+<p>选择输入的每个符号时，汇编程序先调用 <a href="Selected/Windows/Nonzero.s">Nonzero</a>，需要比较时再调用 <a href="Selected/Windows/Different.s">Different</a>。运行 <code>Win7-Test.cmd</code> 或 <code>sh Test-Signs.sh</code> 可重建程序并逐行核对全部八位输入。</p>
+</details>
+<footer><span>Lean 4.39 · Mathlib4 · 离线演示</span><a href="SHA256SUMS.txt">文件校验清单</a></footer>
+</main>
+<script>
+"use strict";
+var table="@@TABLE@@";
+var el=function(k){return document.getElementById(k);},box=el("seq");
+function score(text){
+  var prev=0,total=0,k,d,i,j;
+  for(i=0;i<text.length;i+=7){
+    k=prev;
+    for(j=i;j<i+7;j++){
+      d=j<text.length?"0-+".indexOf(text.charAt(j)):0;
+      k=k*3+d;
+      if(d)prev=d;
+    }
+    total+=Number(table.charAt(k));
+  }
+  return total;
+}
+function paint(id,str){
+  var t=el(id),i,x,p;
+  t.textContent="";
+  t.className=str.length>72?"compact":"track";
+  if(!str){t.textContent="空序列";return;}
+  if(str.length>72){t.textContent=str;return;}
+  for(i=0;i<str.length;i++){
+    if(i&&id==="runs"){p=document.createElement("span");p.className="edge";p.textContent="→";t.appendChild(p);}
+    x=str.charAt(i);p=document.createElement("span");
+    p.className="chip "+(x==="+"?"pos":x==="-"?"neg":"z");
+    p.textContent=x;t.appendChild(p);
+  }
+}
+function update(){
+ var s=box.value,k="",r="",i,x,n,valid=s.length<=4096&&!/[^+0-]/.test(s);
+ el("length").textContent=s.length+" / 4096";
+ el("copyW").disabled=el("copyL").disabled=!valid;
+ el("copyW").textContent=el("copyL").textContent="复制命令";
+ el("result").className=valid?"result":"result error";
+ box.setAttribute("aria-invalid",valid?"false":"true");
+ if(!valid){
+  el("n").textContent="—";
+  el("status").textContent=s.length>4096?"输入超出上限，请减至 4096 个字符。":"仅允许半角 +、- 和 0，请删除其他字符。";
+  el("desc").textContent="修正输入后即可继续。";
+  el("win").textContent=el("lin").textContent=el("stats").textContent="";
+  paint("raw","");paint("kept","");paint("runs","");return;
+ }
+ for(i=0;i<s.length;i++){x=s.charAt(i);if(x!=="0"){k+=x;if(r.charAt(r.length-1)!==x)r+=x;}}
+ n=Math.max(0,r.length-1);
+ paint("raw",s);paint("kept",k);paint("runs",r);
+ el("stats").textContent="去掉 "+(s.length-k.length)+" 个零 · 保留 "+r.length+" 段";
+ el("n").textContent=String(n);
+ el("desc").textContent=r.length?"相邻的 "+r.length+" 段之间有 "+n+" 处变化。":"没有非零符号，变化次数为零。";
+ el("status").textContent=score(s)===n?"与 Mathlib 参考表一致。":"参考表不一致，请检查文件。";
+ el("win").textContent='Windows\\SignChanges.exe --trace "'+s+'"';
+ el("lin").textContent='./Linux/signs --trace "'+s+'"';
+}
+function edit(ch,back){
+ var s=box.value,a=box.selectionStart,b=box.selectionEnd;
+ if(a===b&&back)a=Math.max(0,a-1);
+ box.value=s.slice(0,a)+ch+s.slice(b);
+ box.focus();box.setSelectionRange(a+ch.length,a+ch.length);update();
+}
+function set(s){box.value=s;box.setSelectionRange(s.length,s.length);update();}
+function copy(btn){
+ var id=btn.getAttribute("data-copy"),s=el(id).textContent;
+ function done(){btn.textContent="已复制";}
+ function otherwise(){
+  var t=document.createElement("textarea");t.value=s;document.body.appendChild(t);t.select();
+  var ok=false;try{ok=document.execCommand("copy");}catch(e){}
+  document.body.removeChild(t);if(ok)done();else btn.textContent="请选中命令复制";
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(done,otherwise);
+ else otherwise();
+}
+document.addEventListener("click",function(e){
+ var t=e.target;
+ if(t.hasAttribute("data-key"))edit(t.getAttribute("data-key"),false);
+ else if(t.hasAttribute("data-value"))set(t.getAttribute("data-value"));
+ else if(t.id==="back")edit("",true);
+ else if(t.id==="clear")set("");
+ else if(t.hasAttribute("data-copy")&&!t.disabled)copy(t);
+});
+box.addEventListener("input",update);
+set(box.value);
+</script></body></html>

@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 127 阶段增加[符号变化计数](../lean4/SIGNS.md)。在包内打开 `Demo.html`，或运行 `Windows\SignChanges.exe --trace +0-++-`。双击 `Win7-Test.cmd` 重建程序并核对 6,561 行结果。
+
 第 126 阶段增加[跨文件编译](../lean4/PAIRS.md)。解压 `LeanAsm-Pairs.zip` 后运行 `Win7-Test.cmd`。在包目录下可直接试用 `Windows\Different.exe 1 2`，输出 1。
 
 第 125 阶段的[结构比较](../tests/v5/CONGRUENCE.md)新增 1,081 条通过记录。解压当期 `LeanAsm-Kernel.zip`，双击 `Win7-Test.cmd` 对照两版的结果。

@@ -121,3 +121,8 @@ test-add8: c-flow scalar-link scalar-images $(runtime)/lean
 test-c-pair: c-pair $(runtime)/lean
 	test -n "$(PAIR_OUT)" || { echo 'Set PAIR_OUT to a new directory' >&2; exit 2; }
 	python3 -B tests/uint64/scalar/check_pair_bounds.py "$(runtime)/lean-c-pair" "$(runtime)/lean" --out "$(PAIR_OUT)"
+
+.PHONY: test-signs
+test-signs: c-pair scalar-link scalar-images $(runtime)/lean
+	test -n "$(PAIRS_DIR)" && test -n "$(SIGNS_OUT)" || { echo 'Set PAIRS_DIR and SIGNS_OUT' >&2; exit 2; }
+	sh tests/uint64/scalar/signs/linux.sh "$(runtime)" "$(PAIRS_DIR)" "$(PAIRS_DIR)/Modules/Linux/SignVariations/Direct.o" "$(PAIRS_DIR)/Modules/Linux/Defs/Direct.o" "$(SIGNS_OUT)"

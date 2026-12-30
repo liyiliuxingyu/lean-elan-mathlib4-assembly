@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 127 阶段增加[符号变化计数](../lean4/SIGNS.md)。在包内运行 `sh Test-Signs.sh` 或 `./Linux/signs --trace +0-++-`。从源码复验用 `make -C linux test-signs` 并设置 `PAIRS_DIR` 和 `SIGNS_OUT`。
+
 第 126 阶段增加[跨文件编译](../lean4/PAIRS.md)。从源码运行 `make -C linux c-pair`，从包内执行 `sh Test-Pairs.sh` 或 `./Linux/Different 1 2`。
 
 第 125 阶段的[结构比较](../tests/v5/CONGRUENCE.md)新增 1,081 条通过记录。可在对照实验包中执行 `sh Test-Kernel.sh`。

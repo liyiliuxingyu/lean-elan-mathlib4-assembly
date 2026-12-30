@@ -1,0 +1,45 @@
+LeanAsm  /  符号变化次数  /  第 127 阶段
+
+完整解压到新的可写目录，保留子目录。打开 Demo.html 可以离线试算。
+在 Windows 命令提示符中进入解压后的 LeanAsm-Signs 目录，输入
+
+    Windows\SignChanges.exe --trace +0-++-
+
+程序会显示
+
+    input    +0-++-
+    nonzero  +-++-
+    runs     +-+-
+    changes  3
+
+每遇到一个非零符号，和上一个非零符号比较，只有不同时才加一。
+输入只允许半角 +、-、0，可输入空串，最多 4096 个字符。不加 --trace 时只显示数字。
+不带参数会执行自测。--all 列出 6561 种八位序列和计算结果。
+返回码 0 表示成功，2 表示命令或输入错误，3 表示计算检查或输出失败。
+
+离线自测
+
+Windows x64 双击 Win7-Test.cmd，或执行 Win7-Test.cmd --batch。
+该脚本重建两份工具和计数程序，比较目标与可执行文件并检查错误输入。
+Windows 7 x64 只做了 PE 静态检查并提供自测，仍需在目标机器验证。
+Linux x86-64 运行 sha256sum -c SHA256SUMS.txt，再执行 sh Test-Signs.sh。
+交互命令为 ./Linux/signs --trace +0-++- 。必要时先 chmod +x Linux/*。
+每次自测创建单独的 Check- 目录。不需要安装 Lean、Python 或接入网络。
+请只在可信目录运行已核对的程序，校验清单用于发现文件变动。
+
+与 Lean 的关系
+
+Oracle.lean 中 scan_correct 给出保留前一非零符号的递推关系，variations 证明
+计数规则与 List.signVariations 一致。该证明针对高层算法。
+汇编实现另用 Expected.txt 逐行比对。答案由固定版本的 Mathlib 原函数生成。
+在 Windows 11 上，如果完整版和本实验分别放在 Windows\Full-123 与 Windows\Signs-127，
+可以运行 Full.cmd "..\..\Full-123\LeanAsm"。也可传入兼容的完整包目录。
+程序会在一个新建的 Full- 目录内编译 Lean 文件，检查证明和答案，再从生成的 C 编译两个函数并链接。
+
+查看代码
+
+Entry.s 是手写汇编入口，Reference.s 用于开发时链接原始 C 机器码作对照。
+Selected 下的 Nonzero 与 Different 来自真实的 Mathlib.Data.List.SignVariations。
+两者都需要 Mathlib.Basic.Sign.Defs 定义的相等判断。
+Sources 里是用于重建的目标文件汇编表示。Windows / Linux 分别提供两种目标格式的程序。
+上游许可见 Lean-LICENSE、Lean-LICENSES、Mathlib-LICENSE。

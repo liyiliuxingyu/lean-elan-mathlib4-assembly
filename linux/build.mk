@@ -151,6 +151,15 @@ $(runtime)/c-extern.o: lean4/lean-c-extern.s lean4/c-extern-layout.inc | $(runti
 $(runtime)/lean-c-extern: $(runtime)/c-extern.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
 
+.PHONY: edges
+edges: $(runtime)/lean-edges
+edges_inputs := $(addprefix lean4/edges-,imports.inc direct.inc collect.inc write.inc)
+edges_reader := $(addprefix mathlib4/v5_,versions.inc regions.inc records.inc stream.inc expr.inc)
+$(runtime)/edges.o: lean4/lean-edges.s $(edges_inputs) $(edges_reader) mathlib4/catalog_layout.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I mathlib4 -o "$@" "$<"
+$(runtime)/lean-edges: $(runtime)/edges.o $(runtime)/v5-catalog_memory.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+
 .PHONY: axioms
 axioms: $(runtime)/lean-axioms
 $(runtime)/axioms.o: lean4/lean-axioms.s lean4/axioms-graph.inc lean4/axioms-query.inc lean4/axioms-io.inc lean4/axioms-routes.inc | $(runtime)

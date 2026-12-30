@@ -1,0 +1,108 @@
+{
+  "Init": {
+    "imports": [
+      "Init.Core"
+    ],
+    "modules": 6,
+    "order": "845b31747200396e27b153d6bbb6260468a81810f95befd3777246bcd7e48e3a",
+    "graph": "52f80bc5bf8114b195931f7926e69ee7c24e49905e83ea28977e44cc3817a5c6",
+    "masks": "1128e9dcf00c78d94071af81084059866f4b4a36d925c443c34432430992726a",
+    "counts": [
+      4504,
+      662,
+      48227,
+      110299
+    ]
+  },
+  "Mathlib": {
+    "imports": [
+      "Mathlib"
+    ],
+    "modules": 11542,
+    "order": "100ff05a020dd046a08efd14d4310943c528a5d3a9819008d6adb10908eed59e",
+    "graph": "251562dc4118900d13650048e8103f81316dd76a27e36dcca9087ff337280b2e",
+    "masks": "54b5ac6ad2e4d7d455df345767794e0a4a5321cc2a8f844894277a9b0e9cb151",
+    "counts": [
+      840111,
+      581541,
+      32197239,
+      61548476
+    ]
+  },
+  "Lake": {
+    "imports": [
+      "Lake.All",
+      "LakeMain"
+    ],
+    "modules": 2886,
+    "order": "b6928ca6c54585be961e20a2b1af066e2768328b370a9b4a701beabb7419986f",
+    "graph": "e62585f3b6f78a6975354085c486cbc8262550ec13cb404b60acc3a209983a90",
+    "masks": "ee41a8630aa7ce613c88f77c35ba5a502a6e9e62b80eac3567b5969cbc7bda91",
+    "counts": [
+      248456,
+      99878,
+      5761794,
+      15333705
+    ]
+  },
+  "Leanc": {
+    "imports": [
+      "Leanc"
+    ],
+    "modules": 689,
+    "order": "2923ac9eb5d43ce6e8df5a866ab06f36b29f054742510127a134b6ab896802b2",
+    "graph": "1a88db22ab8a7193789d699e0dcb113363d451b3351b2fe376a002fa652b554a",
+    "masks": "25f7693635e4d6e7953dd6994cdc125c9f88aa39aa08a8ca0d639f6f163c48f4",
+    "counts": [
+      69409,
+      49313,
+      1908906,
+      3978713
+    ]
+  },
+  "LeanChecker": {
+    "imports": [
+      "LeanChecker"
+    ],
+    "modules": 942,
+    "order": "5682ef276399c66dd0d5b6b664d8aab14afde629caa5d4f1e68e244d2c5c2866",
+    "graph": "ffd9438e896e896d95adce76a5239f6f6feb19a7d3e5aec949e213322abb42b8",
+    "masks": "62d4e9016018673e3675ea8b8137bd684726313d00182ea72b88ad4113a843e2",
+    "counts": [
+      114032,
+      75916,
+      3015078,
+      6915933
+    ]
+  },
+  "LeanExport": {
+    "imports": [
+      "LeanExport"
+    ],
+    "modules": 2707,
+    "order": "6834dccf272c399d9df7475535b9dd791bbe1d95f12470c7b9a9a8752b21d940",
+    "graph": "3e849ec0036f6677e3e92654e5ace28899c0a705077872d777058a91c83a444c",
+    "masks": "3fdbc06cdcd124b9a9f407613d22572c02a8dffbcfe06de591f40b3fa196ebf1",
+    "counts": [
+      236436,
+      98108,
+      5569590,
+      14808124
+    ]
+  },
+  "LeanIR": {
+    "imports": [
+      "LeanIR"
+    ],
+    "modules": 1253,
+    "order": "048d2df447d351646bad4ac2108e45854f1c45c05e5f758fb299047b9ec4fc87",
+    "graph": "6013e4f5594f383b004c47e71a379f1066bc944c80534fd24160553d9cf0da07",
+    "masks": "664835ff7128e6d732aaf0491de1d5837667311a248725ac597f0a18ad97b1f6",
+    "counts": [
+      129893,
+      60936,
+      3086550,
+      7320757
+    ]
+  }
+}

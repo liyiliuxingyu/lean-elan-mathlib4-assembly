@@ -1,0 +1,43 @@
+LeanAsm 140 · 从原始模块重建引用图
+
+解压到一个允许新建文件的短路径。所有演示都可离线运行。
+
+1. 先打开 Index.html，用现代浏览器查看 4,504 个声明。选择 funext 查看证明正文中的 Quot.sound，再点“谁引用它”。Nat.add_zero 有两列引用，最右列列出证明项里的常量。未找到可达公理不等于证明通过了类型检查。
+2. Windows x64 双击 Win7-Test.cmd。脚本核对文件，重组 5 个目标文件，链接两个程序，使用 18 个原始模块文件生成图，再验算 662 条定理的公理集合。结果保存在新建的 Check-开头目录的 Report.txt。可用 Win7-Test.cmd --batch 跳过最后的暂停。
+3. Linux x86-64 运行 sh Test-Edges.sh。脚本在新目录中重组 4 个目标文件。若系统有 GNU ld，也会重链两个可执行文件并与包内版本比较。缺少 GNU ld 时使用包内版本。若解压时丢失权限，可先运行 chmod +x Linux/lean-*。
+4. 下列命令从解压目录运行。“>”会打开目标文件并截断旧内容，每次请选择新文件名。Windows 请用 cmd.exe 输出二进制图。Windows PowerShell 5 的文本管道会改写二进制数据。
+
+Windows x64
+  Windows\lean-edges.exe --modules Modules Init.Core
+  Windows\lean-edges.exe --refs Modules\Init\Prelude.olean funext
+  Windows\lean-edges.exe --graph Modules Init.Core > New-Init.bin
+  Windows\lean-axioms.exe --find funext New-Init.bin
+  Windows\lean-axioms.exe --path 7 Quot.sound New-Init.bin
+
+Linux x86-64
+  ./Linux/lean-edges --modules Modules Init.Core
+  ./Linux/lean-edges --refs Modules/Init/Prelude.olean funext
+  ./Linux/lean-edges --graph Modules Init.Core > New-Init.bin
+  ./Linux/lean-axioms --find funext New-Init.bin
+  ./Linux/lean-axioms --path 7 Quot.sound New-Init.bin
+
+在固定全库复现
+
+若已另备完整的固定版本 lib/lean 目录，可运行下列脚本之一。它会校验 7 组模块顺序、直接引用图与公理集合，保留所有输出，并显示从 Nat.exists_infinite_primes 到 Classical.choice 的路径。请预留至少 400 MB 输出空间。其他版本请单独调用命令，自定义导入名。
+  Check-Library.cmd "完整的 lib\lean 路径"
+  sh Check-Library.sh "/完整的/lib/lean/路径"
+
+用自己的目录
+
+把 Modules 换成同一版本、完整的 lib/lean 目录，把 Init.Core 换成 Mathlib 或其他模块。这个样本包只带 Init.Core 的导入闭包。完整 Mathlib 依赖图约需 213 MB 输出空间，另需内存。若有多个模块，可按导入顺序连续写在同一行。每个环境的记录编号单独计数，从 --find 结果选取相应编号。使用所有相关模块的 .olean、.olean.server、.olean.private。不得用缺失私有部分的模块冒充完整图。
+
+可信输入和版本
+
+本样本固定在 Lean 4.39.0-nightly-2026-12-19。只处理可信、来自同一次构建且读取期间保持不变的本地文件。模块名支持由 ASCII 字母、数字、下划线构成并用点分隔的标识符，段首不能是数字。--refs 使用可逆名字，数字分量写作 #0，字符串中的点、井号和百分号写作 %2E、%23 和 %25。命令行的 --refs 查单个模块，--graph 才载入导入闭包。
+退出码 0 表示成功，1 表示在该模块中查不到声明，2 表示参数、数据格式、容量或读写问题。只在命令成功时使用输出文件。大小、指针和表达式路径会检查，不能据此认证任意模块的合法性。
+
+样本和源码
+
+Modules 含 Init.Prelude、Init.Coe、Init.Notation、Init.Tactics、Init.SizeOf 和 Init.Core，每个模块各有三份数据。保留的上游许可见 LICENSES。Sources/LeanAsm 保存人工编写的 GNU 汇编。Sources/Windows 和 Sources/Linux 保存重组用的目标映像汇编，含指令、数据、符号与重定位。Sources/Lean 是对照程序。Data.js 是离线页面索引。命令行工具生成依赖图时只读取模块文件，保留的对照数据和网页均不参与计算。
+
+Windows 7 x64 已做 PE 版本和导入表等静态检查。自测请使用命令脚本，网页另需现代浏览器。尚未在真实 Windows 7 或相应虚拟机验证。如有失败，请保留 Check-目录和命令提示符输出。

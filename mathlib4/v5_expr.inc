@@ -98,6 +98,19 @@
     mov [r14+4],edx
     mov dword ptr [r14],-1
     inc r15
+.ifdef V5_DIRECT_REFS
+    # Expr.foldConsts visits the projected type name before the expression.
+    cmp esi,11
+    jne .Lve_not_projection
+    push rax
+    push r11
+    mov r8,[rax+8]
+    call .Lvd_capture
+    pop r11
+    pop rax
+    mov esi,11
+.Lve_not_projection:
+.endif
     test esi,esi
     jz .Lve_bvar
     cmp esi,3
@@ -143,6 +156,10 @@
     jmp .Lve_finish
 .Lve_const:
     mov r8,[rax+8]
+.ifdef V5_DIRECT_REFS
+    call .Lvd_capture
+    jmp .Lve_leaf
+.else
     call .Lvp_render
     cmp qword ptr [rip+.Lvp_name_size],7
     jne .Lve_leaf
@@ -150,6 +167,7 @@
     cmp [rip+.Lvp_name],rax
     jne .Lve_leaf
     mov dword ptr [rip+.Lve_sorry],1
+.endif
 .Lve_leaf:
     xor edx,edx
 .Lve_finish:

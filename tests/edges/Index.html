@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>声明引用 · LeanAsm</title>
+<link rel="stylesheet" href="View.css">
+</head>
+<body>
+<header><div class="frame mast">
+ <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#065a54"/><path d="M8 8v18h17M13 21h12M13 16h7M13 11h11" fill="none" stroke="#e0fefe" stroke-width="2.4"/></svg>LeanAsm <span>声明引用</span></div>
+ <div class="stamp"><span class="lamp"></span>本地数据 · Init.Core</div>
+</div></header>
+<main class="frame">
+ <section class="intro">
+  <div><h1>沿着引用读证明</h1>
+  <p>从一条声明出发，分开看类型和正文。点任意名字，可以继续追到它的定义。</p></div>
+  <div class="stats"><span><b>4,504</b>声明</span><span><b>662</b>定理</span><span><b>48,227</b>直接引用</span></div>
+ </section>
+ <section class="grid">
+  <aside class="book">
+   <label for="search">查找声明</label>
+   <div class="box">
+    <svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><g stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="7.4" cy="7.4" r="5.3"/><path d="m11 11 5 5"/></g></svg>
+    <input id="search" type="search" placeholder="名称或模块" autocomplete="off" spellcheck="false">
+   </div>
+   <div class="filters">
+    <select id="scope" aria-label="选择模块"><option value="">全部模块</option></select>
+    <select id="kind" aria-label="选择种类"><option value="">全部种类</option></select>
+   </div>
+   <div id="summary" role="status"></div>
+   <nav id="names" aria-label="匹配的声明"></nav>
+   <div class="pager"><button id="prev" aria-label="上一页">上一页</button><span id="pnum"></span><button id="next" aria-label="下一页">下一页</button></div>
+  </aside>
+  <div class="work">
+   <section class="card" id="focus">
+    <div class="bar"><div id="origin"></div><div class="buttons"><button id="back">返回</button><button id="home">重看示例</button></div></div>
+    <h2 tabindex="-1" id="title"></h2>
+    <div id="meta"></div>
+    <div class="tabs" id="tabs"><button id="direct" aria-pressed="true">直接引用</button><button id="reverse" aria-pressed="false">谁引用它</button></div>
+    <div id="edges"></div>
+    <div id="axbox"><h3>可达公理</h3><div id="routes"></div><p id="detail"></p></div>
+   </section>
+   <section class="card cmd">
+    <div class="bar"><h3>从原始模块复现</h3><div class="tabs"><button id="win" aria-pressed="true">Windows</button><button id="linux" aria-pressed="false">Linux</button></div></div>
+    <pre><code id="example"></code></pre>
+    <p id="tip"></p>
+   </section>
+  </div>
+ </section>
+ <details>
+  <summary>数据来源和阅读方法</summary>
+  <p>本页可离线使用。6 个模块来自 Lean 4.39.0-nightly-2026-12-19。手写 x86-64 汇编读取公共、服务器及私有文件。引用明细已经逐条与 <a href="Sources/Lean/Refs.lean">官方 Lean 对照程序</a>的输出比较。<a href="Expected/Init.tsv">定理和公理清单</a>另由汇编程序生成。</p>
+  <p>同一名字在类型、正文中各出现一次会记两条引用。归纳类型附列构造函数。公理路径按直接引用的条数选择最短的一条。未找到可达公理只说明这张图的结果，证明是否通过内核检查需要另行验证。</p>
+  <p>定理记录号和声明编号分开计数，都从零开始。页面使用固定样本的数据，命令在本包解压目录执行。完整用法见 <a href="README.txt">自测说明</a>。</p>
+ </details>
+ <footer><span>LeanAsm · 140</span><span>Windows x64 / Linux x86-64</span></footer>
+</main>
+<noscript>请在现代浏览器中启用本地脚本，或运行独立包中的自测。</noscript>
+<script src="Data.js"></script>
+<script src="View.js"></script>
+</body>
+</html>

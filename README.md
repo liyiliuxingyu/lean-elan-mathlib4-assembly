@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百三十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -9,11 +9,17 @@
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
 
+## 第 140 阶段 · 手写汇编从原始模块重建依赖图
+
+[lean-edges](lean4/EDGES.md) 直接读取 .olean 及其附属文件。与 [lean-axioms](lean4/AXIOMS.md) 配合，从导入解析到最短公理路径均可用汇编程序离线完成。Windows 和 Linux 对 6 组完整导入与 1 个小样本核对了模块顺序、图文件及公理位集。样本的 4,504 个声明还逐条比对了类型、正文和构造函数引用。
+
+Windows 运行独立包中的 `Win7-Test.cmd`，Linux 运行 `sh Test-Edges.sh`。打开 Index.html 看 `funext` 和 `Nat.add_zero`。完整库可另用 Check-Library.cmd 或 Check-Library.sh 验算。上述步骤需要已有的模块数据。证明类型检查、依赖遍历和运行时代码重组各有独立验收。
+
 ## 第 139 阶段 · 从定理追到公理
 
 [依赖查看器](lean4/AXIOMS.md)支持按模块名与定理名查找记录，显示公理集合与最短引用路径。手写汇编程序 `lean-axioms` 读取直接引用图。Windows 与 Linux 版对 6 组全量导入、1 个小样本的输出一致。按模块首次覆盖组保留 585,804 条定理记录，可查看 1,360,011 条最短路径。导入环境影响了 155 条记录，网页保留了不同组的结果。
 
-例如在独立包中运行 `Windows\lean-axioms.exe --path 213440 Classical.choice Graphs\Mathlib.bin`。Linux 使用 `./Linux/lean-axioms --path 213440 Classical.choice Graphs/Mathlib.bin`。直接引用仍通过 Lean 导出。依赖计算和第 138 阶段的证明检查分别统计。
+例如在独立包中运行 `Windows\lean-axioms.exe --path 213440 Classical.choice Graphs\Mathlib.bin`。Linux 使用 `./Linux/lean-axioms --path 213440 Classical.choice Graphs/Mathlib.bin`。第 139 阶段的直接引用通过 Lean 导出。依赖计算和第 138 阶段的证明检查分别统计。
 
 ## 第 138 阶段 · 分开核对证明依赖与运行时代码
 

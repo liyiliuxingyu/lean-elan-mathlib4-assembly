@@ -473,6 +473,10 @@ def main():
                   timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         print(run(sys.executable, "-B", TESTS / "export/pack_check.py", out / "bin/lean-pack.exe",
                   timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
+        if (out / "LINKS.tsv").is_file():
+            print(run(sys.executable, "-B", TESTS / "export/self_link_check.py", out / "bin/lean-link.exe",
+                      "--reference", out, "--scratch", work,
+                      timeout=SUITE_TIMEOUT).stdout.decode().strip(), flush=True)
         native(out, work)
         frontend(out, work)
 

@@ -1,0 +1,34 @@
+LeanAsm · Windows x64 汇编构建实验
+
+完整解压到本机可写的短路径，再双击 Win7-Test.cmd。请先用独立发布的摘要核对 ZIP。
+这个实验会运行包里的程序和重新生成的程序。只使用可信来源的完整包。
+自测无需联网、管理员权限、Python、GNU binutils、Visual Studio 或官方 Lean。
+Windows 7 x64 需要在目标系统上确认，静态报告见 Win7-PE.txt 和 Win7-Outputs.txt。
+
+第一次构建从 bin 里的三个程序开始。它们都是用汇编编写的。
+    lean-assemble.exe  组装保留文件布局的 Intel 汇编
+    lean-object.exe    读回目标文件，导出汇编以便逐字节核对
+    lean-link.exe      解析 AMD64 COFF，布局各节并链接成 PE32+ 程序
+
+这些程序从 Sources 的 157 份文本还原 157 个目标文件，按 LINKS.tsv 中的顺序链接。
+生成 38 个程序和 7 个 Elan 别名。没有打包原始 .o、导入库或输出程序的模板。
+第二次使用第一次生成的三个程序重复整个过程。两次构建都会检查 SHA-256。
+三个工具须与最初的文件相同，两轮的每个目标文件和程序还要逐字节对照。
+
+结果存入新的 Build-数字-数字 目录。
+    First 和 Second   两轮的 obj、bin、test 和 elan 目录
+    Build.log          逐项记录
+    MATCH.txt          所有步骤都成功后生成
+    Mix.s 和 Mix5.s    用第二轮生成的简化版 Lean 编译器输出的汇编
+    Mix.o 和 Mix5.o    对应目标文件
+    Mix.exe 和 Mix5.exe   可直接在命令提示符下运行，参数为 7 2
+
+Mix.lean 计算 (x - y) * 3 + x。Mix5.lean 只把 3 改成 5。
+示例分别经汇编和直接输出两条路线，目标文件和程序需各自相同。运行结果应为 22 和 32。
+
+范围限于本项目的 Windows 工具和测试，不包含完整官方开发环境。
+.image64 COFF 用 Intel 指令表示代码，保留数据、文件头、符号表与重定位的原始布局。
+链接 lean.exe 时，按 prop、u64 两组区分同名符号。直接使用 41 个原始目标文件，无需四个部分链接中间文件。
+手写链接器支持这批输入使用的节、导入项和重定位，不能替代通用 Windows 链接器。
+修改源码、重新提取汇编和复现 GNU 对照组的方法见仓库 windows/ASSEMBLY-BUILD.md。
+https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly

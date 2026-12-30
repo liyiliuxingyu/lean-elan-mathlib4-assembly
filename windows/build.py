@@ -87,10 +87,18 @@ ELAN = """manager cached_channel gc gc_args gc_roots dump_state proxy_args comma
 ALIASES = "lean lake leanc leanchecker leanmake leanpkg elan-init".split()
 
 
-def build(out, prefix, jobs, tests, images=None):
+def build(out, prefix, jobs, tests, images=None, with_linker=False, native=None):
     # Image builds consume a trusted, complete kit and require an empty
     # destination. The ordinary build still accepts incremental updates.
-    if images is not None:
+    if native is not None:
+        from self_link import Native
+        if images is not None or not tests or (out.exists() and any(out.iterdir())):
+            raise ValueError("use --tests and a new output directory with --native-link")
+        with_linker = True
+        images = Native(native)
+    elif with_linker and (images is not None or not tests or (out.exists() and any(out.iterdir()))):
+        raise ValueError("use --tests and a new output directory with --with-linker")
+    elif images is not None:
         from tool_images import Rebuild
         if not tests or (out.exists() and any(out.iterdir())):
             raise ValueError("use --tests and a new output directory with --from-images")
@@ -147,6 +155,8 @@ def build(out, prefix, jobs, tests, images=None):
     target("bin/lean-object", [add("windows/lean-object"), add("mathlib4/sha256")])
     target("bin/lean-assemble", [add("windows/lean-assemble"), add("mathlib4/sha256")])
     target("bin/lean-pack", [add("windows/lean-pack"), add("mathlib4/sha256")])
+    if with_linker:
+        target("bin/lean-link", [add("windows/lean-link"), add("mathlib4/sha256")])
     target("bin/lean-math-check", [add("tests/export/leaf"), add("windows/lean-math")])
     m = lambda names: group("mathlib4", names)
     proof = m("verify nat_succ_injective")
@@ -190,23 +200,50 @@ def build(out, prefix, jobs, tests, images=None):
         target("test/descriptor", e("test_toolchain_desc toolchain_desc"))
         target("test/settings", e("test_settings_default settings_default toolchain_desc"))
 
-    def link(item):
+    def plan(item):
         name, objects = item
         standalone = name == "bin/lean-math-check"
         entry = "export_entry" if standalone else "win_start"
         helpers, libraries = ([], []) if standalone else (shim, ["-lshell32", "-lbcrypt"])
-        if name in ("bin/lean-object", "bin/lean-assemble", "bin/lean-pack"):
+        if name in ("bin/lean-object", "bin/lean-assemble", "bin/lean-pack", "bin/lean-link"):
             helpers, libraries = [], ["-lshell32"]
+        return name + ".exe", entry, helpers + objects, libraries
+
+    planned = [plan(item) for item in targets.items()]
+    if with_linker:
+        # Prefix external definitions at PE link time. Each group uses
+        # its original objects, including references to the shared host.
+        combined = {obj / (key + "-bundle.o"): ["--group", key, *members, "--end"]
+                    for key, members in libraries.items()}
+        expanded = {}
+        rows = ["path\tentry\tobjects"]
+        for path, entry, objects, _ in planned:
+            arguments = [arg for p in objects for arg in combined.get(p, [p])]
+            expanded[path] = arguments
+            names = " ".join(x.name if isinstance(x, Path) else x for x in arguments)
+            rows.append(f"{path}\t{entry}\t{names}")
+        layout = ("\n".join(rows) + "\n").encode("ascii")
+        if native is not None:
+            images.check_plan(layout)
+        with (out / "LINKS.tsv").open("xb") as stream:
+            stream.write(layout)
+
+    def link(item):
+        path, entry, objects, libraries = item
+        if native is not None:
+            images.link(out, path, entry, expanded[path])
+            return
         run(linker, "-m", "i386pep", "--subsystem", "console:6.1", "--major-os-version", "6",
             "--minor-os-version", "1", "--stack", "33554432,4194304", "--no-insert-timestamp",
             "--dynamicbase", "--nxcompat", "--disable-high-entropy-va", "-s", "-e", entry,
-            "-o", out / (name + ".exe"), *helpers, *objects, "-lkernel32", *libraries)
+            "-o", out / path, *objects, "-lkernel32", *libraries)
 
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         if images is not None:
-            # Four intermediate objects are also supplied as exact images.
-            # No calls to as, nm, objcopy or the relocatable linker here.
-            expected = set(tasks) | set(bundles) | {obj / (k + "-raw.o") for k in libraries}
+            expected = set(tasks)
+            if native is None:
+                # The earlier kit supplies four intermediates for GNU ld.
+                expected |= set(bundles) | {obj / (k + "-raw.o") for k in libraries}
             images.assemble(pool, expected)
         else:
             list(pool.map(assemble, tasks.items()))
@@ -220,7 +257,7 @@ def build(out, prefix, jobs, tests, images=None):
                 rename = obj / (key + "-names.txt")
                 rename.write_bytes("".join(f"{s} {key}_{s}\n" for s in syms).encode("ascii"))
                 run(objcopy, "--redefine-syms", rename, temp, obj / (key + "-bundle.o"))
-        list(pool.map(link, targets.items()))
+        list(pool.map(link, planned))
     for name in ALIASES:
         shutil.copyfile(out / "elan/elan.exe", out / "elan" / (name + ".exe"))
     if images is not None:
@@ -234,7 +271,13 @@ if __name__ == "__main__":
     parser.add_argument("--prefix", default="" if os.name == "nt" else "x86_64-w64-mingw32-")
     parser.add_argument("--jobs", type=int, default=6)
     parser.add_argument("--tests", action="store_true")
-    parser.add_argument("--from-images", type=Path, metavar="KIT",
-                        help="assemble a trusted LeanAsm-Self-Rebuild kit with lean-assemble, link using ld")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--from-images", type=Path, metavar="KIT",
+                      help="assemble a trusted LeanAsm-Self-Rebuild kit with lean-assemble, link using ld")
+    mode.add_argument("--with-linker", action="store_true",
+                      help="also build lean-link and save the link order for the native kit")
+    mode.add_argument("--native-link", type=Path, metavar="KIT",
+                      help="use a trusted LeanAsm-Assembly-Build kit for both assembly and PE linking")
     options = parser.parse_args()
-    build(options.out.resolve(), options.prefix, options.jobs, options.tests, options.from_images)
+    build(options.out.resolve(), options.prefix, options.jobs, options.tests, options.from_images,
+          options.with_linker, options.native_link)

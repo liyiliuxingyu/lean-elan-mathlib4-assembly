@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 116 阶段的[纯汇编构建实验](ASSEMBLY-BUILD.md)提供 `LeanAsm-Assembly-Build.zip`。解压后双击 `Win7-Test.cmd`，从 157 个汇编文件重建 38 个程序和 7 个别名，再用新生成的三个工具重复一次。两轮对照和 Lean 示例都通过才会生成 `MATCH.txt`。开发机可用 `--tests --with-linker` 和 `--tests --native-link` 各建一份，核对 GNU 链接和手写链接的结果。
+
 第 115 阶段的[自重建实验](SELF-REBUILD.md)提供 `LeanAsm-Self-Rebuild.zip`。解压后双击 `Win7-Test.cmd`，检查 160 份 Intel 汇编能否还原工具链自己的目标文件。在开发机上使用 `windows/build.py --tests --from-images` 配合 GNU ld 可重建 37 个程序和 7 个别名。
 
 第 114 阶段的[定理对照实验](../tests/v5/ASSOCIATIVE.md)可单独运行。解压 `LeanAsm-Kernel.zip` 后双击 `Win7-Test.cmd`，用两个 x64 程序读取相同的证明分片，检查 `Nat.add_comm` 和共享项。第 114 阶段查询程序可读取新旧两种定理索引。

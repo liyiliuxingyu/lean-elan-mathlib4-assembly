@@ -33,9 +33,9 @@ def invoke(*args, status=0):
     return p.stdout
 
 
-def programs(root):
+def programs(root, *, extra=False):
     result = {}
-    for folder, count in (("bin", 19), ("test", 14), ("elan", 11)):
+    for folder, count in (("bin", 19 + int(extra)), ("test", 14), ("elan", 11)):
         entries = sorted((root / folder).glob("*.exe"))
         require(len(entries) == count, (folder, len(entries)))
         for path in entries:
@@ -46,13 +46,15 @@ def programs(root):
 
 class Rebuild:
     """Rebuild all objects with one verified assembler before invoking the linker."""
+    count = 160
+
     def __init__(self, folder):
         folder = folder.resolve(strict=True)
         self.folder = folder
         self.tool = folder / "bin/lean-assemble.exe"
         self.hashes = {}
         lines = (folder / "OBJECTS.tsv").read_text("ascii").splitlines()
-        require(len(lines) == 161 and lines[0] == HEADER, "expected 160 objects")
+        require(len(lines) == self.count + 1 and lines[0] == HEADER, f"expected {self.count} objects")
         for line in lines[1:]:
             stem, h, source, size, length, rows = line.split("\t")
             require(NAME.fullmatch(stem) and HASH.fullmatch(h) and HASH.fullmatch(source)
@@ -78,7 +80,7 @@ class Rebuild:
             require(len(data) == size and digest(data) == h, dest)
 
         list(pool.map(one, sorted(expected)))
-        print("Verified 160 reconstructed AMD64 COFF files before linking", flush=True)
+        print(f"Verified {self.count} reconstructed AMD64 COFF files before linking", flush=True)
 
     def check(self, out):
         require(programs(out) == (self.folder / "PROGRAMS.txt").read_bytes(),
@@ -86,20 +88,25 @@ class Rebuild:
         print("Verified 37 linked programs and 7 Elan aliases", flush=True)
 
 
-def package(args):
-    root = args.build.resolve(strict=True)
+def export_files(root, scratch, *, extra=False):
     reader, assembler = (root / "bin" / f"lean-{k}.exe" for k in ("object", "assemble"))
+    binaries = [reader, assembler]
+    if extra:
+        binaries.append(root / "bin/lean-link.exe")
     objects = sorted((root / "obj").glob("*.o"))
-    require(len(objects) == 160, "use a clean, complete windows/build.py --tests output")
-    files = {"PROGRAMS.txt": programs(root), "LICENSE.txt": (HERE.parent / "LICENSE").read_bytes()}
+    if extra:
+        derived = {"prop-raw", "prop-bundle", "u64-raw", "u64-bundle"}
+        objects = [p for p in objects if p.stem not in derived]
+    require(len(objects) == (157 if extra else 160), "use a clean, complete windows/build.py --tests output")
+    files = {"PROGRAMS.txt": programs(root, extra=extra), "LICENSE.txt": (HERE.parent / "LICENSE").read_bytes()}
     entries = [HEADER]
-    with tempfile.TemporaryDirectory(dir=args.scratch.resolve(strict=True)) as tmp:
+    with tempfile.TemporaryDirectory(dir=scratch.resolve(strict=True)) as tmp:
         temp = Path(tmp)
-        for binary in (reader, assembler):
+        for binary in binaries:
             files["bin/" + binary.name] = binary.read_bytes()
             (temp / binary.name).write_bytes(files["bin/" + binary.name])
         report = audit.audit(temp)
-        require("PASS: 2 binaries" in report, "failed PE inspection")
+        require(f"PASS: {len(binaries)} binaries" in report, "failed PE inspection")
         files["Win7-PE.txt"] = report.replace("\n", "\r\n").encode("ascii")
         for obj in objects:
             require(NAME.fullmatch(obj.stem) and obj.resolve().parent == root / "obj", obj)
@@ -115,21 +122,30 @@ def package(args):
             entries.append("\t".join(map(str, (obj.stem, h, digest(text), len(raw), len(text),
                                                 text.count(b"\n")))))
     files["OBJECTS.tsv"] = ("\n".join(entries) + "\n").encode("ascii")
+    return files
+
+
+def package(args):
+    files = export_files(args.build.resolve(strict=True), args.scratch)
     for key, source, encoding in (("Win7-Test.cmd", "Self-Test.cmd", "ascii"),
                                   ("README.txt", "Self-Rebuild.txt", "utf-8-sig")):
         files[key] = (HERE / source).read_text("utf-8").replace("\n", "\r\n").encode(encoding)
+    write_kit(args.out, KIT, files)
+    print("Reassembled 160 objects. Verified", len(files), "files", digest(args.out.read_bytes()))
+
+
+def write_kit(path, folder, files):
     files["SHA256SUMS.txt"] = "".join(f"{digest(b)}  {k}\n" for k, b in sorted(files.items())).encode("ascii")
-    with zipfile.ZipFile(args.out, "x") as z:
+    with zipfile.ZipFile(path, "x") as z:
         for key, body in sorted(files.items()):
-            row = zipfile.ZipInfo(KIT + "/" + key)
+            row = zipfile.ZipInfo(folder + "/" + key)
             row.create_system = 3
             row.external_attr = (0o100755 if key.endswith(".exe") else 0o100644) << 16
             z.writestr(row, body, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
-    with zipfile.ZipFile(args.out) as z:
-        require(z.namelist() == [KIT + "/" + k for k in sorted(files)], "different file list")
+    with zipfile.ZipFile(path) as z:
+        require(z.namelist() == [folder + "/" + k for k in sorted(files)], "different file list")
         for key, body in files.items():
-            require(z.read(KIT + "/" + key) == body, key)
-    print("Reassembled 160 objects. Verified", len(files), "files", digest(args.out.read_bytes()))
+            require(z.read(folder + "/" + key) == body, key)
 
 
 if __name__ == "__main__":

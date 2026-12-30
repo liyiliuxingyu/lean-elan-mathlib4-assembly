@@ -131,7 +131,11 @@ binary_ops:
     binary_op 75, shr_op
 hex: .ascii "0123456789abcdef"
 .ifdef U64_FROM_C
+.ifdef C_SCALAR
+write_failure: .ascii "lean-c-scalar: output error\n"
+.else
 write_failure: .ascii "lean-c-u64: output error\n"
+.endif
 .else
 write_failure: .ascii "lean-u64-compile: output error\n"
 .endif

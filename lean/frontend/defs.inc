@@ -91,7 +91,11 @@
 .equ Y_OR, 8
 .equ Y_IFF, 9
 .equ Y_NOT_CTOR, 10
+.ifdef C_SCALAR
+.equ MAX_SOURCE, 2097152
+.else
 .equ MAX_SOURCE, 1048576
+.endif
 .equ MAX_NAMES, 65536
 .equ MAX_AST, 131072
 .equ MAX_TYPES, 262144

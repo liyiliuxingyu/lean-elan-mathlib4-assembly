@@ -17,6 +17,15 @@ digits: .skip 32
 .section .rodata
 .ifdef U64_COMPILER
 .ifdef U64_FROM_C
+.ifdef C_SCALAR
+usage:
+    .ascii "Usage: lean-c-scalar --asm NAME INPUT.c\n"
+    .ascii "       lean-c-scalar --object NAME INPUT.c OUTPUT.o\n"
+    .ascii "       lean-c-scalar --program NAME INPUT.c OUTPUT\n"
+    .asciz "Use - for stdin or redirected output. Read a supported scalar export in Lean-generated C.\n"
+io_msg: .asciz "lean-c-scalar: input error\n"
+prefix: .asciz "lean-c-scalar:"
+.else
 usage:
     .ascii "Usage: lean-c-u64 --asm l_name INPUT.c\n"
     .ascii "       lean-c-u64 --object l_name INPUT.c OUTPUT.o\n"
@@ -24,6 +33,7 @@ usage:
     .asciz "Use - for stdin or redirected output. Only straight-line Lean UInt64 exports are supported.\n"
 io_msg: .asciz "lean-c-u64: input error\n"
 prefix: .asciz "lean-c-u64:"
+.endif
 .else
 usage: .asciz "usage: lean-u64-compile [FILE|-]\n"
 io_msg: .asciz "lean-u64-compile: input error\n"

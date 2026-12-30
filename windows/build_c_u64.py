@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Build the standalone Windows reader for a Lean-generated UInt64 function."""
+"""Build the standalone Windows reader for Lean-generated UInt64 or scalar functions."""
 import argparse
 from hashlib import sha256
 import os
@@ -19,7 +19,8 @@ def digest(file):
     return sha256(file.read_bytes()).hexdigest()
 
 
-def build(folder, prefix, native):
+def build(folder, prefix, native, scalar=False):
+    program = "lean-c-scalar.exe" if scalar else "lean-c-u64.exe"
     folder.mkdir(parents=True)
     units = []
     for name in ["windows/system", "lean/frontend/main", "lean4/uint64-compiler"]:
@@ -33,11 +34,13 @@ def build(folder, prefix, native):
             if name == "lean/frontend/main":
                 flags.extend(["--defsym", "U64_COMPILER=1"])
             flags.extend(["--defsym", "U64_FROM_C=1"])
+            if scalar:
+                flags.extend(["--defsym", "C_SCALAR=1"])
             asm.write_bytes(("\n".join(coff(src)) + "\n").encode())
         run(prefix + "as", "--64", "-I", ROOT/"mathlib4", "-I", ROOT/"windows",
             "-I", ROOT, *flags, "-o", obj, asm, cwd=ROOT)
         units.append(obj)
-    target = folder/"lean-c-u64.exe"
+    target = folder/program
     run(prefix + "ld", "-m", "i386pep", "--subsystem", "console:6.1",
         "--major-os-version", "6", "--minor-os-version", "1", "--stack", "33554432,4194304",
         "--no-insert-timestamp", "--dynamicbase", "--nxcompat", "--disable-high-entropy-va",
@@ -66,7 +69,7 @@ def build(folder, prefix, native):
     require(target.read_bytes() == result.read_bytes(), result)
     (sources/"OBJECTS.txt").write_bytes("".join(records).encode("ascii"))
     (sources/"IMAGE.txt").write_bytes((digest(result) + "\n").encode("ascii"))
-    print("PASS - three COFF files and lean-c-u64.exe rebuilt with the assembly tools")
+    print(f"PASS - three COFF files and {program} rebuilt with the assembly tools")
 
 
 if __name__ == "__main__":
@@ -74,5 +77,6 @@ if __name__ == "__main__":
     p.add_argument("--out", required=True, type=Path, help="new folder")
     p.add_argument("--prefix", default="" if os.name == "nt" else "x86_64-w64-mingw32-")
     p.add_argument("--tools", type=Path, help="Windows bin directory built with --tests --with-linker")
+    p.add_argument("--scalar", action="store_true", help="support narrow operands and structured branches")
     a = p.parse_args()
-    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None)
+    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.scalar)

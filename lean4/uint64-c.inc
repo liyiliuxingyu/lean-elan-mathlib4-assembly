@@ -5,7 +5,13 @@
 # Keep the same code generator, object format, runtime stub and CLI data path
 # as the direct UInt64 compiler.
 .equ CU_NAMES, 518
+.ifdef C_SCALAR
+.equ CU_MAX_ID, 255
+.equ .Lcu_entry_size, 32                      # add local type and lifetime
+.else
 .equ CU_MAX_ID, 127
+.equ .Lcu_entry_size, 24
+.endif
 
 .section .bss
 .balign 8
@@ -17,7 +23,7 @@
 .Lcu_ar:         .quad 0
 .Lcu_declared:   .quad 0
 .Lcu_bound:      .quad 0
-.Lcu_names:      .skip 24 * CU_NAMES    # spelling pointer, length, one-based stack slot
+.Lcu_names:      .skip .Lcu_entry_size * CU_NAMES    # spelling pointer, length, one-based stack slot
 
 .section .rodata
 .Lcu_asm:     .asciz "--asm"
@@ -26,7 +32,11 @@
 .Lcu_help:    .asciz "--help"
 .Lcu_head:    .ascii "// Lean compiler output"
 .equ CU_HEAD_N, .-.Lcu_head
+.ifdef C_SCALAR
+.Lcu_export:  .ascii "LEAN_EXPORT "
+.else
 .Lcu_export:  .ascii "LEAN_EXPORT uint64_t "
+.endif
 .equ CU_EXPORT_N, .-.Lcu_export
 .Lcu_prologue:
     .asciz "#include <lean/lean.h>"
@@ -140,7 +150,18 @@ cu64_options:
 2:  cmp ecx, 3
     jb .Lcu_usage
     cmp word ptr [rsi], 0x5f6c         # l_
+.ifdef C_SCALAR
+    je 8f
+    cmp ecx, 4
+    jb .Lcu_usage
+    cmp word ptr [rsi], 0x706c          # lp_
     jne .Lcu_usage
+    cmp byte ptr [rsi+2], 95
+    jne .Lcu_usage
+8:
+.else
+    jne .Lcu_usage
+.endif
     mov [rip+.Lcu_n], rcx
     mov rdi, [r8+32]
     cmp byte ptr [rdi], 0
@@ -218,6 +239,11 @@ cu64_options:
     mov rdi, r12
     repe cmpsb
     jne .Lcu_next_line
+.ifdef C_SCALAR
+    call .Lsc_header
+    test r9d, r9d
+    jz .Lcu_next_line
+.endif
     mov rsi, [rip+.Lcu_name]
     mov rcx, [rip+.Lcu_n]
     repe cmpsb
@@ -229,11 +255,18 @@ cu64_options:
     jne fail_syntax
     cmp qword ptr [rip+.Lcu_proto], 0
     jne .Lcu_second
+.ifdef C_SCALAR
+    mov [rip+.Lsc_result], r9d
+.endif
     mov [rip+.Lcu_proto], rdi
     jmp .Lcu_next_line
 .Lcu_second:
     cmp qword ptr [rip+.Lcu_body], 0
     jne fail_duplicate
+.ifdef C_SCALAR
+    cmp r9d, [rip+.Lsc_result]
+    jne fail_syntax
+.endif
     mov [rip+.Lcu_body], rdi
     jmp .Lcu_next_line
 .Lcu_next_line:
@@ -245,6 +278,19 @@ cu64_options:
     jz fail_syntax
     cmp al, 10
     je .Lcu_line
+.ifdef C_SCALAR
+    cmp al, 34                        # a quoted static string can contain '#'
+    je .Lsc_string
+    cmp al, 37                        # no %: digraph
+    jne 3f
+    cmp byte ptr [r12], 58
+    je fail_syntax
+3:  cmp al, 47
+    jne 4f
+    cmp byte ptr [r12], 47
+    je fail_syntax
+4:
+.endif
     cmp al, 35                        # no other C directives
     je fail_syntax
     cmp al, 13
@@ -413,7 +459,7 @@ cu64_options:
     mov rcx, rdx
     repe cmpsb
     je 4f
-2:  add rax, 24
+2:  add rax, .Lcu_entry_size
     dec r8d
     jmp 1b
 3:  xor eax, eax
@@ -430,16 +476,27 @@ cu64_options:
     sub rcx, [rip+parameter_count]
     cmp rcx, 512
     jae fail_limit
+.ifdef C_SCALAR
+    lea rcx, [rdx*4]
+.else
     lea rcx, [rdx+rdx*2]
+.endif
     lea rax, [rip+.Lcu_names]
     lea rax, [rax+rcx*8]
     mov rdi, [rip+token_start]
     mov [rax], rdi
     mov rdi, [rip+.Lcu_bytes]
     mov [rax+8], rdi
+.ifdef C_SCALAR
+    mov qword ptr [rax+16], 0
+    mov qword ptr [rax+24], 0
+.endif
     inc qword ptr [rip+.Lcu_declared]
     ret
 
+.ifdef C_SCALAR
+.include "c-scalar.inc"
+.else
 .Lcu_reference:
     call .Lcu_find
     test rax, rax
@@ -645,3 +702,4 @@ cu64_options:
     pop r13
     pop r12
     ret
+.endif

@@ -66,9 +66,19 @@ section_flags:
     cmp word ptr [r12],0x8664
     jne .Lcoff_bad
     mov eax,[r12+16]
+    .ifdef SCALAR_LINK
+    # The generated lean_u64_eval COFFs have Characteristics=0. Keep
+    # the original GNU profile for everything else, including the driver.
+    test eax,eax
+    jnz .Lgnu_header
+    call .Lscalar_header
+    jmp .Lheader_ok
+.Lgnu_header:
+    .endif
     and eax,0xfffeffff
     cmp eax,0x40000
     jne .Lcoff_bad
+.Lheader_ok:
     movzx eax,word ptr [r12+2]
     test eax,eax
     jz .Lcoff_bad
@@ -397,3 +407,109 @@ section_flags:
     jnz 1b
     jmp .Lsym_bad
 2:  ret
+
+.ifdef SCALAR_LINK
+# Limited to the compact format of lean4/uint64-compiler.s in a named
+# group. Check all extents before addressing the name or the symbols.
+# The normal section, symbol, fixup and overlap checks still run.
+.section .rdata,"dr"
+.Lscalar_names:
+    .ascii ".text\0\0\0.xdata\0\0.pdata\0\0"
+.Lscalar_unwind:
+    .byte 1,6,3,0,6,0x42,2,0x60,1,0x70,0,0
+.Lscalar_relocs:
+    .long 0
+    .long 0,0
+    .short 3
+    .long 4,0
+    .short 3
+    .long 8,1
+    .short 3
+.Lscalar_symbols:
+    .ascii ".text\0\0\0"
+    .long 0
+    .short 1,0
+    .byte 3,0
+    .ascii ".xdata\0\0"
+    .long 0
+    .short 2,0
+    .byte 3,0
+    .long 0,4
+.Lscalar_after_value:
+    .short 1,32
+    .byte 2,0
+    .long 18
+    .asciz "lean_u64_eval"
+.Lscalar_end:
+.text
+.Lscalar_header:
+    cmp dword ptr [rip+prefix_len],0
+    je .Lcoff_bad
+    cmp r13,20+120+16+24+30+72
+    jb .Lcoff_bad
+    cmp word ptr [r12+2],3
+    jne .Lcoff_bad
+    cmp dword ptr [r12+4],0
+    jne .Lcoff_bad
+    cmp dword ptr [r12+12],3
+    jne .Lcoff_bad
+    mov eax,[r12+36]
+    test eax,eax
+    jz .Lcoff_bad
+    test al,15
+    jnz .Lcoff_bad
+    lea rcx,[rax+140+24+30+72]
+    cmp rcx,r13
+    jne .Lcoff_bad
+    cmp dword ptr [r12+40],140
+    jne .Lcoff_bad
+    cmp dword ptr [r12+76],12
+    jne .Lcoff_bad
+    cmp dword ptr [r12+116],12
+    jne .Lcoff_bad
+    lea edx,[rax+140]
+    cmp [r12+80],edx
+    jne .Lcoff_bad
+    add edx,12
+    cmp [r12+120],edx
+    jne .Lcoff_bad
+    add edx,12
+    cmp [r12+124],edx
+    jne .Lcoff_bad
+    cmp word ptr [r12+132],3
+    jne .Lcoff_bad
+    add edx,30
+    cmp [r12+8],edx
+    jne .Lcoff_bad
+    lea rsi,[rip+.Lscalar_names]
+    lea rdi,[r12+20]
+    mov ecx,3
+1:  cmpsq
+    jne .Lcoff_bad
+    add rdi,32
+    dec ecx
+    jnz 1b
+    lea rdi,[r12+rdx-54]
+    mov ecx,.Lscalar_relocs-.Lscalar_unwind
+    repe cmpsb
+    jne .Lcoff_bad
+    # The public symbol and the .pdata record describe the same wrapper.
+    mov r8d,[rdi]
+    mov r9d,[rdi+4]
+    cmp r8d,r9d
+    jae .Lcoff_bad
+    sub eax,r9d
+    cmp eax,15
+    ja .Lcoff_bad
+    add rdi,8
+    mov ecx,.Lscalar_after_value-.Lscalar_relocs
+    repe cmpsb
+    jne .Lcoff_bad
+    cmp [rdi],r8d
+    jne .Lcoff_bad
+    add rdi,4
+    mov ecx,.Lscalar_end-.Lscalar_after_value
+    repe cmpsb
+    jne .Lcoff_bad
+    ret
+.endif

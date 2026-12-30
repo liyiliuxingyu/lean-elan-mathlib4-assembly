@@ -25,6 +25,10 @@ im_size:    .skip 8
 im_sym:     .skip 8
 im_str:     .skip 8
 im_strend:  .skip 8
+.ifdef SCALAR_ELF
+im_names:   .skip 8
+im_namend:  .skip 8
+.endif
 im_table:   .skip 8
 im_nsym:    .skip 4
 im_nsec:    .skip 4
@@ -496,9 +500,32 @@ im_used:    .skip IM_MAX
 .Lim_symtab:
     cmp qword ptr [rip+im_sym],0
     jne .Lim_bad
+    .ifdef SCALAR_ELF
+    # GNU as generally uses a separate symbol name table. Its range is
+    # checked here even when the STRTAB occurs after the SYMTAB.
+    mov eax,[r13+40]
+    cmp eax,[rip+im_nsec]
+    jae .Lim_bad
+    shl eax,6
+    add rax,[rip+im_table]
+    cmp dword ptr [rax+4],3
+    jne .Lim_bad
+    mov rdx,[rax+32]
+    mov rax,[rax+24]
+    mov rcx,[rip+im_size]
+    sub rcx,rax
+    jb .Lim_bad
+    cmp rdx,rcx
+    ja .Lim_bad
+    add rax,r12
+    mov [rip+im_names],rax
+    add rax,rdx
+    mov [rip+im_namend],rax
+    .else
     movzx eax,word ptr [r12+62]      # shared name table in the pinned objects
     cmp eax,[r13+40]
     jne .Lim_bad
+    .endif
     mov rax,[r13+24]
     add rax,r12
     mov [rip+im_sym],rax
@@ -713,7 +740,19 @@ im_used:    .skip IM_MAX
     add rsi,[rip+im_sym]
     mov eax,[rsi]
     test eax,eax
+    .ifdef SCALAR_ELF
+    jz 2f
+    xor r8d,r8d
+    mov rsi,[rip+im_names]
+    add rsi,rax
+    mov rdx,[rip+im_namend]
+    cmp rsi,rdx
+    jae .Lim_bad
+    jmp .Lim_name
+2:
+    .else
     jnz .Lim_string
+    .endif
     movzx eax,word ptr [rsi+6]
     cmp eax,[rip+im_nsec]
     jae .Lim_bad

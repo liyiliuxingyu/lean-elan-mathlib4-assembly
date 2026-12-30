@@ -197,6 +197,9 @@ enc_row rdseed,8,0,0,W+ESC+0xc7,GROUP,7
 enc_row cmpxchg16b,M+16,0,0,W+ESC+0xc7,GROUP,1
 enc_row cbw,0,0,0,P66+0x98
 enc_row cwde,0,0,0,0x98
+.ifdef SCALAR_ELF
+enc_row syscall,0,0,0,ESC+0x05
+.endif
 enc_row ud2,0,0,0,ESC+0x0b
 enc_row pause,0,0,0,PF3+0x90
 enc_row prefetcht2,M+1,0,0,ESC+0x18,GROUP,3

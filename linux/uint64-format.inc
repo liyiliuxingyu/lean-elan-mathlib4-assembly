@@ -55,6 +55,7 @@
 .Lelf_end:
 .equ HEADER_SIZE,.Lelf_end-.Lhdr
 
+.ifndef SCALAR_LINK
 .text
 .Lpart_export_last:
     mov dword ptr [rip+.Lobj_call],2
@@ -96,3 +97,4 @@
     movzx eax,al
     add rsp,64
     ret
+.endif

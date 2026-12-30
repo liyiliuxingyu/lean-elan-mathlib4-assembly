@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 121 阶段新增[真实 Mathlib 标量函数](../lean4/SCALAR.md)的离线对照页和独立 PE。解压 `LeanAsm-Mathlib-C.zip`，打开 `Demo.html` 或双击 `Win7-Test.cmd`。在现代 Windows 上用 `Full.cmd` 和第 119 阶段的完整包重做 Lean、C 与两种目标文件。
+
 第 120 阶段新增[直接读取生成的 C](../lean4/FROM-C.md)的汇编程序。解压 `LeanAsm-From-C.zip` 后双击 `Win7-Test.cmd`。脚本重建读取器，比较改动前后的汇编、目标文件和可执行文件。支持 1 至 6 个 UInt64 参数的直线计算。
 
 第 119 阶段的[离线包](DISTRIBUTION.md)把便携工具、定理索引、证明实验和从汇编重建工具的测试合在一起。Windows 7 x64 先用便携版 `Win7-Test.cmd`。现代 Windows 完整版的 `Test-All.cmd` 还会重建 Lean、Lake 和 Elan，编译真实 Lean 模块，对照 Windows 和 Linux 目标文件。

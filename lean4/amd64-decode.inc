@@ -49,6 +49,9 @@ dx_names subpd,divpd,paddq,pand,por,pxor,pmuludq,cvttsd2si,cvttss2si,cvtsi2sd,cv
 dx_names andps,andnps,orps,xorps,andpd,andnpd,orpd,xorpd
 dx_names addsd,mulsd,cvtsd2ss,subsd,minsd,divsd,maxsd,addss,mulss,cvtss2sd,subss,minss,divss,maxss
 dx_names cmpeqsd,cmpeqss,cmpunordsd,cmpunordss,cmpneqpd,cmpltsd,cmpneqsd
+.ifdef SCALAR_ELF
+dx_names syscall
+.endif
 dx_names ud2,pause,prefetcht2,shld,shrd,bsr,btr,cmpxchg,xadd,psllw,psrad,psrlq
 dx_names addpd,mulpd,packsswb,packssdw,paddd,pandn,pcmpeqb,pcmpeqd,pcmpgtd,psubd,psubq
 dx_names unpcklps,cvtdq2pd,movhpd,movmskpd,movmskps,pmovmskb,pextrw
@@ -808,6 +811,13 @@ lean_asm_decode_x64:
     jne .Ldx_bad
     cmp dword ptr [rbp+DX_PFX],1
     ja .Ldx_simd
+    .ifdef SCALAR_ELF
+    cmp r13d,0x05
+    jne 1f
+    dx_name syscall
+    jmp .Ldx_one
+1:
+    .endif
     cmp r13d,0x0b
     je .Ldx_ud2
     cmp r13d,0x18

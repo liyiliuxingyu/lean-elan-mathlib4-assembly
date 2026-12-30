@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>从一个字节读懂 Mathlib 的汇编 · LeanAsm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#192f32;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}a{color:#006a69;text-underline-offset:4px}a:hover{color:#883b02}button,input{font:inherit;color:inherit}button{cursor:pointer;border:1px solid #bdcbc6;background:#fff;border-radius:8px;padding:7px 13px}button:hover{border-color:#087573}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #e69536;outline-offset:2px}.mono,code,pre,#os,.caps{font-family:Consolas,"Liberation Mono",monospace}.caps{letter-spacing:1px;font-size:12px;font-weight:bold;color:#497071}.wrap{width:92%;max-width:1130px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0;border-bottom:1px solid #cbd5d1;gap:12px}.brand{font:bold 20px Consolas,monospace;letter-spacing:-1px;line-height:1.15}.logo{display:inline-block;background:#146966;color:#fff;border-radius:6px;padding:6px 8px;font-size:16px;vertical-align:1px}.divider{color:#95aaa3;margin:0 11px}.os{display:flex;gap:5px;flex-wrap:wrap}.os button{font-size:14px;font-weight:600;white-space:nowrap}.os button[aria-pressed=true],.tab[aria-pressed=true]{color:#fff;background:#164c4d;border-color:#164c4d}h1,h2,h3,p{margin:0}h1{font-size:34px;line-height:1.36;letter-spacing:-.6px}h2{font-size:22px;line-height:1.45}h3{font-size:16px}p{color:#4d6161}.hero{padding:26px 0 20px;display:flex;align-items:end;justify-content:space-between;gap:15px}.hero p{margin-top:5px}.badge{white-space:nowrap;background:#d7ece2;color:#175f4b;border:1px solid #b1d6c6;font-weight:600;border-radius:8px;padding:6px 12px;font-size:13px}.pair{display:grid;grid-template-columns:minmax(280px,32%) minmax(0,1fr);gap:15px}.input{padding:18px 22px;border-radius:14px;background:#102f34;color:#f5faf7}.input .caps{color:#96d5c4}.big{margin:3px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}.char{font:bold 54px/1.16 Consolas,monospace;color:#ffd593}.value{color:#e3f4ec;font-size:16px}.enter{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:11px 0 8px}.enter input{min-width:55px;font:bold 21px Consolas,monospace;background:#fff;color:#102f34;border:0;border-radius:8px;width:75px;padding:7px;text-align:center}.input button{min-height:36px;color:#ebf9f3;background:#21464a;border:1px solid #507274;line-height:1}.input button:hover{background:#365f60}.step{display:flex;gap:5px}.input input[type=range]{width:100%;margin:5px 0 10px;accent-color:#9edfc9;cursor:pointer}#hint{font-size:13px;color:#bce5dd}.card{border:1px solid #d1dad6;background:white;border-radius:14px;padding:17px 19px;min-width:0}.spread{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.pick{text-align:left;display:block;padding:9px 13px;min-width:0;border:1px solid #d8e1dd;background:#fafbf9;position:relative}.pick[aria-pressed=true]{border-color:#11827a;background:#e7f5ef;box-shadow:inset 0 0 0 1px #11827a}.pick strong{font:bold 23px/1.15 Consolas,monospace}.pick .label{font-size:14px;font-weight:600}.pick .mono{display:block;color:#477071;font-size:13px;overflow-wrap:anywhere}.small{color:#526869;font-size:13px}.samples{display:flex;gap:5px;flex-wrap:wrap}.samples button{padding:2px 9px;font:14px/1.5 Consolas,monospace}.samples [aria-pressed=true]{background:#164c4d;border-color:#164c4d;color:#fff}.command{margin-top:12px;display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap}.command code{font-size:13px;color:#235a5a;overflow-wrap:anywhere}.answer{background:#f8ede1;padding:2px 8px;border-radius:6px;color:#854817;font:600 15px/1.6 Consolas,monospace;white-space:pre}.section{margin:23px 0 12px}.section p{margin-top:3px}.read{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px}.read .card{padding:0;overflow:hidden}.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #dce3df}.hd a{font-size:13px}.src{padding:15px 17px;overflow:auto;white-space:pre;tab-size:4;font-size:14px;line-height:1.52;margin:0;max-height:345px;min-height:72px}.lean{color:#0a5b56;background:#f2faf6;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}.cc{font-size:13px;max-height:264px}.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 16px 10px}.tab{font-size:13px;padding:5px 10px}.detail{background:#102f34;color:#d4f6ec;min-height:132px;max-height:315px}.note{padding:12px 16px;font-size:14px;overflow-wrap:anywhere}.bytes{color:#bd692e}.matrix-wrap{margin:15px 0}.matrix{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:4px;margin:13px 0 8px}.cell{font:12px/1.7 Consolas,monospace;padding:0;color:#465d5a;border:0;border-radius:3px;background:#e7ebe7;min-width:0}.on{color:white;background:#166967}.cell[aria-pressed=true]{color:#3e2d16;background:#ffc066;box-shadow:0 0 0 2px #865223;font-weight:bold}.cell:hover{box-shadow:0 0 0 2px #345154}.pin{font-size:16px;font-weight:600}.summary{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}.summary p{margin:5px 0 9px}.summary code{font-size:13px;overflow-wrap:anywhere;display:block;background:#eef3ef;padding:9px 11px;border-radius:6px}.summary a{margin-right:10px;font-size:14px}footer{padding:8px 0 34px;font-size:13px;color:#607777}footer a{margin-left:8px}
+@media(max-width:930px){.pair{grid-template-columns:minmax(248px,34%) minmax(0,1fr)}.input,.card{padding:14px}.pick{padding:8px}.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.input{display:flex;flex-direction:column;justify-content:space-between}.matrix{grid-template-columns:repeat(16,minmax(0,1fr))}.read,.summary{grid-template-columns:minmax(0,1fr)}.badge{display:none}.top{align-items:flex-start}.divider{margin:0 4px}.brand{font-size:17px}}
+@media(max-width:690px){.top,.hero{align-items:flex-start;flex-direction:column}.hero{padding:18px 0 14px}.top{padding:12px 0}.os{width:100%}.os button{flex:1}.pair{grid-template-columns:minmax(0,1fr)}.choices{gap:7px}.enter{margin:2px 0}.char{font-size:42px}h1{font-size:27px}h2{font-size:18px}.src{font-size:13px;padding:11px 12px}.matrix{gap:3px}.cell{font-size:11px;line-height:2}.command{gap:7px}.section{margin-top:18px}.brand{font-size:16px}.hd{padding:10px 12px}#symbol{overflow-wrap:anywhere}#counts{width:100%}.card p{font-size:14px}}
+@media(max-width:930px){.step button{padding:7px 10px}.enter{gap:4px}}
+@media(max-width:410px){.matrix{grid-template-columns:repeat(8,minmax(0,1fr))}.choices{grid-template-columns:1fr}.pick .mono{font-size:12px}.pick{padding:5px 10px}.logo{display:none}.pick .label{font-size:13px}.divider{margin:0 2px}.step button{padding:8px 9px}}
+</style></head><body><div class="wrap">
+<header class="top"><div class="brand"><span class="logo">&gt;_</span> LeanAsm<span class="divider">/</span>Mathlib.Data.UInt</div>
+<div class="os" role="group" aria-label="目标平台"><button id="win">Windows · COFF</button><button id="lin">Linux · ELF</button></div></header>
+<main>
+<div class="hero"><div><h1>一个字节，<span style="white-space:nowrap">六个 Mathlib 函数</span></h1><p>拖动滑块查看实测输出。选一个函数，沿着 Lean、C、目标文件和汇编逐层核对。</p></div><div class="badge">256 个输入 · 1,536 个结果一致</div></div>
+<div class="pair">
+<section class="input"><div class="caps">INPUT &nbsp; UINT8 / 0 — 255</div>
+<div class="big"><span class="char" id="char"></span><span class="mono value" id="bits"></span></div>
+<div class="enter"><label style="white-space:nowrap" for="number">十进制</label><input id="number" min="0" max="255" type="number" value="65"><div class="step"><button id="prev" aria-label="上一个字节">−</button><button id="next" aria-label="下一个字节">＋</button></div></div>
+<input id="slide" type="range" min="0" max="255" value="65" aria-label="输入字节"><div id="hint" role="status"></div></section>
+<section class="card"><div class="spread"><h3>选一个函数</h3><div class="samples" id="samples"></div></div>
+<div id="choices" class="choices" role="group" aria-label="函数及结果"></div>
+<div class="command"><code id="command"></code><span class="answer" title="输入、大写、小写、英文、数字、字母或数字、码点" id="answer" aria-live="polite"></span></div>
+</section></div>
+<div class="section"><h2 id="symbol"></h2><p class="small" id="brief"></p></div>
+<div class="read">
+<section class="card">
+<div class="hd"><h3>Lean 定义</h3><a href="Mathlib/Data/UInt.lean">UInt.lean</a></div><pre class="src lean" id="lean" tabindex="0"></pre>
+<div class="hd"><h3>官方编译器生成的 C</h3><a href="input.c">input.c</a></div><pre class="src cc" id="c" tabindex="0"></pre>
+</section>
+<section class="card"><div class="hd"><h3 id="machine">目标文件中的函数</h3><a id="open" href="Module/Windows/Listing.txt">打开原文件</a></div>
+<div class="tabs" role="group" aria-label="显示内容"><button class="tab">机器码</button><button class="tab">Clang .s</button><button class="tab">从 .o 恢复</button><button class="tab">手写编译器输出</button></div>
+<pre class="src detail" id="asm" tabindex="0"></pre><div class="note" id="note"></div>
+</section></div>
+<section class="card matrix-wrap"><div class="spread"><h3 id="matrixName"></h3><span id="counts" class="small"></span></div>
+<div id="matrix" class="matrix" role="group" aria-label="所有字节，按十六进制排列"></div>
+<p class="small">格内是十六进制字节。绿色表示结果非零，橙色是当前输入。点格子可以切换输入。方向键能移动选择。</p></section>
+<div class="summary">
+<section class="card"><h3 id="module"></h3><p>完整模块经过三条路线，直接编译、先输出 Clang 汇编再组装、从目标文件恢复汇编再组装。同一平台的三份目标文件逐字节一致。</p><code id="hash"></code><div id="links"></div></section>
+<section class="card"><h3 id="native"></h3><p>另一路用手写的汇编编译器读入同一份 C，选出六个标量函数，链接成独立程序。程序与官方 Lean 逐行比对。这里展示保存的结果，浏览器不执行本地程序。</p><code id="exe"></code><a href="Oracle.lean">基准程序</a><a href="Expected.txt">256 行结果</a><a href="README.txt">复验步骤</a></section>
+</div></main><footer>LeanAsm · 121 &nbsp; / &nbsp; x86-64 &nbsp; / &nbsp; 离线可用 <a href="SHA256SUMS.txt">校验清单</a><a href="Mathlib-LICENSE">Mathlib 许可</a></footer>
+<noscript>请启用浏览器的本地脚本，或从 README.txt 查看命令和结果。</noscript>
+</div>
+<script>
+"use strict";
+var D=@@CHECKED@@;
+var current=65, selected=0, platform="Windows", view=0;
+var labels=["大写字母","小写字母","英文字母","数字","字母或数字","Unicode 码点"];
+var what=["65 到 90 表示 A 到 Z。","97 到 122 表示 a 到 z。","任一大小写字母判断成立就返回真。","48 到 57 表示数字 0 到 9。","把字母判断与数字判断合起来。","所有字节都是合法的 Unicode 码点。范围证明在编译时被擦除。"];
+var $=function(id){return document.getElementById(id)};
+function put(id,s){$(id).textContent=s}
+function hex(n){return ("0"+n.toString(16).toUpperCase()).slice(-2)}
+function pressed(el,on){el.setAttribute("aria-pressed",on?"true":"false")}
+function button(root,cls,b,fn){var t=document.createElement("button");t.className=cls;t.textContent=b;t.onclick=fn;$(root).appendChild(t);return t}
+function file(name,href){var a=document.createElement("a");a.textContent=name;a.href=href;$("links").appendChild(a)}
+function show(){
+ var win=platform==="Windows",fn=D.functions[selected],entry=fn[platform],dir="Module/"+platform+"/";
+ var tabs=document.querySelectorAll(".tab"),i;
+ for(i=0;i<4;i++)pressed(tabs[i],i===view);
+ pressed($("win"),win);pressed($("lin"),!win);
+ put("symbol","UInt8."+fn.name);
+ put("brief",what[selected]+"  "+platform+" x64 中首个字节参数使用 "+(win?"CL":"DIL")+" 寄存器。");
+ put("lean",fn.lean);put("c",fn.body);
+ var text="",note="",path="";
+ if(view===0){
+   text="文件偏移   机器字节              指令\n";
+   entry.listing.forEach(function(v){text+=v[0]+"   "+(v[1]+"                      ").slice(0,Math.max(22,v[1].length+1))+v[2]+"\n"});
+   path=dir+"Listing.txt";
+   note="从 Direct.o 读取，逐行核对偏移和字节。这个函数共有 "+entry.listing.length+" 条指令，"+entry.size+" 字节。";
+   if(selected===0)note+=" 先减 65，再检查无符号结果是否小于 26，正好覆盖 A 到 Z。";
+ }else if(view===1){
+   text=entry.clang;path=dir+"Clang.s";note="这里是 Clang 以 -O2 优化、经 -S 输出的片段。注释、标签和排版可能与恢复出来的文本不同。";
+ }else if(view===2){
+   text=entry.code;path=dir+"Code.s";note="从目标文件解码后重新生成的汇编。完整文件还保留其他函数、数据和重定位信息，用来恢复完全相同的 .o。";
+ }else{
+   text=entry.scalar;path="Selected/"+platform+"/"+fn.short+".s";
+   note="手写编译器从 input.c 读取函数体，保留依赖的局部函数，按 UInt64 接口导出。这里用输出值核对语义。它与 Clang 可以使用不同的指令。";
+ }
+ put("asm",text.trim());$("asm").scrollLeft=0;$("asm").scrollTop=0;$("c").scrollLeft=0;$("c").scrollTop=0;
+ $("open").href=path;put("note",note);put("machine",view===3?"汇编编译器 · "+fn.short+".s":platform+" · "+entry.size+" 字节");
+ var meta=D[platform];
+ put("module","整模块 "+(win?"COFF":"ELF")+" · "+meta.bytes.toLocaleString()+" 字节");
+ put("hash","Direct.o  SHA-256  "+meta.hash);$("links").textContent="";
+ ["Direct.o","Clang.s","Code.s","Listing.txt"].forEach(function(n){file(n,dir+n)});
+ put("native",(win?"Byte-Table.exe":"byte-table")+" · "+meta.size.toLocaleString()+" 字节");
+ put("exe","SHA-256  "+meta.exe);
+ put("matrixName","全部输入 · "+fn.name);
+ put("counts",fn.count+" / 256 个非零结果");
+ var cells=$("matrix").children;
+ for(i=0;i<256;i++){
+    var v=D.rows[i][selected+1];
+    cells[i].className="cell"+(v?" on":"");
+    cells[i].title=i+" / 0x"+hex(i)+" → "+v;
+    cells[i].setAttribute("aria-label",i+" 的结果为 "+v);
+ }
+ choose(current);
+}
+function choose(n){
+ if(!isFinite(n)||n<0||n>255||n!==Math.floor(n)){put("hint","请输入 0 到 255 之间的整数");return}
+ var b=$("matrix").children;
+ b[current].tabIndex=-1;pressed(b[current],false);
+ current=n;b[n].tabIndex=0;pressed(b[n],true);$("slide").value=n;$("number").value=n;
+ var txt=(n<32||n===127||(n>=128&&n<=159))?"·":(n===32||n===160?"␣":(n===173?"SH":String.fromCharCode(n)));
+ put("char",txt);put("bits",("00000000"+n.toString(2)).slice(-8)+" · 0x"+hex(n));
+ put("hint","U+00"+hex(n)+"　"+(n<32||n===127?"ASCII 控制字符":n>127?"超出 ASCII 范围":n===32?"空格":"可打印的 ASCII 字符"));
+ var row=D.rows[n];
+ put("answer",row.join(" "));put("command",(platform==="Windows"?"Windows\\Byte-Table.exe ":"./Linux/byte-table ")+n);
+ for(var k=0;k<6;k++){
+   var s=$("choices").children[k];pressed(s,k===selected);
+   var x=row[k+1];
+   s.querySelector("strong").textContent=k===5?String(x):x?"1":"0";
+   s.querySelector("strong").style.color=x?"#006657":"#526668";
+ }
+ for(var i=0;i<$("samples").children.length;i++){
+   var p=$("samples").children[i];pressed(p,+p.value===n)
+ }
+}
+D.functions.forEach(function(f,k){
+ var el=button("choices","pick","",function(){selected=k;show()});
+ var header=document.createElement("span");header.className="spread";
+ var label=document.createElement("span");label.className="label";label.textContent=labels[k];
+ header.appendChild(label);header.appendChild(document.createElement("strong"));el.appendChild(header);
+ var fn=document.createElement("span");fn.className="mono";fn.textContent=f.name;el.appendChild(fn);
+});
+[["0",48],["A",65],["z",122],["!",33],["255",255]].forEach(function(q){
+ var t=button("samples","",q[0],function(){choose(q[1])});t.value=q[1];t.title="选择十进制 "+q[1];
+});
+D.rows.forEach(function(r){
+ var n=r[0],el=button("matrix","cell",hex(n),function(){choose(n)});el.tabIndex=-1;
+ el.onkeydown=function(e){
+  var columns=window.innerWidth<=410?8:(window.innerWidth<=930?16:32);
+  var to={ArrowDown:n+columns,ArrowUp:n-columns,ArrowRight:n+1,ArrowLeft:n-1,Home:0,End:255}[e.key];
+  if(typeof to==="number"){e.preventDefault();choose(Math.min(255,Math.max(0,to)));$("matrix").children[current].focus()}
+ }
+});
+Array.prototype.forEach.call(document.querySelectorAll(".tab"),function(el,i){el.onclick=function(){view=i;show()}});
+$("win").onclick=function(){platform="Windows";show()};
+$("lin").onclick=function(){platform="Linux";show()};
+$("number").oninput=function(){if(this.value!=="")choose(+this.value)};
+$("number").onchange=function(){if(this.value===""||+this.value!==current)choose(current)};
+$("slide").oninput=function(){choose(+this.value)};
+$("prev").onclick=function(){choose((current+255)%256)};
+$("next").onclick=function(){choose((current+1)%256)};
+show();
+</script></body></html>

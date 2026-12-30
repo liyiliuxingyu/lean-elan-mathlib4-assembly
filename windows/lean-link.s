@@ -14,8 +14,14 @@
 
 .section .rdata,"dr"
 help_text:
+    .ifdef SCALAR_LINK
+    .ascii "Usage: lean-link-scalar.exe --expect SHA256 ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
+    .ascii "       lean-link-scalar.exe --entry ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
+    .ascii "       Place generated lean_u64_eval objects in named groups.\r\n"
+    .else
     .ascii "Usage: lean-link.exe --expect SHA256 ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
     .ascii "       lean-link.exe --entry ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
+    .endif
     .ascii "       Prefix --win62 for the Windows 8+ rebuild driver profile.\r\n"
     .ascii "       Use --group NAME input.o [...] --end to prefix a group of symbols.\r\n"
     .ascii "Links this project's trusted AMD64 COFF inputs. No existing file is replaced.\r\n"

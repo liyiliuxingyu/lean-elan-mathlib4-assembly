@@ -1,0 +1,61 @@
+LeanAsm · 从 Mathlib.Data.UInt 生成程序
+第 121 阶段  |  Windows x64 和 Linux x86-64  |  离线实验
+
+先完整解压到可写的短路径。本包只处理自己信任的本地输入。每次自测都会在包内新建目录，原始文件和上次结果都会保留。
+
+一、先看结果
+
+用现代浏览器打开 Demo.html。可选择 0 至 255 的任何输入，切换平台和函数，查看真实 Lean 定义、生成的 C、Clang 的汇编、目标文件中的机器码、恢复出的汇编，以及项目编译器生成的汇编。页面显示已验证的数据，实际运行程序用下面的命令。
+
+  Windows\Byte-Table.exe 65
+  Windows\Byte-Table.exe 48
+  Windows\Byte-Table.exe 255
+
+  65 1 0 1 0 1 65
+  48 0 0 0 1 1 48
+  255 0 0 0 0 0 255
+
+每行依次是输入、大写字母、小写字母、英文字母、数字、字母或数字、Unicode 码点。前五项判断只看 ASCII 范围，1 表示真。省略参数会打印全部 256 行，与 Expected.txt 一一对应。参数限一至三位十进制数，超过 255 或格式不符时返回 2。
+
+二、Windows 便携自测
+
+双击 Win7-Test.cmd。无人值守运行用 Win7-Test.cmd --batch。只依赖本包与 Windows 自带命令。Windows 11 x64 已实测。Windows 7 x64 暂时只有 PE 文件版本、导入表等静态检查，目标系统仍需要实机或虚拟机验证。Windows\Win7-PE.txt 有逐文件记录。完整 SDK 和浏览器都不属于 Win7 自测的依赖。
+
+脚本把六份规范汇编组装为目标文件，用已有汇编工具重建 lean-c-scalar、专用链接器和入口，再由新链接器重建自身。随后从完整 input.c 选择六项导出，各自生成汇编、COFF 和可执行程序。用项目的 lean.exe 反汇编、再组装、再链接，逐字节复查。最后把入口和六份目标文件链接成一个程序，对照 GNU 工具链构建的 EXE，运行并核对 1,536 个函数结果。输入 256、装箱包装函数、缺少的函数以及不完整的链接均应失败。
+
+成功时 Check-数字-数字\Report.txt 包含 PASS，Actual.txt 是新程序的实际结果。失败时保留整个新目录及控制台提示。若要查看单个函数，可以进入该目录执行 Upper\Linked.exe 65，预期输出 1。也可以回到包根目录自己生成新文件。
+
+  Windows\lean-c-scalar.exe --asm lp_mathlib_UInt8_isASCIIUpper input.c
+  Windows\lean-c-scalar.exe --object lp_mathlib_UInt8_isASCIIUpper input.c MyUpper.o
+  Windows\lean-c-scalar.exe --program lp_mathlib_UInt8_isASCIIUpper input.c MyUpper.exe
+  MyUpper.exe 65
+
+三、从 Lean 源码重做完整模块
+
+在已验证的 Windows 11 x64 主机另备第 119 阶段的完整包。把下列参数换成其中同时包含 Lean-4.39、Lean-Builder 和 LeanELF-Windows-x64 的 LeanAsm 目录。
+
+  Full.cmd "D:\LeanAsm"
+
+Full.cmd 用指定 SDK 在新目录编译 Mathlib\Data\UInt.lean，逐字节核对 C、olean、olean.server、olean.private、ilean、ir 和 ir.sig。Oracle.lean 从 SDK 导入已核对的同版模块，运行 256 个输入。脚本继续从新生成的 C 构建 Windows COFF 与 Linux ELF 两种整模块对象，最后编译选出的六个函数，链接 Windows 程序，与 Oracle.lean 的输出核对。Linux 原生程序另在 Linux 中执行。
+
+每种目标平台单独比较
+  input.c → Direct.o
+  input.c → Clang.s → Clang.o
+  Direct.o → Code.s → Again.o
+
+Full.cmd 的输出目录用 FromCompiler.o 和 Rebuilt.o 指代最后两条路线的结果。三份目标文件相同。Clang.s 和 Code.s 的文本可不同，Listing.txt 方便核对偏移与机器码。Module 下保存完整模块，Selected 下保存汇编编译器针对单一导出生成的汇编。两类对象用途不同，不要求字节相同。
+
+四、Linux x86-64
+
+在允许执行程序的文件系统中解压，进入包目录后运行
+
+  sh Test-Mathlib.sh
+  ./Linux/byte-table 65
+
+如果解压器没有保留执行权限，可在自测产生的 Check-目录里运行 ./Byte-Table 65。脚本从规范汇编重建入口和链接器对象，用内附的汇编工具生成六份 ELF、各个独立程序及合并后的静态 ELF，核对全部 256 行。执行自测不调用 GCC、Clang、GNU as 或 GNU ld。GNU 交叉复验所用的 Entry.s、Reference.s 与 Scalar.ld 已附上。需要另行验证整包文件时可运行 sha256sum -c SHA256SUMS.txt。
+
+五、范围与来源
+
+固定 Lean 4.39，提交 d633083e56e123dccdbeb6ca4e392fa47ad54e5a。Mathlib.Data.UInt 源文件保留原版权信息和 Mathlib-LICENSE。项目许可见 LICENSE。
+
+lean-c-scalar 只读这个版本的 Lean 后端输出中受支持的无符号标量函数。它不实现通用 C 预处理器、堆对象运行时或完整 Lean 前端。使用者应提供可信的编译产物。全部 256 个输入的对照只覆盖本例六个函数。证明、注释和被优化掉的信息无法从目标文件中恢复。

@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 121 阶段增加[真实 Mathlib 标量函数](../lean4/SCALAR.md)的读取、汇编和静态链接。在包内运行 `sh Test-Mathlib.sh`，从源码运行 `make -C linux c-scalar scalar-images scalar-link`。独立程序 `./Linux/byte-table 65` 能直接显示六项结果。
+
 第 120 阶段新增[直接读取生成的 C](../lean4/FROM-C.md)的汇编程序。运行 `make -C linux c-u64` 构建，在 `LeanAsm-From-C.zip` 解压目录运行 `sh Test-C.sh` 核对四个 ELF 程序。
 
 第 117 阶段的[序关系证明实验](../tests/v5/HISTORY.md)增加 `Nat.le_trans` 和 `Nat.succ_lt_succ` 等 302 个通过项。解压 `LeanAsm-Kernel.zip` 后执行 `sh Test-Kernel.sh`，用两版手写检查器复验相同的证明分片。另可用[定理查询程序](../tests/export/LOOKUP.md)查看三版离线结果。

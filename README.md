@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百二十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百二十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 121 阶段 · 从真实 Mathlib 函数生成独立程序
+
+[从 Mathlib.Data.UInt 到机器码](lean4/SCALAR.md)用手写汇编从 Lean 输出的 C 中读取标量函数。两个本机链接器把六份对象和一个入口合并为独立的 Windows 与 Linux 程序。对字节 0 到 255 的全部 1,536 项输出与 Lean 比较，另按目标核对完整模块的三种构建方式。离线包中打开 `Demo.html` 可切换平台，逐行查看机器码。
+
+固定签名筛出 216 个候选，193 个通过，23 个按预期拒绝。两平台分别完成 72,633,883 次原 C 函数与汇编实现的返回值对照。参见[样本范围和复验步骤](lean4/SCALAR.md#库样本与独立验证)。
 
 ## 第 120 阶段 · 用手写汇编读取 Lean 生成的 C
 

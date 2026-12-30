@@ -48,3 +48,42 @@ $(runtime)/lean-c-u64: $(runtime)/c-u64-main.o $(runtime)/c-u64-compiler.o
 test-c-u64: $(runtime)/lean-c-u64 $(runtime)/lean
 	test -n "$(C_SAMPLE)" || { echo "Use C_SAMPLE=<exported reference folder>" >&2; exit 2; }
 	python3 -B tests/uint64/from-c/c_output.py "$<" "$(runtime)/lean" --scratch "$(output)" --sample "$(C_SAMPLE)"
+
+.PHONY: c-scalar
+c-scalar: $(runtime)/lean-c-scalar
+
+$(runtime)/c-scalar-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 --defsym U64_FROM_C=1 --defsym C_SCALAR=1 -o "$@" "$<"
+
+$(runtime)/c-scalar-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4/uint64-decode.inc lean4/uint64-assemble.inc lean4/uint64-program.inc linux/uint64-image.inc linux/uint64-format.inc lean/frontend/defs.inc lean4/uint64-c.inc lean4/c-scalar.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend -I lean4 -I linux --defsym U64_FROM_C=1 --defsym C_SCALAR=1 -o "$@" "$<"
+
+$(runtime)/lean-c-scalar: $(runtime)/c-scalar-main.o $(runtime)/c-scalar-compiler.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
+
+
+.PHONY: scalar-images
+scalar-images: $(runtime)/lean-object-scalar $(runtime)/lean-assemble-scalar
+
+$(runtime)/lean-object-scalar.o: linux/lean-object.s $(runtime)/lean-object.o | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym SCALAR_ELF=1 -o "$@" "$<"
+
+$(runtime)/lean-assemble-scalar.o: linux/lean-assemble.s $(runtime)/lean-assemble.o | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym SCALAR_ELF=1 -o "$@" "$<"
+
+$(runtime)/lean-object-scalar $(runtime)/lean-assemble-scalar: $(runtime)/%-scalar: $(runtime)/%-scalar.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+
+.PHONY: scalar-link
+scalar-link: $(runtime)/lean-link-scalar
+
+$(runtime)/lean-link-scalar.o: linux/lean-link-scalar.s linux/uint64-format.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+
+$(runtime)/lean-link-scalar: $(runtime)/lean-link-scalar.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+
+.PHONY: test-scalar
+test-scalar: c-scalar scalar-link scalar-images $(runtime)/lean
+	test -n "$(SCALAR_C)" && test -n "$(SCALAR_ELF)" && test -n "$(SCALAR_OUT)" || { echo 'Set SCALAR_C, SCALAR_ELF and SCALAR_OUT' >&2; exit 2; }
+	sh tests/uint64/scalar/linux.sh "$(runtime)" "$(SCALAR_C)" "$(SCALAR_ELF)" "$(SCALAR_OUT)"

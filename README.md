@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百三十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百三十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 132 阶段 · 从公开函数名定位机器码
+
+[手写汇编工具 lean-span](lean4/SPAN.md) 在 Windows 和 Linux 都能读取两种目标格式。用 `--find` 找符号，`--show` 查看函数的文件位置和字节。两种系统各自检查了同一批 24,240 份目标文件，逐文件的输出一致。
+
+同一模块内共配对 517,741 个公开函数标签，含装箱函数和初始化入口。把每项与生成的 C 和原始反汇编逐一核对，共覆盖 Windows 的 81,210,327 条指令和 Linux 的 81,987,339 条指令。这是对现有编译产物的核验，不能作为整个上游的手写汇编覆盖率。
 
 ## 第 131 阶段 · 用汇编扫描 Mathlib 字符
 

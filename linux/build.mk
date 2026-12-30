@@ -139,6 +139,13 @@ include lean4/name-basic.mk
 include lean4/nat-compare.mk
 include lean4/uint64-compiler.mk
 
+.PHONY: span
+span: $(runtime)/lean-span
+$(runtime)/span.o: lean4/lean-span.s lean4/span-coff.inc lean4/span-elf.inc lean4/span-output.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-span: $(runtime)/span.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+
 .PHONY: frontend test-frontend test-frontend-oracle test-assembly-toolchain
 all: frontend
 test: test-frontend

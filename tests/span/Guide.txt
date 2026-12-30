@@ -1,0 +1,33 @@
+LeanAsm 132   |   从公开函数名定位目标文件字节   |   x86-64
+
+在可写目录解压全部文件。Windows 可直接双击 Win7-Test.cmd。
+在本目录打开命令行，按需运行
+
+  Windows\lean-span.exe --table Windows\Basic.o
+  Windows\lean-span.exe --find xor3 Linux\Basic.o
+  Windows\lean-span.exe --show lp_mathlib_Bool_xor3 Windows\Basic.o
+  Windows\lean-span.exe --show lp_mathlib_Bool_xor3 Linux\Basic.o
+
+Linux 上将 Windows\lean-span.exe 换成 ./Linux/lean-span，
+文件路径改用正斜杠。可运行 sh Test-Span.sh。Linux 自测若发现 GNU ld，
+会用本机版本重新链接工具并检查字节是否一致。链接器版本可能影响生成结果。
+
+对照示例来自 Mathlib.Data.Bool.Basic。Basic.lean 是 Lean 源码，Basic.c 是生成的 C。
+函数 lp_mathlib_Bool_xor3 在 C 文件第 76 行。Windows 和 Linux 的函数各有
+16 条指令、36 字节。它们在文件中的起点为十进制 1631、208，十六进制 65f、d0。
+--table 列出全部公开函数的十进制偏移、长度等信息。--find 搜索区分大小写的子串。
+--show 需要精确名称，附加的十六进制行显示实际文件位置及代码字节。
+老式表格应用可能自动转换长文本，建议用等宽文本编辑器打开 .tsv。
+
+每个平台目录下，Basic.o 是完整目标文件，Compiler.s 是编译器给出的汇编。
+Recovered.s 来自本项目的逆向读取程序，可以重新组装为相同的 .o。
+Listing.txt 是带字节和重定位的阅读清单，不是汇编器输入。Functions.tsv 和
+Code.txt 可供比较。Paired.tsv 把生成 C 与两个平台的数据并在一起，
+其位置字段参照原始 C、Compiler.s 和 Compiler.disasm.txt 的文件字节。
+跨平台查找时请同时使用模块名与符号名。
+
+只用于本项目固定版本的、可信的单函数分节文件。大小上限 8 MiB。SHA-256
+只覆盖函数存储的代码字节，链接前的重定位、其他节和外部依赖不在该值内。
+不要把函数字节直接当作可执行程序。工具只读文件，不调用其中的指令。
+退出码 0 表示找到，1 无匹配，2 用法错误，3 读写失败，4 格式不支持，
+5 超过工具限制。Windows 7 x64 经过静态检查，仍需在目标系统运行自测。

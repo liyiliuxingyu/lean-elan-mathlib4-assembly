@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百三十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百三十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 133 阶段 · 从函数名对照两条汇编路线
+
+[离线查看器](tools/FUNCTIONS.md) 可以按模块或公开符号查找 Lean 模块、生成 C、编译器汇编、从 .o 恢复的汇编以及实际机器码。默认示例是 `Bool.xor3`，点选指令即可查看文件中的字节位置。可保存完整原文件。
+
+Windows 和 Linux 各 12,120 份目标已重新恢复汇编并组装。每一份与同平台原目标逐字节相同，24,240 份恢复文本也与旧归档一致。完整版覆盖 517,741 对公开标签，小样版有 7 个模块、624 对标签。这个结果验证的是已有编译产物的往返过程。证明检查和直接从 C 编译的进度分别统计。
 
 ## 第 132 阶段 · 从公开函数名定位机器码
 

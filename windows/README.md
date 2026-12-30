@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 133 阶段增加[函数对照页](../tools/FUNCTIONS.md)。在本机用现代浏览器打开解压后的 `Index.html`，可以搜索公开符号，在 Windows 与 Linux 两栏查看目标字节、编译器汇编和从 .o 恢复的汇编。小样版包含 624 对标签。
+
 第 132 阶段增加 [lean-span](../lean4/SPAN.md)。解压独立包运行 `Win7-Test.cmd`。在包内输入 `Windows\lean-span.exe --find xor3 Linux\Basic.o` 可以直接在 Windows 上查找 Linux 目标文件的符号与字节范围。
 
 第 131 阶段增加 [Mathlib 字符检查器](../lean4/CHARS.md)。在独立包里打开 `Inspect.html` 或用 `Windows\MathChars.exe --file Example.lean`。便携测试运行 `Win7-Test.cmd`，现代 Windows 可配合第 128 阶段完整包运行 `Full.cmd`。

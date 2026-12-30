@@ -1,0 +1,633 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<title>函数与机器码 · LeanAsm</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f4f6f6;--paper:#fff;--ink:#172935;--muted:#536575;--soft:#e2e8ec;--accent:#006855;--mint:#e6f5ee;--blue:#165da7;--amber:#97491b;--mono:"Cascadia Mono",Consolas,"DejaVu Sans Mono","Microsoft YaHei",monospace}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+button,select,input{font:inherit;color:inherit;background:white}
+button,select{cursor:pointer;border:1px solid #c9d4db;border-radius:7px;padding:6px 12px;line-height:1.4;min-height:34px;font-size:14px}
+button:hover:not(:disabled),select:hover{border-color:#549588;background:#f3faf7}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:3px solid #4597d4;outline-offset:2px}
+a{color:var(--accent);text-underline-offset:3px}
+p,h1,h2,h3{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1690px,96%);margin:auto}
+header{color:white;background:#132c35;border-bottom:3px solid #65ceb2}
+.row,header .wrap,nav,.meta,.actions,footer,.pager,.chips{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+header .wrap{min-height:65px;justify-content:space-between;gap:12px;padding:11px 0}
+.brand{font:700 21px var(--mono);letter-spacing:.35px}
+.mark{background:#afefdb;color:#143c38;display:inline-flex;width:30px;height:30px;border-radius:8px;align-items:center;justify-content:center}
+.brandTitle{border-left:1px solid #627981;padding-left:16px;margin-left:7px;color:#ecf2f5;font-weight:500;font-size:16px}
+header .extra{color:#cae2e6;font-size:14px}
+header .extra span+span{border-left:1px solid #57707a;padding-left:13px;margin-left:4px}
+main{display:grid;grid-template-columns:clamp(266px,22vw,335px) minmax(0,1fr);gap:20px;align-items:start;padding-top:22px}
+aside,.panel,.platform,#loading{min-width:0;border:1px solid #dce3e8;border-radius:12px;background:var(--paper)}
+aside{padding:17px 15px;position:sticky;top:12px}
+h2{font-size:17px;font-weight:670}
+main .row{justify-content:space-between}
+.quiet,.note,footer{font-size:13px;color:var(--muted)}
+.mono,code{font-family:var(--mono)}
+#query{width:100%;min-width:0;padding:10px 11px;border:1px solid #b7c9d2;border-radius:7px;margin:12px 0 9px;line-height:1.4;font-size:15px}
+#scope{min-width:0;flex:1}
+.chips{gap:6px;margin:10px 0 0}
+.chips button{border:0;background:#eff3f5;font:13px var(--mono);padding:5px 8px;min-height:28px}
+#matches{padding:15px 2px 8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#matches strong{font-size:14px}
+#found{max-height:max(250px,calc(100vh - 423px));overflow:auto;border-top:1px solid var(--soft);padding:3px 1px;scrollbar-width:thin}
+.result{width:100%;display:block;text-align:left;padding:12px 10px;border-radius:7px;border:1px solid transparent;margin:3px 0}
+.result[aria-current=true]{border-color:#a5d3c3;color:#005d4e;background:var(--mint)}
+.result b,.result span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.result b{font:600 14px/1.6 var(--mono)}
+.result span{font:12px/1.6 var(--mono);color:var(--muted)}
+.result:focus-visible{outline-offset:-3px}
+.pager{justify-content:space-between;margin-top:9px}
+.pager button{padding:5px 11px}
+#found .note{padding:14px 3px}
+#main{min-width:0}
+#loading{padding:26px}
+.fail{color:#913918;background:#fff3e8!important}
+.panel{padding:20px}
+#heading{padding-bottom:0}
+#module{color:var(--accent);font:600 14px/1.55 var(--mono);overflow-wrap:anywhere}
+.breadcrumb{gap:12px}
+.tag{font-size:12px;color:#3e5565;border-radius:6px;background:#f1f4f6;padding:3px 8px}
+h1{font:650 clamp(19px,2.1vw,30px)/1.4 var(--mono);margin:7px 0 11px;overflow-wrap:anywhere}
+#heading .primary{border:1px solid #c7d8d3;color:var(--accent);font-size:13px;padding:5px 10px}
+#heading .actions,.meta{gap:8px}
+.longName{font-size:16px;line-height:1.5;max-height:6em;overflow:auto;padding-right:4px}
+.meta span{font-size:13px;color:var(--muted)}
+.meta .strong{color:var(--ink);font-weight:600}
+#files{max-width:100%}
+nav{margin-top:18px;gap:21px;border-top:1px solid var(--soft)}
+nav button{border:0;background:none;border-radius:0;color:var(--muted);font-weight:600;font-size:15px;padding:10px 2px;border-bottom:3px solid transparent;min-height:46px}
+nav button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;margin-top:14px}
+.platform{--brand:var(--blue);--tagbg:#edf5fe;overflow:hidden}
+.platform[data-platform="1"]{--brand:var(--amber);--tagbg:#fff2e6}
+.top{padding:15px 16px 13px}
+.top h2{display:flex;align-items:center;gap:8px;font-size:18px;letter-spacing:.2px}
+.top h2:before{content:"";display:block;width:9px;height:9px;border-radius:3px;background:var(--brand)}
+.top .tag{color:var(--brand);background:var(--tagbg);font:600 12px/1.55 var(--mono)}
+.metrics{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px;margin-top:11px}
+.metrics div{color:var(--muted);font-size:12px}
+.metrics b{font:600 19px/1.5 var(--mono);display:block;color:var(--ink)}
+.metrics div+div{border-left:1px solid var(--soft);padding-left:12px}
+.check{display:inline-flex;align-items:center;gap:5px;color:var(--accent)}
+.check:before{content:"✓";font-weight:700}
+.codeArea{overflow:auto;max-height:clamp(340px,calc(100vh - 521px),725px);border-block:1px solid var(--soft);background:#fbfcfd;scrollbar-width:thin}
+table{width:100%;border-spacing:0;border-collapse:separate;text-align:left;font:13px/1.65 var(--mono);font-variant-numeric:tabular-nums;tab-size:3}
+th{position:sticky;top:0;background:#edf2f6;color:#465865;font:500 12px/1.6 system-ui,"Microsoft YaHei",sans-serif;padding:6px 9px;white-space:nowrap;z-index:1}
+td{border-top:1px solid #edf1f4;vertical-align:top;padding:4px 9px}
+th:first-child,td:first-child{padding-left:15px;width:1%;white-space:nowrap;color:#587181}
+tr:first-child td{border-top:0}
+tr[data-at]{cursor:pointer}
+tr[data-at]:hover{background:#eef5f7}
+tr.selected td{background:var(--tagbg)}
+tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--brand);color:var(--brand)}
+td.op{min-width:155px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.op strong{color:var(--brand);font-weight:600}
+.bytes{min-width:85px;width:32%;white-space:pre-wrap;color:#40535e}
+.noteLine{color:#556b77;margin-top:4px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pos{padding:10px 14px 2px;font:13px/1.55 var(--mono);overflow-wrap:anywhere}
+details{padding:7px 14px 13px;color:var(--muted);font-size:13px}
+summary{cursor:pointer}
+details code{display:block;font-size:12px;overflow-wrap:anywhere;padding-top:4px}
+.tail{padding:9px 15px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.tail button{min-height:29px;font-size:13px;padding:4px 10px}
+#explain{margin:13px 3px 0;color:var(--muted);font-size:14px}
+#source{margin-top:14px}
+pre{margin:0;background:#f7f9fb;border-block:1px solid var(--soft);overflow:auto;color:#1b3645;font:14px/1.7 var(--mono);tab-size:4;padding:13px 16px;max-height:65vh}
+#source pre{margin:13px -20px -20px;border-radius:0 0 12px 12px;border-bottom:0}
+.platform pre{font-size:13px;max-height:clamp(380px,calc(100vh - 500px),760px)}
+#source p{margin-top:8px}
+#status{position:fixed;right:22px;bottom:22px;background:#173c3a;color:white;font-size:14px;border-radius:9px;padding:12px 19px;max-width:90vw;z-index:3}
+footer{padding:21px 0 36px;gap:12px}
+footer span{margin-right:auto}
+@media(min-width:1600px){table{font-size:14px}.codeArea{max-height:clamp(430px,calc(100vh - 490px),840px)}}
+@media(max-width:1200px){main{grid-template-columns:246px minmax(0,1fr);gap:12px}#compare{gap:10px}.top{padding:13px 11px}.metrics b{font-size:16px}.metrics div+div{padding-left:7px}td,th{padding:4px 6px}td:first-child,th:first-child{padding-left:10px}table{font-size:12px}td.op{min-width:122px}.panel{padding:15px}#source pre{margin:12px -15px -15px}}
+@media(max-width:1020px){main{grid-template-columns:1fr;padding-top:13px}aside{position:static;padding:12px 15px}#found{max-height:163px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.result{min-width:0;padding:7px 9px}.brandTitle{font-size:15px}#query{margin:7px 0}.chips{margin-top:7px}#matches{padding-top:10px}#compare{margin-top:11px}nav{gap:15px}#heading .actions{margin-top:4px}}
+@media(max-width:725px){#compare{grid-template-columns:1fr}.top{padding:14px}.metrics b{font-size:19px}header .extra{font-size:12px}header .wrap{gap:5px}.wrap{width:94%}.brand{font-size:18px}.platform table{font-size:13px}.actions select{max-width:185px}nav{gap:15px;margin-top:11px}nav button{font-size:14px;min-height:40px;padding:7px 0}#query{font-size:16px}#module{font-size:13px}#found{grid-template-columns:1fr;max-height:154px}.extra span:last-child{display:none}footer{gap:8px}footer span{width:100%}}
+@media(max-width:389px){.panel{padding:12px}nav{gap:10px}nav button{font-size:13px}.platform table{font-size:12px}.metrics b{font-size:15px}.metrics div+div{padding-left:5px}.top{padding:11px}#source pre{margin:12px -12px -12px}#heading .actions{width:100%}.actions select{flex:1;min-width:100px}.brandTitle{border:0;padding:0}.chips button{font-size:12px}.bytes{min-width:73px}.tag{font-size:11px}}
+@media(max-width:565px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px}nav button{font-size:13px;white-space:nowrap}.row .actions{width:100%}.row .actions select{min-width:0;max-width:none;flex:1}}
+@media(max-width:370px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button{font-size:13px}}
+@media(min-width:1180px){.codeArea{max-height:clamp(390px,calc(100vh - 453px),760px)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="row"><span class="mark brand">λ</span><span class="brand">LeanAsm</span><span class="brandTitle">函数与机器码</span></div>
+<div class="row extra"><span id="modCount">正在读取索引</span><span id="funcCount">本地查询</span><span>离线版 · x86-64</span></div>
+</div></header>
+<main class="wrap">
+<aside>
+<div class="row"><h2><label for="query">函数检索</label></h2><span class="quiet">按 / 搜索</span></div>
+<input type="search" id="query" placeholder="函数、模块或符号" value="Bool.xor3" spellcheck="false" autocomplete="off" disabled>
+<div class="row"><select id="scope" aria-label="选择库" disabled><option value="">全部库</option><option value="LeanSDK">Lean SDK</option><option value="Mathlib">Mathlib</option><option value="Packages">外部依赖</option></select><button id="reset" disabled>重置</button></div>
+<div class="chips"><button data-search="Bool.xor3">Bool.xor3</button><button data-search="SignType">SignType</button><button data-search="LakeMain">LakeMain</button></div>
+<div id="matches" aria-live="polite"><strong id="count">准备中</strong><span class="quiet" id="bounds"></span></div>
+<div id="found"></div>
+<div class="pager" id="pages" hidden><button id="prev">上一页</button><span class="quiet" id="pageNumber"></span><button id="next">下一页</button></div>
+</aside>
+<div id="main">
+<div id="loading" role="status"><h2>正在打开本地数据</h2><p id="loadMsg">请在现代浏览器中打开解压后的 Index.html，并保留同目录中的 Catalog.js 和 Data 文件夹。</p><noscript>需要启用 JavaScript 才能离线浏览。</noscript></div>
+<div id="ready" hidden>
+<section id="heading" class="panel">
+<div class="row"><div class="row breadcrumb"><span class="tag" id="group"></span><span id="module"></span></div><button class="primary" id="copy">复制符号名</button></div>
+<h1 id="symbol"></h1>
+<div class="row"><div class="meta" id="meta"></div>
+<div class="actions"><select id="files" aria-label="选择原始文件">
+<option value="3">Windows · .o</option><option value="6">Linux · .o</option>
+<option value="4">Windows · 编译器 .s</option><option value="7">Linux · 编译器 .s</option>
+<option value="9">Windows · 恢复 .s</option><option value="10">Linux · 恢复 .s</option>
+<option value="2">生成 C · .c</option><option value="1">Lean 模块 · .lean</option>
+<option value="5">Windows · 反汇编</option><option value="8">Linux · 反汇编</option>
+</select><button id="save">保存原文件</button></div></div>
+<nav aria-label="切换查看内容"><button data-tab="bytes" aria-pressed="true">指令与字节</button><button data-tab="recovered" aria-pressed="false">从 .o 恢复</button><button data-tab="asm" aria-pressed="false">编译器 .s</button><button data-tab="c" aria-pressed="false">生成 C</button><button data-tab="lean" aria-pressed="false">Lean 模块</button></nav>
+</section>
+<div id="compare"></div>
+<section id="source" class="panel" hidden><h2 id="sourceTitle"></h2><p class="note" id="sourceNote"></p><pre id="text" tabindex="0"></pre></section>
+<p id="explain"></p>
+</div>
+</div>
+</main>
+<footer class="wrap"><span>Lean 4.39 · 公开函数标签包括装箱、初始化和编译器辅助函数。</span><a href="README.txt">查看说明</a><a href="Summary.json">数据统计</a><a href="LICENSE">项目许可</a></footer>
+<div id="status" hidden role="status"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const one = (tag, text, cls) => {
+  const el=document.createElement(tag);
+  if(text!==undefined)el.textContent=text;
+  if(cls)el.className=cls;
+  return el;
+};
+const fmt = n => n.toLocaleString("en-US");
+const choose=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const txt = bytes => new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);
+const need = (ok,msg) => {if(!ok)throw new Error(msg)};
+const hex = (x,n=0)=>x.toString(16).padStart(n,"0");
+const PAGE=30, BLOCK=80;
+const state={mods:[],labels:[],offsets:[],lower:[],matches:null,count:0,page:0,
+  selected:-1,tab:"bytes",stamp:0,sequence:0,current:null,pending:new Map(),active:null,mode:"",started:false};
+const headers=["Windows","Linux"], groups={LeanSDK:"Lean SDK",Packages:"外部依赖",Mathlib:"Mathlib"};
+const qbuttons=[...document.querySelectorAll("[data-search]")];
+const tabs=[...document.querySelectorAll("[data-tab]")];
+let toastTimer=0, searchTimer=0;
+function message(text){
+  clearTimeout(toastTimer);
+  $("status").textContent=text;
+  $("status").hidden=false;
+  toastTimer=setTimeout(()=>$("status").hidden=true,3600);
+}
+function screen(show,title="",body="",problem=false){
+  $("loading").hidden=show;
+  $("ready").hidden=!show;
+  $("loading").classList.toggle("fail",problem);
+  if(!show){
+    $("loading").querySelector("h2").textContent=title;
+    $("loadMsg").textContent=body;
+  }
+}
+function failure(e){
+  screen(false,"无法显示此项",String(e.message||e)+" 请检查解压后的目录结构，或重新解压到新目录。",true);
+  document.body.dataset.viewer="error";
+}
+async function sha(bytes){
+  const result=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+  return Array.from(result,b=>hex(b,2)).join("");
+}
+function from64(value){
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(value);
+  const s=atob(value),data=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++)data[i]=s.charCodeAt(i);
+  return data;
+}
+async function inflate(field){
+  const [n,h,base]=field;
+  need(Number.isSafeInteger(n)&&n>=0&&n<=128*1024*1024,"数据大小异常。");
+  const reader=new Blob([from64(base)]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+  const data=new Uint8Array(n);
+  let pos=0;
+  try{
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      need(pos+value.length<=n,"展开的数据过长。");
+      data.set(value,pos);pos+=value.length;
+    }
+  }finally{reader.releaseLock()}
+  need(pos===n&&await sha(data)===h,"文件摘要与内嵌清单不一致。");
+  return data;
+}
+function slot(id){return Math.trunc(id/4096)}
+function local(id){return id%4096}
+function sym(id){return state.labels[state.offsets[slot(id)]+local(id)]}
+function valid(id){return Number.isSafeInteger(id)&&id>=0&&slot(id)<state.mods.length&&local(id)<state.mods[slot(id)][3]}
+function pretty(name){
+  return name.replace(/^lp_[^_]+_/,"").replace(/^l_/,"");
+}
+function showList(){
+  $("found").replaceChildren();
+  const count=state.count, first=state.page*PAGE, last=Math.min(first+PAGE,count);
+  $("count").textContent=fmt(count)+" 项匹配";
+  $("bounds").textContent=count?(fmt(first+1)+" – "+fmt(last)):"";
+  if(!count)$("found").append(one("p","没有匹配的公开函数。试试模块名或较短的片段。","note"));
+  const frag=document.createDocumentFragment();
+  for(let k=first;k<last;k++){
+    const id=state.matches[k],name=sym(id),mod=state.mods[slot(id)][0];
+    const b=one("button",undefined,"result");
+    b.title=name+"\n"+mod;
+    b.dataset.id=String(id);
+    b.setAttribute("aria-current",String(state.selected===id));
+    const title=pretty(name);
+    b.append(one("b",title),one("span",mod));
+    b.onclick=()=>openAt(id,true);
+    frag.append(b);
+  }
+  $("found").append(frag);
+  $("found").scrollTop=0;
+  $("prev").disabled=first===0;
+  $("next").disabled=last>=count;
+  $("pages").hidden=count<=PAGE;
+  $("pageNumber").textContent=fmt(state.page+1)+" / "+fmt(Math.ceil(count/PAGE));
+}
+function search(){
+  clearTimeout(searchTimer);
+  if(!state.started)return;
+  const query=$("query").value.trim().toLowerCase(),scope=$("scope").value;
+  const phrases=query.split(/\s+/).filter(Boolean).map(w=>[w,w.replaceAll(".","_")]);
+  let found=0;
+  for(let m=0;m<state.mods.length;m++){
+    const [name,group,,n]=state.mods[m];
+    if(scope&&scope!==group)continue;
+    const mod=name.toLowerCase();
+    const terms=phrases.filter(([term])=>!mod.includes(term)).map(([,needle])=>needle);
+    const start=state.offsets[m];
+    label:for(let j=0;j<n;j++){
+      const low=state.lower[start+j];
+      for(let t=0;t<terms.length;t++)if(!low.includes(terms[t]))continue label;
+      state.matches[found++]=m*4096+j;
+    }
+  }
+  state.page=0;
+  state.count=found;
+  showList();
+}
+function focusId(id){
+  if(state.matches.subarray(0,state.count).includes(id))return;
+  $("scope").value="";
+  $("query").value=sym(id);
+  search();
+}
+function example(q){
+  if(!state.started)return;
+  $("scope").value="";
+  $("query").value=q;
+  search();
+  if(!state.count)return;
+  let id=state.matches[0];
+  if(q==="Bool.xor3"){
+    for(let k=0;k<state.count;k++)if(sym(state.matches[k])==="lp_mathlib_Bool_xor3")id=state.matches[k];
+  }
+  openAt(id,true);
+}
+function addressId(){
+  const parts=/^#([0-9]+)\/([0-9]+)$/.exec(location.hash);
+  if(!parts||Number(parts[2])>=4096)return -1;
+  const id=Number(parts[1])*4096+Number(parts[2]);
+  return valid(id)?id:-1;
+}
+function markActive(){
+  for(const b of $("found").querySelectorAll("button"))b.setAttribute("aria-current",String(Number(b.dataset.id)===state.selected));
+}
+function fetchModule(index){
+  if(state.current?.index===index)return Promise.resolve(state.current);
+  if(state.pending.has(index))return state.pending.get(index).promise;
+  let accept,fail;
+  const promise=new Promise((resolve,reject)=>{accept=resolve;fail=reject});
+  const script=one("script");
+  script.src="Data/"+String(Math.floor(index/100)).padStart(3,"0")+"/"+String(index).padStart(5,"0")+".js";
+  const wait={promise,accept,fail,script,received:false};
+  state.pending.set(index,wait);
+  script.onload=()=>{if(!wait.received)script.onerror()};
+  script.onerror=()=>{
+    state.pending.delete(index);script.remove();
+    fail(Error("未能加载 "+state.mods[index][0]+"。"));
+  };
+  document.head.append(script);
+  return promise;
+}
+window.leanRows=async (index,fields)=>{
+  const item=state.pending.get(index);
+  if(!item)return;
+  item.received=true;
+  try{
+    need(fields.length===12,"模块内容不完整。");
+    const rows=txt(await inflate(fields[0])).trimEnd().split("\n").map(line=>line.split("\t"));
+    const mod=state.mods[index];
+    need(rows.length===mod[3]&&rows.every((row,j)=>row.length===27&&row[0]===mod[0]&&row[1]===state.labels[state.offsets[index]+j]),"模块索引不匹配。");
+    const cache=new Map();
+    function read(i){
+      if(!cache.has(i))cache.set(i,inflate(fields[i]));
+      return cache.get(i);
+    }
+    item.accept({index,rows,read,fields});
+  }catch(e){item.fail(e)}
+  finally{item.script.remove();state.pending.delete(index)}
+};
+function slice(data,offset,size){
+  const a=Number(offset),n=Number(size);
+  need(Number.isSafeInteger(a)&&a>=0&&Number.isSafeInteger(n)&&n>0&&a+n<=data.length,"超出文件范围。");
+  return data.subarray(a,a+n);
+}
+function locate(row,k){
+  const i=5+k*11;
+  return {
+    section:Number(row[i]),index:Number(row[i+1]),file:Number(row[i+2]),size:Number(row[i+3]),
+    references:Number(row[i+4]),digest:row[i+5],count:Number(row[i+6]),
+    a:row[i+7],length:row[i+8],d:row[i+9],lines:row[i+10]
+  };
+}
+async function material(active,k){
+  const {row,data}=active;
+  const rec=locate(row,k),base=3+3*k;
+  const [obj,listing]=await Promise.all([data.read(base),data.read(base+2)]);
+  const code=slice(obj,rec.file,rec.size);
+  need(await sha(code)===rec.digest,"代码摘要不匹配。");
+  const text=txt(slice(listing,rec.d,rec.lines));
+  need(text.startsWith("0000000000000000 <"+row[1]+">:"),"函数标题不匹配。");
+  let pos=0,references=0,count=0;
+  const offsets=new Uint32Array(rec.count);
+  const source=text.split("\n");
+  const lines=new Uint32Array(rec.count+1);
+  for(let i=1;i<source.length;i++){
+    const s=source[i];
+    if(!s||s.startsWith(" ".repeat(72)+"# "))continue;
+    if(s.startsWith("\t\t")){references++;continue}
+    const colon=s.indexOf(":"),tab=s.indexOf("\t");
+    need(colon>0&&tab>colon&&parseInt(s.slice(0,colon),16)===pos&&count<rec.count,"指令位置不一致。");
+    offsets[count]=pos;
+    lines[count++]=i;
+    const bytes=s.slice(colon+1,tab).trim().split(/\s+/);
+    for(const pair of bytes)need(pair.length===2&&parseInt(pair,16)===code[pos++],"反汇编字节不一致。");
+  }
+  lines[count]=source.length;
+  need(pos===rec.size&&references===rec.references&&count===rec.count,"函数范围不完整。");
+  return {rec,code,offsets,lines,source};
+}
+function panel(k,rec){
+  const card=one("article",undefined,"platform");
+  card.dataset.platform=String(k);
+  const top=one("div",undefined,"top"),title=one("div",undefined,"row");
+  title.append(one("h2",headers[k]),one("span",k?"ELF64 · SysV":"COFF · Win64","tag"));
+  const metrics=one("div",undefined,"metrics");
+  for(const [key,v] of [["文件偏移",rec.file],["字节",rec.size],["指令",rec.count],["重定位",rec.references]]){
+    const metric=one("div",key);
+    metric.append(one("b",String(v)));
+    metrics.append(metric);
+  }
+  top.append(title,metrics);card.append(top);
+  return card;
+}
+function details(card,rec,verified,restored=false){
+  const info=one("details"),head=one("summary");
+  head.append(one("span",verified?"代码字节已核对":restored?"恢复汇编已核对":"编译器汇编已核对","check"),document.createTextNode("　节 "+rec.section+" · 符号 "+rec.index));
+  info.append(head,one("code","SHA-256 · 代码字节\n"+rec.digest));
+  card.append(info);
+}
+function machine(k,info){
+  const {rec,source,code,offsets,lines}=info;
+  const card=panel(k,rec);
+  const region=one("div",undefined,"codeArea");
+  region.tabIndex=0;region.setAttribute("role","region");region.setAttribute("aria-label",headers[k]+" 机器码");
+  const table=one("table");
+  const head=table.createTHead().insertRow();
+  for(const x of ["+偏移","机器码","Intel 指令"])head.append(one("th",x));
+  const body=table.createTBody();
+  const point=one("p",undefined,"pos");
+  const tail=one("div",undefined,"tail");
+  const prev=one("button","上一段"),next=one("button","下一段"),num=one("span",undefined,"quiet");
+  const instruction=n=>source[lines[n]].split("\t").slice(1).join(" ").trim();
+  let start=0,selected=null;
+  function pick(tr,n){
+    if(selected)selected.classList.remove("selected");
+    selected=tr;tr.classList.add("selected");
+    const rel=offsets[n],size=(offsets[n+1]??rec.size)-rel;
+    point.textContent="文件 0x"+hex(rec.file+rel)+"（"+(rec.file+rel)+"） · "+size+" 字节";
+    point.dataset.offset=String(rec.file+rel);
+  }
+  function draw(){
+    body.replaceChildren();
+    const end=Math.min(rec.count,start+BLOCK);
+    for(let j=start;j<end;j++){
+      const tr=body.insertRow();
+      tr.dataset.at=String(j);
+      const a=offsets[j],b=offsets[j+1]??rec.size;
+      const cell=tr.insertCell();
+      cell.textContent="+"+hex(a,2);
+      const bytes=tr.insertCell();bytes.className="bytes";
+      bytes.textContent=Array.from(code.subarray(a,b),v=>hex(v,2)).join(" ");
+      const op=tr.insertCell();op.className="op";
+      const ins=instruction(j),space=ins.indexOf(" ");
+      op.append(one("strong",space<0?ins:ins.slice(0,space)),document.createTextNode(space<0?"":ins.slice(space)));
+      for(let t=lines[j]+1;t<lines[j+1];t++){
+        if(source[t].trim())op.append(one("div",source[t].trim().replaceAll("\t"," "),"noteLine"));
+      }
+      tr.title="文件偏移 "+(rec.file+a);
+      tr.onclick=()=>pick(tr,j);
+      if(j===start)pick(tr,j);
+    }
+    prev.disabled=!start;next.disabled=end===rec.count;
+    num.textContent=fmt(start+1)+" – "+fmt(end)+" / "+fmt(rec.count);
+    region.scrollTop=0;
+  }
+  region.onkeydown=e=>{
+    if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
+    e.preventDefault();
+    const delta=e.key==="ArrowUp"?-1:1;
+    const index=choose(Number(selected.dataset.at)+delta,0,rec.count-1);
+    if(index<start||index>=start+BLOCK){start=Math.floor(index/BLOCK)*BLOCK;draw()}
+    const row=body.rows[index-start];
+    pick(row,index);row.scrollIntoView({block:"nearest"});
+  };
+  prev.onclick=()=>{start=Math.max(0,start-BLOCK);draw()};
+  next.onclick=()=>{if(start+BLOCK<rec.count){start+=BLOCK;draw()}};
+  region.append(table);
+  tail.append(prev,num,next);tail.hidden=rec.count<=BLOCK;
+  card.append(region,tail,point);details(card,rec,true);draw();
+  return card;
+}
+async function assembly(active,k,restored){
+  const rec=locate(active.row,k);
+  let data,at,size;
+  if(restored){
+    data=await active.data.read(9+k);
+    if(!active.data.ranges)active.data.ranges=active.data.read(11).then(b=>JSON.parse(txt(b)));
+    const spans=(await active.data.ranges)[local(active.id)];
+    at=spans[k*2];size=spans[k*2+1];
+  }else{
+    data=await active.data.read(4+3*k);
+    at=rec.a;size=rec.length;
+  }
+  const text=txt(slice(data,at,size));
+  need(text.startsWith(active.row[1]+":"),"找不到当前函数的汇编标签。");
+  const card=panel(k,rec),pre=one("pre",text);
+  pre.tabIndex=0;
+  card.append(pre,one("p",(restored?"恢复":"编译器")+" .s 偏移 "+at+" · "+size+" 字节","pos"));
+  details(card,rec,false,restored);return card;
+}
+async function renderTab(key){
+  const active=state.active;
+  if(!active)return;
+  const sequence=++state.sequence;
+  state.tab=key;
+  const order={bytes:3,recovered:9,asm:4,c:2,lean:1};
+  const linux=["6","7","8","10"].includes($("files").value);
+  $("files").value=String(order[key]+(linux?(key==="recovered"?1:order[key]>=3?3:0):0));
+    for(const b of tabs)b.setAttribute("aria-pressed",String(b.dataset.tab===key));
+  $("compare").hidden=true;$("source").hidden=true;
+  $("explain").textContent="正在读取并核对本机文件…";
+  const current=()=>active===state.active&&sequence===state.sequence;
+  try{
+    if(key==="bytes"||key==="asm"||key==="recovered"){
+      const normal=key==="bytes";
+      let cards;
+      if(normal){
+        if(!active.pair)active.pair=Promise.all([0,1].map(k=>material(active,k)));
+        const pairs=await active.pair;
+        if(!current())return;
+        cards=pairs.map((pair,k)=>machine(k,pair));
+      }else{
+        cards=await Promise.all([0,1].map(k=>assembly(active,k,key==="recovered")));
+        if(!current())return;
+      }
+      $("compare").replaceChildren(...cards);
+      $("compare").hidden=false;
+      $("explain").textContent=normal?
+        "第一列是相对函数起点的十六进制偏移。点击一行可查看它在 .o 中的实际位置。两平台各自按指令顺序展示，行号不代表语义一一对应。":
+        key==="recovered"?"这里的汇编由 LeanAsm 从 .o 恢复。每份完整 .s 都已重新组装并与原目标逐字节核对。当前只显示一个函数，请保存完整文件用于重组。":
+        "这里截取编译器 .s 的函数标签和函数体。完整文件还包含节、符号、常量与重定位信息，可在上方保存。";
+    }else{
+      const isC=key==="c";
+      const bytes=await active.data.read(isC?2:1);
+      if(!current())return;
+      const row=active.row;
+      $("sourceTitle").textContent=isC?"生成 C · 第 "+row[2]+" 行":row[0]+".lean";
+      $("sourceNote").textContent=isC?"原始 C 文件偏移 "+row[3]+"，长度 "+row[4]+" 字节。这里只显示当前定义。":"这是公开符号所属的原始模块。编译器会生成辅助函数和装箱入口，未必存在逐行对应的 Lean 定义。";
+      $("text").textContent=txt(isC?slice(bytes,row[3],row[4]):bytes);
+      $("source").hidden=false;
+      $("text").scrollTop=0;$("text").scrollLeft=0;
+      $("explain").textContent=isC?"Lean 编译器生成的 C 还会交给目标平台的编译器处理。切换到“指令与字节”可以核对实际机器码。":"定理证明和类型信息可能在生成机器码前被擦除。搜索对象是公开的机器码符号。";
+    }
+    document.body.dataset.viewer="ready";document.body.dataset.tab=key;
+  }catch(e){if(current())failure(e)}
+}
+async function openAt(id,update){
+  if(!valid(id))return;
+  const stamp=++state.stamp;
+  const index=slot(id),j=local(id);
+  state.selected=id;state.active=null;
+  document.body.dataset.viewer="loading";
+  markActive();
+  if(update){
+    const hash="#"+index+"/"+j;
+    if(location.hash!==hash)location.hash=hash;
+  }
+  const mod=state.mods[index];
+  screen(false,"正在读取 "+mod[0],"数据来自当前目录。");
+  try{
+    const data=await fetchModule(index);
+    if(stamp!==state.stamp)return;
+    state.current=data;
+    const row=data.rows[j];
+    const item=state.active={id,row,data,pair:null};
+    $("module").textContent=mod[0];$("group").textContent=groups[mod[1]]+(mod[1]==="Packages"?" · "+mod[2]:"");
+    $("symbol").textContent=row[1];
+    $("symbol").className=row[1].length>96?"longName":"";
+    const diff=Number(row[19])-Number(row[8]),same=row[10]===row[21];
+    let compare=same?"链接前代码字节相同":diff===0?"长度相同，代码字节不同":(diff>0?"Linux":"Windows")+" 多 "+fmt(Math.abs(diff))+" 字节";
+    const link=one("button","C 第 "+row[2]+" 行","primary");
+    link.onclick=()=>renderTab("c");
+    $("meta").replaceChildren(link,one("span",compare,"strong"));
+    document.title=pretty(row[1]).slice(0,68)+" · LeanAsm";
+    $("compare").replaceChildren();$("text").textContent="";
+    screen(true);
+    if(item===state.active)await renderTab(state.tab);
+  }catch(e){if(stamp===state.stamp)failure(e)}
+}
+async function begin([mods,payload]){
+  try{
+    need(typeof DecompressionStream==="function"&&window.crypto?.subtle,"本页需要支持离线解压和摘要计算的现代浏览器。");
+    const all=txt(await inflate(payload)).split("\n");
+    need(all.pop()==="","索引末行不完整。");
+    let count=0;
+    for(const entry of mods){
+      need(entry[3]>0&&entry[3]<4096,"模块标签数异常。");
+      state.offsets.push(count);count+=entry[3];
+    }
+    need(count===all.length,"函数总数与模块表不一致。");
+    state.mods=mods;state.labels=all;state.lower=all.map(s=>s.toLowerCase());
+    state.matches=new Uint32Array(count);
+    $("modCount").textContent=fmt(mods.length)+" 个模块";$("funcCount").textContent=fmt(count)+" 对公开函数";
+    $("query").disabled=$("scope").disabled=$("reset").disabled=false;
+    state.started=true;
+    const id=addressId();
+    if(id>=0){focusId(id);await openAt(id,false)}
+    else example("Bool.xor3");
+  }catch(e){failure(e)}
+}
+window.leanCatalog=payload=>{window.leanCatalog=null;begin(payload)};
+$("query").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(search,135)};
+$("scope").onchange=search;
+$("reset").onclick=()=>{$("scope").value="";$("query").value="";search();$("query").focus()};
+$("query").onkeydown=e=>{
+  if(e.key==="Enter"){search();if(state.count)openAt(state.matches[0],true)}
+};
+$("prev").onclick=()=>{if(state.page>0){state.page--;showList()}};
+$("next").onclick=()=>{if((state.page+1)*PAGE<state.count){state.page++;showList()}};
+for(const b of qbuttons)b.onclick=()=>example(b.dataset.search);
+for(const b of tabs)b.onclick=()=>renderTab(b.dataset.tab);
+document.onkeydown=e=>{
+  if(e.key==="/"&&e.target!==$("query")&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+    e.preventDefault();$("query").focus();$("query").select();
+  }
+};
+window.onhashchange=()=>{
+  if(!state.started)return;
+  const id=addressId();
+  if(id>=0&&id!==state.selected){focusId(id);openAt(id,false)}
+};
+$("copy").onclick=async()=>{
+  if(!state.active)return;
+  try{await navigator.clipboard.writeText(state.active.row[1]);message("已复制完整符号名")}
+  catch(e){const range=document.createRange();range.selectNodeContents($("symbol"));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);message("符号名已选中，请按 Ctrl + C 复制。")}
+};
+function filename(row,i){
+  const end=["",".lean",".c",".o",".s",".disasm.txt",".o",".s",".disasm.txt",".Recovered.s",".Recovered.s"][i];
+  const kind=i<3?"":(i<6||i===9)?".Windows":".Linux";
+  return row[0]+kind+end;
+}
+$("save").onclick=async()=>{
+  const item=state.active,i=Number($("files").value);
+  if(!item)return;
+  try{
+    const data=await item.data.read(i);
+    if(state.active!==item)return;
+    const file=filename(item.row,i),a=one("a");
+    const url=URL.createObjectURL(new Blob([data],{type:"application/octet-stream"}));
+    a.download=file;a.href=url;
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    message("已核对 "+file+" · "+fmt(data.length)+" 字节");
+  }catch(e){message(e.message)}
+};
+</script>
+<script src="Catalog.js" onerror="failure(Error('未能打开 Catalog.js。'))"></script>
+</body></html>

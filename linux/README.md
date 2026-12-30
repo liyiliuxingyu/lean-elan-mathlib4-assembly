@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 133 阶段增加[函数对照页](../tools/FUNCTIONS.md)。在本机用现代浏览器打开解压后的 `Index.html`，可以搜索公开符号，在 Windows 与 Linux 两栏查看目标字节、编译器汇编和从 .o 恢复的汇编。小样版包含 624 对标签。
+
 第 132 阶段增加 [lean-span](../lean4/SPAN.md)。用 `make -C linux span` 构建。独立包内运行 `sh Test-Span.sh`，用 `./Linux/lean-span --find xor3 Windows/Basic.o` 查询 Windows 目标文件。
 
 第 131 阶段增加 [Mathlib 字符检查器](../lean4/CHARS.md)。用 `make -C linux c-chars` 构建专用编译器。在独立包内执行 `./Linux/mathchars --file Example.lean`，并以 `sh Test-Chars.sh` 复验汇编、目标文件、链接和全部 Unicode 标量。

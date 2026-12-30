@@ -33,6 +33,10 @@ im_gotp:    .asciz " REX_GOTPCRELX "
 im_tlsgd:   .asciz " TLSGD "
 im_tlsld:   .asciz " TLSLD "
 im_dtpoff:  .asciz " DTPOFF32 "
+.ifdef SCALAR_ELF
+im_32s:      .asciz " 32S "
+im_tpoff:    .asciz " TPOFF32 "
+.endif
 .text
 .macro im_put name
     lea rsi,[rip+\name]
@@ -161,6 +165,14 @@ lean_asm_image_dump:
     lea rsi,[rip+im_secrel]
     jmp .Lim_designator
 .Lim_elfnote:
+    .ifdef SCALAR_ELF
+    lea rsi,[rip+im_32s]
+    cmp ecx,11
+    je .Lim_designator
+    lea rsi,[rip+im_tpoff]
+    cmp ecx,23
+    je .Lim_designator
+    .endif
     lea rsi,[rip+im_pc32]
     cmp ecx,2
     je .Lim_designator

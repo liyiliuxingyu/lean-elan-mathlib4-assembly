@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百四十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百四十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 141 阶段的复验
+
+1. 先读[双平台 ELF 重建](linux/ELF-LINK.md)与[链接清单](linux/elf-plan.txt)。Linux 的 `test-elf-link` 目标校验 177 个原始对象、2 份归档和 38 个程序。保留 GNU ld -r 生成的三份对照，检查直接组链接与它们得到相同的文件。
+2. Windows 上运行 `Win7-Test.cmd`，核对两轮各 236 个输出。将 Second 交给 Linux.sh 核对 224 个共享产物。Windows 7 x64 需要独立实机复验。
+3. 继续把新的程序纳入相应平台的便携套件。固定格式的 .image64 回装与可自由修改的汇编源有不同的验证目标。扩大编译器或内核覆盖时，继续使用官方 Lean 或 GNU 工具建立独立对照。
 
 ## 第 140 阶段的复验
 

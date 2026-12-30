@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 141 阶段增加[手写 ELF 链接器和两轮重建](ELF-LINK.md)。用 `make -C linux -j2 test-elf-link ELF_OUT=/tmp/lean-elf-kit` 从源码核对。独立包内运行 `sh Linux.sh`。另有 Windows 的输出时，可以传入 Second 目录比较 224 个共享文件。
+
 第 140 阶段增加[直接读取模块引用](../lean4/EDGES.md)。用 `make -C linux edges axioms scalar-images` 构建。独立包运行 `sh Test-Edges.sh`。另有完整的固定版本工具链时，运行 `sh Check-Library.sh "$LIB"` 复核七张图。
 
 第 139 阶段新增[公理依赖和最短路径](../lean4/AXIOMS.md)。源码构建 `make -C linux axioms scalar-images`。在独立包中运行 `sh Test-Axioms.sh` 和 `./Linux/lean-axioms --path 7 Quot.sound Graphs/Init.bin`。GNU ld 可用时也会核对重链后的 ELF。

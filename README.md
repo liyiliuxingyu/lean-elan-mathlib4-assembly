@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 141 阶段 · 在 Windows 和 Linux 从同一份汇编重建 Linux 程序
+
+[手写 ELF 链接器](linux/ELF-LINK.md) 直接从 177 份汇编源重建 2 份静态库、38 个程序和 7 个 Elan 入口。Windows x64 可以交叉生成全部 224 个 Linux 文件，并重建自身的 5 个 Windows 工具。Linux 用第一轮的汇编器与链接器再做一轮。两端的输出都跟独立的 GNU 对照逐字节核对。重建过程无需调用 GNU as、ar、ld、objcopy、Python 或官方 Lean。
+
+在独立包中，Windows 运行 `Win7-Test.cmd`，Linux 运行 `sh Linux.sh`。想复核 Windows 交叉生成的结果，把产物里的 Second 目录复制到 Linux，再运行 `sh Linux.sh "/path/to/Second"`。源码构建和 96 组对照、31 组预期拒绝见[复验命令](linux/ELF-LINK.md)。初始工具和对照由 GNU 工具构建。
 
 ## 第 140 阶段 · 手写汇编从原始模块重建依赖图
 

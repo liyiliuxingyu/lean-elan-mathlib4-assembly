@@ -1,0 +1,32 @@
+LeanAsm 第 141 阶段    从 Windows 或 Linux 汇编生成 Linux x86-64 程序
+
+Windows 先试
+将整个目录解压到本机可写的短路径，双击 Win7-Test.cmd。只运行本包的 Windows x64
+工具及系统命令。请保留输出目录 Build-Windows-…，里面有 Report.txt、两轮日志和产物。
+Windows 会核对 7 个 COFF 对象和 5 个本机程序，再生成 Linux 产物。Second\Win 下
+的 .exe 可以在 Windows 运行。Second\bin 里的无后缀文件需要 Linux x86-64。
+Win7-PE.txt 给出导入表和版本检查结果。Windows 7 x64 仍需在实际系统上运行本自测。
+
+Linux 执行
+使用可写且允许执行文件的目录。若解压工具丢失权限，请先执行 chmod +x Linux/*。
+在本目录运行 sh Linux.sh。输出放入新的 Build-Linux-… 目录。
+要核对 Windows 的产物，将它的 Second 目录一起复制到 Linux，执行
+    sh Linux.sh "/path/to/Second"
+脚本会比较 224 个输出。Windows 的 Elan 别名为文件副本，Linux 使用相对符号链接。
+脚本在独立的 HOME 和 ELAN_HOME 里注册本包的临时工具链，不改用户的工具链设置。
+
+重建内容
+每轮用 Sources/ELF 中的 177 份 .s 还原 177 个 .o，再制作两个带索引的 .a、链接
+38 个静态程序并创建 7 个 Elan 别名。ELF 链接器直接处理两个需要符号前缀的前端组
+和 Mathlib 缓存读取器。测试用的是独立的 GNU 对照值。第二轮使用第一轮生成的工具。
+Linux 还会实际调用 Elan 代理、Lean 定理检查器、UInt64 编译器和 Mathlib 样本测试。
+Examples 里的按位打包函数把 4660 和 43981 的低八位组合成 52532。
+
+如何读汇编
+先看 Sources/ELF/lean4/link-elf.s 或 Sources/ELF/elan/manager.s。在 .code 段读
+带偏移的 x86-64 指令。# fixup 指出符号和重定位种类。.hex 保存文件头、非代码区和
+符号表等字节。格式是本项目可回装的 .image64 文本，需要本包配套汇编器。
+可编辑的手写汇编源在仓库 linux、lean4、elan、mathlib4 和 windows 目录。
+本包面向项目的固定对象格式和受信任的输入。程序 lean 实现的是项目支持的语言子集。
+如需完整 Lean SDK 和 Mathlib，请使用独立的 Windows 完整发行包。
+无需联网，也不需要在测试机安装 Lean、Python、GNU as、ar 或 ld。

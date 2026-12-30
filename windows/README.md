@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 141 阶段增加[从 Windows 重建 Linux 程序](../linux/ELF-LINK.md)。运行 `python -B windows/build_elf_link.py --out out-win`。在独立包里双击 Win7-Test.cmd，两轮各构建 7 个 COFF 对象、5 个 Windows 程序和 224 个 Linux 文件。5 个 PE 通过 Windows 7 x64 静态检查，实机待测。
+
 第 140 阶段增加[直接读取模块引用](../lean4/EDGES.md)。用 `python -B windows/build_edges.py --out out-edges` 构建。独立包可运行 Win7-Test.cmd，从 18 份文件现场重建图。Check-Library.cmd 另接收完整 lib\lean 目录。6 个 PE 通过 Windows 7 x64 静态检查，实机待测。
 
 第 139 阶段新增[公理依赖和最短路径](../lean4/AXIOMS.md)。源码构建 `python -B windows/build_axioms.py --out out-axioms`。在独立包中打开 Index.html 或运行 `Windows\lean-axioms.exe --path 7 Quot.sound Graphs\Init.bin`。Win7-Test.cmd 会重新组装并链接程序。5 个 PE 通过 Windows 7 x64 静态检查，仍待实机验证。

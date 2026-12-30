@@ -575,88 +575,106 @@ im_used:    .skip IM_MAX
     jnz .Lim_bad
     ret
 
-# GNU as can leave the COFF relocation records out of address order.
-# The source retains their original order in .hex. Only the annotation
-# and validation cursor uses this ordered view. All payload spans have
-# already been claimed, so the corresponding bytes in im_used are free.
-# The 10-byte records fit their own checked range in this scratch buffer.
-.Lim_order_coff:
+# GNU as can leave both COFF and ELF RELA records out of address order.
+# The source retains the original table bytes. Only the annotation and
+# validation cursor uses the sorted copy. After the overlap checks these
+# records fit in their own checked range of the im_used scratch buffer.
+# The low offset word is sufficient for sorting. Every nonzero high
+# word is rejected in .Lim_fixup before the offset is used.
+.macro im_sort tag,width
+.Lim_order_\tag:
     cmp ebx,2
-    jb .Lim_sorted
+    jb .Lim_sorted_\tag
     mov rsi,r13
     mov ecx,ebx
     dec ecx
 1:  mov eax,[rsi]
-    cmp eax,[rsi+10]
-    ja .Lim_copy_rels
-    add rsi,10
+    cmp eax,[rsi+\width]
+    ja .Lim_copy_rels_\tag
+    add rsi,\width
     dec ecx
     jnz 1b
-.Lim_sorted:
+.Lim_sorted_\tag:
     ret
-.Lim_copy_rels:
+.Lim_copy_rels_\tag:
     mov rsi,r13
     sub r13,[rip+im_in]
     lea rax,[rip+im_used]
     add r13,rax
     mov [r15+IS_REL],r13
     mov rdi,r13
-    imul ecx,ebx,10
+    imul ecx,ebx,\width
     rep movsb
     # Heap sort by VirtualAddress. Equal or overlapping fields are
     # rejected in the common validation pass just like ordered input.
     mov r9d,ebx                     # exclusive end
     mov r8d,ebx
     shr r8d,1                       # first leaf
-.Lim_heapify:
+.Lim_heapify_\tag:
     dec r8d
     mov ecx,r8d
-    call .Lim_sift
+    call .Lim_sift_\tag
     test r8d,r8d
-    jnz .Lim_heapify
-.Lim_pop:
+    jnz .Lim_heapify_\tag
+.Lim_pop_\tag:
     dec r9d
-    imul eax,r9d,10
+    imul eax,r9d,\width
     lea rsi,[r13+rax]
     mov rdi,r13
-    call .Lim_swap_rel
+    call .Lim_swap_rel_\tag
     xor ecx,ecx
-    call .Lim_sift
+    call .Lim_sift_\tag
     cmp r9d,1
-    ja .Lim_pop
+    ja .Lim_pop_\tag
     ret
-.Lim_sift:
+.Lim_sift_\tag:
     lea edx,[rcx+rcx+1]
     cmp edx,r9d
-    jae .Lim_sorted
-    imul eax,edx,10
+    jae .Lim_sorted_\tag
+    imul eax,edx,\width
     lea rsi,[r13+rax]
     lea eax,[rdx+1]
     cmp eax,r9d
     jae 1f
-    mov eax,[rsi+10]
+    mov eax,[rsi+\width]
     cmp eax,[rsi]
     jbe 1f
     inc edx
-    add rsi,10
-1:  imul eax,ecx,10
+    add rsi,\width
+1:  imul eax,ecx,\width
     lea rdi,[r13+rax]
     mov eax,[rdi]
     cmp eax,[rsi]
-    jae .Lim_sorted
-    call .Lim_swap_rel
+    jae .Lim_sorted_\tag
+    call .Lim_swap_rel_\tag
     mov ecx,edx
-    jmp .Lim_sift
-.Lim_swap_rel:
+    jmp .Lim_sift_\tag
+.Lim_swap_rel_\tag:
     mov rax,[rdi]
     mov r10,[rsi]
     mov [rdi],r10
     mov [rsi],rax
+    .if \width == 24
+    mov rax,[rdi+8]
+    mov r10,[rsi+8]
+    mov [rdi+8],r10
+    mov [rsi+8],rax
+    mov rax,[rdi+16]
+    mov r10,[rsi+16]
+    mov [rdi+16],r10
+    mov [rsi+16],rax
+    .else
     mov ax,[rdi+8]
     mov r10w,[rsi+8]
     mov [rdi+8],r10w
     mov [rsi+8],ax
+    .endif
     ret
+.endm
+im_sort coff,10
+.ifdef SCALAR_ELF
+im_sort elf,24
+.endif
 
 # Validate every relocation that points into an executable span.
 .Lim_validate_rels:
@@ -667,7 +685,14 @@ im_used:    .skip IM_MAX
     mov r13,[r15+IS_REL]
     mov ebx,[r15+IS_NREL]
     cmp dword ptr [rip+im_type],IM_COFF
+    .ifdef SCALAR_ELF
+    je 6f
+    call .Lim_order_elf
+    jmp 5f
+6:
+    .else
     jne 5f
+    .endif
     call .Lim_order_coff
 5:  xor ebp,ebp
 2:  test ebx,ebx
@@ -713,6 +738,12 @@ im_used:    .skip IM_MAX
     je 2f
     cmp ecx,4
     je 2f
+    .ifdef SCALAR_ELF
+    cmp ecx,11                      # R_X86_64_32S
+    je 2f
+    cmp ecx,23                      # R_X86_64_TPOFF32
+    je 2f
+    .endif
     cmp ecx,42
     je 2f
     cmp ecx,19

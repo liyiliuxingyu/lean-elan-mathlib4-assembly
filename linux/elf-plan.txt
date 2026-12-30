@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# target entry inputs...   A dash instead of an entry creates an archive.
+# The assembly linker takes the leaf objects directly. The GNU reference
+# for lean and lean-cache-check uses the original three partial links.
+lean4/liblean-asm-standalone.a - lean4/core-check.o lean4/nat-compare.o lean4/name-basic.o lean4/hash.o lean4/utf8.o lean4/utf8-extra.o lean4/kernel-data.o lean4/expr-data.o lean4/expr-app.o lean4/expr-shift.o lean4/expr-replace.o lean4/expr-beta.o lean4/expr-shape.o lean4/expr-recognize.o lean4/expr-head-beta.o lean4/expr-binders.o lean4/level-traverse.o lean4/level-compare.o lean4/mix-hash.o lean4/expr-construct.o lean4/level-construct.o lean4/array-core.o lean4/standalone-memory.o lean4/nat-arith.o lean4/closure.o lean4/string-core.o
+lean4/liblean-asm-runtime.a - lean4/nat-compare.o lean4/name-basic.o lean4/hash.o lean4/utf8.o lean4/utf8-extra.o lean4/utf8-libcxx.o lean4/kernel-data.o lean4/expr-data.o lean4/expr-app.o lean4/expr-shift.o lean4/expr-replace.o lean4/expr-beta.o lean4/expr-shape.o lean4/expr-recognize.o lean4/expr-head-beta.o lean4/expr-binders.o lean4/level-traverse.o lean4/level-compare.o lean4/mix-hash.o lean4/expr-construct.o lean4/level-construct.o lean4/array-core.o
+bin/elan _start elan/manager.o elan/cached_channel.o elan/gc.o elan/gc_args.o elan/gc_roots.o elan/dump_state.o elan/proxy_args.o elan/command_args.o elan/command.o elan/command_state.o elan/manager_launch.o elan/manager_exec.o elan/install.o elan/release_archive.o elan/release_tar.o elan/uninstall.o elan/remove_directory.o elan/toolchain_list.o elan/toolchain_order.o elan/set_default.o elan/settings_write.o elan/override.o elan/override_args.o elan/show.o elan/show_version.o elan/show_terminal.o elan/select_toolchain.o elan/leanpkg_version.o elan/settings_default.o elan/binary_path.o elan/lowercase.o elan/selection_utf8.o elan/toolchain_desc.o elan/path.o elan/ltar_zstd_stream.o elan/zstd.o elan/zstd_fse.o elan/zstd_huff.o elan/zstd_sequences.o elan/zstd_xxh64.o elan/gzip.o elan/inflate.o elan/setup.o
+bin/elan-asm-descriptor _start elan/descriptor_cli.o elan/toolchain_desc.o
+bin/elan-asm-proxy _start elan/proxy_entry.o elan/select_toolchain.o elan/leanpkg_version.o elan/settings_default.o elan/binary_path.o elan/lowercase.o elan/selection_utf8.o elan/toolchain_desc.o elan/path.o
+bin/elan-asm-run _start elan/run_proxy.o elan/binary_path.o elan/lowercase.o elan/selection_utf8.o elan/toolchain_desc.o elan/path.o
+bin/export-lean _start mathlib4/verify.o mathlib4/nat_succ_injective.o mathlib4/export_lean.o
+bin/lean _start lean4/lean-command.o lean4/auto-main.o lean4/core-frontend/lexer.o lean4/core-frontend/core.o --group prop_ lean4/prop-main.o lean4/frontend/lexer.o lean4/frontend/parser.o lean4/frontend/types.o lean4/frontend/implicit.o lean4/frontend/prelude.o lean4/frontend/checker.o --end-group --group u64_ lean4/u64-main.o lean4/u64-lexer.o lean4/uint64-compiler.o --end-group lean4/liblean-asm-standalone.a
+bin/lean-assemble _start lean4/lean-assemble.o lean4/pack-sha256.o
+bin/lean-assemble-scalar _start lean4/lean-assemble-scalar.o lean4/pack-sha256.o
+bin/lean-axioms _start lean4/axioms.o lean4/pack-sha256.o
+bin/lean-c-chars _start lean4/c-chars-main.o lean4/c-chars-compiler.o lean4/pack-sha256.o
+bin/lean-c-closed _start lean4/c-closed-main.o lean4/c-closed-compiler.o lean4/pack-sha256.o
+bin/lean-c-ctz _start lean4/c-ctz-main.o lean4/c-ctz-compiler.o
+bin/lean-c-flow _start lean4/c-flow-main.o lean4/c-flow-compiler.o
+bin/lean-c-pair _start lean4/c-pair-main.o lean4/c-pair-compiler.o
+bin/lean-c-scalar _start lean4/c-scalar-main.o lean4/c-scalar-compiler.o
+bin/lean-c-tags _start lean4/c-tags-main.o lean4/c-tags-compiler.o
+bin/lean-c-u64 _start lean4/c-u64-main.o lean4/c-u64-compiler.o
+bin/lean-cache-check _start lean4/cache-check.o --group - mathlib4/ltar_directory.o mathlib4/catalog_archive.o mathlib4/ltar_zstd_stream.o mathlib4/ltar-utf8.o mathlib4/olean_read.o mathlib4/olean_index.o mathlib4/lgz_decode.o mathlib4/lgz_expr_data.o mathlib4/lgz-hash.o mathlib4/zstd.o mathlib4/zstd_xxh64.o mathlib4/zstd_huff.o mathlib4/zstd_fse.o mathlib4/zstd_sequences.o mathlib4/olean_term_data.o mathlib4/olean_search_path.o mathlib4/zstd_dict.o --end-group lean4/liblean-asm-standalone.a
+bin/lean-check _start lean4/frontend/main.o lean4/frontend/lexer.o lean4/frontend/parser.o lean4/frontend/types.o lean4/frontend/implicit.o lean4/frontend/prelude.o lean4/frontend/checker.o
+bin/lean-core-check _start lean4/core-frontend/main.o lean4/core-frontend/lexer.o lean4/core-frontend/core.o lean4/liblean-asm-standalone.a
+bin/lean-edges _start lean4/edges.o lean4/v5-catalog_memory.o
+bin/lean-link-elf _start lean4/link-elf.o lean4/pack-sha256.o
+bin/lean-link-scalar _start lean4/lean-link-scalar.o
+bin/lean-math-check export_entry lean4/export-leaf.o lean4/lean-math.o
+bin/lean-object _start lean4/lean-object.o lean4/pack-sha256.o
+bin/lean-object-scalar _start lean4/lean-object-scalar.o lean4/pack-sha256.o
+bin/lean-pack _start lean4/lean-pack.o lean4/pack-sha256.o
+bin/lean-runtime-check _start lean4/closure-test.o lean4/liblean-asm-standalone.a
+bin/lean-span _start lean4/span.o lean4/pack-sha256.o
+bin/lean-u64-compile _start lean4/u64-main.o lean4/u64-lexer.o lean4/uint64-compiler.o
+bin/lean-v5-check _start lean4/cache-v5.o lean4/v5-olean_read.o lean4/v5-olean_term_data.o lean4/v5-olean_index.o lean4/v5-olean_search_path.o lean4/v5-catalog_input.o lean4/v5-catalog_memory.o lean4/liblean-asm-standalone.a
+bin/mathlib-catalog _start mathlib4/catalog_cli.o mathlib4/catalog_build.o mathlib4/catalog_index.o mathlib4/catalog_save.o mathlib4/catalog_memory.o mathlib4/catalog_key.o mathlib4/catalog_input.o mathlib4/ltar_directory.o mathlib4/catalog_archive.o mathlib4/ltar_zstd_stream.o mathlib4/ltar-utf8.o mathlib4/olean_read.o mathlib4/olean_index.o mathlib4/lgz_decode.o mathlib4/lgz_expr_data.o mathlib4/lgz-hash.o mathlib4/zstd.o mathlib4/zstd_xxh64.o mathlib4/zstd_huff.o mathlib4/zstd_fse.o mathlib4/zstd_sequences.o mathlib4/zstd_dict.o mathlib4/olean_term.o mathlib4/olean_term_data.o mathlib4/replay.o mathlib4/replay_statement.o mathlib4/prop_decide.o
+bin/mathlib-lgz _start mathlib4/lgz_cli.o mathlib4/lgz_decode.o mathlib4/lgz_expr_data.o mathlib4/lgz-hash.o
+bin/mathlib-ltar _start mathlib4/cache_restore_module.o mathlib4/cache_core.o mathlib4/cache_manifest.o mathlib4/cache_snapshot.o mathlib4/sha256.o mathlib4/cache_import_visit.o mathlib4/replay_module.o mathlib4/olean_imports.o mathlib4/ltar.o mathlib4/ltar_restore.o mathlib4/ltar_member.o mathlib4/ltar-rmdir.o mathlib4/ltar_directory.o mathlib4/catalog_archive.o mathlib4/ltar_zstd_stream.o mathlib4/ltar-utf8.o mathlib4/olean_read.o mathlib4/olean_index.o mathlib4/lgz_decode.o mathlib4/lgz_expr_data.o mathlib4/lgz-hash.o mathlib4/zstd.o mathlib4/zstd_xxh64.o mathlib4/zstd_huff.o mathlib4/zstd_fse.o mathlib4/zstd_sequences.o mathlib4/zstd_dict.o mathlib4/olean_term.o mathlib4/olean_term_data.o mathlib4/replay.o mathlib4/replay_statement.o mathlib4/prop_decide.o mathlib4/catalog_input.o mathlib4/catalog_memory.o
+bin/mathlib-olean _start mathlib4/replay_module.o mathlib4/olean_imports.o mathlib4/olean_cli.o mathlib4/olean_read.o mathlib4/olean_index.o mathlib4/olean_graph.o mathlib4/olean_search_path.o mathlib4/olean_term.o mathlib4/olean_term_data.o mathlib4/replay.o mathlib4/replay_statement.o mathlib4/prop_decide.o mathlib4/catalog_input.o mathlib4/catalog_memory.o
+bin/mathlib-pairing _start mathlib4/pairing_cli.o mathlib4/pairing_nat.o
+bin/mathlib-v5 _start mathlib4/module_v5.o mathlib4/catalog_input.o mathlib4/catalog_memory.o
+bin/selftest _start mathlib4/verify.o mathlib4/nat_succ_injective.o mathlib4/selftest.o

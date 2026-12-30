@@ -1,31 +1,33 @@
-LeanAsm   |   x86-64 定理检查对照实验   |   第 114 阶段
+LeanAsm   |   x86-64 定理检查对照实验   |   第 117 阶段
 
-解压到可写目录，保留子目录。使用自带的 Lean 4.39 样例，无需联网、安装 Lean 或修改系统环境。
+将可信的 ZIP 完整解压到可写目录，保留子目录。内含 Lean 4.39 样例，无需联网或安装 Lean。
 
 Windows x64
     双击 Win7-Test.cmd。命令行可用 Win7-Test.cmd --batch。
-    Win7-PE.txt 记录 Windows 7 x64 静态检查。仍需在 Windows 7 x64 上运行自测才能确认兼容。
+    Win7-PE.txt 记录静态检查，仍需在 Windows 7 x64 上运行自测才能确认兼容。
 Linux x86-64
     在解压目录运行 sha256sum -c SHA256SUMS.txt。
-    如果解压工具没有保留权限，先执行 chmod +x Linux/*，再运行 sh Test-Kernel.sh。
+    解压工具若未保留权限，先执行 chmod +x Linux/*，再运行 sh Test-Kernel.sh。
 
-自测会新建 Kernel- 开头的文件夹。Report.txt 中应出现两行 PASS。
-第一组把新旧检查器用于同一批 .olean 文件，逐字节比较四份报告。
-    Init.Data.Nat.Basic     共 356 条，旧版检查通过 80 条，新版通过 89 条
-    Collisions              共 201 条，旧版检查通过 161 条，新版通过 201 条
-第二组对照直接读文件和读取打包字节流的结果，并验证损坏输入会失败。
+每次自测会新建 Kernel- 开头的文件夹。通过时 Report.txt 会出现两行 PASS。
+第一组把第 116 与 117 阶段的手写汇编检查器用于相同的 .olean 文件，逐字节比较八份报告。
+    Init.Prelude          共 164 条，通过 72 → 97
+    Init.Data.Nat.Basic   共 356 条，通过 89 → 159
+    History               共 15 条，通过 3 → 15
+    Collisions            共 201 条，两版都检查通过 201 条
+第二组对照直接读文件和打包字节流的结果，并验证损坏输入会失败。
 
-想单独试一条定理，可在这里打开 Windows 命令提示符，依次执行
+在这里打开 Windows 命令提示符，输入以下三条命令
     set "LEAN_PATH=examples"
-    Windows\lean-v5-check.exe --explain examples\Init\Data\Nat\Basic.olean Nat.add_comm --lean-path
+    Windows\lean-v5-check.exe --explain examples\Init\Prelude.olean Nat.le_trans --lean-path
     echo %errorlevel%
-退出码 0 且没有额外输出，表示这条定理检查通过。
-改用 Windows\previous.exe 可看到旧版在 Nat.succ_add 处触及访问上限。
-改查 Nat.add_left_comm，新版仍会报 kernel-limit，退出码 1。
-可以在 reports/current-nat.tsv 里查看每条记录。unsupported 表示检查能力或资源有限，无法下结论。
+退出码 0 且没有额外输出，表示该证明通过。
+改用 Windows\previous.exe 可见旧版在 Nat.LE.below 处停止，退出码 1。
+查看 reports/current-nat.tsv 可以找到 Nat.succ_lt_succ、Nat.add_comm 和 Nat.add_assoc。
+Nat.add_left_comm 仍会报 kernel-limit。unsupported 表示检查能力或资源有限，无法下结论。
 
-Source/lean4 含检查核心、自测与其汇编包含文件。完整构建脚本及运行时见项目仓库。
-examples/Collisions.lean 是生成测试模块时用的源码。样例只用于回归测试。
-两套程序使用同一访问上限。它们只覆盖受支持的证明片段，无法代替官方 Lean 内核。
-请仅处理来源可信、与样例格式一致的 64 位模块。
+Source/lean4 含检查器与核心的汇编源文件。完整构建脚本与运行时见仓库。
+examples/History.lean 定义了不同名称的自然数与序关系，含一个直接使用递归器的例子。
+两个检查器沿用相同的访问上限，仅覆盖部分证明规则。官方 Lean 内核的复验另行记录。
+请只使用来源可信、与样例格式一致的 64 位模块。
 https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly

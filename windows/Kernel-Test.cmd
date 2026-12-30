@@ -13,7 +13,13 @@ ver >"%out%\Report.txt" || goto failed
 echo Checking native x64 type inference on the same Lean 4.39 modules.
 call :reports Windows\previous.exe prior 1 || goto failed
 call :reports Windows\lean-v5-check.exe current 0 || goto failed
-for %%N in (Nat.succ_add Nat.add_comm Nat.add_assoc Nat.sub_self Nat.zero_mul) do (
+for %%N in (Nat.succ_le_succ Nat.le_trans Nat.le_antisymm Nat.lt_trans) do (
+    echo Checking %%N
+    "%exe%" --explain examples\Init\Prelude.olean %%N --lean-path || goto failed
+    echo checked %%N>>"%out%\Report.txt"
+)
+"%exe%" --explain examples\History.olean History.eliminate --lean-path || goto failed
+for %%N in (Nat.succ_add Nat.add_comm Nat.add_assoc Nat.sub_self Nat.zero_mul Nat.succ_lt_succ Nat.le_of_not_lt) do (
     echo Checking %%N
     "%exe%" --explain "%nat%" %%N --lean-path || goto failed
     echo checked %%N>>"%out%\Report.txt"
@@ -32,7 +38,7 @@ fc.exe /b "%out%\files.tsv" "%out%\stream.tsv" >nul || goto failed
 "%exe%" --explain --packed-library <modules.nul >"%out%\bad.tsv" 2>"%out%\bad.err"
 if "%errorlevel%"=="0" goto failed
 for %%F in ("%out%\files.err" "%out%\stream.err" "%out%\bad.tsv") do if not "%%~zF"=="0" goto failed
-echo PASS - Init.Data.Nat.Basic 80 to 89 of 356. Collisions 161 to 201 of 201.>>"%out%\Report.txt"
+echo PASS - Prelude 72 to 97 of 164. Nat.Basic 89 to 159 of 356. History 3 to 15 of 15. Collisions 201 of 201.>>"%out%\Report.txt"
 echo PASS - restored import graph, identical file and stream reports, invalid input refused.>>"%out%\Report.txt"
 type "%out%\Report.txt"
 echo Results in %out%
@@ -41,13 +47,22 @@ if not defined batch pause
 exit /b 0
 
 :reports
-"%~1" --explain "%nat%" --all --lean-path >"%out%\%~2-nat.tsv" 2>"%out%\%~2-nat.err"
+"%~1" --explain examples\Init\Prelude.olean --all --lean-path >"%out%\%~2-prelude.tsv" 2>"%out%\%~2-prelude.err"
+if not "%errorlevel%"=="1" exit /b 1
+fc.exe /b "reports\%~2-prelude.tsv" "%out%\%~2-prelude.tsv" >nul || exit /b 1
+for %%F in ("%out%\%~2-prelude.err") do if not "%%~zF"=="0" exit /b 1
+"%~1" --explain examples\Init\Data\Nat\Basic.olean --all --lean-path >"%out%\%~2-nat.tsv" 2>"%out%\%~2-nat.err"
 if not "%errorlevel%"=="1" exit /b 1
 fc.exe /b "reports\%~2-nat.tsv" "%out%\%~2-nat.tsv" >nul || exit /b 1
-"%~1" --explain examples\Collisions.olean --all --lean-path >"%out%\%~2-cases.tsv" 2>"%out%\%~2-cases.err"
+for %%F in ("%out%\%~2-nat.err") do if not "%%~zF"=="0" exit /b 1
+"%~1" --explain examples\History.olean --all --lean-path >"%out%\%~2-history.tsv" 2>"%out%\%~2-history.err"
 if not "%errorlevel%"=="%~3" exit /b 1
+fc.exe /b "reports\%~2-history.tsv" "%out%\%~2-history.tsv" >nul || exit /b 1
+for %%F in ("%out%\%~2-history.err") do if not "%%~zF"=="0" exit /b 1
+"%~1" --explain examples\Collisions.olean --all --lean-path >"%out%\%~2-cases.tsv" 2>"%out%\%~2-cases.err"
+if not "%errorlevel%"=="0" exit /b 1
 fc.exe /b "reports\%~2-cases.tsv" "%out%\%~2-cases.tsv" >nul || exit /b 1
-for %%F in ("%out%\%~2-nat.err" "%out%\%~2-cases.err") do if not "%%~zF"=="0" exit /b 1
+for %%F in ("%out%\%~2-cases.err") do if not "%%~zF"=="0" exit /b 1
 echo %~2 reports matched>>"%out%\Report.txt"
 exit /b 0
 

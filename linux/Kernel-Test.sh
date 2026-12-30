@@ -11,13 +11,23 @@ exe=./Linux/lean-v5-check
 
 check_reports() {
     rc=0
-    "$1" --explain "$nat" --all --lean-path >"$out/$2-nat.tsv" 2>"$out/$2-nat.err" || rc=$?
+    "$1" --explain examples/Init/Prelude.olean --all --lean-path >"$out/$2-prelude.tsv" 2>"$out/$2-prelude.err" || rc=$?
+    test "$rc" = 1
+    test ! -s "$out/$2-prelude.err"
+    cmp "reports/$2-prelude.tsv" "$out/$2-prelude.tsv"
+    rc=0
+    "$1" --explain examples/Init/Data/Nat/Basic.olean --all --lean-path >"$out/$2-nat.tsv" 2>"$out/$2-nat.err" || rc=$?
     test "$rc" = 1
     test ! -s "$out/$2-nat.err"
     cmp "reports/$2-nat.tsv" "$out/$2-nat.tsv"
     rc=0
-    "$1" --explain examples/Collisions.olean --all --lean-path >"$out/$2-cases.tsv" 2>"$out/$2-cases.err" || rc=$?
+    "$1" --explain examples/History.olean --all --lean-path >"$out/$2-history.tsv" 2>"$out/$2-history.err" || rc=$?
     test "$rc" = "$3"
+    test ! -s "$out/$2-history.err"
+    cmp "reports/$2-history.tsv" "$out/$2-history.tsv"
+    rc=0
+    "$1" --explain examples/Collisions.olean --all --lean-path >"$out/$2-cases.tsv" 2>"$out/$2-cases.err" || rc=$?
+    test "$rc" = 0
     test ! -s "$out/$2-cases.err"
     cmp "reports/$2-cases.tsv" "$out/$2-cases.tsv"
     echo "$2 reports matched" >>"$out/Report.txt"
@@ -26,7 +36,14 @@ check_reports() {
 echo 'Checking native x64 type inference on the same Lean 4.39 modules.'
 check_reports ./Linux/previous prior 1
 check_reports "$exe" current 0
-for name in Nat.succ_add Nat.add_comm Nat.add_assoc Nat.sub_self Nat.zero_mul
+for name in Nat.succ_le_succ Nat.le_trans Nat.le_antisymm Nat.lt_trans
+do
+    echo "Checking $name"
+    "$exe" --explain examples/Init/Prelude.olean "$name" --lean-path
+    echo "checked $name" >>"$out/Report.txt"
+done
+"$exe" --explain examples/History.olean History.eliminate --lean-path
+for name in Nat.succ_add Nat.add_comm Nat.add_assoc Nat.sub_self Nat.zero_mul Nat.succ_lt_succ Nat.le_of_not_lt
 do
     echo "Checking $name"
     "$exe" --explain "$nat" "$name" --lean-path
@@ -53,6 +70,6 @@ then
     exit 1
 fi
 test ! -s "$out/bad.tsv"
-echo 'PASS - Init.Data.Nat.Basic 80 to 89 of 356. Collisions 161 to 201 of 201.' >>"$out/Report.txt"
+echo 'PASS - Prelude 72 to 97 of 164. Nat.Basic 89 to 159 of 356. History 3 to 15 of 15. Collisions 201 of 201.' >>"$out/Report.txt"
 echo 'PASS - restored import graph, identical file and stream reports, invalid input refused.' >>"$out/Report.txt"
 cat "$out/Report.txt"

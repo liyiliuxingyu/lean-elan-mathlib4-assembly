@@ -1267,6 +1267,9 @@ _start:
 .include "cache-alternatives.inc"
 .include "cache-peano.inc"
 .include "cache-order.inc"
+.ifdef CACHE_V5
+.include "cache-below.inc"
+.endif
 .include "cache-witness.inc"
 .include "cache-singleton.inc"
 .include "cache-product.inc"

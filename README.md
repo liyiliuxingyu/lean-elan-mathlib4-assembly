@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百一十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 117 阶段 · 用汇编检查 Nat.le_trans
+
+[序关系证明实验](tests/v5/HISTORY.md)在同一批 Lean 4.39 分片上运行两版手写检查器。`Init.Prelude` 从 72 条增加到 97 条，`Init.Data.Nat.Basic` 从 89 条增加到 159 条。对新增的 95 个证明逐个替换错误的证明体，检查器都拒绝。还可以用[同一计数类型上的两种关系](tests/v5/History.lean)测试它如何区分不同的声明。
+
+完整导入图共 585,804 条，手写检查器通过 13,739 条，其中 Mathlib 8,113 条。[新增 302 条](tests/v5/HISTORY.tsv)，保留原有通过项，另有 572,065 条暂不支持。用[定理查询程序](tests/export/LOOKUP.md)可读取第 113、114 和 117 阶段的三份离线索引。
 
 ## 第 116 阶段 · 用三个汇编程序重建 Windows 工具
 

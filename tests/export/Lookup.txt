@@ -6,6 +6,8 @@ LeanAsm    从定理查找汇编模块
 输入 /p 切换到前缀查找，/n 切回完整定理名，/q 退出。名称区分大小写。
 
   lean-module.exe --theorem Theorems.tsv Eq.symm
+  lean-module.exe --theorem Theorems.tsv Nat.le_trans
+  lean-module.exe --theorem Theorems.tsv Nat.succ_lt_succ
   lean-module.exe --theorem Theorems.tsv Nat.add_comm
   lean-module.exe --theorem Theorems.tsv Set.ext
   lean-module.exe --prefix Theorems.tsv Bool.bne
@@ -29,9 +31,9 @@ module 行给出模块中的定理总数、通过数、暂不支持数、拒绝�
   Set.ext       m007893  Mathlib.Data.Set.Defs 商类型尚未支持
 
 这是 Lean 4.39 快照的离线报告查询。12,120 个模块中有 585,804 条定理记录，
-第 114 阶段的 13,437 条通过、572,367 条暂不支持、0 条拒绝。每次查询都会先核对报告的 SHA-256。
-本程序也能读取第 113 阶段的旧索引，旧版 Nat.add_comm 的结果仍为 kernel-limit。
-要重新检查证明，可使用第 114 阶段的 LeanAsm-Kernel 包，内含所需的 .olean 和新旧检查器。
+第 117 阶段的 13,739 条通过、572,065 条暂不支持、0 条拒绝。每次查询都会先核对报告的 SHA-256。
+本程序也能读取第 113、114 阶段的旧索引。旧表中的 Nat.le_trans 均停在 Nat.LE.below。
+要重新检查证明，可使用第 117 阶段的 LeanAsm-Kernel 包，内含所需的 .olean 和新旧检查器。
 
 怎样取出汇编
 ------------

@@ -11,10 +11,17 @@ INDICES = {
     "Windows": "639b73427e316a57ee6f4dd80b9af489251fabb57e453248fbc0dd1b7bbf87ac",
     "Linux": "5153454f63a6c8d5e61c5654e825e302f4aa5df722c2fca3226b845be13506d0",
 }
-REPORT = "d334beb9c0559a83fbb91856f13826496a12397b98415ef4d1af8079efeb1360"
-CATALOG = "83967017c59eaab23cdbaed394bbc5e5b36e9d2bb92c5db55ec34c0259447764"
+REPORT = "bded2ba3a4ab741f7a2874c491dc03444b32c1688b7df886dea71cf9dc23ae48"
+CATALOG = "8466ddf6e8c1a073adf498bd0bbd6a1b84a5f6ed64735dcc3dec1b2c6d7fb2a4"
+ASSOCIATIVE_REPORT = "d334beb9c0559a83fbb91856f13826496a12397b98415ef4d1af8079efeb1360"
+ASSOCIATIVE_CATALOG = "83967017c59eaab23cdbaed394bbc5e5b36e9d2bb92c5db55ec34c0259447764"
 OLD_REPORT = "362722c3cbad70e6e661452a148907dcf7654322455fd267edf582c65764432a"
 OLD_CATALOG = "a63df16adeefe3b744c5ff73a839cc373ae2bff446bed3ab10333054fbf20f3f"
+SNAPSHOTS = {
+    REPORT: (CATALOG, 13739, 51803958),
+    ASSOCIATIVE_REPORT: (ASSOCIATIVE_CATALOG, 13437, 51662015),
+    OLD_REPORT: (OLD_CATALOG, 13218, 51673073),
+}
 
 
 def require(condition, why):
@@ -41,7 +48,7 @@ def index(archive, host):
 
 def make(raw, win, linux):
     report = sha256(raw).hexdigest()
-    require(report in (REPORT, OLD_REPORT), "expected the Stage 114 or Stage 110 full import report")
+    require(report in SNAPSHOTS, "expected a stage 117, 114 or 110 full import report")
     require(len(win) == 12120 and win.keys() == linux.keys(), "different module sets")
     seen = set()
     totals = Counter()
@@ -76,9 +83,9 @@ def make(raw, win, linux):
         out.extend(line)
         out.append(10)
     require(counts is None and seen == win.keys(), "incomplete report")
-    count = 13437 if report == REPORT else 13218
+    expected, count, size = SNAPSHOTS[report]
+    require(len(raw) == size, "unexpected report length")
     require(totals == {b"checked": count, b"unsupported": 585804-count}, "unexpected totals")
-    expected = CATALOG if report == REPORT else OLD_CATALOG
     require(sha256(out).hexdigest() == expected, "catalog bytes changed")
     return out
 
@@ -90,7 +97,8 @@ def main():
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
-    require(a.report.stat().st_size in (51662015, 51673073), "unexpected report size")
+    require(a.report.stat().st_size in {size for _, _, size in SNAPSHOTS.values()},
+            "unexpected report size")
     raw = make(a.report.read_bytes(), index(a.windows, "Windows"), index(a.linux, "Linux"))
     with a.out.open("xb") as f:
         f.write(raw)

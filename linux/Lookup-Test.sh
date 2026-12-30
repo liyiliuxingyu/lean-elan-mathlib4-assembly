@@ -11,6 +11,8 @@ printf '%s\n' "$a" | grep -F 'm000655'
 printf '%s\n' "$b" | grep -Fx 'checked	Nat.add_comm'
 printf '%s\n' "$c" | grep -F quotient
 printf '%s\n' "$d" | grep -F Bool.bne_assoc
+run --theorem Nat.le_trans | grep -Fx 'checked	Nat.le_trans'
+run --theorem Nat.succ_lt_succ | grep -Fx 'checked	Nat.succ_lt_succ'
 by_name=$(run --proofs Mathlib.Data.UInt)
 by_id=$(run --proofs m007978)
 test "$by_name" = "$by_id"

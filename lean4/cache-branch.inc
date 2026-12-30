@@ -250,7 +250,18 @@
     mov [r13+XI_IND],rax
     mov [r13+XI_IND_CV],rdx
 .ifdef CACHE_V5
+    # A history predicate may only ask for an order on one index.
+    # Exclude another history predicate before any recursive lookup.
+    cmp qword ptr [rbp+REQUIRE_RECORD],REQUIRE_ORDER
+    jne 1f
+    cmp qword ptr [rbp+RESULT_KIND],5
+    jne .Lix_bad
+    cmp qword ptr [rax+16],3
+    jne .Lix_bad
     cmp qword ptr [rax+24],3
+    jne .Lix_bad
+    mov qword ptr [rbp+REQUIRE_RECORD],REQUIRE_DATA
+1:  cmp qword ptr [rax+24],3
     je .Lbr_two_or_more
 .endif
     cmp qword ptr [rax+16],1
@@ -283,7 +294,8 @@
     jne 1f
     cmp qword ptr [rax+24],3
     je .Limage_new
-1:
+1:  cmp qword ptr [rax+24],5
+    je .Lbelow_new
 .endif
     cmp qword ptr [rax+24],3
     je .Lle_new
@@ -481,6 +493,8 @@
 .ifdef CACHE_V5
     cmp qword ptr [r12+BR_SHAPE],BR_IMAGE
     je .Limage_eliminator
+    cmp qword ptr [r12+BR_SHAPE],BR_BELOW
+    je .Lbelow_rules
 .endif
     cmp qword ptr [r12+BR_SHAPE],BR_ORDER
     je .Lle_rules

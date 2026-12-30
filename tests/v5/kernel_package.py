@@ -18,11 +18,21 @@ import audit  # noqa: E402
 
 NAME = "LeanAsm-Kernel"
 EXPECTED = {
-    "prior-nat": "ac177a4fb12adc53cd1e48dc529e4effaf97990b3d077ff4bbcb94076af8304e",
-    "current-nat": "17a334002c18880d46c9ea4091d0599d3aa5bdfe3a4c28e2832aa3ace3b8dc3a",
-    "prior-cases": "f6603777da81877b368d5de93493b133a7cc67167e1956dcfc9e60311005d579",
+    "prior-prelude": "438d51b1af1ef03adb112fc66e8e9b2bb00f264cc17f0e861b5012f8bc59b267",
+    "current-prelude": "b4d9b462eabe8b95ac73cde304155a77c8bc08d55ce4f7c331f174eca0732989",
+    "prior-nat": "17a334002c18880d46c9ea4091d0599d3aa5bdfe3a4c28e2832aa3ace3b8dc3a",
+    "current-nat": "e26092d0592b217bfe663fbd9ddcb96c2ca9636df6953c752dcd1dd1ff0f0ee0",
+    "prior-history": "c1b20b47fd2563563ede668d2a615f0df78857848ce503ed9b6fbabdea67d450",
+    "current-history": "69dc208d0fc92c4f538d006aaf48c689d0aaa2ed6f712c09313ab09a76640d61",
+    "prior-cases": "e5474ee9c243cef4dc83fb1b5f607a04cef799deb71acc765e794ab380b96a15",
     "current-cases": "e5474ee9c243cef4dc83fb1b5f607a04cef799deb71acc765e794ab380b96a15",
-    "library": "662467f545f3970f4f3cfa68159610c4f52aee1940f234dc7ba11af2079ccc06",
+    "library": "fa913512375014903d7c775ea432dfafef1d84d209cd715d926c19504dc4cb39",
+}
+HISTORY = {
+    "History.lean": "d455a35bf095efd16e08ea85402589354ab1073357e1bf13757c96c8f26c9e64",
+    "History.olean": "8f61b17ca7f5402a9d41cd4649a2efbb4d6e26055ea0dfe5499e94d6b0c1a8dd",
+    "History.olean.private": "d5196e941fcdac2107d26ea96792e196e9099ddfff171c7976e69b1e9568b76e",
+    "History.olean.server": "3c12a40c9d1d683045501a2663d25ae92eeb6523d7ddddbc64ff9a3cef86281c",
 }
 SAMPLES = {
     "Collisions.lean": "4a1236b81de6968b371383dd6843806cf6faab8172710831760861925ae03856",
@@ -51,16 +61,21 @@ def sources(files, key):
     name = "Source/" + key
     if name in files:
         return
-    require(re.fullmatch(r"lean4/[\w-]+\.(inc|s)", key), key)
+    require(re.fullmatch(r"(?:lean4|mathlib4)/[\w-]+\.(inc|s)", key), key)
     source = (ROOT / key).read_text("utf-8")
     files[name] = source.encode("utf-8")
     for inc in re.findall(r'^\s*\.include\s+"([^"]+)"', source, re.M):
+        if "/" not in inc:
+            choices = [prefix + "/" + inc for prefix in ("lean4", "mathlib4")
+                       if (ROOT / prefix / inc).is_file()]
+            require(len(choices) == 1, ("missing or ambiguous include", inc))
+            inc, = choices
         sources(files, inc)
 
 
 def generate(files, tmp):
     # Use the host's actual executable format. Both native tests replay these
-    # same five transcripts, including diagnostics and declaration order.
+    # same nine transcripts, including diagnostics and declaration order.
     for key, value in files.items():
         dest = tmp / key
         dest.parent.mkdir(exist_ok=True, parents=True)
@@ -80,8 +95,10 @@ def generate(files, tmp):
         files[f"reports/{name}.tsv"] = proc.stdout
 
     for key, program in (("prior", prior), ("current", current)):
+        report(key + "-prelude", program, ["examples/Init/Prelude.olean", "--all"], 1)
         report(key + "-nat", program, ["examples/Init/Data/Nat/Basic.olean", "--all"], 1)
-        report(key + "-cases", program, ["examples/Collisions.olean", "--all"], int(key == "prior"))
+        report(key + "-history", program, ["examples/History.olean", "--all"], int(key == "prior"))
+        report(key + "-cases", program, ["examples/Collisions.olean", "--all"], 0)
     report("library", current, ["--library"], 1, files["modules.nul"])
     audit_text = audit.audit(tmp / "Windows")
     require("PASS: 2 binaries, 3 system DLLs, 53 unique imports." in audit_text, "PE audit")
@@ -105,7 +122,9 @@ def package(a):
         files["examples/" + k] = pinned(a.lib / k, stamp)
     for k, stamp in SAMPLES.items():
         files["examples/" + k] = pinned(a.cases / k, stamp)
-    files["modules.nul"] = b"Init.Data.Nat.Basic\0Collisions\0"
+    for k, stamp in HISTORY.items():
+        files["examples/" + k] = pinned(a.history / k, stamp)
+    files["modules.nul"] = b"Init.Prelude\0Init.Data.Nat.Basic\0History\0Collisions\0"
     files["Lean-LICENSE.txt"] = pinned(a.notices / "LICENSE",
                                        "8b28515ffffc5c0fe2807d8ae3735b00b324d9b7ce807dd63ff6ac8922fbce7e")
     files["Lean-NOTICES.txt"] = pinned(a.notices / "LICENSES",
@@ -114,7 +133,7 @@ def package(a):
     files["Win7-Test.cmd"] = (ROOT / "windows/Kernel-Test.cmd").read_text("ascii").replace("\n", "\r\n").encode()
     files["Test-Kernel.sh"] = (ROOT / "linux/Kernel-Test.sh").read_text("ascii").encode()
     files["README.txt"] = (HERE / "Kernel.txt").read_text("utf-8").replace("\n", "\r\n").encode("utf-8-sig")
-    for name in ("core-check.s", "core-check-test.s"):
+    for name in ("cache-check.s", "core-check.s", "core-check-test.s"):
         sources(files, "lean4/" + name)
     with tempfile.TemporaryDirectory(dir=a.scratch.resolve(strict=True)) as temp:
         generate(files, Path(temp))
@@ -138,6 +157,6 @@ def package(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    for arg in ("win", "previous-win", "elf", "previous-elf", "lib", "cases", "notices", "scratch", "out"):
+    for arg in ("win", "previous-win", "elf", "previous-elf", "lib", "cases", "history", "notices", "scratch", "out"):
         p.add_argument("--" + arg, type=Path, required=True)
     package(p.parse_args())

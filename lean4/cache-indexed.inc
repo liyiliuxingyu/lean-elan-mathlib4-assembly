@@ -29,6 +29,12 @@
 .equ IX_POINT,25
 .equ IX_ALTCTOR,29                    # right constructor of a polymorphic variant
 .ifdef CACHE_V5
+.equ IX_ORDER,42                       # checked order on this Peano domain
+.equ IX_REFL,43
+.equ IX_STEP,44
+.equ IX_VAR8,45                        # ninth binder in the history step
+.equ BR_BELOW,6
+.equ REQUIRE_ORDER,6
 .equ IX_BOUND_TEST,38                 # a closed, checked expression D -> D -> Prop
 .equ IX_IMAGE_SUM,39                   # the carrier of a two-constructor family
 .equ IX_IMAGE_DOMAIN,40                # the common constructor domain
@@ -224,11 +230,17 @@
 .ifdef CACHE_V5
     cmp eax,IX_BOUND_TEST
     je .Lbound_test
+    cmp eax,IX_VAR8
+    jne 1f
+    mov dword ptr [rsp+8],8
+    jmp .Lix_bvar
+1:
 .endif
     cmp eax,IX_R
     jae .Lix_const
     cmp eax,IX_P
     jae .Lix_sort
+.Lix_bvar:
     ix_node 0,1,24
     mov edi,[rsp+8]
     lea edi,[rdi*2+1]
@@ -279,6 +291,12 @@
     jne .Lix_expr_fail
     mov ecx,[rsp+8]
 .ifdef CACHE_V5
+    cmp ecx,IX_ORDER
+    je .Lbelow_order
+    cmp ecx,IX_REFL
+    je .Lbelow_ctor
+    cmp ecx,IX_STEP
+    je .Lbelow_ctor
     cmp ecx,IX_IMAGE_SUM
     jae .Limage_constant
 .endif

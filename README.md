@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百一十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,10 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 119 阶段 · Windows 便携版与完整版
+
+[Windows 离线包](windows/DISTRIBUTION.md)把定理查询、序关系证明复查、两平台的模块数据和工具重建放在同一目录。便携包解压后双击 `Win7-Test.cmd`，运行 11 组测试。现代 Windows 完整包双击 `Test-All.cmd`，共 20 组，含 Lean 4.39、Mathlib、Elan、三程序重建以及真实 Nat 模块的 C 和两套汇编。每次测试写到单独的目录。
 
 ## 第 118 阶段 · 从三个程序重建 Lean、Lake 和 Elan
 

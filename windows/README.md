@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 119 阶段的[离线包](DISTRIBUTION.md)把便携工具、定理索引、证明实验和从汇编重建工具的测试合在一起。Windows 7 x64 先用便携版 `Win7-Test.cmd`。现代 Windows 完整版的 `Test-All.cmd` 还会重建 Lean、Lake 和 Elan，编译真实 Lean 模块，对照 Windows 和 Linux 目标文件。
+
 第 118 阶段可用三个随包程序[从汇编重建 Lean、Lake 和 Elan](BOOTSTRAP.md)。在现代 Windows x64 解压 `LeanAsm-Bootstrap.zip` 后双击 `Build.cmd`，完整运行还会编译一个 Lean 示例并核对两版证明。想先验证工具，可执行 `Build.cmd --tools`。Windows 7 x64 请用单独的便携构建。
 
 第 117 阶段的[序关系证明实验](../tests/v5/HISTORY.md)增加 `Nat.le_trans` 和 `Nat.succ_lt_succ` 等 302 个通过项。解压 `LeanAsm-Kernel.zip` 后双击 `Win7-Test.cmd`，用两版手写检查器复验相同的证明分片。另可用[定理查询程序](../tests/export/LOOKUP.md)查看三版离线结果。

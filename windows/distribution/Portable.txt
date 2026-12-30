@@ -1,0 +1,72 @@
+LeanAsm  /  Windows x64  /  汇编便携版
+=====================================
+
+把整个 LeanAsm 文件夹解压到可写的短路径。这里所有测试都能脱机运行。
+双击 Win7-Test.cmd。程序会显示系统版本，依次执行十一组测试。
+最后出现 PASS - eleven portable checks on this computer. 表示这台电脑通过。
+每次重新运行都会新建 Check-数字-数字 文件夹。完整日志保存在其中的 Report.txt。
+如果中途中断，请查看末尾那组测试的输出，并保留日志以便排查。
+
+在 Windows 7 x64 上先运行这个自测。Win7-PE.txt 记录了打包时的静态检查。
+Windows 7 实机结果需在目标设备确认。Windows 7 32 位无法运行本包。
+
+从一个定理找到两套汇编
+----------------------
+
+  双击 Module-Map.html，输入 Nat.le_trans 或 Nat.succ_lt_succ，查看两套平台的指令数。
+  LeanAsm-Theorems\Find-Theorem.cmd 可读离线判定。输入定理的完整名称，或用 /p 查找前缀。
+  LeanAsm-Kernel\Win7-Test.cmd 会用新旧汇编内核重读同一批 .olean，展示哪些定理可以通过。
+  LeanAsm-Assembly-Build\Win7-Test.cmd 只用三个随包工具和系统命令，从 157 份汇编连续两轮
+  重建 38 个程序和 7 个 Elan 别名。完整重建 Lean 4.39 等上游程序请使用现代 Windows 完整版。
+
+第 117 阶段手写内核通过 13,739 / 585,804 条，另有 572,065 条暂不支持。
+索引保存检查结果。查询不会重新检查证明。各平台的完整模块 ZIP 另行提供，包内有一个双平台样例。
+交互页面请用支持现代 JavaScript 的浏览器。命令行和自测不需要浏览器。
+
+先看一个可修改的例子
+--------------------
+
+双击 Test-UInt64.cmd。程序把 Compare\Mix.lean 编译成 Windows COFF 目标文件，
+还原成汇编，重新组装并与原件比较。输入 7 和 2 时，(7 - 2) × 3 + 7 的结果是 22。
+Compare\Edited.s 只改了乘数。重组后输出 32，与 Compare\Mix5.lean 生成的目标文件一致。
+两个 EXE 和结果保存在新建的 UInt64-数字-数字 文件夹。
+
+想自己试，可双击 LeanAsm-Windows-x64\LeanAsm.exe 打开中文窗口。
+这个编译器使用手写汇编，支持 UInt64 子集。建议先复制示例，保留原始文件。
+
+再看真实 Mathlib 模块
+----------------------
+
+双击 Test-Mathlib.cmd。它在 Windows 上分别处理 COFF 和 ELF64，逐字节比对目标文件、
+可重新组装的汇编和带偏移的指令清单。不会运行样例中的 Mathlib 代码。
+目录 Mathlib.Data.UInt\Windows 和 Mathlib.Data.UInt\Linux 各有三个文件。
+
+  Code.s       可编辑、可重新组装的汇编
+  Module.o     含符号和重定位信息的原始目标文件
+  Listing.txt  阅读指令、文件偏移和重定位的清单
+
+想找其他模块，请另外准备第 102 阶段的模块包。把相应 ZIP 放在本目录后运行以下命令。
+每个完整 ZIP 有 12,120 组记录，逐项检查需要几分钟，解压工作在内存中完成。
+
+  LeanModule-Windows-x64\lean-module.exe --find LeanAsm-Modules-Windows-x64.zip Mathlib.Data.UInt
+  LeanModule-Windows-x64\lean-module.exe --extract LeanAsm-Modules-Linux-x64.zip m007978 MyLinux
+  LeanModule-Windows-x64\lean-module.exe --verify-all LeanAsm-Modules-Windows-x64.zip
+
+其他入口
+--------
+
+  LeanInspect-Windows-x64\Inspect-Object.cmd  查看配套 Windows 目标文件
+  LeanELF-Windows-x64\Inspect-ELF.cmd        查看配套 Linux 目标文件
+  LeanModule-Windows-x64\Extract-Demo.cmd    从内置小包提取示例
+  LeanAsm-Examples\Test-Examples.cmd         运行 125 条定理样例
+  LeanAsm-Window\Test-Window.cmd             编译区间函数，运行 32 组输入
+  LeanAsm-Window\Index.html                  查看区间示意和汇编跳转，需支持 BigInt 的浏览器
+
+Windows 7 x64 只运行直接编译的区间测试。Test-Window-Full.cmd 需要现代 Windows 完整版。
+
+证明样例包含 103 条通过和 22 条超出当前检查范围的结果。每一条都要与预期报告一致。
+Shared 组的 13 条全部通过，Scoped 组的 11 条中通过 9 条。报告目录已存在时，脚本会保留它，改用新目录。
+汇编和目标文件核对可执行代码。复核证明还需要 .olean 等信息。
+只使用可信任的输入。各组件附带许可，SHA256SUMS.txt 记录本包原始文件。
+
+https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly

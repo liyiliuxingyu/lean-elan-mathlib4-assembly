@@ -97,8 +97,39 @@ def desktop_tools(files, expected):
     return hashlib.sha256(body).hexdigest() in DESKTOP_MANIFESTS
 
 
+BOOTSTRAP = "LeanAsm-Bootstrap/"
+BOOT_INDEX = "8eee38f200bea9570f2477ebd38e3f34029dc1847550fb6a56f9fc3081782294"
+
+
+def bootstrap_inventory(files):
+    """Keep the three-seed experiment intact, including the non-executable inputs."""
+    local = {k[len(BOOTSTRAP):]: h for k, h in files.items() if k.startswith(BOOTSTRAP)}
+    if not local:
+        require("Test-Bootstrap.cmd" not in files, "bootstrap inputs missing")
+        return
+    expected = local.pop(LIST, None)
+    body = "".join(f"{v}  {k}\n" for k, v in sorted(local.items())).encode()
+    require(hashlib.sha256(body).hexdigest() == expected == BOOT_INDEX,
+            "unexpected bootstrap manifest")
+    require(len(local) == 14094 and sum(k.endswith(".s") for k in local) == 13153 and
+            {k for k in local if k.lower().endswith(".exe")} ==
+            {"Seeds/lean-assemble.exe", "Seeds/lean-link.exe", "Seeds/lean-object.exe"},
+            "unexpected bootstrap programs")
+    require({"Test-Bootstrap.cmd", "Nat-Routes/Rebuild.cmd", "Proof-Code/Compare.cmd",
+             "Proof-Code/RebuiltChanged.lean", "Proof-Code/target.h"} <= files.keys(),
+            "incomplete proof and native comparison")
+    require(not any(k.startswith((REBUILD, LEAN_REBUILD)) for k in files), "mixed rebuild layouts")
+    for name in ("lean-assemble.exe", "lean-object.exe", "lean-link.exe"):
+        require(files.get("LeanAsm-Assembly-Build/bin/" + name) == local["Seeds/" + name],
+                "different bootstrap seed " + name)
+    for name in ("lean-v5-check.exe", "lean-assemble.exe", "lean-object.exe"):
+        require(files.get(BUILDER + name) == files[PORTABLE + "bin/" + name],
+                "different builder tool " + name)
+
+
 def native_inventories(files):
     """Check the nested manifests against the source profiles and shipped tools."""
+    bootstrap_inventory(files)
     if REBUILD + "ElanRebuild.exe" in files:
         import elan_rebuild as elan
         entries = {k[len(REBUILD):]: v for k, v in files.items() if k.startswith(REBUILD)}

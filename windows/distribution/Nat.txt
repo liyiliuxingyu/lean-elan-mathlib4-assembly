@@ -1,0 +1,25 @@
+用同一份 Lean 源码检查两条编译路径
+
+在完整版的 Nat-Routes 目录中双击 Rebuild.cmd。请保留同级的 SDK、构建器和汇编工具。
+编译要用现代 Windows x64 和套件中的 Lean 4.39、Clang 23。这里的脚本不适合作为 Windows 7 自测。
+
+第一步　打开 Init\Data\Nat\Basic.lean。搜索 def blt 和 theorem add_comm。
+第二步　打开 input.c。函数 l_Nat_blt 调用 lean_nat_add 和 lean_nat_dec_le。证明 Nat.add_comm 在编译中被擦除。
+第三步　打开 Windows 或 Linux 两个目录对照。两个平台使用不同的对象格式和调用约定。
+
+  compiler.s       Clang 从 input.c 直接生成的 Intel 语法汇编
+  Direct.o         Clang 从 input.c 生成的本机目标文件，包含机器码、数据、符号和重定位
+  Recovered.s      手写工具从 Direct.o 还原出的可重新组装的汇编
+  Listing.txt      带偏移量和机器字节的阅读清单
+
+Rebuild.cmd 每次新建 Results- 开头的目录。脚本先把源码编译为 C 和证明分片，用手写汇编检查器复核 Nat.add_comm。
+然后分别生成 Windows COFF 和 Linux ELF64。每个平台对照三个文件的全部字节。
+
+  Direct.o         input.c → 目标文件
+  FromCompiler.o   input.c → compiler.s → 目标文件
+  Rebuilt.o        Direct.o → Recovered.s → 目标文件
+
+这三个文件只在同一平台内比较。compiler.s 和 Recovered.s 的标签、伪指令、排版可以不同。
+在两个 Listing.txt 中搜索 l_Nat_blt: 可定位同一个函数的指令。使用源文件和这个版本的工具链才能复现这里的摘要。
+成功时会出现多行 PASS。若改动输入，参考值不再匹配，脚本会保留失败现场。
+原始 Lean 代码沿用附带的 Lean-LICENSE.txt 及 Lean-NOTICES.txt。

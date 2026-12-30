@@ -1,0 +1,33 @@
+LeanAsm 131  |  Mathlib 字符检查器  |  x86-64
+
+解压到可写目录，在本目录打开命令行。检查器只读文件，不会修改你的源码。
+也可用现代浏览器打开 Inspect.html。页面在本地读取文件或检查粘贴的内容，
+根据与 Lean 输出相同的内嵌清单定位字符，文件模式的行列可与命令行直接核对。
+
+Windows\MathChars.exe --text "∀ x : ℕ, x ≥ 0"
+Windows\MathChars.exe --file Example.lean
+Windows\MathChars.exe --all
+在 Linux 上将 Windows\MathChars.exe 换成 ./Linux/mathchars。
+
+--text 显示前 80 个字符及其分类。--file 只显示前 80 个清单外字符的位置。
+行列从 1 起算，列数按 Unicode 标量值计算，制表符算一个字符。文件须为严格的
+UTF-8，最多 8 MiB，可带开头的 BOM，CRLF 按一次换行计。统计覆盖整个输入。
+Example.lean 故意放入清单外的字符，返回 1 是预期结果。对照 Example.txt。
+退出码 0 表示全在清单内，1 有清单外字符，2 参数错误，3 文件读取失败，
+4 编码无效，5 文件超过上限，6 四个判断的结果不一致。
+
+清单对应本包所附 Mathlib 的 UnicodeLinter 版本，不会随系统 Unicode 版本更新。
+它判断单个字符，不解析 Lean，不检查表达式类型，也不执行依赖上下文的排版规则。
+清单外的中文注释不等于 Lean 编译错误。--all 输出完整扫描的非零掩码和总计。
+掩码的 1、2、4、8 位值分别代表允许的空白、可打印 ASCII、允许的 ASCII 和
+最终允许的字符。Expected.txt 来自 Oracle.lean，涵盖 1,112,064 个标量值。
+
+Windows x64 便携自测请运行 Win7-Test.cmd，在新目录重建并比对机器码与输出。
+Windows 7 只做 PE 静态兼容检查，实机结果以目标机运行自测为准。
+Linux x86-64 用 sh Test-Chars.sh。需要常用 shell 工具和可执行的解压目录。
+另有 Full.cmd "完整包解压路径\LeanAsm"，在现代 Windows 使用第 128 阶段完整包
+从 Lean 重新生成 C 并复核。它不属于 Windows 7 便携测试。
+
+Selected 保存四个专用目标文件和汇编。Modules 保存完整模块的两平台构建路径。
+独立编译器只接受所验证的生成 C 结构和受限的字符常量变化，不能翻译任意 C。
+SHA256SUMS.txt 可用于检验文件传输完整性。许可条款见随包 LICENSE 文件。

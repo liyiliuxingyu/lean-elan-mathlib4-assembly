@@ -1,0 +1,208 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Mathlib 字符检查器 · LeanAsm</title>
+<style>
+*{box-sizing:border-box}
+:root{--fg:#182c33;--sub:#51666b;--paper:#fff;--line:#d9e2df;--teal:#00685c;--mint:#e4f5ef;--amber:#984015;--sand:#fff0df;--mono:Consolas,"DejaVu Sans Mono","Microsoft YaHei",monospace}
+body{margin:0;background:#f4f6f3;color:var(--fg);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1112px,92%);margin:auto;padding:32px 0 45px}
+header,.row,.tools,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row,header{justify-content:space-between}
+header{border-bottom:1px solid #cfdad6;padding-bottom:16px}
+strong{font-weight:650}header strong{font:700 18px var(--mono);letter-spacing:.5px}
+.sig{background:var(--fg);border-radius:6px;color:white;padding:4px 8px;margin-right:8px}
+p,h1,h2{margin:0}h1{font-size:clamp(28px,4vw,41px);line-height:1.35;letter-spacing:.02em;margin:30px 0 6px}
+p,.quiet{color:var(--sub)}p{font-size:15px}.quiet,footer{font-size:14px}h2{font-size:18px}
+.grid{display:grid;grid-template-columns:1.14fr 1fr;gap:20px;margin:24px 0 16px;align-items:start}
+section,details{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px}
+button,summary{cursor:pointer;font:inherit;color:var(--teal);font-weight:600}
+button{background:#fff;border:1px solid #b6d2c9;border-radius:8px;font-size:14px;padding:7px 13px;min-height:39px}
+button:hover{background:#ebf5f1}.primary{color:white;background:var(--teal);border-color:var(--teal)}.primary:hover{background:#005049}
+:focus-visible{outline:3px solid #3876ce;outline-offset:3px}
+textarea{width:100%;min-height:214px;resize:vertical;display:block;margin:16px 0 12px;background:#172e35;color:#ebfbf3;border:0;border-radius:9px;padding:17px;font:17px/1.7 var(--mono);tab-size:4;white-space:pre-wrap}
+.tools{gap:8px}.tools .quiet{margin-left:auto}.quiet,#status,code{overflow-wrap:anywhere}
+#status{font-size:14px;margin-top:12px;min-height:24px}
+#status.error{color:#962f10;font-weight:600}.dim{color:var(--sub)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 6px}
+.stats div{border-radius:9px;padding:10px 12px;background:#f2f5f3;color:var(--sub);font-size:14px}
+.stats b{font:600 clamp(18px,2.2vw,26px)/1.3 var(--mono);display:block;color:var(--fg)}
+.stats div:nth-child(2),.badge{background:var(--mint);color:var(--teal)}
+.stats .bad,.badge.bad{background:var(--sand);color:var(--amber)}.stats div:nth-child(n+2) b{color:inherit}
+.toggle{display:flex;align-items:center;font-size:14px;gap:5px;cursor:pointer;color:var(--sub)}
+input{accent-color:var(--teal);height:17px;width:17px}
+.scroll{max-height:323px;overflow:auto;margin:12px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;white-space:nowrap}
+td,th{padding:9px 5px;border-bottom:1px solid #e7edeb}
+th{background:#f6f8f7;position:sticky;top:0;color:var(--sub);font-weight:500}
+td:first-child{font:600 17px var(--mono)}td:nth-child(2){font:14px var(--mono)}
+.badge{display:inline-block;border-radius:6px;padding:1px 9px;font-size:13px}
+#empty{padding:20px 0}summary{font-size:16px}details p{margin-top:12px}
+code{font:14px/1.6 var(--mono);white-space:pre-wrap;background:#f2f5f3;padding:3px}
+a{color:var(--teal);text-underline-offset:4px}footer{margin:17px 2px;color:var(--sub)}
+@media(max-width:900px){.grid{grid-template-columns:1fr}textarea{min-height:175px}}
+@media(max-width:540px){main{padding:18px 0}section,details{padding:15px}.stats{gap:5px}.stats div{padding:7px 5px;font-size:12px}.stats b{font-size:16px}.tools .quiet{margin-left:0}textarea{font-size:15px}.grid{gap:13px}td,th{padding:9px 3px}td:nth-child(2){font-size:12px}.badge{font-size:12px;padding:1px 5px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong><span class="sig">λ</span>LeanAsm</strong><span class="quiet">Mathlib 4　/　离线工具　131</span></header>
+<h1>检查 Mathlib 字符</h1>
+<p>查看源码中哪些字符在当前版本的清单外。清单外字符可能出现在注释里，不能据此判断 Lean 是否编译通过。</p>
+<div class="grid">
+<section>
+<div class="row"><h2><label for="source">输入源码</label></h2>
+<button id="open" class="primary">打开本地文件</button><input type="file" id="file" hidden></div>
+<textarea id="source" wrap="soft" spellcheck="false" aria-describedby="status"></textarea>
+<div class="tools"><button id="example">混合示例</button><button id="only">数学符号</button><button id="clear">清空</button><span class="quiet">UTF-8 · 上限 8 MiB</span></div>
+<p role="status" id="status"></p>
+<div class="stats" aria-live="polite">
+<div><b id="total">0</b>字符总数</div>
+<div><b id="good">0</b>清单内</div>
+<div id="warn"><b id="bad">0</b>清单外</div>
+</div>
+</section>
+<section>
+<div class="row"><h2>字符位置</h2><label class="toggle"><input type="checkbox" id="filter" checked>只看清单外</label></div>
+<div class="scroll" tabindex="0" role="region" aria-label="字符位置列表">
+<table><thead><tr><th>字符</th><th>码位</th><th>行 · 列</th><th>分类</th></tr></thead><tbody id="list"></tbody></table>
+<p id="empty" hidden></p>
+</div>
+<p class="quiet" id="caption"></p>
+</section>
+</div>
+<details open>
+<summary>如何与汇编程序核对</summary>
+<p>页面用内嵌的 Lean 结果表在本地查询，不会上传文件。对同一份 UTF-8 文件，在解压目录运行以下任一命令，核对总数和清单外字符的位置。</p>
+<p><code>Windows\MathChars.exe --file Example.lean</code><br><code>./Linux/mathchars --file Example.lean</code></p>
+<p>以 Unicode 标量值计数，行列从 1 开始。文件开头的 BOM 会被跳过，CRLF 算一次换行。仅检查单个字符，不处理依赖上下文的排版规则。此页需要现代浏览器，Windows 7 自测直接运行 Win7-Test.cmd。</p>
+</details>
+<footer>核对材料
+<a href="Mathlib/Tactic/Linter/TextBased/UnicodeLinter.lean">原始 Lean 模块</a>
+<a href="Oracle.lean">遍历程序</a><a href="Expected.txt">结果清单</a>
+<a href="Selected/Windows/Allowed.s">Windows 汇编</a><a href="Selected/Linux/Allowed.s">Linux 汇编</a>
+<a href="README.txt">命令说明</a></footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const masks = new Uint8Array(0x110000);
+for(const [a,b,m] of @@TABLE@@) masks.fill(m,a,b+1);
+const kinds = {0:"清单外",13:"空白",14:"ASCII",8:"扩展字符"};
+const sample = "example (n : ℕ) : n ≥ 0 := by\n  exact Nat.zero_le n\n\n-- 中文注释 🙂";
+const math = "∀ x : ℕ, x ≥ 0\nα → β → α × β\nx ∈ A ∩ B";
+const LIMIT = 8 * 1024 * 1024;
+function scan(text, outsideOnly) {
+  const items = [];
+  let line=1, col=1, bad=0, total=0;
+  for(const c of text) {
+    const u=c.codePointAt(0);
+    if(u>=0xd800 && u<=0xdfff) throw Error("检测到无效的 Unicode 代理项。");
+    const mask=masks[u];
+    if(!mask) bad++;
+    if(items.length < 80 && (!outsideOnly || !mask)) items.push({u,mask,line,col});
+    total++;
+    if(u===10){line++;col=1}else col++;
+  }
+  return {items,total,bad};
+}
+function fileText(bytes) {
+  if(bytes.byteLength>LIMIT) throw Error("文件超过 8 MiB，未检查。");
+  try {
+    return new TextDecoder("utf-8",{fatal:true}).decode(bytes).replace(/\r\n/g,"\n");
+  } catch(e) {throw Error("文件编码无效，请使用 UTF-8。")}
+}
+function glyph(u) {
+  if(u===32) return "␣";
+  if(u===10) return "↵";
+  if(u===9) return "⇥";
+  if(u<32 || (u>=127 && u<=159)) return "·";
+  return String.fromCodePoint(u);
+}
+function show(result, description, error=false) {
+  const {items,total,bad}=result;
+  $("total").textContent=error?"—":total;
+  $("good").textContent=error?"—":total-bad;
+  $("bad").textContent=error?"—":bad;
+  $("warn").className=bad?"bad":"";
+  $("status").textContent=description;
+  $("status").className=error?"error":"dim";
+  $("list").textContent="";
+  for(const t of items) {
+    const row=$("list").insertRow();
+    const glyphCell=document.createElement("bdi");
+    glyphCell.textContent=glyph(t.u);
+    row.insertCell().appendChild(glyphCell);
+    row.insertCell().textContent="U+"+t.u.toString(16).toUpperCase().padStart(4,"0");
+    row.insertCell().textContent=t.line+" · "+t.col;
+    const tag=document.createElement("span");
+    tag.textContent=kinds[t.mask];
+    tag.className=t.mask?"badge":"badge bad";
+    row.insertCell().appendChild(tag);
+  }
+  $("empty").hidden=items.length!==0;
+  $("empty").textContent=error?"没有可用的检查结果。":(total?"全部字符都在清单内。":"输入文字或打开文件后可查看位置。");
+  $("caption").textContent=error?"":("显示 "+items.length+" 条，最多列出 80 条。统计覆盖全部输入。");
+}
+const blank={items:[],total:0,bad:0};
+let activeFile=null, generation=0, timer=0;
+function refresh() {
+  try {
+    const text=activeFile?activeFile.text:$("source").value.replace(/^\uFEFF/,"");
+    if(!activeFile && (text.length>LIMIT || new TextEncoder().encode(text).length>LIMIT))
+      throw Error("文字超过 8 MiB，未检查。");
+    show(scan(text,$("filter").checked),activeFile?activeFile.label:"文本输入 · 粘贴时浏览器会统一换行符");
+  } catch(e) {show(blank,e.message,true)}
+}
+function reset(value) {
+  generation++; clearTimeout(timer); activeFile=null;
+  $("source").readOnly=false;
+  $("source").value=value;
+  $("filter").disabled=false;
+  refresh();
+}
+$("example").onclick=()=>reset(sample);
+$("only").onclick=()=>reset(math);
+$("clear").onclick=()=>{reset("");$("source").focus()};
+$("source").oninput=()=>{
+  generation++; clearTimeout(timer);
+  $("filter").disabled=false;
+  timer=setTimeout(refresh,115);
+};
+$("filter").onchange=refresh;
+$("open").onclick=()=>{$("file").value="";$("file").click()};
+async function openFile(f) {
+  if(!f) return;
+  const id=++generation;
+  clearTimeout(timer);
+  $("filter").disabled=true;
+  $("source").readOnly=true;
+  $("source").value="";
+  activeFile=null;
+  show(blank,"正在读取本地文件…",true);
+  try {
+    if(f.size>LIMIT) throw Error("文件超过 8 MiB，未检查。");
+    const bytes=await f.arrayBuffer();
+    if(id!==generation) return;
+    const text=fileText(bytes);
+    const cut=text.length>16000;
+    const label=f.name+(cut?" · 仅预览开头，全文已统计":" · 只读预览")+" · 清空后可编辑新文本";
+    activeFile={text,label};
+    $("source").value=cut?text.slice(0,16000).replace(/[\ud800-\udbff]$/,"")+"…":text;
+    $("filter").disabled=false;
+    refresh();
+  } catch(e) {
+    if(id!==generation) return;
+    $("source").readOnly=false;
+    show(blank,e.message,true);
+  }
+}
+$("file").onchange=()=>openFile($("file").files[0]);
+reset(sample);
+</script>
+</body>
+</html>

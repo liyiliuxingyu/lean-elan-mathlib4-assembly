@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百三十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百三十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 131 阶段 · 用汇编扫描 Mathlib 字符
+
+[字符检查器](lean4/CHARS.md) 从 Mathlib 生成的 C 编译四个字符判断，在 Windows 和 Linux 上都用原 C 以及全部 1,112,064 个 Unicode 标量的 Lean 结果交叉核对。解压后可打开 `Inspect.html`，或用 `Windows\MathChars.exe --file Example.lean` 查看行列与码位。清单外字符不一定是语法错误。
+
+四个判断中三个为新覆盖项，固定样本累计 210 / 216，涉及 82 个模块，其中两个函数有非零输入前提。便携自测在 Windows 使用 `Win7-Test.cmd`，在 Linux 使用 `sh Test-Chars.sh`。
 
 ## 第 130 阶段 · 把两个尾递归函数编译成位运算
 

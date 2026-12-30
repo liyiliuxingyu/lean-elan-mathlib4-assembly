@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 131 阶段增加 [Mathlib 字符检查器](../lean4/CHARS.md)。用 `make -C linux c-chars` 构建专用编译器。在独立包内执行 `./Linux/mathchars --file Example.lean`，并以 `sh Test-Chars.sh` 复验汇编、目标文件、链接和全部 Unicode 标量。
+
 第 130 阶段新增[尾零计数](../lean4/CTZ.md)。用 `make -C linux c-ctz` 构建。独立包内执行 `sh Test-Ctz.sh`，核对两个程序、576 项 Lean 结果和 16 个边界示例。
 
 第 129 阶段新增[小自然数辅助函数](../lean4/TAGS.md)。用 `make -C linux c-tags` 构建，或在独立发布包运行 `sh Test-Cast.sh`，核对两个模式的全部四个比较结果。

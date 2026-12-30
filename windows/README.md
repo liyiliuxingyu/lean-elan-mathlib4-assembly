@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 131 阶段增加 [Mathlib 字符检查器](../lean4/CHARS.md)。在独立包里打开 `Inspect.html` 或用 `Windows\MathChars.exe --file Example.lean`。便携测试运行 `Win7-Test.cmd`，现代 Windows 可配合第 128 阶段完整包运行 `Full.cmd`。
+
 第 130 阶段增加[尾零计数](../lean4/CTZ.md)。在独立包内运行 `Windows\Ctz64.exe 96 0` 得到 5。用 `Win7-Test.cmd` 复验编译器、COFF 和程序。现代 Windows 用 `Full.cmd` 加第 128 阶段完整版目录复验 Lean 证明、576 项结果与完整模块。
 
 第 129 阶段增加[小自然数辅助函数](../lean4/TAGS.md)。解压 `LeanAsm-Cast.zip`，运行 `Windows\CastMode.exe 1 0` 应输出 0。便携自测使用 `Win7-Test.cmd`，现代 Windows 的 `Full.cmd` 使用第 128 阶段完整包。

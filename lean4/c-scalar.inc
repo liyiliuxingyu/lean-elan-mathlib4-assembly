@@ -135,9 +135,13 @@
 .Lcu_function:
     push r12
     push r13
+.ifdef C_CHARS
+    call .Lch_start
+.else
     mov rsi, [rip+.Lcu_name]
     mov rdx, [rip+.Lcu_n]
     call .Lsc_visit
+.endif
 .ifdef C_PAIR
     cmp dword ptr [rip+.Lpx_used], 1
     jne fail_scope
@@ -980,4 +984,8 @@
 
 .ifdef C_CTZ
 .include "c-ctz.inc"
+.endif
+
+.ifdef C_CHARS
+.include "c-chars.inc"
 .endif

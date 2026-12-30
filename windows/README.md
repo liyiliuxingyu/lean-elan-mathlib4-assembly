@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 136 阶段增加[可按编号运行的 Lean216](../lean4/SHELF.md)。独立包内运行 `Windows\Lean216.exe 100 1 0 1`，使用 Win7-Test.cmd 复验。现代浏览器打开 Index.html 可比较两端汇编步骤。
+
 第 135 阶段增加[外部调用与重组工具](../lean4/EXTERN.md)。独立包内运行 `Win7-Test.cmd`，用 `Windows\RootProbe.exe` 查询当前目录中是否存在 Mathlib。另附可选的长符号链接器。
 
 第 134 阶段增加[正负号比较和 JSX 字符判断](../lean4/CLOSED.md)。解压独立包，运行 `Win7-Test.cmd`。在命令行中使用 `Windows\SignCmp.exe 1 0` 和 `Windows\JsxChar.exe 60`。

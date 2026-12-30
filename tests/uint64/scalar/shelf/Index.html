@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Lean216 · 汇编单步查看器</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fff;--bg:#f3f5f4;--ink:#152b35;--muted:#586c77;--border:#dce3e3;--green:#006c5b;--soft:#def5ec;--navy:#122630;--mono:Consolas,"SFMono-Regular","Liberation Mono",monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--border);background:var(--paper);border-radius:7px;padding:7px 11px;min-width:0}
+button,select{cursor:pointer}button:hover{border-color:var(--green);color:var(--green)}button:disabled{cursor:default;color:#a1adb0}
+:focus-visible{outline:3px solid #179b85;outline-offset:2px}
+a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3,p{margin:0}h2{font-size:16px}code,pre,.mono{font-family:var(--mono)}
+small,.muted{color:var(--muted)}small{font-size:12px}
+#mast{background:#fff;border-bottom:1px solid var(--border)}
+header,.layout,footer{width:min(1536px,100%);margin:auto;padding:0 3%}
+header,.flex,.row,.bar,.actions,.stats{display:flex;align-items:center;gap:10px}
+header{height:68px;justify-content:space-between}
+.logo{display:flex;align-items:center;font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-1px;gap:9px}
+.logo svg{height:31px;width:31px}
+.pipe{height:20px;border-left:1px solid var(--border);margin:0 6px}
+.stats{font-size:13px;color:var(--muted);gap:18px}.stats strong{color:var(--ink);font-family:var(--mono);font-size:16px;margin-right:4px}
+.layout{display:grid;grid-template-columns:258px minmax(0,1fr);gap:22px;align-items:start;margin-top:22px}
+.box{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--paper)}
+aside{position:sticky;top:16px}
+.row,.bar{justify-content:space-between;flex-wrap:wrap}
+aside .head{padding:16px 15px 12px;border-bottom:1px solid var(--border)}
+#search{width:100%;background:#f7f9f8;margin:12px 0 10px;font-size:14px}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tags button{font-size:12px;border:1px solid transparent;color:var(--muted);padding:4px 8px}
+.tags button[aria-pressed=true]{color:var(--green);background:var(--soft);font-weight:650}
+#matches{height:clamp(390px,calc(100vh - 274px),824px);overflow:auto;scrollbar-width:thin}
+.record{display:grid;grid-template-columns:31px minmax(0,1fr);align-items:baseline;text-align:left;width:100%;border:0;border-radius:0;padding:10px 11px;border-left:3px solid transparent}
+.record:hover{background:#f4f8f7}.record[aria-current=true]{border-color:var(--green);background:#e5f4ef;color:#005c4d}
+.record b,.record span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record b{font-weight:550;font-size:13px}.record span{grid-column:2;font:11px/1.7 var(--mono);color:var(--muted)}
+.record i{grid-row:1/3;font:12px var(--mono);color:#5b737a}.record.on i{color:var(--green)}
+#nomatch{padding:15px;color:var(--muted)}
+main{min-width:0}
+#intro{padding:19px 21px}
+#crumb{font:13px/1.6 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+#title{font-size:24px;line-height:1.4;letter-spacing:-.35px;overflow-wrap:anywhere}
+.kind{font-size:12px;color:var(--green);background:var(--soft);padding:3px 10px;border-radius:20px}
+#export{font:13px/1.6 var(--mono);overflow-wrap:anywhere;color:#465d68}
+#intro .row{margin:4px 0 6px}.links{display:flex;gap:16px;font-size:13px;flex-wrap:wrap}
+#summary{font-size:13px;color:var(--muted);margin-top:7px;overflow-wrap:anywhere}
+.run{border-top:1px solid var(--border);margin-top:16px;padding-top:14px;display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+#args{display:flex;gap:8px;align-items:end;flex-wrap:wrap;min-width:0}
+#args label,.result small{display:block;font:12px/1.5 var(--mono);color:var(--muted)}
+#args input{display:block;margin-top:4px;width:96px;height:39px;font:16px var(--mono);padding:8px 10px}
+#args .wide{width:min(230px,100%)}#args .medium{width:132px}
+.primary{color:#fff;background:var(--green);border-color:var(--green);font-weight:600;height:39px;padding:0 17px}
+.primary:hover{background:#00594a;color:#fff}
+#example{height:39px}
+.result{margin-left:auto;text-align:right;min-width:112px}
+#value{font:700 29px/1.25 var(--mono);color:var(--green);overflow-wrap:anywhere}
+#status{margin-top:12px;font-size:13px;color:var(--green)}
+#status.error{color:#b13820}
+.command{display:flex;background:#f2f6f6;border-radius:7px;padding:7px 9px;align-items:center;margin-top:12px;gap:8px}
+.command code{font-size:13px;overflow-wrap:anywhere;flex:1;min-width:0;color:#213f4e}
+.command button{font-size:12px;white-space:nowrap;padding:4px 9px}
+#inspect{margin-top:18px}
+.bar{padding:12px 16px}
+.switch{display:inline-flex;border-radius:8px;background:#eff3f3;padding:3px}
+.switch button{font-size:13px;border:0;background:none;padding:5px 13px}
+.switch [aria-pressed=true]{background:white;box-shadow:0 1px 3px #002d381c;font-weight:600;color:var(--green)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 252px;border-top:1px solid var(--border)}
+.source{background:var(--navy);min-width:0}
+#program{height:316px;overflow:auto;position:relative;padding:11px 0;color:#f3f8fa;scrollbar-color:#4a6370 var(--navy);scrollbar-width:thin}
+#lines{width:max-content;min-width:100%}
+.ins{display:flex;white-space:pre;font:13px/25px var(--mono);padding-right:16px;margin:0}
+.ins .num{flex:none;user-select:none;text-align:right;color:#8ba2ac;padding:0 14px 0 8px;width:64px;border-right:1px solid #304751;margin-right:14px}
+.ins em{font-style:normal;color:#8ce1cd}.ins.label{color:#f4cc8e}.ins.dim{color:#94abb5}
+.ins.active{background:#29515b;box-shadow:inset 3px 0 0 #7be7bd}.ins.active .num{color:#caffee}
+#explain{color:#dafcf0;border-top:1px solid #33505a;background:#1d3943;padding:11px 16px;font-size:13px;overflow-wrap:anywhere}
+.regs{padding:13px 16px;min-width:0}
+.regs .row{padding-bottom:8px}.regs .row strong{font-size:14px}
+.regs select{font-size:12px;padding:3px}
+#regs>div{display:flex;justify-content:space-between;align-items:baseline;gap:5px;font:13px/25px var(--mono)}
+#regs i{font-size:12px;font-style:normal;color:var(--muted)}#regs b{font-weight:400;text-align:right;overflow-wrap:anywhere}
+#regs .changed b{color:var(--green);background:var(--soft);font-weight:bold;padding:0 4px;border-radius:4px}
+#regs>div.split{border-top:1px dashed var(--border);margin-top:4px;padding-top:4px}
+#regs .anchor{font-family:"Microsoft YaHei",sans-serif}
+.actions{border-top:1px solid var(--border);padding:13px 16px;flex-wrap:wrap;gap:8px}
+.actions button{font-size:13px;padding:6px 10px}
+#slider{flex:1;min-width:88px;accent-color:var(--green);padding:0}
+#step{font:13px var(--mono);min-width:74px;text-align:right}
+#asideNote{padding:14px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)}
+#empty{margin-top:16px;border-left:3px solid #bb8739;background:#fff6e6;padding:16px}
+footer{padding-top:16px;padding-bottom:20px;color:var(--muted);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:1110px){.layout{grid-template-columns:220px minmax(0,1fr);gap:14px}header,.layout,footer{padding-left:2%;padding-right:2%}.work{grid-template-columns:minmax(0,1fr) 216px}.regs{padding:13px 10px}#regs>div{font-size:12px}.stats span:last-child{display:none}#args input{width:78px}}
+@media(max-width:900px){header{height:60px}.layout{display:block;margin-top:12px}aside{position:static;margin-bottom:12px}aside .head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 12px}#search{width:auto;flex:1;margin:0;min-width:130px}aside .head h2{font-size:14px}#matches{display:flex;height:auto;overflow:auto;max-height:86px}.record{flex:0 0 196px;min-width:0;padding:8px}.record[aria-current=true]{border-left:3px solid var(--green)}#intro{padding:15px}#inspect{margin-top:12px}#program{height:300px}.stats{gap:10px}}
+@media(max-width:660px){.stats,.head .tags{display:none}header,.layout,footer{padding-left:12px;padding-right:12px}#title{font-size:20px}.work{display:block}.regs{padding:12px}#program{height:255px}.ins{font-size:12px;line-height:23px}.ins .num{width:42px;margin-right:8px;padding-right:8px}#regs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 14px}#regs>div{flex-wrap:wrap;line-height:21px}#regs .split{grid-column:1/-1}.actions{gap:6px;padding:10px}.actions button{font-size:12px;padding:6px}#slider{flex-basis:88%}.bar{padding:10px 12px}.links{gap:11px}.result{max-width:100%}.logo{font-size:20px}#intro{padding:13px}.pipe{margin:0 2px}#intro .row{gap:5px}.switch button{padding:4px 9px}.actions{display:grid;grid-template-columns:repeat(4,1fr)}#slider{grid-column:1/4;width:100%}.command{flex-wrap:wrap}#command{flex-basis:62%}#args label{max-width:100%}#args input{width:74px}}
+</style>
+</head>
+<body>
+<div id="mast"><header>
+<div class="flex"><div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#006c5b"/><path d="m7 9 7 7-7 7m10-1h8" fill="none" stroke="#c7ffdd" stroke-width="3"/></svg>Lean216</div><div class="pipe"></div><b>汇编单步查看器</b></div>
+<div class="stats"><span><strong>216</strong> 个入口</span><span><strong>212</strong> 个可计算</span><span>x86-64 · 离线版</span></div>
+</header></div>
+<div class="layout">
+<aside class="box">
+<div class="head">
+<div class="row"><h2>函数目录</h2><small id="count"></small></div>
+<input id="search" type="search" aria-label="搜索编号、函数或模块" placeholder="编号、函数名、模块名">
+<div class="tags" id="tags"><button data-kind="all">全部</button><button data-kind="math">Mathlib</button><button data-kind="other">其他库</button><button data-kind="ext">外部</button></div>
+</div><div id="matches"></div>
+</aside>
+<main>
+<section class="box" id="intro">
+<div id="crumb"></div>
+<div class="row"><div class="flex" style="min-width:0;max-width:100%;flex-wrap:wrap"><h1 id="title"></h1><span class="kind" id="kind"></span></div>
+<div class="links"><a id="lean" target="_blank" rel="noopener">Lean 源码 ↗</a><a id="c" target="_blank" rel="noopener">C 模块 ↗</a><a id="asm" target="_blank" rel="noopener">汇编 .s ↗</a></div></div>
+<div id="export"></div><p id="summary"></p>
+<div id="runnable">
+<div class="run"><div id="args"></div><button class="primary" id="run">模拟运行</button><button id="example">示例</button><div class="result"><small id="ret">返回值</small><div id="value"></div></div></div>
+<p id="status" role="status"></p>
+</div>
+<p id="empty" hidden></p>
+<div class="command"><code id="command"></code><button id="copy">复制命令</button></div>
+</section>
+<section class="box" id="inspect">
+<div class="bar"><div class="switch" id="platform"><button data-os="0">Windows</button><button data-os="1">Linux</button></div><span class="mono muted" id="file"></span></div>
+<div class="work">
+<div class="source"><div id="program" tabindex="0" aria-label="汇编代码"><div id="lines"></div></div><p id="explain"></p></div>
+<div class="regs"><div class="row"><strong>执行后状态</strong><select id="base" aria-label="数字格式"><option value="10">十进制</option><option value="16">十六进制</option></select></div><div id="regs"></div></div>
+</div>
+<div class="actions"><button id="first">第一步</button><button id="prev">上一步</button><button id="next">下一步</button><button id="last">看返回值</button><input type="range" id="slider" min="1" max="1" value="1" aria-label="执行步骤"><span id="step"></span></div>
+<p id="asideNote">绿色行是刚执行的指令。栈和返回位置用模拟地址表示，未传入的寄存器初始为零。这里展示机器接口层的整数运算。Lean 中的有效构造子、布尔值和字符还须符合各自的取值限制。</p>
+</section>
+</main></div>
+<footer>LeanAsm · 第 136 阶段　页面在浏览器中模拟固定汇编记录。要运行本机程序，请在解压目录执行所示命令。完整说明见 <a href="README.txt">README.txt</a>。</footer>
+<script id="payload" type="application/json">@@DATA@@</script>
+<script>
+@@ENGINE@@
+@@APP@@
+</script>
+</body>
+</html>

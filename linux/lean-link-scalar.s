@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # A small native linker for one trusted System V driver and 1..32 named
-# lean_u64_eval objects. No CRT, intermediate objects or helper processes.
+# lean_u64_eval objects (1..256 with LIBRARY_LINK). No CRT, intermediate objects or helper processes.
 # The same text, data addresses and output sections as scalar/Scalar.ld.
 .intel_syntax noprefix
 .set SCALAR_LINK,1
@@ -9,14 +9,23 @@
 .equ START,240
 .equ INPUT_LIMIT,4194304
 .equ IMAGE_LIMIT,16777216
+.ifdef LIBRARY_LINK
+.equ GROUP_LIMIT,256
+.else
 .equ GROUP_LIMIT,32
+.endif
 .equ GROUP_NAME,32
 .equ GROUP_USED,36
 .equ GROUP_ADDR,40
 .equ GROUP_SIZE,48
 .section .rodata
 help:
+    .ifdef LIBRARY_LINK
+    .ascii "Usage: lean-link-library NEW DRIVER.o NAME1 FUNC1.o [NAME2 FUNC2.o ...]\n"
+    .ascii "Supports 1 to 256 names.\n"
+    .else
     .ascii "Usage: lean-link-scalar NEW DRIVER.o NAME1 FUNC1.o [NAME2 FUNC2.o ...]\n"
+    .endif
     .ascii "Use trusted x86-64 inputs. The driver calls NAME_lean_u64_eval.\n"
     .ascii "Supports static .text, .rodata, .bss, PC32 and PLT32. No overwrite.\n"
 .equ HELP_LEN,.-help
@@ -633,8 +642,13 @@ _start:
     jb .Lfix_error
     test r8,r8
     jz .Lfix_error
-    cmp byte ptr [r15+r8-1],0xe8
+    cmp byte ptr [r15+r8-1],0xe8      # call rel32
+.ifdef LIBRARY_LINK
+    je 4f
+    cmp byte ptr [r15+r8-1],0xe9      # tail jmp rel32 in the dispatch table
+.endif
     jne .Lfix_error
+4:
     cmp qword ptr [r12+16],-4
     jne .Lfix_error
     cmp word ptr [r9+6],0

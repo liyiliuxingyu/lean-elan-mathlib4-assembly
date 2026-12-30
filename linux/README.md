@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 136 阶段增加[可按编号运行的 Lean216](../lean4/SHELF.md)。独立包执行 `sh Test-216.sh`，然后试用 `./Linux/Lean216 --list Bool` 和 `./Linux/Lean216 100 1 0 1`。
+
 第 135 阶段增加[外部调用与重组工具](../lean4/EXTERN.md)。执行 `make -C linux c-extern`，独立包内运行 `sh Test-Extern.sh`。用 `./Linux/RootProbe` 查询当前目录中的 Mathlib。
 
 第 134 阶段增加[正负号比较和 JSX 字符判断](../lean4/CLOSED.md)。用 `make -C linux c-closed` 构建。独立包内运行 `sh Test-Closed.sh`，可直接执行 `./Linux/SignCmp 1 0` 和 `./Linux/JsxChar 60`。

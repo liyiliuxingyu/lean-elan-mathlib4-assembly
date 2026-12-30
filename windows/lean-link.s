@@ -5,7 +5,14 @@
 .intel_syntax noprefix
 .set MAX_INPUT,   8*1024*1024
 .set MAX_OUTPUT,  8*1024*1024
+.ifdef LIBRARY_LINK
+.ifndef SCALAR_LINK
+.error "LIBRARY_LINK requires SCALAR_LINK"
+.endif
+.set MAX_SECTIONS,1024
+.else
 .set MAX_SECTIONS,512
+.endif
 .set MAX_SYMBOLS, 16384
 # The default record remains 128 bytes. Long mode holds 4031 bytes
 # plus a terminating zero, then the same 64 bytes of internal fields.
@@ -24,8 +31,14 @@
 .section .rdata,"dr"
 help_text:
     .ifdef SCALAR_LINK
+    .ifdef LIBRARY_LINK
+    .ascii "Usage: lean-link-library.exe --expect SHA256 ENTRY NEW.exe DRIVER.o [--group N F.o --end ...]\r\n"
+    .ascii "       lean-link-library.exe --entry ENTRY NEW.exe DRIVER.o [--group N F.o --end ...]\r\n"
+    .ascii "       Up to 1024 arguments and 1024 input sections.\r\n"
+    .else
     .ascii "Usage: lean-link-scalar.exe --expect SHA256 ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
     .ascii "       lean-link-scalar.exe --entry ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
+    .endif
     .ascii "       Place generated lean_u64_eval objects in named groups.\r\n"
     .else
     .ifdef WIDE_SYMBOLS
@@ -158,7 +171,11 @@ win_start:
     mov rax,[r15+24]
     mov [rip+target],rax
     sub ebp,4
+    .ifdef LIBRARY_LINK
+    cmp ebp,1024
+    .else
     cmp ebp,64
+    .endif
     ja .Llimit
     add r15,32
 .Lread_next:

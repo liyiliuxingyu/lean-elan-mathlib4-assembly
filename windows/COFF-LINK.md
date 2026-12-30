@@ -1,5 +1,7 @@
 # 手写的 Windows x64 COFF 链接器
 
+第 136 阶段为[合并程序](../lean4/SHELF.md)增加可选的 `LIBRARY_LINK` 模式。它依赖 `SCALAR_LINK`。指定 212 个有独立组名的函数对象后，输出与 GNU ld 对照一致。
+
 第 135 阶段可选的[长名称版本](../lean4/EXTERN.md)用于较长的 Lean 导出和跨目标引用。它沿用相同的调用方式，符号与入口名支持 4031 字节，节名保留 63 字节上限。
 
 [Lean-Rebuild](LEAN-REBUILD.md)  自第 87 阶段起在独立版中把链接器编入 `LeanRebuild.exe`。[第 89 阶段](LINK-SOURCES.md)还从文本重建全部 32 个配套输入。解压后双击 `Build-Lean.cmd`，也可以运行以下命令。工作区建议使用短路径，预留 10 GB 空间。面向现代 Windows x64。Windows 7 的自测请使用[独立便携版](README.md)。

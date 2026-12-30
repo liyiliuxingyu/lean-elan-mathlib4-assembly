@@ -1,0 +1,63 @@
+Lean216  |  按编号或函数名运行汇编程序
+
+双击 Index.html 可在支持 BigInt 的现代浏览器中离线模拟 212 个函数，单步看寄存器和栈。
+建议先打开第 100 项，输入 1、0、1，在 Windows 和 Linux 之间切换。可复制命令实际运行。
+页面只解释包内的固定指令。地址是模拟值，绿色行为刚执行的指令，跳转条件按无符号整数处理。
+旧浏览器请改用以下命令。网页功能不在 Windows 7 自测范围内。
+
+Windows 需要 x64。便携自测用 Windows 7 SP1 x64 为目标做了静态检查，尚无 Windows 7 实机结果。
+测试过的 Windows 本机和 Linux x86-64 使用相同的编号和十进制参数。解压到可写的短目录。
+在 Windows 命令提示符里进入本目录。Linux 将 Windows\Lean216.exe 换成 ./Linux/Lean216。
+
+  Windows\Lean216.exe --list Bool
+  Windows\Lean216.exe --info 100
+  Windows\Lean216.exe 100 1 0 1
+  Windows\Lean216.exe lp_mathlib_Bool_xor3 1 0 1
+  Windows\Lean216.exe 68 1 0
+  Windows\Lean216.exe 171 65
+  Windows\Lean216.exe 204 16 0
+  Windows\Lean216.exe 215 60
+  Windows\Lean216.exe --test
+  Windows\Lean216.exe --batch Examples.txt
+
+第 100 项计算三元异或，上面两次结果都是 0。第 68 项的输入 0、1、2 表示零、负、正，
+返回 0、1、2 表示小于、等于、大于。第 171 项查单个字符是否在 Mathlib 的允许表中。
+第 204 项从给定初值开始数 64 位整数的尾零，16 和 0 得到 4。第 205 项用 32 位整数。
+第 215 项检查一个原始字符能否出现在 JSX 文本里，60 代表小于号，得到 0。
+
+--list 可用英文子串过滤，--info 支持原清单编号或区分大小写的完整 C 导出名。
+Index.txt 列出 216 项。212 项可计算，包括 62 个 Mathlib 命名空间模块中的 162 项。
+Windows\Records\G100.s 与 Linux/Records/G100.s 保存两个平台的对应汇编。
+Windows\RootProbe.exe 或 ./Linux/RootProbe 单独测试第 3 项，查看当前目录是否存在 Mathlib。
+文件和目录均视作存在。第 9、55、203 项没有合法输入，只能查资料，不能当作数值函数运行。
+
+接口和边界
+
+  这里输入的是 C ABI 层的无符号整数。类型宽度会检查。构造子标签、布尔值和字符等
+  还各有合法取值限制，应参考同名 Lean 源码。内置例子用于对照机器级结果。
+  批量文件使用 ASCII 十进制数或完整英文标识符，每行一个调用，空格或制表符分隔。
+  支持 LF 和 CRLF，可带 UTF-8 BOM。最多 1 MiB，1 到 16384 个调用，空白行忽略。
+  任何一行无效则不输出结果。有效输出每行一个整数。Examples.txt 对应 Expected.txt。
+  退出码 0 表示运行成功。2 用法错误，3 读写错误，4 输入错误，5 批量超限，6 自测失败，
+  7 尾零函数的首参为零，8 需要文件系统，9 无合法输入，10 搜索无匹配。
+  第 204、205 项首参为零会使原程序无法终止。工具会在调用前拒绝。
+
+复验
+
+  Windows 双击 Win7-Test.cmd。从 96 份 C 中选取 83 个主模块和一份额外调用依赖，
+  用 5 个手写汇编编译器分别输出汇编和目标，重建链接器和入口，并重新生成 Lean216.exe。
+  这个步骤不需要安装 Lean、Python 或 GNU 工具。结果在新建的 Check-* 里，详见 Report.txt。
+  Windows 完整复验另需含 Lean-4.39 的已解压完整版。运行 Full.cmd "完整版的 LeanAsm 目录"。
+  先编译 96 个 Lean 模块并核对 C，再从新生成的 C 重建最终程序。使用 Full-* 和 Check-*。
+  该步骤使用新版官方 Lean，面向现代 Windows，不在 Windows 7 兼容范围内。
+  Linux 运行 sh Test-216.sh。脚本在新建的 Check-* 里恢复并链接 ELF，需要常规 shell 工具。
+  全包文件可用 sha256sum -c SHA256SUMS.txt 检查。
+
+Control/Control.c 仅用于独立核对。Control/Inputs.txt 中 16324 行的预期值由原 C 定义配合
+官方 Lean 运行库产生，保存在 Control/Golden.txt。可直接交给 --batch 再与该文件比较。
+Shelf.s 与 Registry.inc 是调度程序的 GNU 汇编源码，Records 中含本项目汇编器的输入。
+Lean 目录携带原始源码和编译所需的 ProofWidgets 文件，C 目录是对应的官方 Lean 输出。
+96 个模块包括 86 个清单模块、额外的 Lean.Message、8 个 Cache 依赖和一份比较函数依赖。
+
+本工具处理固定样本。只使用可信的本地输入和工具链。不能用来断言完整 Lean 内核、Elan
+或整个 Mathlib 已经由手写汇编替换，也不检验证明的正确性。

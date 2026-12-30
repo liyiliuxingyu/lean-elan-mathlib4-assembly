@@ -1,0 +1,61 @@
+LeanAsm　Batteries 尾零计数　Windows x64 与 Linux x86-64
+
+先完整解压到新目录。以下命令都在 LeanAsm-Ctz 文件夹中运行。
+
+    Windows\Ctz64.exe 96 0
+    Windows\Ctz32.exe 96 254
+    Windows\Ctz32.exe 4294967296 0
+    Windows\Ctz64.exe 4294967296 0
+
+第一条输出 5。二进制的 96 是 1100000，低位有五个零。
+第二条输出 3。计数器是 8 位的，254 加 5 等于 259，取低八位后为 3。
+第三条输出 256。原值只在第 32 位有 1，进入 32 位函数后是零。
+第四条输出 32。64 位函数保留了这一位。
+
+Linux 上先 chmod +x Linux/Ctz32 Linux/Ctz64，使用 ./Linux/Ctz64 96 0 等命令。
+
+输入和结果
+----------
+
+两个程序都接受两个十进制的无符号 64 位参数，依次是输入值和计数器初值。
+分别按 32 或 64 位读取第一个值，按 8 位读取第二个值。
+这两个函数来自 Batteries.Data.Float.Basic 中 Float 和 Float32 的 toRatParts'。
+它们用于把整数部分的 2 的因子移到指数里。函数要求输入的整数部分非零。
+原始 C 循环对零不会停止。这里为独立程序加了一层保护，截断后为零时返回
+256，此值超出所有正常的字节结果。它只在项目的 UInt64 接口中有意义。
+原接口返回 UInt8，不能把这两个程序当作原运行时的函数替换进去。
+
+复验入口
+--------
+
+Windows 7 x64 或更新系统双击 Win7-Test.cmd。脚本使用包内的汇编器和链接器，
+从三个汇编文件重建编译器，然后由完整的 Basic.c 选出两个函数，核对汇编、COFF、
+可执行文件、16 组边界结果和两个装箱入口拒绝测试。每次新建一个 Check 目录。
+Windows/Win7-PE.txt 记录 7 个 PE 的静态检查。Windows 7 x64 实际运行仍需验证。
+
+现代 Windows 的完整复验使用第 128 阶段完整版。示例如下，路径按实际位置替换。
+
+    Full.cmd "..\..\Full-128\LeanAsm"
+
+脚本使用自带的 Lean 4.39 重编译模块，核对 SDK 和 C。Offline/Oracle.lean 使用
+六份随包的 LRAT 证书复核算法，无需安装额外求解器。接着重新生成 Windows 和 Linux
+两种完整目标文件，核对三条路径的字节，最后比较 576 项 Lean 结果和 Windows 程序。
+Linux 使用 sh Test-Ctz.sh，从同一份 C 重建两个 ELF 程序，复核 576 项结果和
+16 项边界，并拒绝两个装箱入口。完整测试均使用新目录。
+
+文件位置
+--------
+
+    Batteries/Data/Float/Basic.lean   原始模块
+    Batteries/Data/Float/Basic.c      完整 C
+    Modules/Windows/Basic             完整 COFF、编译器汇编和还原的汇编
+    Modules/Linux/Basic               完整 ELF 目标、编译器汇编和还原的汇编
+    Selected/Windows                  手写汇编编译器生成的两个函数的 .s 和 .o
+    Selected/Linux                    同上，Linux 调用约定
+    Oracle.lean                       现场生成证书的算法证明源文件，需要 CaDiCaL
+    Offline/Oracle.lean               复用现成证书的证明文件
+    Expected.txt                      576 行结果，每行依次是宽度、输入、计数器、答案
+    Examples.txt                      16 个边界示例，字段顺序与上面相同
+
+整模块 .o 保留其他函数和外部依赖。Selected 中的 .o 使用独立的 UInt64 入口。
+Lean 证明覆盖循环的终止性与位掩码公式的源级模型。机器码通过原生对照和往返测试核对。

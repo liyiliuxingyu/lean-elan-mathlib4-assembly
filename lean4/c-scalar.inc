@@ -302,7 +302,11 @@
 .ifdef C_FLOW
     call .Lfl_index
 .endif
+.ifdef C_CTZ
+    call .Ltz_read
+.else
     call .Lsc_block
+.endif
     cmp al, 125
     jne fail_syntax
     call .Lcu_eol
@@ -972,4 +976,8 @@
 
 .ifdef C_FLOW
 .include "c-flow.inc"
+.endif
+
+.ifdef C_CTZ
+.include "c-ctz.inc"
 .endif

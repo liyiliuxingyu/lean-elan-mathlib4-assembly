@@ -112,6 +112,18 @@ $(runtime)/c-tags-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4
 $(runtime)/lean-c-tags: $(runtime)/c-tags-main.o $(runtime)/c-tags-compiler.o
 	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
 
+.PHONY: c-ctz
+c-ctz: $(runtime)/lean-c-ctz
+
+$(runtime)/c-ctz-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_CTZ=1 -o "$@" "$<"
+
+$(runtime)/c-ctz-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4/uint64-decode.inc lean4/uint64-assemble.inc lean4/uint64-program.inc linux/uint64-image.inc linux/uint64-format.inc lean/frontend/defs.inc lean4/uint64-c.inc lean4/c-scalar.inc lean4/c-ctz.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend -I lean4 -I linux --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_CTZ=1 -o "$@" "$<"
+
+$(runtime)/lean-c-ctz: $(runtime)/c-ctz-main.o $(runtime)/c-ctz-compiler.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
+
 .PHONY: c-pair
 c-pair: $(runtime)/lean-c-pair
 
@@ -143,3 +155,8 @@ test-signs: c-pair scalar-link scalar-images $(runtime)/lean
 test-c-tags: c-tags $(runtime)/lean
 	@test -n "$(TAGS_OUT)" || { echo 'Set TAGS_OUT to a new test directory' >&2; exit 2; }
 	python3 -B tests/uint64/scalar/check_tags.py "$(runtime)/lean-c-tags" "$(runtime)/lean" --out "$(TAGS_OUT)"
+
+.PHONY: test-c-ctz
+test-c-ctz: c-ctz $(runtime)/lean
+	@test -n "$(CTZ_OUT)" || { echo 'Set CTZ_OUT to a new test directory' >&2; exit 2; }
+	python3 -B tests/uint64/scalar/check_ctz.py "$(runtime)/lean-c-ctz" "$(runtime)/lean" --out "$(CTZ_OUT)"

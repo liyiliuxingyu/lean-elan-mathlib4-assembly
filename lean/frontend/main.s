@@ -55,6 +55,15 @@ prefix: .asciz "lean-c-flow:"
 .endif
 .endif
 .else
+.ifdef C_CTZ
+usage:
+    .ascii "Usage: lean-c-ctz --asm NAME INPUT.c\n"
+    .ascii "       lean-c-ctz --object NAME INPUT.c OUTPUT.o\n"
+    .ascii "       lean-c-ctz --program NAME INPUT.c OUTPUT\n"
+    .asciz "Use - for stdin or redirected output. Read a nonzero trailing-zero loop. Narrowed zero returns the UInt64 sentinel 256.\n"
+io_msg: .asciz "lean-c-ctz: input error\n"
+prefix: .asciz "lean-c-ctz:"
+.else
 usage:
     .ascii "Usage: lean-c-scalar --asm NAME INPUT.c\n"
     .ascii "       lean-c-scalar --object NAME INPUT.c OUTPUT.o\n"
@@ -62,6 +71,7 @@ usage:
     .asciz "Use - for stdin or redirected output. Read a supported scalar export in Lean-generated C.\n"
 io_msg: .asciz "lean-c-scalar: input error\n"
 prefix: .asciz "lean-c-scalar:"
+.endif
 .endif
 .else
 usage:

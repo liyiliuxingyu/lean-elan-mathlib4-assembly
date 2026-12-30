@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百二十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百三十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 130 阶段 · 把两个尾递归函数编译成位运算
+
+[尾零计数编译器](lean4/CTZ.md)识别 Batteries 浮点模块中的两个非零辅助函数。Windows 和 Linux 每个平台都与原 C 代码比对 35,126,784 次，用 768 次额外检查验证截断后的零输入。独立程序在零输入时返回 256。Lean 证明覆盖循环终止和位运算公式，另有 576 个结果用于机器码复验。
+
+固定样本中原有 205 项，加上这两个有输入前提的函数，共 207 项，涉及 82 个模块。Windows 用 `Win7-Test.cmd`，Linux 用 `sh Test-Ctz.sh`。完整目标文件的两种汇编见包内 `Modules`，选中函数见 `Selected`。
 
 ## 第 129 阶段 · 比较 Mathlib 的两种转换模式
 

@@ -189,6 +189,9 @@ _start:
     call .Lcx_prepare
 .endif
 .Lverify_one:
+.ifdef CACHE_V5
+    mov qword ptr [rip+.Lpx_symbol],0
+.endif
     mov qword ptr [rbp+PARENT],0
 .ifdef CACHE_V5
     mov qword ptr [rip+.Lrigid_count],0
@@ -231,6 +234,11 @@ _start:
 .ifdef CACHE_V5
     cmp byte ptr [rip+.Lcb_mode],0
     jne .Lcb_result
+    test ebx,ebx
+    jnz .Lpx_no_single
+    cmp qword ptr [rip+.Lpx_symbol],0
+    jne .Lpx_named
+.Lpx_no_single:
     cmp qword ptr [rip+.Lwhy_offset],0
     je .Lplain_single
     test ebx,ebx
@@ -788,6 +796,10 @@ _start:
     je .Lref_record
     cmp qword ptr [rsp+REQUIRE_RECORD],0
     jne .Lref_fail
+.ifdef CACHE_V5
+    test rax,rax
+    jz .Lpx_request
+.endif
     cmp rax,6
     je .Lref_record
     cmp rax,7
@@ -1259,6 +1271,7 @@ _start:
 .ifdef CACHE_V5
 .include "cache-metadata.inc"
 .include "cache-rigid.inc"
+.include "cache-propext.inc"
 .endif
 .include "cache-values.inc"
 .include "cache-record.inc"
@@ -1289,8 +1302,9 @@ _start:
     jmp .Lreport
 .endm
 .ifdef CACHE_V5
+message .Lpx_named,4,"lean-v5-check: conditional on propext"
 message .Lunknown,1,"lean-v5-check: unsupported or malformed term"
-message .Lusage,2,"usage: lean-v5-check [--explain] ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check [--explain] ROOT.olean --closure --lean-path\n       lean-v5-check [--explain] --library --lean-path < modules.nul\n       lean-v5-check [--explain] --batch < paths.nul\n       lean-v5-check --pack-library --lean-path < modules.nul > library.bin\n       lean-v5-check [--explain] --packed-library < library.bin"
+message .Lusage,2,"usage: lean-v5-check [--explain|--with-propext] ROOT.olean THEOREM|--all [--lean-path | MODULE=FILE ...]\n       lean-v5-check [--explain|--with-propext] ROOT.olean --closure --lean-path\n       lean-v5-check [--explain|--with-propext] --library --lean-path < modules.nul\n       lean-v5-check [--explain|--with-propext] --batch < paths.nul\n       lean-v5-check --pack-library --lean-path < modules.nul > library.bin\n       lean-v5-check [--explain|--with-propext] --packed-library < library.bin"
 message .Lpack_error,2,"lean-v5-check: invalid library stream, missing import or size limit exceeded"
 message .Lcb_modules,2,"lean-v5-check: expected distinct NUL-terminated module names"
 message .Lcb_paths,2,"lean-v5-check: expected nonempty NUL-terminated module paths"

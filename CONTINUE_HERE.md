@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百三十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百三十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 138 阶段的复验
+
+1. 先读[同一命题的两种证明](tests/v5/PROPEXT.md)。重跑 Windows 或 Linux 独立小包，比较同一命题在两种实现中的退出码和官方公理报告。检查双平台目标文件和还原汇编。
+2. 默认模式保留严格检查。不要把 `conditional-propext` 并入 `checked`。保留 12,120 个模块中有相同定理名的不同记录。正式 Windows 与 Linux 包的入口继续分开维护。
+3. [依赖导出工具](tests/v5/AxiomEdges.lean)已经保留直接引用和逐条结果。后续可用汇编独立计算全部公理依赖，特别要处理循环引用、同名声明和未支持证明。
 
 ## 第 137 阶段的复验
 

@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 138 阶段新增[命题外延性实验](../tests/v5/PROPEXT.md)。独立包运行 `Win7-Test.cmd`，现代浏览器可打开 `Index.html`。四个 PE 程序都已静态检查，Win7 x64 仍需实机验证。
+
 第 137 阶段更新[两套离线包](DISTRIBUTION.md)。解压后打开 Start.html。便携版 Win7-Test.cmd 共 23 组测试，现代 Windows 完整版 Test-All.cmd 共 42 组。另有独立的[汇编文件校验器](VERIFY.md)，支持选择 .lean 和 .c。Windows 7 x64 仍需在目标系统运行便携自测。
 
 第 136 阶段增加[可按编号运行的 Lean216](../lean4/SHELF.md)。独立包内运行 `Windows\Lean216.exe 100 1 0 1`，使用 Win7-Test.cmd 复验。现代浏览器打开 Index.html 可比较两端汇编步骤。

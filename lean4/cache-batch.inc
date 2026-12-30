@@ -10,6 +10,7 @@
 .Lcb_unit: .asciz "unit"
 .Lcb_root: .asciz "-"
 .Lcb_checked: .asciz "checked"
+.Lpx_label: .asciz "conditional-propext"
 .Lcb_unknown: .asciz "unsupported"
 .Lcb_rejected: .asciz "rejected"
 
@@ -19,7 +20,7 @@
 .Lcb_view: .quad 0
 .Lcb_requested: .quad 0
 .Lcb_ordinal: .quad 0
-.Lcb_counts: .skip 24
+.Lcb_counts: .skip 32
 .Lcb_mode: .byte 0
 .Lcb_any: .byte 0
 .Lcb_failed: .byte 0
@@ -135,7 +136,7 @@
     mov [rip+.Lvp_end],rdi
     mov qword ptr [rip+.Lcb_ordinal],0
     lea rdi,[rip+.Lcb_counts]
-    mov ecx,3
+    mov ecx,4
     xor eax,eax
     rep stosq
 
@@ -168,6 +169,16 @@
     ja .Linternal
     mov [rip+.Lcb_status],bl           # the name renderer uses RBX
     lea rdi,[rip+.Lcb_counts]
+    test ebx,ebx
+    jnz .Lpx_ordinary
+    cmp qword ptr [rip+.Lpx_symbol],0
+    je .Lpx_ordinary
+    inc qword ptr [rdi+24]
+    mov byte ptr [rip+.Lcb_any],1
+    mov byte ptr [rip+.Lcb_failed],1
+    lea rsi,[rip+.Lpx_label]
+    jmp .Lcb_label
+.Lpx_ordinary:
     inc qword ptr [rdi+rbx*8]
     mov byte ptr [rip+.Lcb_any],1
     lea rsi,[rip+.Lcb_checked]
@@ -206,6 +217,7 @@
     mov rax,[rbx]
     add rax,[rbx+8]
     add rax,[rbx+16]
+    add rax,[rbx+24]
     call .Lvp_uint
     xor ebp,ebp
 1:  vp_emit .Lvp_field
@@ -214,6 +226,12 @@
     inc ebp
     cmp ebp,3
     jb 1b
+    cmp byte ptr [rip+.Lpx_enabled],0
+    je .Lpx_normal_end
+    vp_emit .Lvp_field
+    mov rax,[rbx+24]
+    call .Lvp_uint
+.Lpx_normal_end:
     vp_emit .Lvp_stop
     cmp byte ptr [rip+.Lcb_mode],3
     jb .Lcb_next_file

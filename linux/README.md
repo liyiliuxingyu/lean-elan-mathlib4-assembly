@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 138 阶段的[命题外延性实验](../tests/v5/PROPEXT.md)使用 `make -C linux cache-check`。解压对应的独立包后，运行 `sh Test-Propext.sh`。Linux 会复核 ELF 指令和 COFF 完整映像。
+
 第 136 阶段增加[可按编号运行的 Lean216](../lean4/SHELF.md)。独立包执行 `sh Test-216.sh`，然后试用 `./Linux/Lean216 --list Bool` 和 `./Linux/Lean216 100 1 0 1`。
 
 第 135 阶段增加[外部调用与重组工具](../lean4/EXTERN.md)。执行 `make -C linux c-extern`，独立包内运行 `sh Test-Extern.sh`。用 `./Linux/RootProbe` 查询当前目录中的 Mathlib。

@@ -29,6 +29,7 @@
 .endif
 .pushsection .rodata
 .Lwhy_option: .asciz "--explain"
+.Lpx_option: .asciz "--with-propext"
 .Lwhy_issue: .asciz "issue"
 .Lwhy_type: .asciz "type"
 .Lwhy_body: .asciz "proof"
@@ -64,6 +65,7 @@
 .balign 8
 .Lwhy_offset: .skip 8
 .Lwhy_phase: .skip 8
+.Lpx_enabled: .skip 8
 .popsection
 .macro why_flag
     cmp qword ptr [rsp],2
@@ -72,7 +74,14 @@
     lea rdi,[rip+.Lwhy_option]
     mov ecx,10
     repe cmpsb
+    je .Lwhy_found\@
+    mov rsi,[rsp+16]
+    lea rdi,[rip+.Lpx_option]
+    mov ecx,15
+    repe cmpsb
     jne .Lwhy_no_arg\@
+    mov byte ptr [rip+.Lpx_enabled],1
+.Lwhy_found\@:
     mov qword ptr [rip+.Lwhy_offset],8
     dec qword ptr [rsp]
     mov rcx,[rsp]                    # remaining arguments plus the terminating NULL

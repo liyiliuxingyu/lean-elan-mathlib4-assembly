@@ -1,0 +1,51 @@
+LeanAsm　138　|　同一条命题，两种证明
+=====================================
+
+在可写的短路径完整解压。本包是离线实验，不需要联网、Python 或另外安装 Lean。
+现代浏览器可打开 Index.html 查看两种证明、逐文件结果和 12,591 条记录的检索表。
+网页显示已经测得的报告，不执行本机程序。
+
+本机运行
+--------
+Windows x64 双击 Win7-Test.cmd。命令行可加 --batch 关闭暂停。
+检查 Win7-PE.txt 可查看 4 个 PE 程序的静态兼容性评估。Windows 7 x64 仍待实机验证。
+Linux x86-64 请在当前目录执行以下命令。
+    sha256sum -c SHA256SUMS.txt
+    chmod +x Linux/*
+    sh Test-Propext.sh
+每次测试新建 Proof- 开头的目录，保存 Report.txt 和实际检查结果。
+解压时不要转换换行符，保留 .olean、.olean.server、.olean.private 三个部分。
+
+先看 ExtProof.same
+------------------
+第一个证明用 propext，第二个只用 Eq.refl。官方 Lean 的两份 Axioms.txt
+和 .olean.private 不同。公开接口 .olean、生成的 C 以及同一平台的各份 .o
+逐字节相同。Clang.s 是编译器输出，Code.s 从 .o 恢复，Listing.txt 用于阅读。
+Proof-Code 下保留两套完整结果和文件哈希。目标文件包含模块初始化代码。
+具体证明已被擦除，无法只从机器码找回。
+
+Windows 在 cmd.exe 中按名查询
+    set "LEAN_PATH=%CD%\Examples"
+    Windows\lean-v5-check.exe --explain Examples\ExtProof.olean ExtProof.same --lean-path
+    Windows\lean-v5-check.exe --with-propext Examples\ExtProof.olean ExtProof.same --lean-path
+    Windows\lean-v5-check.exe --with-propext Proof-Code\Plain\ExtProof.olean ExtProof.same --lean-path
+
+这三个查询的退出码依次是 1、4、0。默认模式不允许额外的公理。退出码 4 是
+有条件的成功，不能记作严格通过。未支持、定理未找到和内核拒绝都可能返回 1，
+请查看输出诊断。输入错误为 2，内部所有权检查错误为 3。
+
+可选模式检查公理的安全标志、层级、类型、Iff 的两条蕴含以及 Eq 的自反结构。
+允许的前提只有 propext。本例的其他公理 aliasExt 和 Pretend.propext 仍不支持。
+--all 模式下，末行在总数、严格通过、未支持和拒绝之后追加有条件通过数。
+出现未支持、拒绝或有条件通过时，批量退出码为 1。自测会逐行比对期望结果。
+
+复验范围
+--------
+两端样例都在原生 x86-64 程序中检查。Linux 端对 ELF 做指令还原与重组，
+对 Windows COFF 用完整映像模式复原。Windows 端对 COFF 和 ELF 均重组指令。
+编译双目标 C 和检查全库的工作在 Windows 11 x64 上完成。
+12,120 个模块共 585,804 条定理记录，其中严格通过 15,077 条，另有 12,591 条
+依赖 propext 的结果，仍未支持 558,136 条，拒绝 0 条。未支持不表示定理错误。
+Conditional-library.tsv 为后面这 12,591 条的目录。它包含首次遇到该公理的位置。
+小包只有样例和导入闭包，不含完整 Mathlib 工具链。复验全库另需匹配的完整 SDK。
+Source 目录收录核心汇编和包含文件。完整构建与核对方法见项目的 tests/v5/PROPEXT.md。

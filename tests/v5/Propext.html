@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一条命题，两种证明 · LeanAsm</title>
+<style>
+:root{--ink:#122c36;--muted:#4a646e;--paper:#fbfcfb;--teal:#086954;--edge:#d1dedf;--sand:#fff1d7;--gold:#8c4708;--red:#8e3b24;--mono:Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 clamp(14px,4vw,60px) 42px;max-width:1280px;color:var(--ink);background:var(--paper);font:16px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+header,nav,.bar,.buttons,.heading,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px}
+header,footer,.heading,.bar{justify-content:space-between}
+header{padding:20px 0;border-bottom:1px solid var(--edge)}
+header b{font:700 18px var(--mono);letter-spacing:-.3px}
+header i{color:white;background:var(--teal);display:inline-block;text-align:center;width:28px;line-height:28px;border-radius:7px;margin-right:8px}
+a{color:var(--teal);text-underline-offset:4px;overflow-wrap:anywhere}
+nav{font-size:14px;font-weight:600}nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+h1,h2,h3,p,pre{margin:0}h1{font-size:clamp(29px,4.1vw,52px);letter-spacing:-.045em;line-height:1.24}h2{font-size:clamp(21px,2.5vw,28px);line-height:1.3}h3{font-size:18px}
+p{max-width:74ch}p+p{margin-top:12px}
+small,.small{font-size:14px;color:var(--muted)}
+code,pre,.tok,kbd{font-family:var(--mono);overflow-wrap:anywhere}
+section{padding:32px 0;border-bottom:1px solid var(--edge)}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;gap:30px;align-items:center;padding:39px 0 26px}
+.intro p{margin-top:16px;color:var(--muted)}
+.eyebrow{font:700 13px var(--mono);letter-spacing:.11em;color:var(--teal);margin-bottom:14px}
+.formula{padding:22px 24px;border-radius:13px;background:#132f39;color:#fff}
+.formula div{font:18px/1.8 var(--mono);color:#8de4cc;margin:7px 0}
+.formula small{color:#d6e7ec}
+.pair,.grid,.routes{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:white;border:1px solid var(--edge);border-radius:12px;padding:20px}
+.card>pre{margin:16px 0;line-height:1.7}
+pre{font-size:14px;white-space:pre-wrap;color:#183a49}
+.chip{display:inline-block;padding:4px 10px;line-height:1.6;border-radius:6px;background:#deeee7;color:var(--teal);font-size:14px;font-weight:700}
+.chip.alt,.warm{background:var(--sand);color:var(--gold)}.chip.off{background:#f4e6e2;color:var(--red)}
+.tone{color:var(--teal);font-weight:700}.card a{display:inline-block;margin:8px 18px 0 0;font-size:14px}
+.note{margin:14px 0;color:var(--muted);font-size:15px}
+button,input,select{font:inherit;color:var(--ink);border:1px solid #9fb6b8;background:#fff;border-radius:7px;padding:8px 13px;min-width:0;max-width:100%}
+button{cursor:pointer}button:hover{background:#eef6f2}button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}button:disabled{opacity:.54;cursor:default}
+:focus-visible{outline:3px solid #d16e0b;outline-offset:3px}
+.heading{margin-bottom:17px}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border-radius:9px;background:var(--edge);border:1px solid var(--edge);overflow:hidden;margin:18px 0}
+.stages>div{padding:16px 18px;background:#f1f6f4}
+.stages b{display:block;font-size:21px}.stages .change{color:var(--gold);background:#fff7e9}
+.routes{margin-top:16px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:9px 0;border-bottom:1px solid var(--edge);font-size:14px}
+.kv a{margin:0}.digest{display:block;font-size:12px;margin-top:11px;color:var(--muted);overflow-wrap:anywhere}
+.grid{grid-template-columns:.72fr 1.7fr;align-items:start}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.choices button{font:14px/1.6 var(--mono);padding:9px;text-align:left;overflow-wrap:anywhere}
+#proofCode,.cmd{display:block;background:#eff4f5;border-radius:7px;padding:13px}
+#proofCode{min-height:88px}.cmd{margin-top:8px}
+#decision{margin:9px 0 12px}
+#mode{margin:15px 0 6px}
+#reason{margin:8px 0 12px;min-height:47px;font-size:15px}
+#search{flex:1 1 340px}#result{margin:12px 0}
+.item{padding:10px 0;border-top:1px solid var(--edge);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 72px;gap:16px;align-items:center}
+.item span,.item b{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+.item b{font-weight:600}.item small{text-align:right}
+footer{padding-top:22px;font-size:14px}
+@media(max-width:830px){.intro,.pair,.grid,.routes{grid-template-columns:minmax(0,1fr)}.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.choices{grid-template-columns:repeat(3,minmax(0,1fr))}.item{grid-template-columns:1fr 72px;gap:3px 8px}.item span{grid-column:1/-1;grid-row:2;color:var(--muted)}.intro{gap:16px;padding-top:28px}}
+@media(max-width:550px){body{font-size:15px}.card,.formula{padding:15px}header{gap:12px}nav{gap:12px}.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.heading{align-items:flex-start}button{font-size:14px}.buttons{gap:6px}.stages>div{padding:10px}.stages b{font-size:19px}.stages small{font-size:13px}section{padding:22px 0}.item b{font-size:13px}pre{font-size:13px}.kv{grid-template-columns:minmax(0,1fr)}.kv span{color:var(--muted)}}
+</style>
+</head>
+<body>
+<header><b><i>λ</i>LeanAsm　138</b><nav><a href="#bytes">目标文件</a><a href="#samples">切换证明</a><a href="#library">查全库</a><a href="README.txt">本机自测 ↗</a></nav></header>
+<main>
+<div class="intro">
+ <div><div class="eyebrow">LEAN 4.39　/　X86-64</div><h1>同一条命题，两种证明</h1><p>给定一个命题 <code>a</code>，怎样证明它和自身相等？这里只改动一行 Lean 源码。先看证明依赖，再看编译器保留了什么。</p></div>
+ <aside class="formula"><small>本例涉及的额外公理</small><div>propext<br>(a ↔ b) → a = b</div><small>两个命题互相蕴含时，可以据此得到命题相等。汇编检查器默认不启用这一前提。</small></aside>
+</div>
+<div class="pair">
+ <article class="card"><div class="bar"><h3>直接用自反性</h3><span class="chip">严格通过</span></div>
+ <pre>theorem same (a : Prop) : a = a :=
+  <span class="tone">Eq.refl a</span></pre><p class="small">官方 Lean 报告这条证明不依赖公理。</p>
+ <a href="Proof-Code/Plain/ExtProof.lean">查看 Lean</a><a href="Proof-Code/Plain/Axioms.txt">公理报告</a></article>
+ <article class="card"><div class="bar"><h3>先构造双向蕴含</h3><span class="chip alt">依赖 propext</span></div>
+ <pre>theorem same (a : Prop) : a = a :=
+  <span class="warm">propext</span> (Iff.intro (fun p => p) (fun p => p))</pre><p class="small">官方 Lean 报告只依赖 propext。可选模式将它单独列出。</p>
+ <a href="Proof-Code/With/ExtProof.lean">查看 Lean</a><a href="Proof-Code/With/Axioms.txt">公理报告</a></article>
+</div>
+<section id="bytes">
+ <div class="heading"><h2>改证明后，哪些文件发生变化？</h2><a href="Proof-Code/Comparison.json">查看逐文件哈希 ↗</a></div>
+ <div class="stages"><div class="change"><small>01　证明项</small><b>已变化</b><code>.olean.private</code></div><div><small>02　公开接口</small><b>相同</b><code>.olean</code></div><div><small>03　运行时代码</small><b>相同</b><a href="Proof-Code/With/ExtProof.c">ExtProof.c</a></div><div><small>04　同平台目标</small><b>相同</b><code>Direct.o</code></div></div>
+ <p>编译器在生成 C 前擦除了这条证明。这里的目标文件包含模块初始化代码。仅凭目标文件无法恢复原证明或知道用了哪些公理。</p>
+ <div class="routes" id="routes"></div>
+ <p class="note">每个平台各有两份证明和三种生成路线。单个平台内六份目标文件逐字节相同。Clang 的汇编和从目标文件恢复的汇编可以写法不同。只查看指令清单会遗漏重建所需的节、符号和重定位信息。</p>
+</section>
+<section id="samples">
+ <div class="heading"><h2>检查 12 条定理</h2><a href="Examples/ExtProof.lean">样例源文件 ↗</a></div>
+ <div class="grid"><div>
+   <div class="choices" id="choices"></div>
+   <p class="note">选一条定理，切换检查模式。这里展示包内原始报告。要实测，请在解压目录运行自测脚本。</p>
+   <nav><a href="Examples/Strict.tsv">严格报告</a><a href="Examples/Conditional.tsv">可选模式报告</a></nav>
+ </div><article class="card">
+   <div class="bar"><b id="name" class="tok"></b><span id="decision" aria-live="polite" class="chip"></span></div>
+   <pre id="proofCode"></pre>
+   <div class="buttons" id="mode"><button id="strict" aria-pressed="true">默认严格模式</button><button id="conditional" aria-pressed="false">允许 propext</button></div>
+   <p id="reason"></p>
+   <div class="bar"><small>解压目录中的命令</small><div class="buttons"><button id="windows" aria-pressed="true">Windows</button><button id="linux" aria-pressed="false">Linux</button></div></div>
+   <pre class="cmd" id="cmd"></pre><small id="exit"></small>
+ </article></div>
+</section>
+<section id="library">
+ <div class="heading"><h2>按定理名查全库记录</h2><a href="Conditional-library.tsv">下载依赖 propext 的清单 ↗</a></div>
+ <div class="stages" id="totals"></div>
+ <p>这份索引只列出在明确采用 propext 后通过的定理。右侧表示默认模式在哪一步遇到这一前提。下方名称来自实际缓存，私有声明的数字分量带有 <code>#</code>。判定依据是证明检查，和运行时是否生成函数无关。</p>
+ <div class="bar" style="margin-top:18px"><input type="search" id="search" placeholder="搜索定理或模块，如 Iff.subst、Mathlib.Data.Bool" aria-label="搜索定理或模块">
+ <select id="scope" aria-label="选择库"><option value="">所有模块</option><option value="Mathlib">Mathlib</option><option value="Init">Init</option><option value="Std">Std</option><option value="Lean">Lean</option><option value="Batteries">Batteries</option></select>
+ <select id="phase" aria-label="首次依赖位置"><option value="">类型和证明</option><option value="type">类型</option><option value="proof">证明</option></select></div>
+ <div id="result" role="status" class="small"></div><div id="matches"></div>
+ <div class="bar" style="margin-top:10px"><button id="back">上一页</button><button id="forward">下一页</button></div>
+</section>
+</main>
+<footer><span>本机使用　Windows x64 运行 Win7-Test.cmd　·　Linux x86-64 运行 sh Test-Propext.sh</span><a href="Source/lean4/cache-propext.inc">查看手写汇编 ↗</a><a href="SHA256SUMS.txt">校验清单 ↗</a></footer>
+<script>
+'use strict';
+const data=@@RECORDS@@;
+const el=id=>document.getElementById(id);
+function make(parent,tag,caption,cls=''){
+ const n=document.createElement(tag);n.textContent=caption;n.className=cls;parent.append(n);return n
+}
+function route(platform,target,size,hash){
+ const area=make(el('routes'),'article','','card'),label=make(area,'div','','bar');
+ make(label,'h3',platform+'　'+target);make(label,'span',size+' 字节','chip');
+ for(const [title,file] of [['C 直接编译','Direct.o'],['编译器输出','Clang.s'],['重新组装 Clang.s','Clang.o'],['从 Direct.o 恢复','Code.s'],['重新组装 Code.s','Again.o'],['带偏移的指令清单','Listing.txt']]){
+  const kv=make(area,'div','','kv');make(kv,'span',title);make(kv,'a',file+' ↗','tok').href='Proof-Code/With/'+platform+'/'+file
+ }
+ make(area,'code','SHA-256  '+hash,'digest')
+}
+route('Windows','COFF','3,076','07b616d4cc35c08494de8865763daf2ef15eb8bd71a2477e1d2ae85becf57646');
+route('Linux','ELF64','2,976','27740616032375cf9fc3860150643d7d622504fc1302959695b0f20ae8b6237e');
+function table(s){return new Map(s.trim().split('\n').slice(0,-1).map(x=>{const p=x.split('\t');return [p[1].slice(9),p]}))}
+const plain=table(data.strict),extra=table(data.experimental);
+let current='same',mode=false,win=true;
+const ids=['same','refl','first','second','ext','swap','wrap','reuse','composed','other','mixed','Pretend.shadow'];
+const statements=data.source.split('\n');
+for(const id of ids){const b=make(el('choices'),'button',id);b.onclick=()=>{current=id;show()}}
+function active(n,v){el(n).setAttribute('aria-pressed',String(v))}
+function show(){
+ const id=current,rec=(mode?extra:plain).get(id),strict=rec[0]==='checked',px=rec[0]==='conditional-propext';
+ for(const b of el('choices').children)b.setAttribute('aria-pressed',String(b.textContent===id));
+ active('conditional',mode);active('strict',!mode);active('linux',!win);active('windows',win);
+ el('name').textContent='ExtProof.'+id;
+ const i=statements.findIndex(v=>v.startsWith('theorem '+id.split('.').pop()+' '));
+ let body=statements[i];for(let j=i+1;j<statements.length&&statements[j].startsWith(' ');j++)body+='\n'+statements[j];
+ el('proofCode').textContent=body;
+ el('decision').textContent=strict?'严格通过':px?'依赖 propext':'未支持';
+ el('decision').className='chip'+(strict?'':px?' alt':' off');
+ el('reason').textContent=strict?'证明项通过严格检查，不需要额外启用 propext。':px?'核对了 propext 的声明、类型与依赖，并在这一前提下检查了证明项。结论仍然依赖公理。':
+ rec[4]==='propext'?'证明用到了 propext。可切换到允许这一公理的模式，再看结果。':'还依赖 '+rec[4]+'。额外的公理不在允许范围内。';
+ const flag=mode?'--with-propext':'--explain';
+ el('cmd').textContent=win?'set "LEAN_PATH=%CD%\\Examples"\nWindows\\lean-v5-check.exe '+flag+' Examples\\ExtProof.olean ExtProof.'+id+' --lean-path':
+ 'LEAN_PATH="$PWD/Examples" Linux/lean-v5-check '+flag+' Examples/ExtProof.olean ExtProof.'+id+' --lean-path';
+ el('exit').textContent='这次按名查询的退出码为 '+(strict?'0':px?'4':'1')+'。'+(win?'请使用 cmd.exe。':'请在解压目录运行。');
+}
+el('strict').onclick=()=>{mode=false;show()};el('conditional').onclick=()=>{mode=true;show()};
+el('windows').onclick=()=>{win=true;show()};el('linux').onclick=()=>{win=false;show()};show();
+const number=k=>k.toLocaleString('en-US'),size=10;
+for(const [key,count]of [['全库记录',Object.values(data.counts).reduce((a,b)=>a+b,0)],['严格通过',data.counts.checked],['依赖 propext',data.rows.length],['未支持',data.counts.unsupported]]){
+ const frame=make(el('totals'),'div','',key==='依赖 propext'?'change':'');make(frame,'small',key);make(frame,'b',number(count))
+}
+let page=0,results=data.rows;
+function search(){
+ const scope=el('scope').value,phase=el('phase').value,needle=el('search').value.toLowerCase().trim();
+ results=data.rows.filter(([m,n,p])=>(!scope||m===scope||m.startsWith(scope+'.'))&&(!phase||phase===p)&&(!needle||m.toLowerCase().includes(needle)||n.toLowerCase().includes(needle)));
+ page=0;render()
+}
+function render(){
+ const box=el('matches'),start=page*size;box.textContent='';
+ for(const [m,name,phase] of results.slice(start,start+size)){
+   const row=make(box,'div','','item');make(row,'b',name);make(row,'span',m);make(row,'small',phase==='proof'?'证明':'类型')
+ }
+ el('result').textContent=results.length?'第 '+number(start+1)+' – '+number(Math.min(results.length,start+size))+' 条，共 '+number(results.length)+' 条':'未找到匹配项，请缩短关键词或调整筛选条件。';
+ el('back').disabled=!page;el('forward').disabled=start+size>=results.length
+}
+el('back').onclick=()=>{if(page>0){page--;render()}};el('forward').onclick=()=>{if((page+1)*size<results.length){page++;render()}};
+el('search').oninput=search;el('scope').onchange=search;el('phase').onchange=search;search()
+</script>
+</body></html>

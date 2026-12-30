@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百三十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百三十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 138 阶段 · 分开核对证明依赖与运行时代码
+
+[同一命题的两种证明](tests/v5/PROPEXT.md)比较了只改动一行证明的两份源码。官方 Lean 给出不同的公理报告，两个版本生成的 C 却相同。Windows 和 Linux 各自的三条目标文件路线均逐字节一致。独立包可运行脚本复验，也可在 Index.html 中搜索有条件通过的记录。
+
+[手写检查器](lean4/cache-propext.inc)只在指定 `--with-propext` 时引入命题外延性的前提。全部 585,804 条记录中保留 15,077 条严格通过，另有 12,591 条依赖这一前提，558,136 条仍未支持。两类成功记录的公理依赖均已用官方 Lean 另行核对。
 
 ## 第 137 阶段 · Windows 离线套件
 

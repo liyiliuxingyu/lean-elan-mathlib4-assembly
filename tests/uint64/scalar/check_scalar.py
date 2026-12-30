@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Small independent integer model and boundary tests for lean-c-scalar."""
 from pathlib import Path
+from itertools import chain as concatenate
 import argparse
 import subprocess
 
@@ -224,17 +225,22 @@ def good():
                       widths, 16, "lp_y")), [((9, M, M, 1, 2, 6), 7), ((0, 0, 1, 2, 3, 7), 6)]
 
 
-def check(tool, driver, root):
+def check(tool, driver, root, flow=False):
+    bad, examples = invalid_inputs(), good()
+    if flow:
+        from check_flow import invalid_joins, valid_joins
+        bad = concatenate(bad, invalid_joins())
+        examples = concatenate(examples, valid_joins())
     root.mkdir()
     def run(*args, **kw):
         return call(*args, cwd=root, **kw)
-    require(b"lean-c-scalar" in run(tool, "--help"), "help")
+    require((b"lean-c-flow" if flow else b"lean-c-scalar") in run(tool, "--help"), "help")
     before = source(unit())
     code = run(tool, "--asm", "l_fn", "-", data=before)
     for data in (before, b"\xef\xbb\xbf"+before, before.replace(b"\n", b"\r\n"),
                  source(unit(), extra='const char *str = "#\\"more";\n')):
         require(run(tool, "--asm", "l_fn", "-", data=data) == code, "line endings")
-    for i, data in enumerate(invalid_inputs(), 1):
+    for i, data in enumerate(bad, 1):
         for mode in ["--object", "--program"] if i % 8 == 1 else ["--object"]:
             try:
                 run(tool, mode, "l_fn", "-", "Rejected", data=data, rc=1)
@@ -251,7 +257,7 @@ def check(tool, driver, root):
         require((root/"Existing").read_bytes() == b"do not replace", mode)
     print(f"PASS - {i} invalid inputs, bad names, no overwrite, BOM and CRLF", flush=True)
     cases = 0
-    for j, (data, vectors) in enumerate(good(), 1):
+    for j, (data, vectors) in enumerate(examples, 1):
         folder = root/str(j)
         folder.mkdir()
         (folder/"Input.c").write_bytes(data)
@@ -285,5 +291,6 @@ if __name__ == "__main__":
     parser.add_argument("compiler", type=Path)
     parser.add_argument("lean", type=Path)
     parser.add_argument("--out", required=True, type=Path, help="a new folder")
+    parser.add_argument("--flow", action="store_true", help="exercise a lean-c-flow build")
     a = parser.parse_args()
-    check(a.compiler.resolve(strict=True), a.lean.resolve(strict=True), a.out.absolute())
+    check(a.compiler.resolve(strict=True), a.lean.resolve(strict=True), a.out.absolute(), a.flow)

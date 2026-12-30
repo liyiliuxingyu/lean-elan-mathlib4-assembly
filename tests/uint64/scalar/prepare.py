@@ -19,8 +19,17 @@ def prepare(a):
     work = a.out.absolute()
     work.mkdir()
     ref = work/"Reference"
-    key = "Mathlib/Data/UInt."
-    (ref/"Mathlib/Data").mkdir(parents=True)
+    if a.adder:
+        from adder.adder_page import answers
+        key = "Mathlib/Data/Bool/Basic."
+        pin = "a2c879c2ca1aba6a55a6729d75e44a69bb9736f1fdea9c025b9e7108d441aece"
+        origin = HERE/"adder"
+    else:
+        key = "Mathlib/Data/UInt."
+        pin = "effe044995eb7c08e4350e8e2201e0f20f046aedd49cbbda75dae5b773d108e6"
+        origin = HERE
+        answers = vectors
+    (ref/key).parent.mkdir(parents=True)
     bld = a.full.resolve()/"Lean-Builder"
     sdk = bld.parent/"Lean-4.39"
     cc = bld/"llvm/bin/clang.exe"
@@ -37,19 +46,19 @@ def prepare(a):
                               stdin=subprocess.DEVNULL, check=True).stdout
     require(call(ref, lean, "--githash").strip() == PIN, "different Lean")
     source = a.source.read_bytes()
-    require(sha256(source).hexdigest() == "effe044995eb7c08e4350e8e2201e0f20f046aedd49cbbda75dae5b773d108e6",
+    require(sha256(source).hexdigest() == pin,
             "source bytes differ, including line endings")
     (ref/(key+"lean")).write_bytes(source)
     for filename in ("Compile.json", "Oracle.lean"):
-        (ref/filename).write_bytes((HERE/filename).read_text(encoding="utf-8").encode())
+        (ref/filename).write_bytes((origin/filename).read_text(encoding="utf-8").encode())
     call(ref, lean, "-j1", "--root=.", "--setup=Compile.json", "-o", key+"olean",
          "-i", key+"ilean", "-c", key+"c", key+"lean")
     for suffix in ("olean", "olean.server", "olean.private", "ilean", "ir", "ir.sig"):
         require((ref/(key+suffix)).read_bytes() == (sdk/"lib/lean"/(key+suffix)).read_bytes(), suffix)
     rows = call(ref, lean, "-j1", "--run", "Oracle.lean").replace(b"\r\n", b"\n")
-    require(rows == b"".join(vectors()), "different reference")
+    require(rows == b"".join(answers()), "different reference")
     (ref/"Expected.txt").write_bytes(rows)
-    print("PASS - measured 256 rows with the same Lean import files")
+    print("PASS - measured", len(rows.splitlines()), "rows with the same Lean import files")
     for platform, target in [("Windows", "x86_64-w64-windows-gnu"), ("Linux", "x86_64-unknown-linux-gnu")]:
         folder = work/"Module"/platform
         folder.mkdir(parents=True)
@@ -74,7 +83,13 @@ def prepare(a):
             call(folder, elf, "Code.s", "Again.o")
         refobj = bld.parent/"Mathlib.Data.UInt"/platform/"Module.o"
         raw = (folder/"Direct.o").read_bytes()
-        require(raw == refobj.read_bytes() == (folder/"Again.o").read_bytes() == (folder/"Clang.o").read_bytes(),
+        if a.adder:
+            fingerprints = {"Windows": "d340a77157a120e62540116615d275c8a62b924072b7873532d4ea5703597b4c",
+                            "Linux": "43a054aa97f1e3e694d40bb3df1cf057a7dffadd214ee3b04ebc420c9e8dd850"}
+            require(sha256(raw).hexdigest() == fingerprints[platform], platform)
+        else:
+            require(raw == refobj.read_bytes(), platform)
+        require(raw == (folder/"Again.o").read_bytes() == (folder/"Clang.o").read_bytes(),
                 platform)
         print(platform, len(raw), sha256(raw).hexdigest())
 
@@ -83,4 +98,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for flag in ("full", "tools", "source", "out"):
         parser.add_argument("--"+flag, required=True, type=Path)
+    parser.add_argument("--adder", action="store_true", help="use Mathlib.Data.Bool.Basic")
     prepare(parser.parse_args())

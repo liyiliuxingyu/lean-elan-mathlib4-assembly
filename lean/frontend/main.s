@@ -18,6 +18,15 @@ digits: .skip 32
 .ifdef U64_COMPILER
 .ifdef U64_FROM_C
 .ifdef C_SCALAR
+.ifdef C_FLOW
+usage:
+    .ascii "Usage: lean-c-flow --asm NAME INPUT.c\n"
+    .ascii "       lean-c-flow --object NAME INPUT.c OUTPUT.o\n"
+    .ascii "       lean-c-flow --program NAME INPUT.c OUTPUT\n"
+    .asciz "Use - for stdin or redirected output. Read a scalar export with local joins in Lean-generated C.\n"
+io_msg: .asciz "lean-c-flow: input error\n"
+prefix: .asciz "lean-c-flow:"
+.else
 usage:
     .ascii "Usage: lean-c-scalar --asm NAME INPUT.c\n"
     .ascii "       lean-c-scalar --object NAME INPUT.c OUTPUT.o\n"
@@ -25,6 +34,7 @@ usage:
     .asciz "Use - for stdin or redirected output. Read a supported scalar export in Lean-generated C.\n"
 io_msg: .asciz "lean-c-scalar: input error\n"
 prefix: .asciz "lean-c-scalar:"
+.endif
 .else
 usage:
     .ascii "Usage: lean-c-u64 --asm l_name INPUT.c\n"

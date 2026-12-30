@@ -26,15 +26,16 @@ def gnu_link(folder, prefix, output, *units):
     audit.inspect(output.read_bytes())
 
 
-def build(folder, prefix, tools, compiler, source):
-    require(digest(source) == C_HASH, source)
+def build(folder, prefix, tools, compiler, source, *, exports=NAMES, symbol=example,
+          pinned=C_HASH, entry=HERE/"Entry.s", program="Byte-Table", record="TABLE"):
+    require(digest(source) == pinned, source)
     folder.mkdir(parents=True)
     src, rebuilt = folder/"Sources", folder/"Native"
     src.mkdir()
     rebuilt.mkdir()
     units, records = [], []
     for k, file in [("linker", ROOT/"windows/lean-link.s"), ("sha256", ROOT/"mathlib4/sha256.s"),
-                    ("entry", HERE/"Entry.s")]:
+                    ("entry", entry)]:
         flags = ["--defsym", "WIN64=1"]
         if k == "linker":
             flags += ["--defsym", "SCALAR_LINK=1"]
@@ -61,19 +62,19 @@ def build(folder, prefix, tools, compiler, source):
     require(link.read_bytes() == linker.read_bytes(), link)
     (src/"IMAGE.txt").write_bytes((digest(link)+"\n").encode())
     groups, aliases = [], []
-    for k in NAMES:
+    for k in exports:
         obj, renamed = folder/(k+".o"), folder/(k+"-gnu.o")
-        run(compiler, "--object", example(k), source, obj)
+        run(compiler, "--object", symbol(k), source, obj)
         run(prefix+"objcopy", "--redefine-sym", "lean_u64_eval="+k+"_lean_u64_eval", obj, renamed)
         aliases.append(renamed)
         groups += ["--group", k, obj, "--end"]
-    output = folder/"Byte-Table.exe"
+    output = folder/(program+".exe")
     gnu_link(folder, prefix, output, units[2], *aliases)
     run(link, "--expect", digest(output), "win_start", rebuilt/output.name,
         rebuilt/"entry.o", *groups)
     require(output.read_bytes() == (rebuilt/output.name).read_bytes(), output)
-    (src/"TABLE.txt").write_bytes((digest(output)+"\n").encode())
-    print("PASS - scalar linker", digest(linker), "table", digest(output))
+    (src/(record+".txt")).write_bytes((digest(output)+"\n").encode())
+    print("PASS - scalar linker", digest(linker), program, digest(output))
 
 
 if __name__ == "__main__":

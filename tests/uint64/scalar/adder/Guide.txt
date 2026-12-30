@@ -1,0 +1,40 @@
+LeanAsm · 用 Mathlib 的两个布尔函数做八位加法
+第 122 阶段  |  Windows x64 和 Linux x86-64  |  离线实验
+
+先完整解压到一个可写目录。在现代浏览器中打开 Demo.html，点击 A、B 的数字即可逐位翻转。黄色表示该位向左输出了进位。切换平台或函数，可对照 Lean、C、完整模块的机器码与不同来源的汇编。页面内嵌了 Lean 的全部结果，实际运行请用下面的程序。
+
+一、运行加法器
+
+在解压后的 LeanAsm-Add8 目录中运行
+
+  Windows\Add8.exe 255 1
+  Windows\Add8.exe 255 255 1
+  Windows\Add8.exe
+
+Linux 分别使用 ./Linux/add8 255 1、./Linux/add8 255 255 1、./Linux/add8。解压未保留执行位时先运行 chmod +x Linux/*。
+
+前两个参数是 0 到 255 的十进制数，每项 1 至 3 位。第三个参数是输入进位 0 或 1，省略时取 0。输出用空格隔开，第一项是低八位，第二项是输出进位。因此上面两例依次返回 0 1 和 255 1，完整的和分别为 256 和 511。程序没有参数时遍历全部 131072 种输入组合，成功时显示 PASS。参数 --all 可输出所有行，与 Expected.txt 的顺序相同，外层为 A，中层为 B，内层为输入进位。退出码 2 表示参数错误，3 表示计算或写出结果时发生错误。
+
+二、重新生成目标文件和程序
+
+Windows 双击 Win7-Test.cmd。每次会在当前文件夹建立一个新的 Check- 目录，重建手写 C 读取器和链接器，从 input.c 单独编译 Bool.xor3 和 Bool.carry，并将两个目标文件接到入口上。自测还会往返编译目标文件，核对程序字节，运行全部输入，并确认错误参数、不支持的导出和缺少函数的链接会失败。保存 Report.txt 可用于反馈。便携测试无需安装 Lean、Python、GNU 工具链或 Visual C++。
+
+本包的 Windows 程序以 x64 为目标。本机验证使用 Windows 11。Windows 7 x64 目前只有静态兼容检查与上述目标机自测流程，尚未在该系统运行。不要把现代浏览器或完整开发工具链当作这项兼容检查的一部分。
+
+Linux 在包内运行 sh Test-Add8.sh。需要标准 shell、基础文件工具和允许执行的可写目录。程序是无动态依赖的 x86-64 ELF。手写链接器以原始的两个目标文件为输入，其输出与 GNU ld 对照程序逐字节相同。
+
+三、从 Lean 文件开始
+
+现代 Windows 如已解压第 119 阶段完整版，在本包根目录打开命令提示符，替换下一行的示例路径。
+
+  Full.cmd "D:\Full-119\LeanAsm"
+
+Full.cmd 会在新的 Full- 目录内编译 Mathlib\Data\Bool\Basic.lean。用配套 Lean 4.39 检查六份 Lean 输出和 C 文件，运行 Oracle.lean，再从新 C 重建 Windows COFF 与 Linux ELF 两个完整模块。每个平台分别核对 Direct.o、编译器生成的 Clang.s 重新组装出的对象和本项目恢复的 Code.s 重新组装出的对象。最后再从这份 C 重新生成 Windows 的两个独立函数并链接执行。Linux 目标文件在此步骤只重建和比对，Linux 程序另在 Linux 上运行。
+
+四、核对结果的含义
+
+Oracle.lean 对 Bool.xor3 和 Bool.carry 证明一位加法等式，并归纳到任意位宽。它还通过 Lean 逐位计算全部八位输入。Entry.s 从最低位开始，逐次把相同的三个输入位传给两个 Mathlib 函数，累计低位和并传递进位。CPU 的整数字节相加只用于独立核对。交换两个目标文件会导致自检失败。
+
+Module 下是原始 Lean C 经 Clang 编译的完整模块。Selected 下是 lean-c-flow 汇编编译器单独生成的两个标量函数，使用零扩展的 64 位接口。两个实现的指令序列可以不同，核对的是执行结果。Reference.s 用于开发时把原模块的机器指令接回同一入口。编译器只接受限定的 Lean 输出模式，输入须来自可信本地文件。
+
+许可见 LICENSE 和 Mathlib-LICENSE。SHA256SUMS.txt 包括除自身以外的全部发行文件。

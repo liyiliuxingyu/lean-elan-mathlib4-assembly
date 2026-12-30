@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百二十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百二十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 122 阶段 · 把 Mathlib 的异或与进位编成八位加法器
+
+[八位加法器](lean4/FLOW.md)从 Lean 输出的 C 中分别编译 `Bool.xor3` 和 `Bool.carry`，再把两个目标文件与汇编入口链接。Windows 和 Linux 上的 131,072 组结果都与 Lean 一致。输入 `255 1` 得到 `0 1`，分别表示低八位与进位。包内的 `Demo.html` 可以逐位翻转输入并查看机器码。
+
+新增局部跳转支持。固定样本从 193 项增加到 200 项，剩下 16 项按预期拒绝。两个平台各与原 C 函数体做了 106,515,995 次比较。详见[支持范围与复现步骤](lean4/FLOW.md#局部跳转的范围)。
 
 ## 第 121 阶段 · 从真实 Mathlib 函数生成独立程序
 

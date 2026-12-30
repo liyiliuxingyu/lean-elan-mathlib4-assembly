@@ -20,10 +20,31 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
-def inventory():
+FLOW = {
+    "lp_mathlib_Mathlib_CrossRef_stacksTagFn___lam__0": "0",
+    "lp_mathlib_Mathlib_CrossRef_lmfdbIdFn___lam__0": "0",
+    "lp_mathlib_instDecidableXor___redArg": "0",
+    "lp_mathlib_Bool_xor3": "3",
+    "lp_mathlib_Bool_carry": "2",
+    "lp_batteries_Char_beqCaseInsensitiveAsciiOnly": "0",
+    "lp_batteries_Char_cmpCaseInsensitiveAsciiOnly": "2",
+}
+
+
+def inventory(flow=False):
     data = (HERE/"LIBRARY.tsv").read_bytes().replace(b"\r\n", b"\n")
     require(digest(data) == PIN, "different test manifest")
-    return list(csv.DictReader(io.StringIO(data.decode("ascii")), delimiter="\t"))
+    rows = list(csv.DictReader(io.StringIO(data.decode("ascii")), delimiter="\t"))
+    if flow:
+        found = set()
+        for row in rows:
+            name = row["name"]
+            if name in FLOW:
+                require(name not in found and row["status"] == "unsupported", name)
+                row.update(status="checked", example_output=FLOW[name])
+                found.add(name)
+        require(found == set(FLOW), "missing joins")
+    return rows
 
 
 def source(row, roots, cache):
@@ -95,8 +116,8 @@ def compile_one(row, src, work, tool, driver):
     return True
 
 
-def validate(work, tool, driver, roots):
-    rows = inventory()
+def validate(work, tool, driver, roots, flow=False):
+    rows = inventory(flow)
     cache = {}
     checked = []
     for i, row in enumerate(rows):
@@ -109,11 +130,14 @@ def validate(work, tool, driver, roots):
             print(i+1, "of", len(rows), flush=True)
     modules = {r["module"] for r in checked}
     mathlib = [r for r in checked if r["module"].startswith("Mathlib.")]
-    require(len(rows) == 216 and len(cache) == 86 and len(checked) == 193 and len(modules) == 78,
+    limits = (200, 79, 153, 60, 106515995) if flow else (193, 78, 148, 59, 72633883)
+    n, m, math, total, comparisons = limits
+    require(len(rows) == 216 and len(cache) == 86 and len(checked) == n and len(modules) == m,
             "wrong census")
-    require(len(mathlib) == 148 and len({v["module"] for v in mathlib}) == 59, "wrong Mathlib census")
-    print("PASS - 193 of 216 scalar exports, 78 modules, 23 unsupported, both round trips")
-    print("Mathlib namespace:", len(mathlib), "exports in 59 modules")
+    require(len(mathlib) == math and len({v["module"] for v in mathlib}) == total, "wrong Mathlib census")
+    require(counts(checked) == f"{n}\n{comparisons}\n".encode(), "incorrect number of comparisons")
+    print(f"PASS - {n} of 216 scalar exports, {m} modules, {216-n} unsupported, both round trips")
+    print(f"Mathlib namespace: {math} exports in {total} modules")
     (work/"Selected.c").write_bytes(selected(checked))
     (work/"Harness.c").write_bytes(harness(checked))
     return checked
@@ -136,7 +160,7 @@ def main(a):
     work = a.out.resolve()
     work.mkdir()
     rows = validate(work, a.tool.resolve(strict=True), a.lean.resolve(strict=True),
-                    [p.resolve(strict=True) for p in a.ir])
+                    [p.resolve(strict=True) for p in a.ir], a.flow)
     if a.cc:
         flags = [a.cc, "-O2", "-fno-ident", "-I", a.include.resolve(strict=True)]
         run(work, [*flags, "-c", "Selected.c", "-o", "Selected.o"])
@@ -150,7 +174,8 @@ def main(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("tool", type=Path, help="lean-c-scalar")
+    p.add_argument("tool", type=Path, help="lean-c-scalar or lean-c-flow")
+    p.add_argument("--flow", action="store_true", help="require the seven additional local-join functions")
     p.add_argument("lean", type=Path, help="assembly driver")
     p.add_argument("--ir", type=Path, action="append", required=True, help="one or more trusted Lake build/ir roots")
     p.add_argument("--out", type=Path, required=True, help="new directory for all object files")

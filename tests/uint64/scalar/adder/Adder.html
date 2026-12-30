@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>LeanAsm · 八位加法器</title>
+<style>
+:root{--ink:#122f32;--dim:#486568;--green:#006654;--bg:#eff3ef;--line:#cadaD5;--mint:#ceefe0;--gold:#ffd678;--rust:#96440b;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1168px;margin:auto;padding:0 32px}
+header,footer,.between,.bank,.tag,.inline,.switch,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.between{justify-content:space-between}
+header{padding:21px 0 18px;border-bottom:1px solid var(--line);font:700 14px var(--mono);letter-spacing:.03em}
+.brand{font-size:19px;gap:9px;display:flex;align-items:center}
+.brand:before{content:"";display:inline-block;width:21px;height:21px;border-radius:4px;background:linear-gradient(135deg,var(--green) 0 43%,transparent 43% 55%,var(--rust) 55% 100%)}
+a{color:var(--green);text-underline-offset:3px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4.4vw,47px);line-height:1.28;letter-spacing:-.045em}
+h2{font-size:22px;letter-spacing:-.02em}
+h3{font-size:16px}
+.lead{margin:28px 0 21px;align-items:flex-end}
+p,.small{color:var(--dim);font-size:14px}
+.tag{font:700 13px var(--mono);color:var(--green)}
+.tag:before{content:"";width:8px;height:8px;border-radius:50%;background:#098467}
+.lead p{margin-top:8px}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);padding:7px 14px;border-radius:8px;background:#fff;cursor:pointer;line-height:1.4;font-size:14px;font-weight:600}
+button:hover{border-color:var(--green);background:#f3fdfa}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #0f84bb;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{border:1px solid var(--line);background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 4px 9px #0b443304}
+.calculator{display:grid;grid-template-columns:310px minmax(0,1fr)}
+.inputs{background:var(--ink);color:white;padding:22px 24px}
+.inputs h2{font-size:17px}
+.inputs button,.inputs input{color:white;background:#214446;border-color:#587475}
+.inputs .inputrow{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:0 12px;align-items:center;margin-top:14px;font-size:14px}
+.inputs input[type=number]{grid-column:2;grid-row:1/3;width:100%;padding:9px;border:1px solid #799090;font:700 23px var(--mono);text-align:center;border-radius:9px}
+.inputs input[type=range]{grid-column:1;width:100%;margin:6px 0;accent-color:#83e4bb}
+.inputs input:invalid,.inputs input[aria-invalid=true]{border-color:#ffb398;background:#72361d}
+.carry{margin:16px 0;border-bottom:1px solid #456265;padding-bottom:16px}
+.inputs button{font:600 14px var(--mono);padding:7px 12px}
+.inputs button:hover{background:#356366}
+.inputs button[aria-pressed=true]{background:var(--gold);color:#472b00;border-color:var(--gold)}
+.inputs .tag{color:#b5eddd}
+.inputs .tag:before{background:#9be0c4}
+.inputs .small{color:#c7ddd4}
+#warning{color:#ffce91;font-size:14px;line-height:1.5}
+#warning:not(:empty){margin:8px 0}
+#samples{gap:6px;margin-top:9px}
+#samples button{padding:7px 9px}
+.work{min-width:0;padding:20px 26px}
+.actual{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#equation{font:700 clamp(22px,3.1vw,32px)/1.3 var(--mono);letter-spacing:-.05em}
+#answer{background:var(--mint);color:#005042;border-radius:6px;padding:4px 9px;font:700 17px var(--mono)}
+.board{display:grid;grid-template-columns:54px repeat(8,minmax(0,1fr));gap:5px 7px;margin:15px 0 12px;align-items:center}
+.board>*{text-align:center;min-width:0}
+.board .legend{text-align:left;color:var(--dim);font-size:13px;font-weight:600}
+.board .head{font:600 12px var(--mono);color:var(--dim)}
+.board button,.board .cell{font:700 19px/1 var(--mono);padding:10px 1px;border-radius:7px}
+.board button[aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.board button[aria-pressed=true]:hover{background:#004233}
+.board .carryCell{background:#f6f3ec;color:#776750;font-size:14px}
+.board .carryCell.hot{background:var(--gold);color:#583603}
+.board .selected{outline:2px solid #af5008;outline-offset:1px}
+.board .result{background:#f0f6f2;color:#51726f}
+.board .result.one{background:var(--mint);color:#064b3a}
+.legend-note{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+#detail{margin-top:12px;padding:10px 12px;border-radius:8px;background:#f9f5eb;color:#623c0d;line-height:1.6}
+#detail b{font-family:var(--mono)}
+.cli{background:#e3ece6;border:1px solid var(--line);border-radius:12px;padding:11px 16px;margin:14px 0 28px;font-size:13px}
+code{font:600 14px/1.45 var(--mono);overflow-wrap:anywhere}
+.cli code{color:#004539}.cli .switch{margin-left:auto}
+.switch{gap:4px}.switch button{font-size:13px;padding:6px 11px}
+.tabs{gap:5px}.tabs button{padding:6px 10px;font-size:13px}
+.section{margin-bottom:12px;gap:8px}
+.source{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr)}
+.source>div{padding:18px;min-width:0}
+.source>div+div{border-left:1px solid var(--line)}
+pre{white-space:pre;overflow:auto;margin:8px 0 0;max-height:320px;font:13px/1.54 var(--mono);tab-size:4;border-radius:9px;background:#f1f6f4;padding:13px}
+#lean{margin-bottom:14px;color:#074e40;white-space:pre-wrap;overflow-wrap:anywhere}
+#c{height:250px}
+#asm{color:#d4efe5;background:#102d32;padding:16px;height:325px;max-height:none}
+#asm .bytes{color:#ffc563}#asm .address{color:#97cacc}
+#note{font-size:13px;margin-top:10px;min-height:20px}
+#stat{font:700 12px var(--mono);color:var(--dim);margin:9px 0 0}
+details{margin:14px 0 0;padding:14px 18px}
+summary{font-weight:650;cursor:pointer}
+details p{margin:7px 0}
+details pre{max-height:none}
+.hash{font:13px/1.75 var(--mono);word-break:break-all;margin-top:6px}
+footer{font-size:13px;padding:22px 0 30px;color:var(--dim)}
+@media(max-width:950px){main{padding:0 18px}.calculator{grid-template-columns:250px minmax(0,1fr)}.inputs,.work{padding:18px}.board{gap:5px;grid-template-columns:38px repeat(8,minmax(0,1fr))}.actual{gap:6px}.source{grid-template-columns:1fr}.source>div+div{border:0;border-top:1px solid var(--line)}}
+@media(max-width:735px){main{padding:0 12px}.calculator{grid-template-columns:1fr}.inputs{padding:17px}.inputs .inputrow{grid-template-columns:1fr 76px;margin-top:11px}.carry{margin:12px 0;padding-bottom:11px}.inputs input[type=number]{font-size:20px}.lead{margin:19px 0 14px}.work,.source>div{padding:14px}header{padding:14px 0;font-size:12px}.brand{font-size:16px}.board{gap:6px 4px}.board .legend{font-size:12px}.board button,.board .cell{font-size:16px;padding:10px 0}.board .carryCell{font-size:13px}.cli .switch{margin:0}.tabs button{padding:5px 8px}#asm{height:250px}.card{border-radius:13px}}
+@media(max-width:400px){.board{grid-template-columns:32px repeat(8,minmax(0,1fr));column-gap:3px}.board .head{font-size:10px}.board .carryCell{font-size:12px}.work{padding:12px 9px}.source>div{padding:13px 10px}.inline{gap:6px}.inputs{padding:14px}.lead p{font-size:13px}.tag{font-size:12px}h2{font-size:20px}}
+</style>
+</head>
+<body><main>
+<header><span class="brand">LeanAsm</span><span>122 &nbsp;/&nbsp; Mathlib.Data.Bool.Basic</span></header>
+<section class="lead between">
+<div><h1>进位是怎么传过去的？</h1><p>改一个输入位，看看进位如何从右向左传到最高位。再看同一函数对应的机器指令。</p></div>
+<span class="tag">131,072 组结果已核对</span>
+</section>
+<section class="card calculator" aria-label="八位逐位加法">
+<div class="inputs">
+<div class="between"><h2>输入两个字节</h2><span class="tag">0 – 255</span></div>
+<div class="inputrow"><label for="x">加数 A</label><input id="x" type="number" min="0" max="255" required step="1" value="255"><input type="range" min="0" max="255" value="255" id="xr" aria-label="滑动调整 A"></div>
+<div class="inputrow"><label for="y">加数 B</label><input id="y" type="number" min="0" max="255" required step="1" value="1"><input type="range" min="0" max="255" value="1" id="yr" aria-label="滑动调整 B"></div>
+<div class="between carry">输入进位<div class="switch" id="cin"><button type="button" aria-pressed="true">0</button><button type="button" aria-pressed="false">1</button></div></div>
+<div id="warning" role="alert"></div>
+<div class="small">试一组输入</div>
+<div id="samples" class="actions"></div>
+</div>
+<div class="work">
+<div class="between"><div id="equation" aria-live="polite"></div><div class="actual"><span class="small">低八位 / 进位</span><span id="answer"></span></div></div>
+<div class="board" id="board" aria-label="按位计算结果"></div>
+<div class="legend-note"><span>点击 A、B 的数字可翻转该位</span><span>← 点进位格查看每一步，黄色代表 1</span></div>
+<div id="detail" aria-live="polite"></div>
+</div>
+</section>
+<div class="cli between"><span>在包目录运行</span><code id="command"></code><div class="switch"><button id="win">Windows x64</button><button id="lin">Linux x86-64</button></div></div>
+<section>
+<div class="section between">
+<h2>从 Lean 定义到指令</h2>
+<div class="switch" id="choose"><button>求和位 · xor3</button><button>进位 · carry</button></div>
+</div>
+<div class="card source">
+<div>
+<h3>Mathlib 源码</h3><pre id="lean" tabindex="0"></pre>
+<div class="between"><h3>Lean 生成的 C</h3><a href="input.c">完整文件</a></div><pre id="c" tabindex="0"></pre>
+</div>
+<div>
+<div id="tabs" class="tabs"><button>机器码</button><button>Clang 汇编</button><button>恢复的汇编</button><button>手写编译器输出</button></div>
+<div id="stat"></div>
+<pre id="asm" tabindex="0"></pre><p id="note"></p>
+</div>
+</div>
+</section>
+<details class="card"><summary>为什么每一位都算对了？查看 Lean 证明</summary>
+<p>最低位的和加上两倍进位，等于三个输入位之和。对位数做归纳，就能把这一条等式推广到任意位宽。这里的证明针对 Lean 函数，机器程序另以八位输入穷举验证。</p>
+<pre id="proof" tabindex="0"></pre>
+</details>
+<details class="card"><summary>结果来源与文件校验</summary>
+<p>页面离线读取内嵌的 Lean 输出。八位计算面板按一位真值表逐步计算，并与相同输入的完整输出比对。页面不会启动本机程序。Windows 可双击 Win7-Test.cmd 重新编译并验证，Linux 可运行 sh Test-Add8.sh。Windows 7 x64 仅作静态兼容性检查。</p>
+<div id="hashes" class="hash"></div>
+</details>
+<footer><span>LeanAsm · 第 122 阶段</span><span class="inline"><a href="Oracle.lean">Lean 证明</a><a href="Entry.s">加法器汇编</a><a href="README.txt">使用说明</a><a href="SHA256SUMS.txt">校验清单</a></span></footer>
+</main>
+<script>
+"use strict";
+const D=@@CHECKED@@;
+const answerData=atob(D.rows);
+const $=id=>document.getElementById(id);
+let a=255,b=1,ci=0,focus=0,fn=0,tab=0,target="Windows";
+function active(container,n){Array.from($(container).children).forEach((button,i)=>button.setAttribute("aria-pressed",String(n===i)))}
+function answer(x,y,c){
+ const i=((x*256+y)*2+c)*2;
+ return [answerData.charCodeAt(i),answerData.charCodeAt(i+1)];
+}
+function calculate(x,y,c){
+ const bits=[];
+ let total=0;
+ for(let i=0;i<8;i++){
+   const l=x>>i&1,r=y>>i&1;
+   const s=answer(l,r,c)[0];
+   const lo=s&1,co=s>>1;
+   bits.push([l,r,c,lo,co]);total+=lo<<i;c=co;
+ }
+ return {bits,lo:total,co:c};
+}
+function button(name,call){
+ const el=document.createElement("button");el.type="button";el.textContent=name;el.onclick=call;return el;
+}
+function layout(){
+ const board=$("board");
+ for(const [n,title] of ["位号","A","B","进位","和"].entries()){
+   const legend=document.createElement("span");legend.className="legend";legend.textContent=title;board.append(legend);
+   for(let i=7;i>=0;i--){
+     let el;
+     if(n===1||n===2)el=button("",()=>{focus=i;set(n===1?a^(1<<i):a,n===2?b^(1<<i):b,ci)});
+     else if(n===3)el=button("",()=>{focus=i;paint()});
+     else el=document.createElement("span");
+     el.id="b"+n+"-"+i;
+     if(n===0){el.className="head";el.textContent="b"+i}
+     board.append(el);
+   }
+ }
+}
+function set(x,y,c){
+ a=x;b=y;ci=c;
+ for(const [id,val] of [["x",x],["y",y]]){
+  $(id).value=val;$(id+"r").value=val;$(id).setAttribute("aria-invalid","false");
+ }
+ $("warning").textContent="";paint();
+}
+function paint(){
+ const r=calculate(a,b,ci);
+ const [lo,co]=answer(a,b,ci);
+ if(lo!==r.lo||co!==r.co||lo+256*co!==a+b+ci)throw Error("Unexpected result");
+ $("equation").textContent=a+" + "+b+" + "+ci+" = "+(lo+256*co);
+ $("answer").textContent=lo+" / "+co;active("cin",ci);
+ $("command").textContent=(target==="Windows"?".\\Windows\\Add8.exe":"./Linux/add8")+" "+a+" "+b+" "+ci;
+ for(let i=0;i<8;i++){
+  const bits=r.bits[i];
+  for(let n=1;n<=2;n++){
+   const el=$("b"+n+"-"+i);
+   el.textContent=bits[n-1];el.setAttribute("aria-pressed",String(bits[n-1]===1));
+   el.setAttribute("aria-label",(n===1?"A":"B")+" 的第 "+i+" 位，点击翻转");
+  }
+  let mark=$("b3-"+i);mark.className="cell carryCell"+(bits[4]?" hot":"")+(focus===i?" selected":"");
+  mark.textContent="←"+bits[4];mark.setAttribute("aria-label","第 "+i+" 位输出进位 "+bits[4]+"，查看步骤");
+  const result=$("b4-"+i);result.textContent=bits[3];result.className="cell result"+(bits[3]?" one":"");
+ }
+ const [l,v,inC,out,outC]=r.bits[focus];
+ $("detail").textContent="第 "+focus+" 位　"+l+" + "+v+" + "+inC+"（传入） = "+(l+v+inC)+"　→　写入 "+out+"，"+(focus<7?"向第 "+(focus+1)+" 位传":"最高位进位为")+" "+outC+"。";
+}
+function code(){
+ const f=D.functions[fn],block=f[target],obj=D[target];
+ active("choose",fn);active("tabs",tab);
+ $("win").setAttribute("aria-pressed",String(target==="Windows"));
+ $("lin").setAttribute("aria-pressed",String(target==="Linux"));
+ $("lean").textContent=f.lean;$("c").textContent=f.body;
+ const asm=$("asm");
+ asm.textContent="";
+ if(tab===0){
+   for(const [pos,hex,instruction] of block.listing){
+    const offset=document.createElement("span");offset.className="address";offset.textContent=pos+"  ";
+    const bytes=document.createElement("span");bytes.className="bytes";bytes.textContent=hex.padEnd(22);
+    asm.append(offset,bytes,instruction+"\n");
+   }
+ }else asm.textContent=[null,block.clang,block.code,block.scalar][tab];
+ asm.scrollTop=asm.scrollLeft=$("c").scrollTop=0;
+ const format=target==="Windows"?"COFF":"ELF";
+ $("stat").textContent=tab===3?target+" · lean-c-flow → lean_u64_eval":format+" · "+block.size+" 字节 · "+block.listing.length+" 条指令";
+ $("note").textContent=["依次显示 .o 文件偏移、原始字节及解码指令。偏移可在 Direct.o 中核对。","Clang 生成的 .s 保留编译器标签。再汇编后，完整目标文件与直接编译相同。","这是从 .o 恢复的函数片段。用完整 Code.s 重建，目标文件与原件逐字节相同。","项目的汇编编译器直接读取 C 函数，使用 64 位参数接口。它单独生成新的机器码。"][tab];
+ $("hashes").textContent="";
+ for(const [k,hash] of [["input.c",D.c],["Expected.txt",D.checked],[target+" · Direct.o",obj.hash],[target+" · Add8",obj.exe]]){
+   const line=document.createElement("div");line.textContent=k+"  "+hash;$("hashes").append(line);
+ }
+}
+layout();
+for(const [i,id] of ["x","y"].entries()){
+ $(id).oninput=()=>{
+  let ok=true;
+  for(const name of ["x","y"]){
+   const field=$(name);const valid=/^\d{1,3}$/.test(field.value)&&Number(field.value)<=255;
+   field.setAttribute("aria-invalid",String(!valid));ok=ok&&valid;
+  }
+  if(ok){
+   a=Number($("x").value);b=Number($("y").value);$("xr").value=a;$("yr").value=b;
+   $("warning").textContent="";paint();
+  }else $("warning").textContent="请输入 0 到 255 的整数。当前保留上次结果。";
+ };
+ $(id+"r").oninput=e=>set(i===0?Number(e.target.value):a,i===1?Number(e.target.value):b,ci);
+}
+for(const [n,x] of Array.from($("cin").children).entries())x.onclick=()=>set(a,b,n);
+for(const [x,y,c] of [[7,8,0],[255,1,0],[170,85,1],[255,255,1]]){
+ $("samples").append(button(x+"+"+y+(c?"+1":""),()=>{focus=0;set(x,y,c)}));
+}
+for(const [i,x] of Array.from($("choose").children).entries())x.onclick=()=>{fn=i;code()};
+for(const [i,x] of Array.from($("tabs").children).entries())x.onclick=()=>{tab=i;code()};
+$("win").onclick=()=>{target="Windows";paint();code()};
+$("lin").onclick=()=>{target="Linux";paint();code()};
+$("proof").textContent=D.oracle;
+set(a,b,ci);code();
+</script>
+</body></html>

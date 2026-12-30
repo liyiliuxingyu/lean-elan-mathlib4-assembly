@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Link the six original Windows code sections to an independent assembly adapter."""
+"""Link the original Windows code sections to an independent assembly adapter."""
 import argparse
 from pathlib import Path
 from struct import unpack_from
@@ -35,7 +35,14 @@ def sections(path):
 def verify(args):
     loc = args.out.absolute()
     loc.mkdir()
-    names = [".text$"+example(k) for k in GROUPS]
+    if args.adder:
+        from adder.adder_page import answers
+        from build_add8 import example as symbol, NAMES as exports
+        origin = HERE/"adder"
+    else:
+        origin = HERE
+        answers, symbol, exports = vectors, example, GROUPS
+    names = [".text$"+symbol(k) for k in exports]
     full = args.module.resolve(strict=True)
     head = args.driver.resolve(strict=True)
     raw = sections(full)
@@ -53,13 +60,13 @@ def verify(args):
         require(n == 0 and code.startswith(before) and len(padding) < 16 and not any(padding), k)
         print(k, len(before), "bytes,", len(padding), "padding")
     adapter = loc/"Reference.o"
-    call("as", "--64", "--defsym", "WIN64=1", "-o", adapter, HERE/"Reference.s", cwd=loc)
+    call("as", "--64", "--defsym", "WIN64=1", "-o", adapter, origin/"Reference.s", cwd=loc)
     exe = loc/"FromModule.exe"
     gnu_link(loc, "", exe, head, adapter, obj)
-    actual = call(exe, cwd=loc)
-    require(actual == b"".join(vectors()) == args.expected.read_bytes(), "different results")
+    actual = call(exe, *(["--all"] if args.adder else []), cwd=loc)
+    require(actual == b"".join(answers()) == args.expected.read_bytes(), "different results")
     (loc/"Actual.txt").write_bytes(actual)
-    print("PASS - original module vs. 1536 Lean results")
+    print("PASS - original module vs.", len(actual.splitlines()) if args.adder else 1536, "Lean results")
 
 
 if __name__ == "__main__":
@@ -67,4 +74,5 @@ if __name__ == "__main__":
     for key in ["module", "driver", "expected", "out"]:
         p.add_argument("--"+key, type=Path, required=True)
     p.add_argument("--objcopy", default="objcopy")
+    p.add_argument("--adder", action="store_true", help="use the two Bool exports")
     verify(p.parse_args())

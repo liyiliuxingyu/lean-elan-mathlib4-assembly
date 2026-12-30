@@ -1,0 +1,22 @@
+{
+ "dynlibs": [],
+ "importArts": {},
+ "isModule": true,
+ "name": "Mathlib.Data.Bool.Basic",
+ "options": {
+  "autoImplicit": false,
+  "doc.verso": true,
+  "doc.verso.suggestions": false,
+  "maxSynthPendingDepth": 3,
+  "pp.unicode.fun": true,
+  "weak.linter.allScriptsDocumented": true,
+  "weak.linter.checkInitImports": true,
+  "weak.linter.mathlibStandardSet": true,
+  "weak.linter.style.header": true,
+  "weak.linter.style.longFile": 1500,
+  "weak.linter.unnecessarySeqFocus": false,
+  "weak.linter.unreachableTactic": false
+ },
+ "package": "mathlib",
+ "plugins": []
+}

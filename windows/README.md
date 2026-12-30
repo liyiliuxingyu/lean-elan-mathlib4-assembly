@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 122 阶段增加[逐位加法器](../lean4/FLOW.md)。在 LeanAsm-Add8 包内运行 `Windows\Add8.exe 255 1` 或双击 `Win7-Test.cmd`。使用现代浏览器打开 `Demo.html` 可以查看每一步。
+
 第 121 阶段新增[真实 Mathlib 标量函数](../lean4/SCALAR.md)的离线对照页和独立 PE。解压 `LeanAsm-Mathlib-C.zip`，打开 `Demo.html` 或双击 `Win7-Test.cmd`。在现代 Windows 上用 `Full.cmd` 和第 119 阶段的完整包重做 Lean、C 与两种目标文件。
 
 第 120 阶段新增[直接读取生成的 C](../lean4/FROM-C.md)的汇编程序。解压 `LeanAsm-From-C.zip` 后双击 `Win7-Test.cmd`。脚本重建读取器，比较改动前后的汇编、目标文件和可执行文件。支持 1 至 6 个 UInt64 参数的直线计算。

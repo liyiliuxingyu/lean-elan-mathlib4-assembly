@@ -462,7 +462,12 @@ cu64_options:
 2:  add rax, .Lcu_entry_size
     dec r8d
     jmp 1b
-3:  xor eax, eax
+3:
+.ifdef C_FLOW
+    jmp .Lfl_var
+.else
+    xor eax, eax
+.endif
 4:  ret
 
 .Lcu_declare:

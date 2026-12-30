@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 122 阶段增加[逐位加法器](../lean4/FLOW.md)。运行 `make -C linux c-flow` 构建读取器。完整验证使用 `test-add8`。便携包内运行 `sh Test-Add8.sh`。
+
 第 121 阶段增加[真实 Mathlib 标量函数](../lean4/SCALAR.md)的读取、汇编和静态链接。在包内运行 `sh Test-Mathlib.sh`，从源码运行 `make -C linux c-scalar scalar-images scalar-link`。独立程序 `./Linux/byte-table 65` 能直接显示六项结果。
 
 第 120 阶段新增[直接读取生成的 C](../lean4/FROM-C.md)的汇编程序。运行 `make -C linux c-u64` 构建，在 `LeanAsm-From-C.zip` 解压目录运行 `sh Test-C.sh` 核对四个 ELF 程序。

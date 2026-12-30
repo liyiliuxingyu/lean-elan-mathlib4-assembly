@@ -87,3 +87,20 @@ $(runtime)/lean-link-scalar: $(runtime)/lean-link-scalar.o
 test-scalar: c-scalar scalar-link scalar-images $(runtime)/lean
 	test -n "$(SCALAR_C)" && test -n "$(SCALAR_ELF)" && test -n "$(SCALAR_OUT)" || { echo 'Set SCALAR_C, SCALAR_ELF and SCALAR_OUT' >&2; exit 2; }
 	sh tests/uint64/scalar/linux.sh "$(runtime)" "$(SCALAR_C)" "$(SCALAR_ELF)" "$(SCALAR_OUT)"
+
+.PHONY: c-flow
+c-flow: $(runtime)/lean-c-flow
+
+$(runtime)/c-flow-main.o: lean/frontend/main.s lean/frontend/defs.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend --defsym U64_COMPILER=1 --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_FLOW=1 -o "$@" "$<"
+
+$(runtime)/c-flow-compiler.o: lean4/uint64-compiler.s lean4/uint64-x64.inc lean4/uint64-decode.inc lean4/uint64-assemble.inc lean4/uint64-program.inc linux/uint64-image.inc linux/uint64-format.inc lean/frontend/defs.inc lean4/uint64-c.inc lean4/c-scalar.inc lean4/c-flow.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -I lean/frontend -I lean4 -I linux --defsym U64_FROM_C=1 --defsym C_SCALAR=1 --defsym C_FLOW=1 -o "$@" "$<"
+
+$(runtime)/lean-c-flow: $(runtime)/c-flow-main.o $(runtime)/c-flow-compiler.o
+	$(LD) -m elf_x86_64 $(LDFLAGS) --build-id=none -s -o "$@" $^
+
+.PHONY: test-add8
+test-add8: c-flow scalar-link scalar-images $(runtime)/lean
+	test -n "$(ADDER_C)" && test -n "$(ADDER_ELF)" && test -n "$(ADDER_OUT)" || { echo 'Set ADDER_C, ADDER_ELF and ADDER_OUT' >&2; exit 2; }
+	sh tests/uint64/scalar/adder/linux.sh "$(runtime)" "$(ADDER_C)" "$(ADDER_ELF)" "$(ADDER_OUT)"

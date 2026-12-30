@@ -187,6 +187,9 @@
     jmp .Lsc_scan
 
 .Lsc_compile:
+.ifdef C_FLOW
+    call .Lfl_reset
+.endif
     mov qword ptr [rip+parameter_count], 0
     mov qword ptr [rip+.Lcu_declared], 0
     mov qword ptr [rip+.Lcu_bound], 0
@@ -258,6 +261,9 @@
     cu_char 123
     cu_word start
     cu_char 58
+.ifdef C_FLOW
+    call .Lfl_index
+.endif
     call .Lsc_block
     cmp al, 125
     jne fail_syntax
@@ -371,6 +377,9 @@
     je fail_syntax
     cmp dword ptr [rax+28], 0
     jne fail_syntax
+.ifdef C_FLOW
+    call .Lfl_scope
+.endif
     ret
 
 # RAX = checked variable record. Return its representation in EAX.
@@ -671,6 +680,9 @@
 # immediate tags and small natural numbers are carried in object slots.
 .Lsc_block:
     guard
+.ifdef C_FLOW
+    inc dword ptr [rip+.Lfl_depth]
+.endif
     push rbx
     push r15
     push qword ptr [rip+.Lsc_floor]
@@ -690,10 +702,31 @@
 1:  call .Lcu_declare
     pop rdx
     mov [rax+24], edx
+.ifdef C_FLOW
+    call .Lfl_declaration
+.endif
     call .Lcu_token
     cu_char 59
     jmp .Lsc_declare
 .Lsc_statement:
+.ifdef C_FLOW
+    cmp dword ptr [rip+.Lfl_nlabels], 0
+    je 2f
+    cmp qword ptr [rip+.Lfl_root], 0
+    jne 1f
+    mov rdx, [rip+.Lcu_declared]
+    shl rdx, 5
+    lea rdi, [rip+.Lcu_names]
+    add rdx, rdi
+    mov [rip+.Lfl_root], rdx
+1:  lea rsi, [rip+.Lfl_goto]
+    call .Lcu_equal
+    je .Lfl_transfer
+    call .Lfl_var
+    test rax, rax
+    jnz .Lfl_transfer
+2:
+.endif
     lea rsi, [rip+.Lcu_ret]
     call .Lcu_equal
     je .Lsc_return
@@ -802,6 +835,9 @@
     call .Lcu_token
 .Lsc_close:
     call .Lsc_ready
+.ifdef C_FLOW
+    call .Lfl_close
+.endif
     mov rax, [rip+token_start]
     cmp byte ptr [rax], 125
     jne fail_syntax
@@ -883,3 +919,7 @@
 1:  add rsp, 8
     pop rbx
     ret
+
+.ifdef C_FLOW
+.include "c-flow.inc"
+.endif

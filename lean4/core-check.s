@@ -90,12 +90,18 @@
 .endm
 .macro guard fail
     cmp rsp,r14
-    jb \fail
+    jae 98f
+    # A stack refusal is just as inconclusive as a spent visit budget.
+    cmp qword ptr [rbp+32],0
+    je \fail
+    xor r15d,r15d
+    jmp \fail
+98:
     test r15d,r15d
     jz \fail
     dec r15d
 .endm
-.macro check_expr reg
+.macro check_expr reg,deep=.Lno
     test \reg,\reg
     jz .Lno
     test \reg,1
@@ -103,7 +109,7 @@
     # Saturated depth cannot bound a substitution walk. Refuse it.
     movzx eax,byte ptr [\reg+6]
     cmp byte ptr [\reg+8*rax+12],255
-    je .Lno
+    je \deep
 .endm
 
 # Public APIs accept only closed, native Expr graphs. Reject loose indices
@@ -170,7 +176,7 @@ asm_core_check_env_rules:
 # Private cache ABI only. Each entry i owns the exact Expr.const object
 # named Name.num anonymous (i+1). R10 borrows the checked family table.
 # Never fall back to a spelling match on a miss. Return -1 on a failed
-# check with no visits left.
+# check blocked by a visit, stack or intermediate depth limit.
 .globl asm_core_check_numbered
 .hidden asm_core_check_numbered
 .type asm_core_check_numbered,@function
@@ -242,6 +248,14 @@ asm_core_check_numbered:
     leave_check
 .size asm_core_check_numbered,.-asm_core_check_numbered
 
+# Only the internal evaluation paths below have an active frame. A
+# saturated depth created during substitution prevents further safe work.
+# Mark the numbered check incomplete. Top-level validation still refuses
+# malformed inputs before allocating the frame.
+.Ldepth_limit:
+    cmp qword ptr [rbp+32],0
+    je .Lno
+    xor r15d,r15d
 .Lno:
     xor eax,eax
     ret
@@ -332,7 +346,7 @@ asm_core_check_numbered:
 # Borrow a term and return its owned WHNF, or null on resource exhaustion.
 .Lwhnf:
     guard .Lno
-    check_expr rdi
+    check_expr rdi,.Ldepth_limit
 .if KW_SLOTS
     cmp qword ptr [rbp+32],0
     jne .Lkw_probe
@@ -426,12 +440,76 @@ asm_core_check_numbered:
     add rsp,24
     jmp lean_expr_mk_app
 
-# Alpha conversion is implicit in the de Bruijn representation. Never use
-# equality of hash codes as proof of conversion.
+# If the raw applications or binders are identical up to binder names,
+# the two expensive normalizations cannot distinguish them. Never use
+# the cached hash as evidence. Constants must be the very same object.
+.Lsyntactic:
+    guard .Lno
+    cmp rdi,rsi
+    je .Lyes
+    check_expr rdi,.Ldepth_limit
+    check_expr rsi,.Ldepth_limit
+.Lsyntactic_body:
+    movzx eax,byte ptr [rdi+7]
+    cmp al,[rsi+7]
+    jne .Lno
+    test eax,eax
+    je .Lsyn_leaf
+    cmp eax,3
+    je .Lsyn_leaf
+    cmp eax,5
+    je .Lsyn_app
+    cmp eax,6
+    je .Lsyn_bind
+    cmp eax,7
+    jne .Lno
+.Lsyn_bind:
+    add rdi,8
+    add rsi,8
+.Lsyn_app:
+    sub rsp,24
+    mov rax,[rdi+16]
+    mov [rsp],rax
+    mov rax,[rsi+16]
+    mov [rsp+8],rax
+    mov rdi,[rdi+8]
+    mov rsi,[rsi+8]
+    call .Lsyntactic
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    add rsp,24
+    test eax,eax
+    jnz .Lsyntactic
+    ret
+.Lsyn_leaf:
+    mov rax,[rdi+8]
+    cmp rax,[rsi+8]
+    sete al
+    movzx eax,al
+    ret
+
 .Lequal:
     guard .Lno
     cmp rdi,rsi
     je .Lyes
+    cmp qword ptr [rbp+32],0
+    je .Leq_normal
+    check_expr rsi,.Ldepth_limit
+    mov ecx,eax
+    check_expr rdi,.Ldepth_limit
+    mov eax,[rdi+rax*8+8]
+    cmp eax,[rsi+rcx*8+8]
+    jne .Leq_normal
+    push rdi
+    push rsi
+    push rdx
+    call .Lsyntactic_body
+    pop rdx
+    pop rsi
+    pop rdi
+    test eax,eax
+    jnz .Lyes
+.Leq_normal:
     sub rsp,56
     mov [rsp+24],rdx
     mov [rsp+8],rsi
@@ -711,7 +789,7 @@ asm_core_check_numbered:
 
 .Linfer:
     guard .Lno
-    check_expr rdi
+    check_expr rdi,.Ldepth_limit
 .if KC_SLOTS
     cmp qword ptr [rbp+32],0
     jne .Lkc_probe

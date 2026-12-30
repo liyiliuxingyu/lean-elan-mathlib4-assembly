@@ -90,6 +90,7 @@ _start:
     # A second check has no access to the first one's entries.
     call .Lkeys
     call .Lfull_bank
+    call .Lsyntax_checks
     .irp offset,72,64,56,48,40,32,24,16,8,0
         drop \offset
     .endr
@@ -211,6 +212,118 @@ _start:
         mov rdi,rax
         call lean_dec
         drop \offset
+    .endr
+    leave_check
+
+# Borrow the original Prop, Type, identity, applications and loose variable.
+# No inference or reduction result is inserted by a syntax comparison.
+.macro same left,right,want=1,which=.Lsyntactic
+    mov rdi,[r13+\left]
+    mov rsi,[r13+\right]
+    xor edx,edx
+    call \which
+    cmp eax,\want
+    jne .Lkey_failure
+.endm
+.Lsyntax_checks:
+    numbered
+    mov r12d,20
+    same 32,40
+    same 32,48,0
+    same 32,56,0
+
+    # Construct a second lambda with a fresh #0, and compare under
+    # binders. Neither the lambda nor the child variable is shared.
+    mov edi,1
+    call lean_expr_mk_bvar
+    mov [r13+80],rax
+    mov edi,3
+    call lean_expr_mk_bvar
+    mov [r13+88],rax
+    same 64,80
+    same 64,88,0
+    .irp slot,80,88
+        keep 8
+        keep \slot
+        mov rdx,[r13+\slot]
+        mov rsi,[r13+8]
+        mov edi,1
+        xor ecx,ecx
+        call lean_expr_mk_lambda
+        mov [r13+16+\slot],rax
+    .endr
+    mov r12d,21
+    same 16,96
+    same 16,104,0
+    app 112,96,0
+    same 32,112
+    same 32,112,1,.Lequal
+    cmp qword ptr [rbp+KW_MASK],0
+    jne .Lkey_failure
+    cmp qword ptr [rbp+KC_MASK],0
+    jne .Lkey_failure
+
+    # Same spelling and levels still do not give two independently
+    # allocated constants the identity of a checked environment key.
+    mov r12d,22
+    .irp slot,120,128
+        mov edi,1
+        mov esi,1
+        call lean_expr_mk_const
+        mov [r13+\slot],rax
+    .endr
+    same 120,120
+    same 120,128,0
+    app 136,120,0
+    app 144,128,0
+    same 136,144,0
+
+    # Simulate a low-word hash collision of distinct sorts in a
+    # separate, unshared object. Full conversion must still reject.
+    mov r12d,23
+    mov edi,1
+    call lean_expr_mk_sort
+    mov [r13+152],rax
+    mov rdx,[r13+8]
+    mov ecx,[rdx+16]
+    mov [rax+16],ecx
+    same 152,8,0
+    same 152,8,0,.Lequal
+    # A different hash may miss the shortcut. Normal conversion can
+    # still prove the two Prop instances equal.
+    same 152,0,1,.Lequal
+
+    # Consume the last visit before descending. Check a stack refusal
+    # and a saturated intermediate depth through the same internal ABI.
+    mov r12d,24
+    mov r15d,1
+    same 32,112,0
+    test r15d,r15d
+    jnz .Lkey_failure
+    mov r15d,64
+    mov [r13+160],r14
+    mov r14,rsp
+    same 32,112,0
+    mov r14,[r13+160]
+    test r15d,r15d
+    jnz .Lkey_failure
+    mov r12d,25
+    mov r15d,64
+    mov rdi,[r13+112]
+    movzx ecx,byte ptr [rdi+6]
+    lea rax,[rdi+rcx*8+12]
+    mov [r13+168],rax
+    mov bl,[rax]
+    mov byte ptr [rax],255
+    call .Lwhnf
+    test rax,rax
+    jnz .Lkey_failure
+    mov rax,[r13+168]
+    mov [rax],bl
+    test r15d,r15d
+    jnz .Lkey_failure
+    .irp slot,152,144,136,128,120,112,104,96,88,80
+        drop \slot
     .endr
     leave_check
 

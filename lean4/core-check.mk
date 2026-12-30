@@ -16,6 +16,7 @@ $(runtime)/core-key-test: $(runtime)/core-key-test.o $(standalone)
 test-core-keys: $(runtime)/core-key-test
 	"$<"
 	@echo 'PASS - application keys, WHNF, collisions, full banks and lifetime'
+	@echo 'PASS - syntax, binders, collisions, constants and depth limits'
 
 $(runtime)/core-level-test: $(runtime)/core-level-test.o $(standalone)
 	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" "$<" "$(standalone)"

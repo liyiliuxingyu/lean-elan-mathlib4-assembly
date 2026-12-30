@@ -18,15 +18,15 @@ import audit  # noqa: E402
 
 NAME = "LeanAsm-Kernel"
 EXPECTED = {
-    "prior-prelude": "b4d9b462eabe8b95ac73cde304155a77c8bc08d55ce4f7c331f174eca0732989",
-    "current-prelude": "1cb952dcf350933f4235b07a77310eb50d2b99d57be7205ce69edc59083c3994",
-    "prior-nat": "e26092d0592b217bfe663fbd9ddcb96c2ca9636df6953c752dcd1dd1ff0f0ee0",
-    "current-nat": "6025b491a7ea266b688a1831bcf8a82b26e3d0c3c6f4dfe2a9ba0b3142d001c3",
+    "prior-prelude": "1cb952dcf350933f4235b07a77310eb50d2b99d57be7205ce69edc59083c3994",
+    "current-prelude": "8c993bd4a1f9b217c4fe2d026260cfb89dde787f4f6741cefe3b64f3e25ed155",
+    "prior-nat": "6025b491a7ea266b688a1831bcf8a82b26e3d0c3c6f4dfe2a9ba0b3142d001c3",
+    "current-nat": "4b635eb24ba6e140ecc0e9ddb193de2842effbc365b4b84140f868250728b0b8",
     "prior-history": "69dc208d0fc92c4f538d006aaf48c689d0aaa2ed6f712c09313ab09a76640d61",
     "current-history": "69dc208d0fc92c4f538d006aaf48c689d0aaa2ed6f712c09313ab09a76640d61",
     "prior-cases": "e5474ee9c243cef4dc83fb1b5f607a04cef799deb71acc765e794ab380b96a15",
     "current-cases": "e5474ee9c243cef4dc83fb1b5f607a04cef799deb71acc765e794ab380b96a15",
-    "library": "db4a76abf1ed24ac4224639fa6dbf2c72b39ef49386442c9e5a1a2117d726e9e",
+    "library": "614e956b95857fa9aafde88e554958c2638798dfbe739a2b7048cbf061914e8a",
 }
 HISTORY = {
     "History.lean": "d455a35bf095efd16e08ea85402589354ab1073357e1bf13757c96c8f26c9e64",

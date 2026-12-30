@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百二十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百二十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 125 阶段的复验
+
+1. 在 [结构比较](tests/v5/CONGRUENCE.md)中对照 `Nat.succ_mul`，运行七项错误证明替换及三个 UInt 深度回归。Windows 7 x64 仍需实机检查。
+2. 复核 [1,081 条增量](tests/v5/CONGRUENCE.tsv)和 15,077 条通过记录，确认两种读取方式输出相同。保留五份[定理索引](tests/export/LOOKUP.md)对应的历史结果。
+3. `Nat.sub_le_sub_iff_right` 仍在检查引用时触及限制。C 读取器仍有跨编译单元调用的缺口，可用 [Mathlib 标量样本](lean4/SCALAR.md)核对调用方与定义方的签名。
 
 ## 第 124 阶段的复验
 

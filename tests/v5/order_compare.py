@@ -35,6 +35,14 @@ REDUCTIONS = [
 ]
 
 
+CONGRUENCE = [
+    (CASES[0][0], REDUCTIONS[0][2], "8c993bd4a1f9b217c4fe2d026260cfb89dde787f4f6741cefe3b64f3e25ed155",
+     164, 109, 111, "Nat.le_refl"),
+    (CASES[1][0], REDUCTIONS[1][2], "4b635eb24ba6e140ecc0e9ddb193de2842effbc365b4b84140f868250728b0b8",
+     356, 180, 185, "Nat.zero_eq"),
+]
+
+
 def verify(checker, previous, scratch, lib, case, reductions=False):
     name, old_pin, new_pin, total, before, after, replacement = case
     path = scratch/name
@@ -95,16 +103,18 @@ if __name__ == "__main__":
     parser.add_argument("checker", type=Path)
     for arg in ("lib", "previous", "scratch"):
         parser.add_argument("--"+arg, type=Path, required=True)
-    parser.add_argument("--reductions", action="store_true", help="compare stages 117 and 124")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--congruence", action="store_true", help="compare stages 124 and 125")
+    mode.add_argument("--reductions", action="store_true", help="compare stages 117 and 124")
     args = parser.parse_args()
     lib = args.lib.resolve(strict=True)
     root = args.scratch.resolve(strict=True)
     if root.is_relative_to(lib):
         parser.error("use scratch space outside the pinned library")
-    cases = REDUCTIONS if args.reductions else CASES
+    cases = CONGRUENCE if args.congruence else REDUCTIONS if args.reductions else CASES
     for case in cases:
         with tempfile.TemporaryDirectory(dir=root) as d:
             verify(args.checker.resolve(strict=True), args.previous.resolve(strict=True),
-                   Path(d).resolve(), lib, case, args.reductions)
+                   Path(d).resolve(), lib, case, args.reductions or args.congruence)
     count = sum(c[5] - c[4] for c in cases)
     print(f"PASS - {count} new named proofs, {count} wrong bodies rejected and restored")

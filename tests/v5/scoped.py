@@ -21,8 +21,8 @@ FOUR = "wide four"
 FIVE = "plain far farDeep"
 NAMES = FIRST + " " + FOUR + " " + FIVE + " other"
 BASELINE = {name: GOOD for name in NAMES.split()}
-BASELINE.update(far=LIMIT, farDeep=LIMIT)
-PREVIOUS = {key: LIMIT for key in "branch chain wide four".split()}
+BASELINE.update(farDeep=LIMIT)
+PREVIOUS = {key: LIMIT for key in "branch chain wide four far".split()}
 
 
 def controls():
@@ -35,7 +35,7 @@ def controls():
         yield name, replacement, {}
     for deep in ("far", "farDeep"):
         yield deep, "plain", {deep: GOOD}
-        yield "plain", deep, {"plain": LIMIT}
+        yield "plain", deep, {"plain": BASELINE[deep]}
 
 
 def report(checker, work, env, changes=None):
@@ -77,7 +77,7 @@ def verify(checker, tc, work, reference, previous):
         report(reference, work, env, {"far": GOOD, "farDeep": GOOD})
     if previous:
         report(previous, work, env, PREVIOUS)
-    for name in ("branch", "chain", "wide", "four"):
+    for name in ("branch", "chain", "wide", "four", "far"):
         p = invoke(checker, work, env, ["--explain", "Scoped.olean", "Scoped."+name, "--lean-path"])
         require((p.returncode, p.stdout, p.stderr) == (0, b"", b""), name, p.stderr[:250])
     img = Module(target)
@@ -121,7 +121,7 @@ def main():
     parser.add_argument("--toolchain", type=Path, required=True)
     parser.add_argument("--scratch", type=Path, required=True)
     parser.add_argument("--reference", type=Path, help="optional high-budget reference for all eleven proofs")
-    parser.add_argument("--previous", type=Path, help="optional stage 109 checker or KO_SLOTS=0 build")
+    parser.add_argument("--previous", type=Path, help="optional stage 109 checker")
     parser.add_argument("--export", type=Path, help="new directory for the unmodified cross-platform sample")
     args = parser.parse_args()
     tc = args.toolchain.resolve(strict=True)
@@ -137,7 +137,7 @@ def main():
                                  args.previous.resolve(strict=True) if args.previous else None)
         if args.export:
             export_sample(work, tc, args.export, original)
-    print(f"Scoped: 9 checked, 2 kernel limits, {total} body changes, restored and packed reports agree")
+    print(f"Scoped: 10 checked, 1 kernel limit, {total} body changes, restored and packed reports agree")
 
 
 if __name__ == "__main__":

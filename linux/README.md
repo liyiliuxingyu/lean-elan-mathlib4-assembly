@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 125 阶段的[结构比较](../tests/v5/CONGRUENCE.md)新增 1,081 条通过记录。可在对照实验包中执行 `sh Test-Kernel.sh`。
+
 第 124 阶段的[归约实验](../tests/v5/REDUCTIONS.md)新增 257 条通过项。运行 `make -C linux test-core-keys` 检查冲突与引用释放。在实验包内执行 `sh Test-Kernel.sh`。
 
 第 122 阶段增加[逐位加法器](../lean4/FLOW.md)。运行 `make -C linux c-flow` 构建读取器。完整验证使用 `test-add8`。便携包内运行 `sh Test-Add8.sh`。

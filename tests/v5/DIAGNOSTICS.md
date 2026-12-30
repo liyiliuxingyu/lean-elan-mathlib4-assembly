@@ -56,7 +56,7 @@ issue	proof	axiom	RelationTests.unverified
 | `declaration`、`arguments` | 声明头、定义、层级参数或实参未能重建。 |
 | `expression`、`metadata`、`literal` | 表达式、元数据或字面量超出当前处理范围，或字段检查失败。 |
 | `circular`、`reference-limit` | 依赖重新指向正在检查的声明，或引用深度达到上限。 |
-| `expression-limit`、`kernel-limit`、`environment-limit` | 表达式或层级的深度和访问预算、内核预算或全局环境容量不足。 |
+| `expression-limit`、`kernel-limit`、`environment-limit` | 表达式或层级的深度和访问预算、内核资源或全局环境容量不足。第 125 阶段的 `kernel-limit` 也包括编号检查的栈保护和中间表达式深度上限，见[三例 UInt 回归](CONGRUENCE.md)。 |
 | `kernel` | 内核未接受重建的类型或证明。被引用的声明未通过时，外层定理会标成 `unsupported`。 |
 
 这些结果描述当前实现的检查范围。不能据此判断命题为假。检查包含多种候选结构的声明时，一次内部尝试失败不会直接覆盖最终结果。[入口和递归引用](../../lean4/cache-check.s)在每个栈帧保留独立的原因和只读名字地址。[输出程序](../../lean4/cache-batch.inc)在释放检查用对象、核对活动对象计数后才生成这一行。诊断不会向全局环境加入新声明。

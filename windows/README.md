@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 125 阶段的[结构比较](../tests/v5/CONGRUENCE.md)新增 1,081 条通过记录。解压当期 `LeanAsm-Kernel.zip`，双击 `Win7-Test.cmd` 对照两版的结果。
+
 第 124 阶段的[归约实验](../tests/v5/REDUCTIONS.md)单独提供 `LeanAsm-Kernel.zip`。解压后双击 `Win7-Test.cmd`，对比新旧检查器在同一批模块上的结果。第 123 阶段整合包保留旧版程序和索引。
 
 第 123 阶段把三个从 C 到机器码的例子并入[离线包](DISTRIBUTION.md)。解压后打开 `Start.html`。本机完整版用 `Test-All.cmd` 执行 25 组检查，便携版用 `Win7-Test.cmd` 执行 14 组检查。移动前后可用[汇编校验器](VERIFY.md)读取整个目录或单独检查 EXE 和 DLL。

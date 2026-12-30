@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百一十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百一十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 118 阶段 · 从三个程序重建 Lean、Lake 和 Elan
+
+在现代 Windows x64 上，解压 `LeanAsm-Bootstrap.zip` 后双击 `Build.cmd`。[重建说明](windows/BOOTSTRAP.md)列出了每一步的输入和验收方法。脚本只使用随包的三个起始程序和系统工具，先从 42 份汇编连续两次重建七个工具，再由新工具读取 12,326 份 Lean 相关汇编和 785 份 Elan 汇编。核对 204 项输出后，运行新生成的 Lean 4.39、Lake 和 Elan 4.2.4。
+
+[示例](examples/Rebuilt.lean)比较了两种传递性证明。两版生成的 C 和 IR 逐字节相同，私有分片不同，手写汇编检查器独立检查了两份证明。另一份调换参数的示例被编译器拒绝。另有[两套平台的代码对照](windows/proof-code/Compare.cmd)，分别测试只改证明和只改计算时目标文件的变化。上游程序的复现依赖固定版本的布局信息，手写内核的支持范围仍见第 117 阶段。
 
 ## 第 117 阶段 · 用汇编检查 Nat.le_trans
 

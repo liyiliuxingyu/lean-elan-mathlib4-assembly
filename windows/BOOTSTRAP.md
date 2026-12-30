@@ -1,124 +1,71 @@
-# 用汇编重建的 Lean 编译器重编 SDK、依赖和 Mathlib
+# 在 Windows x64 从汇编重建 Lean、Lake 和 Elan
 
-目标为现代 Windows x64。起点是[运行时构建](RUNTIME.md)的 `lean.exe` 和 C++ 运行时，另有从同一份快照导出的[源码和汇编包](../tools/README.md)。先把编译器单独复制到只有 `bin/lean.exe` 的新前缀中。它必须能从 `Init.Prelude` 开始编译，不依赖安装目录中的 `.olean`、Lake、Elan 或网络。
+这个实验从三个小型程序开始。先由它们读入 Intel 汇编，生成工具所需的 COFF 目标文件并链接出新工具。然后让新工具再做一次，核对两轮结果。最后运行第二轮得到的重建程序，生成固定版本的 Lean 4.39、Lake 和 Elan 4.2.4，并编译一段新的 Lean 源码。
 
-## 已复核的结果
+## 直接运行
 
-基线是 Lean 4.39.0-nightly-2026-12-19，源码提交 `d633083e56e123dccdbeb6ca4e392fa47ad54e5a`。本轮使用 Clang 23.1.7 的 Windows GNU 目标。生成和检查程序都在单独的工作副本中运行。
+将 `LeanAsm-Bootstrap.zip` 完整解压到较短的可写目录。核对你信任的交付清单和压缩包的 SHA-256 后再运行。建议解压后至少保留 12 GB 空间。完整构建在 Windows 11 x64 测试。Windows 7 x64 请使用[便携版](README.md)和对应的自测脚本，重建上游程序用到的工具需要较新的 Windows。
 
-| 项目 | Windows x64 实测 |
-| --- | --- |
-| SDK 源码重建 | 2,890 个模块全部成功，全部生成的 C 与对照逐字节一致 |
-| 汇编与目标文件 | 逐个生成可汇编的 Intel 语法 `.s`，再汇编成 COFF。去掉 COFF 时间戳后和同一份 C 直编的目标文件逐字节比较，2,890 个一致。包含反汇编的整个 SDK ZIP 也完全一致 |
-| 重链接 | SDK 替换为本轮重建包，依赖和 Mathlib 保持原包。新建静态库中的 12,115 个成员和 5 个独立入口通过验证。普通版和带 UTF-8 清单的编译器分别与首轮相同，两个版本的链接报告也分别相同 |
-| 再次启动 | 将本轮生成的 17,328 个模块文件复制到隔离目录，每版各测前缀、版本、编译、运行和拒绝错误证明。10 项全部通过。`Bootstrap.lean` 导入 Lean、Std、Lake，输入 `4294967296` 输出 `4294967338` |
-| SDK 上游内核复核 | 5 组取并集得到 2,890 个模块、250,339 条声明、99,880 条定理记录。每组的记录与基线一致。接受 85 个公理，跳过 5,057 条 `unsafe` 或 `partial` 声明，直接出现 `sorryAx` 的定理为 0 |
+双击 `Build.cmd` 或在解压后的目录执行以下命令。每次都新建目录，日志在 `Boot-*\Build.log`。可以先用第一条命令确认工具能重建。
 
-[编译缓存对照](compare_modules.py)单独比较原始字节。17,328 个文件中 2,888 个完全相同，14,359 个只在紧凑区域头的版本与提交字段上有差异，剩余 81 个还有其他差异。对照输入中存在 `4.39.0-pre fed0884904026e1ec30c1dc41ea8f0be88d9ad12` 的头。保持原始字节，不改头来制造相同结果。编译器与 C 输出可重现，并不意味着每个缓存文件也字节相同。
-
-[实测摘要](../tests/export/SDK-RESULTS.json)包含校验值。另有一次基线[全库内核重放](COMPLETE.md)，六组按模块取并集得到 12,120 个模块、884,765 条声明和 585,804 条定理记录。接受 85 个公理，跳过 7,028 条 `unsafe` 或 `partial` 声明，未发现直接占位证明。Mathlib 组内有 10,741 个重名定理的证明体被再次检查。没有排除间接依赖公理或占位证明的情况。这里调用经汇编生成的上游内核。[手写内核覆盖率](../tests/v5/proofs.md)另计。
-
-## 复现 SDK
-
-只对可信来源运行。先按[运行时构建](RUNTIME.md)和[整合包](COMPLETE.md)准备工作副本，设置 `$tc`、`$ml`、`$native`、`$runtime`、`$cc`、`$build`、`$b`、`$modules`。其中 `$build\shell` 是未加清单的编译器，`$b\shell` 是带清单的编译器，`$b\replay` 是重放程序。将下列输入和输出目录放在不同的目录树。全量运行涉及数万文件，建议使用短路径和大容量磁盘。下列命令从仓库根目录运行。
-
-```powershell
-$archives = '..\exports\Windows'
-$r = '..\roundtrip'
-$sdk = "$archives\LeanSDK-Windows-x64.zip"
-$packages = "$archives\Packages-Windows-x64.zip"
-$mathlib = "$archives\Mathlib-Windows-x64.zip"
-$limits = @('--jobs', '2', '--reserve-mib', '8192')
-$tools = @('--toolchain', $tc, '--clang-dir', $cc)
-python -B tests/export/rebuild_check.py
-python -B tests/export/replay_check.py
-python -B windows/rebuild_sdk.py --compiler "$build\shell\lean.exe" --sdk $sdk --native $native --out "$r\sdk" @limits
-python -B windows/compare_modules.py --stage "$r\sdk" --reference "$tc\lib\lean" --out "$r\sdk-diff.json"
-python -B tests/export/rebuilt_sdk.py --stage "$r\sdk" --exe "$b\replay\ReplayModules.exe" --modules $modules --native $native --out "$r\sdk-replay" --reserve-mib 8192
-python -B windows/rebuild_objects.py --stage "$r\sdk" --sdk $sdk @tools --out "$r\sdk-objects" @limits
-python -B tools/native_archive.py --platform windows --clang-dir $cc --sdk "$r\sdk-objects\LeanSDK-Windows-x64.zip" --packages $packages --mathlib $mathlib --out "$r\Native"
-python -B windows/link_assembly.py @tools --native "$r\Native" --runtime $runtime --shell --out "$r\plain"
-python -B windows/link_assembly.py @tools --native "$r\Native" --runtime $runtime --shell --utf8 --out "$r\utf8"
-python -B tests/export/relinked_sdk.py --stage "$r\sdk" --regenerated "$r\sdk-objects" --native "$r\Native" --original "$build\shell" --original-utf8 "$b\shell" --relinked "$r\plain" --relinked-utf8 "$r\utf8" --out "$r\isolated-test" --reserve-mib 8192
+```bat
+Build.cmd --tools
+Build.cmd --check
+Build.cmd --batch
 ```
 
-[调度器](rebuild_sdk.py)从静态库清单读取依赖并优先处理最长导入链。可用原命令继续中断的源构建。复用前重新计算源输入、依赖状态和输出摘要。失败模块的下游会被阻止，其他分支继续。`RESULT.json` 的 `resumed` 是本次调用复用的模块数。`--reserve-mib` 在启动下一项前检查可用物理内存和提交余量，不是用量上限。外界内存压力仍可能打断进程。
+| 模式 | 验收结果 | 范围 |
+| --- | --- | --- |
+| `--tools` | `Tools.txt` 两项通过 | 两轮工具重建、三个起始程序的逐字节比较、检查 `Nat.le_trans` |
+| `--check` | 增加 `Checked.txt` | 对 Lean 和 Elan 输入执行检查，跳过两个上游程序的最终生成 |
+| `--batch` 或双击 | `MATCH.txt` 四项通过 | 重建上游程序、运行三个版本命令、编译和检查示例 |
 
-[汇编导出](rebuild_objects.py)可在源构建期间使用 `--ready-only` 预先缓存已完成模块，最后必须去掉该参数再运行。只有完整构建才写 `RECOMPILED.json`。编译输入来自新生成的 C，原始 ZIP 提供源码、声明索引、对照摘要和许可证。归档仍使用对应快照的 Clang、SDK 头文件、运行时库和系统组件。这里没有从零编写一个等价的 Lean 编译器。
+不需要在此机器上安装 Python、GNU binutils、C 编译器或 Lean。脚本使用 Windows 的 cmd、fc、findstr 和 robocopy。请勿在未检查的输入或不可信的包上运行。
 
-## 重建全部模块
+## 汇编和链接发生在哪里
 
-第 55 阶段完成以下全部源构建步骤。对应的[实测摘要](../tests/export/REBUILD-RESULTS.json)覆盖每一个模块的输入和产物清单。官方工具链仅使用隔离的工作副本。
+1. `Seeds` 只有 `lean-assemble.exe`、`lean-object.exe`、`lean-link.exe`。第一轮从 `Sources` 的 42 份汇编生成 42 个目标文件，按 `OBJECTS.tsv` 的预期摘要核对。再从目标文件恢复汇编，逐字节比较原文。
+2. [链接脚本](Bootstrap.cmd)调用包内的 `Link-Tools.cmd`。共生成七个程序，包括上述三个工具、`lean-pack`、`lean-v5-check` 和两个重建程序。每次链接都比对开发机独立 GNU 构建的整文件 SHA-256。两轮的目标文件、程序及三个起始程序都必须完全相同。
+3. `Inputs\Lean-Rebuild` 提供 12,326 份汇编。其中有 12,120 个 Lean、Mathlib 及依赖库的模块，174 个运行时目标文件和 32 个配套输入。`Inputs\Elan-Rebuild` 有 785 份汇编。两套输入都排除了旧程序和预先编译好的目标文件、库文件。
+4. 重建程序根据经过核对的布局信息生成目标文件、归档及程序。Lean 一组核对 25 项，含 9 个程序。Elan 一组核对 179 项，含 `elan.exe`、177 项链接输入和一份响应文件。具体清单在两组 `Run-*\MATCH.txt`。`LakeMain.exe` 另复制为 `lake.exe`，没有重复计数。
+5. 进入 `Boot-*\Lean\Run-*` 可查看 `lean.exe` 和 `lake.exe`。Elan 在 `Boot-*\Elan\Run-*`。脚本在本地设置临时目录、工具链路径和 Elan 目录。
 
-| 构建集合 | 模块 | 汇编中的公开函数标签 | Windows 归档对照 |
-| --- | ---: | ---: | --- |
-| SDK | 2,890 | 269,773 | ZIP 字节相同 |
-| 依赖 | 427 | 30,630 | ZIP 字节相同 |
-| Mathlib | 8,803 | 217,338 | ZIP 字节相同 |
+汇编保留了原有文件布局、代码、数据、符号、重定位和填充。上游程序的复现依赖固定输入和布局方案。三个起始程序来自独立的手写汇编构建。此处没有将 Lean 编译器和 Mathlib 的全部源代码逐函数重写，也没有提供任意 COFF 或静态库的通用链接功能。日常开发所需的完整库和头文件见[离线套件](SUITE.md)。
 
-同一次 Windows 源构建产生 12,120 个 C 文件。每个文件都能生成与参考相同的汇编、规范化 COFF 和含重定位的反汇编。新静态库有 12,115 个成员和五个独立驱动。以重建的模块文件运行离线测试，19 项命令及 264 个输入通过。
+## 为什么证明变了，C 没有变
 
-将非 SDK 部分的 55,380 份模块文件逐字节比较。除四份 `.olean.private` 外均相同。对这四组各自读取三个文件分片，按顺序核对常量名称、`ConstantInfo`，并对类型、值（含定理证明和不透明定义）以及递归规则右侧调用 `Expr.equal`。控制用例验证它能识别只有绑定变量名不同的表达式。1,131 条常量全部一致，其中有 967 条定理。测试范围限于内核声明，未比较编译器环境扩展的所有内部字段，也不据此推断缓存差异的成因。
+[Rebuilt.lean](../examples/Rebuilt.lean) 定义可计算的 `twice`，并给出两个定理。脚本用刚生成的官方 Lean 编译同一模块名的两份源码。两份源码仅有 `order` 的证明不同，分别使用下面的两项。
 
-[源码构建](rebuild_mathlib.py)使用重建的 SDK、427 个依赖和 8,803 个 Mathlib 模块的源文本，并从 Mathlib 工作副本读取 ProofWidgets 的 9 个 JavaScript 资源和 2 份检查配置。脚本按固定摘要验证它们。每个模块获得新的 `--setup` 文件，记录包名和选项，不复用指向安装目录的 Lake 路径。用 `--module Mathlib.Data.Bool.Basic` 可先试编该模块与其依赖。完整运行时移除该选项。
-
-```powershell
-python -B windows/rebuild_mathlib.py --stage "$r\sdk" --native $native --packages $packages --mathlib $mathlib --widgets "$ml\.lake\packages\proofwidgets\widget\js" --scripts "$ml\scripts" --out "$r\libs" @limits
-python -B windows/rebuild_objects.py --stage "$r\libs" --packages $packages @tools --out "$r\pkg-objects" @limits
-python -B windows/rebuild_objects.py --stage "$r\libs" --mathlib $mathlib @tools --out "$r\math-objects" @limits
-python -B tools/native_archive.py --platform windows --clang-dir $cc --sdk "$r\sdk-objects\LeanSDK-Windows-x64.zip" --packages "$r\pkg-objects\Packages-Windows-x64.zip" --mathlib "$r\math-objects\Mathlib-Windows-x64.zip" --out "$r\Native-All"
+```lean
+Nat.le_trans a b
+Nat.le_trans (Nat.le_trans a (Nat.le_refl m)) b
 ```
 
-使用 `--rebuilt` 后，[打包器](offline.py)从两个源码阶段读取模块，逐文件校验并要求输出集合与清单一致。运行程序取自指定的已链接目录，打包时要求输入静态库和运行时摘要匹配。如需重新链接所有命令，把[整合包](COMPLETE.md)中的 `$native` 改成 `"$r\Native-All"`，重新设置 `$common`，在新的 `$b` 目录构建。
+两份正确的证明都要由包内的[手写检查器](../tests/v5/HISTORY.md)从编译后的分片独立核对。对比 `Proof` 和 `Alternate`，本例的 `Rebuilt.c`、`Rebuilt.ir` 和公开的 `Rebuilt.olean` 相同，`.olean.private` 与 `.olean.server` 不同。`Proof\Wrong.lean` 把两个参数调换，编译应报告类型错误，且不能生成 C 或模块。证明在编译为可执行代码时会被擦除。要复核这段证明，请查看 Lean 源码与相应的模块分片。
 
-```powershell
-python -B windows/offline.py --rebuilt --toolchain "$r\sdk" --mathlib "$r\libs" --native "$r\Native-All" --runtime $runtime --build $b --clang-dir $cc --out "$r\Lean-4.39"
-python -B tests/export/offline_check.py "$r\Lean-4.39" --report "$r\tests.json"
-python -B windows/replay.py --kit "$r\Lean-4.39" --exe "$b\replay\ReplayModules.exe" --modules $modules --case all --verify-inputs --reserve-mib 8192 --out "$r\reports"
-python -B windows/compare_replay.py --modules $modules --out "$r\comparison.json" ..\Replay-Reports "$r\reports"
+## 把新生成的 C 继续编译成两套目标文件
+
+如果另有解压的 Windows 完整版，进入本仓库的 [proof-code](proof-code/) 目录运行以下命令。把两个参数替换成你的完整版根目录和本次含 `MATCH.txt` 的重建目录。完整包提供 Clang、头文件和 ELF 工具。Lean、COFF 组装器、目标文件读取器和证明检查器均取自这次重建。
+
+```bat
+Compare.cmd "G:\Full\LeanAsm" "G:\LeanAsm-Bootstrap\Boot-1234-5678" --batch
 ```
 
-最后一行需要事先用另一套离线包生成完整的 `..\Replay-Reports`。[比较器](compare_replay.py)重新检查每组表格、诊断、声明清单和合计，再逐字节比较 15 份输出。输入文件和二进制可以不同，报告必须如实保留它们的原始哈希。
+脚本给三个实验使用相同的模块名和函数符号。前两份只改证明，[第三份](proof-code/RebuiltChanged.lean)把计算从 `n+n` 改为 `(n+n)+n`，同步修改描述该结果的定理，保留导出名以排除重命名的影响。输出都在新建的 `Compare-*` 目录中。
 
-[三轮复核结果](../tests/export/REPLAY-COMPARISON.json)分别来自基线、仅重建 SDK 的版本及重建全部模块的版本。三份程序与三套模块输入各自的摘要在 `reports` 中保留。结果中的 15 个文件完全相同。复验时可在命令末尾依次列出这三个报告目录。统计按模块取并集，不累加六组的重复导入。
+- 分别将 C 编译为 Windows x64 COFF 和 Linux x86-64 ELF。每个目标都对比直接编译的 `Direct.o`、从编译器给出的 `compiler.s` 组装的 `FromCompiler.o`，以及从 `Direct.o` 恢复 `Recovered.s` 再组装的 `Rebuilt.o`。
+- 两种证明在相同目标下的六个文件逐字节相同。第三份的 C 和两套目标文件都变化。每一套内部的三个目标文件仍相同。
+- `Listing.txt` 展示指令和偏移。`Recovered.s` 适合交给项目汇编器。两种汇编文本可以不同。这个实验做目标文件比对，不需要在 Windows 执行 ELF。
 
-### 比较私有缓存和生成报告
+## 开发机重制与对照
 
-`$refKit` 指向从原副本准备的同版离线目录，包含 `OFFLINE.json`。`$r\Lean-4.39` 来自上面的 `--rebuilt`。报告目录用新路径。只用可信且版本匹配的模块文件。
+使用[本仓库支持的构建环境](README.md)，从仓库根目录运行。开发机需有 Python 和 MinGW x64 GNU binutils。下面假设已经有第 112 阶段的原始 `LeanAsm-Windows-Complete-x64.zip`。输入摘要由 [bootstrap.py](bootstrap.py) 固定。打包程序还会执行输入包内的 Lean，生成示例对照结果。请只用可信副本，并选用全新的输出目录。
 
-```powershell
-python -B windows/compare_modules.py --stage "$r\libs" --reference "$refKit\lib\lean" --out "$r\lib-diff.json"
-python -B tests/export/private_check.py --reference $refKit --kit "$r\Lean-4.39" --diff "$r\lib-diff.json" --out "$r\private.json"
-python -B tests/export/rebuild_report.py --platform windows --reference $archives --sdk "$r\sdk-objects" `
-    --packages "$r\pkg-objects" --mathlib "$r\math-objects" --native "$r\Native-All" --kit "$r\Lean-4.39" `
-    --test "$r\tests.json" --diff "$r\lib-diff.json" --private "$r\private.json" --out "$r\REBUILD-RESULTS.json"
+```bat
+mkdir boot-work
+python -B windows/build.py --tests --with-linker --out boot-work/reference
+python -B windows/check.py --out boot-work/reference
+python -B windows/bootstrap.py --build boot-work/reference --suite LeanAsm-Windows-Complete-x64.zip --scratch boot-work --out boot-work/LeanAsm-Bootstrap.zip
 ```
 
-### 批量编译和 Linux 目标
-
-对 `rebuild_objects.py` 加上 `--llvm "$cc\libLLVM-23.dll" --batch-size 12` 可在 Windows 使用同一套受信任的 Clang 23 和 LLVM。未指定 DLL 时仍可逐模块编译。批量模式从驱动提取编译参数，再分别生成汇编与直接目标文件。不同模块使用不同子目录且保持输入文件名一致。各份汇编独立组装，与直接结果逐字节比较。Windows COFF 只忽略时间戳，ELF64 原样比较。缓存命中也要复核源文件、汇编、目标和反汇编的摘要。启动时内存不足会短暂等待后重试，最多三次，普通编译错误直接报告。
-
-下列命令使用同一批已生成的 C。`--windows-reference` 指明最初用于建源目录的快照，`--sdk` 等选项改用 Linux 的归档。先核对模块集合、包名、`.lean` 和 `.c` 的字节摘要及入口名称，再按目标生成汇编。Linux SDK 另外指定 `LEAN_PLATFORM_TARGET`。开发工具和目标目录须分开。
-
-```powershell
-python -B tests/export/batch_objects_check.py
-$linux = '..\exports\Linux'
-$batch = @('--platform', 'linux', '--llvm', "$cc\libLLVM-23.dll", '--batch-size', '12')
-python -B windows/rebuild_objects.py --stage "$r\sdk" --sdk "$linux\LeanSDK-Linux-x64.zip" --windows-reference $sdk @tools @limits @batch --out "$r\linux\sdk"
-python -B windows/rebuild_objects.py --stage "$r\libs" --packages "$linux\Packages-Linux-x64.zip" --windows-reference $packages @tools @limits @batch --out "$r\linux\packages"
-python -B windows/rebuild_objects.py --stage "$r\libs" --mathlib "$linux\Mathlib-Linux-x64.zip" --windows-reference $mathlib @tools @limits @batch --out "$r\linux\mathlib"
-python -B tools/native_archive.py --platform linux --clang-dir $cc --sdk "$r\linux\sdk\LeanSDK-Linux-x64.zip" `
-    --packages "$r\linux\packages\Packages-Linux-x64.zip" --mathlib "$r\linux\mathlib\Mathlib-Linux-x64.zip" --out "$r\linux\Native"
-python -B tests/export/rebuild_report.py --platform linux --reference $linux --sdk "$r\linux\sdk" `
-    --packages "$r\linux\packages" --mathlib "$r\linux\mathlib" --native "$r\linux\Native" --out "$r\linux\REBUILD-RESULTS.json"
-```
-
-[本轮 Linux 结果](../tests/export/REBUILD-LINUX.json)记录了三份 ZIP、模块表、静态库与独立入口的校验值。三份 ZIP 都与参考输入相同。接下来可按[完整包复核步骤](../linux/FULL.md#从还原的汇编生成完整包)检查从目标文件还原的汇编是否生成相同的程序。
-
-### 单独复核 SDK
-
-如需为 SDK 阶段单独生成[实测摘要](../tests/export/SDK-RESULTS.json)，先完成基线全库重放和 SDK 验证。该命令还会逐字节比较两轮的控制组和五组 SDK 报告。
-
-```powershell
-python -B tests/export/sdk_report.py --modules $modules --baseline ..\Replay-Reports --stage "$r\sdk" --regenerated "$r\sdk-objects" --relinked "$r\isolated-test" --diff "$r\sdk-diff.json" --replay "$r\sdk-replay" --out "$r\SDK-RESULTS.json"
-```
+[链接器](lean-link.s)的默认配置仍生成 PE32+ 6.1 控制台程序。`--win62` 前缀供两个上游重建程序使用，将操作系统版本与子系统版本设为 6.2，启用高熵地址空间布局，并使用不同的栈保留和提交大小。版本字段本身不能证明系统兼容性。可给[链接测试](../tests/export/self_link_check.py)传入 `--ld` 和 MinGW GNU ld 的完整路径。它会用同一目标文件检验两套配置，核对整个输出文件，并确保错用另一套配置的摘要时不创建程序。原有的[便携工具重建](ASSEMBLY-BUILD.md)仍单独复验。

@@ -73,6 +73,16 @@ dll_keys:
     lea rdi,[rip+output]
     mov ecx,392
     rep movsb
+    cmp dword ptr [rip+win62],0
+    je .Llayout_start
+    # Match GNU ld for the modern rebuild tools, including default stack
+    # and HIGH_ENTROPY_VA. All regular programs retain the 6.1 profile.
+    mov word ptr [rip+output+152+42],2
+    mov word ptr [rip+output+152+50],2
+    mov word ptr [rip+output+152+70],0x160
+    mov dword ptr [rip+output+152+72],2097152
+    mov dword ptr [rip+output+152+80],4096
+.Llayout_start:
     mov dword ptr [rip+file_bytes],1024
     mov dword ptr [rip+next_rva],4096
     xor r12d,r12d

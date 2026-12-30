@@ -1,5 +1,7 @@
 # 从 Intel 汇编生成 Windows 程序
 
+这里重建仓库的小型便携工具。需要进一步重建上游 Lean、Lake、Elan 时，可查看[第 118 阶段说明](BOOTSTRAP.md)。两组程序的系统要求不同。
+
 ## 在 Windows x64 上运行
 
 1. 用独立渠道提供的摘要核对 `LeanAsm-Assembly-Build.zip`，将可信的包完整解压到较短的可写路径。

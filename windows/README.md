@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 118 阶段可用三个随包程序[从汇编重建 Lean、Lake 和 Elan](BOOTSTRAP.md)。在现代 Windows x64 解压 `LeanAsm-Bootstrap.zip` 后双击 `Build.cmd`，完整运行还会编译一个 Lean 示例并核对两版证明。想先验证工具，可执行 `Build.cmd --tools`。Windows 7 x64 请用单独的便携构建。
+
 第 117 阶段的[序关系证明实验](../tests/v5/HISTORY.md)增加 `Nat.le_trans` 和 `Nat.succ_lt_succ` 等 302 个通过项。解压 `LeanAsm-Kernel.zip` 后双击 `Win7-Test.cmd`，用两版手写检查器复验相同的证明分片。另可用[定理查询程序](../tests/export/LOOKUP.md)查看三版离线结果。
 
 第 116 阶段的[纯汇编构建实验](ASSEMBLY-BUILD.md)提供 `LeanAsm-Assembly-Build.zip`。解压后双击 `Win7-Test.cmd`，从 157 个汇编文件重建 38 个程序和 7 个别名，再用新生成的三个工具重复一次。两轮对照和 Lean 示例都通过才会生成 `MATCH.txt`。开发机可用 `--tests --with-linker` 和 `--tests --native-link` 各建一份，核对 GNU 链接和手写链接的结果。

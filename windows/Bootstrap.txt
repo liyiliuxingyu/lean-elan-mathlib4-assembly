@@ -1,0 +1,43 @@
+LeanAsm  ·  从汇编重建 Lean 4.39、Lake 和 Elan 4.2.4
+
+在现代 Windows x64 上运行，已在 Windows 11 x64 测试。官方程序需要现代 Windows。
+Windows 7 x64 请使用单独的便携包，在目标系统运行对应的 Win7-Test.cmd。
+
+先核对独立发布的 ZIP 摘要，再完整解压到较短的可写目录，例如 G:\LeanAsm。
+解压后建议至少预留 12 GB 空间。完整过程会运行包内和新生成的程序。
+请仅使用可信的原始包。不要把命令脚本、清单或汇编文件替换成未知内容。
+
+双击 Build.cmd 建立全新目录。可在命令提示符选择以下模式
+    Build.cmd --tools    只做两轮工具重建和 Nat.le_trans 证明检查
+    Build.cmd --check    重建工具并核对上游输入，跳过上游最终链接
+    Build.cmd --batch    完整重建，完成后退出。--all 等效
+
+每次运行都会新建一个 Boot- 开头的目录。工作期间查看 Build.log。
+    Tools.txt        42 份目标文件、7 个程序和三个起始程序都已复验
+    Checked.txt      仅在 --check 成功后生成
+    MATCH.txt        只有完整重建、版本检查和证明实验都成功才生成
+    First 和 Second   两次重建的 obj 和 bin，内有可阅读的 .s 与 .o
+    Lean\Run-*       9 个重建的程序及运行时。LakeMain.exe 另复制为 lake.exe
+    Elan\Run-*       重建的 elan.exe 和它的 177 份链接输入及响应文件
+    Proof            新编译的 Lean 源码、C、IR 和模块分片。Wrong.log 为预期的错误
+    Alternate        只改证明的另一版源码与编译结果
+
+怎样理解实验
+
+Seeds 中有三个由手写汇编构建的程序。它们从 Sources 的 42 份 Intel 汇编生成两个
+重建工具、组装器、目标文件读取器、链接器、归档打包器和证明检查器，然后重复一次。
+两轮结果按字节比较。每轮链接都要匹配独立 GNU 构建的整个程序的 SHA-256。
+
+第二轮生成的工具把 Inputs 中的 12,326 份 Lean 相关汇编与 785 份 Elan 汇编转回
+原始目标文件及库。两个重建工具依据已有布局规范生成 PE 程序，核对 25 + 179 项结果。
+无需另装编译器、链接器、Python 或官方 Lean。脚本依赖 Windows 的 cmd、fc、findstr 和 robocopy。
+
+Example\Rebuilt.lean 定义 twice 并给出两条证明。新生成的官方 Lean 输出 C 和 .olean。
+手写汇编内核读取 .olean 及其分片，再独立检查两条证明。Alternate.lean 仅更改证明。
+新编译的两版 C、IR 与公开模块应相同，私有和服务端分片应不同。Wrong.lean 故意调换两个证明参数，
+预期编译失败且不生成 C 或 .olean。包中附带 Init.Prelude 的三个分片，供这个例子导入。
+
+本包复现固定的上游二进制，使用保留文件布局的汇编、链接方案、摘要和许可证。
+手写检查器只支持部分证明规则。本包不含完整的日常开发 SDK，示例只演示到 C 与模块文件。
+日常编译 Mathlib 项目请使用完整开发套件。使用说明、源程序和独立对照方法见仓库 windows/BOOTSTRAP.md。
+https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly

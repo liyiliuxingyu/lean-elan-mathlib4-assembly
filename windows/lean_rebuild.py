@@ -21,6 +21,7 @@ RUNTIME = "Windows-Runtime-Images"
 PROFILE = HERE / "lean-rebuild.json"
 EXE = "LeanRebuild.exe"
 SOURCE_PACKER = "5246358595d90ec64340b7cd097edf5f7e214b2cb783b7bf87798e96da90e7ce"
+BOOT_PACKER = "b8215d568fd8edb87fa3dbce3ecb8dfb22ffdd7783725ab61c1bdd1a2cd9a01c"
 LIST = "SHA256SUMS"
 ENTRY = ("Build-Lean.cmd", "README.txt", EXE)
 
@@ -217,8 +218,11 @@ def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None
     return inventory
 
 
-def generate(meta, native=False, from_text=False):
+def generate(meta, native=False, from_text=False, *, bootstrap=False):
     inputs = controls(meta, native, from_text)
+    if bootstrap:
+        require(native and from_text, "bootstrap requires native linking and assembly inputs")
+        inputs["bin/lean-pack.exe"] = BOOT_PACKER
     if from_text:
         sources, binaries, sizes = text_inputs(meta)
         inputs = {k: h for k, h in inputs.items() if k not in sources}
@@ -269,7 +273,7 @@ def compile_driver(dest, native=False, from_text=False):
     build_driver(dest, EXE, generate(profile(), native, from_text), native=native, from_text=from_text)
 
 
-def build_driver(dest, exe, tables, *, native, from_text=False, elan=False):
+def build_driver(dest, exe, tables, *, native, from_text=False, elan=False, objects=None):
     require(not elan or (native and not from_text and exe == "ElanRebuild.exe"), "driver profile")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         w = Path(tmp)
@@ -295,6 +299,10 @@ def build_driver(dest, exe, tables, *, native, from_text=False, elan=False):
                         "-o", exe], cwd=w, check=True)
         with (dest / exe).open("xb") as f:
             f.write((w / exe).read_bytes())
+        if objects is not None:
+            objects.mkdir()
+            for key, _ in units:
+                (objects / (key + ".o")).write_bytes((w / (key + ".o")).read_bytes())
         result = subprocess.check_output([dest / exe, "--help"], cwd=w, timeout=30)
         require((Path(exe).stem + " / Windows x64").encode("ascii") in result, "driver did not start")
 

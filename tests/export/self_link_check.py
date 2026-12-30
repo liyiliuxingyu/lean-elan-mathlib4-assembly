@@ -59,6 +59,45 @@ def verify_pe(body):
     require(total + len(body) == u32(body, 216), "PE checksum")
 
 
+def profiles(tool, temp, obj, legacy, ld):
+    """One object, two header profiles. Keep the required output hash profile-specific."""
+    exe = temp / "modern.exe"
+    call(tool, "--win62", "--entry", "entry", exe, obj)
+    modern = exe.read_bytes()
+    verify_pe(modern)
+    for image, minor, flags, reserve, commit in [
+            (legacy, 1, 0x140, 33554432, 4194304), (modern, 2, 0x160, 2097152, 4096)]:
+        require(unpack_from("<6H", image, 192) == (6, minor, 0, 0, 6, minor), "OS or subsystem")
+        require(unpack_from("<HHQQ", image, 220) == (3, flags, reserve, commit), "stack or flags")
+    # The version pair, checksum, flags and stack are the only permitted differences.
+    stripped = modern
+    for pos, size in [(194, 2), (202, 2), (216, 4), (222, 18)]:
+        stripped = change(stripped, pos, legacy[pos:pos+size])
+    require(stripped == legacy, "profile touched code, imports or another header")
+    if ld:
+        other = temp / "gnu-modern.exe"
+        call(ld, "-m", "i386pep", "--subsystem", "console:6.2", "--major-os-version", "6",
+             "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",
+             "--nxcompat", "--high-entropy-va", "-s", "-e", "entry", "-o", other, obj, "-lkernel32")
+        require(other.read_bytes() == modern, "GNU ld 6.2 mismatch")
+
+    new_hash = sha256(modern).hexdigest()
+    old_hash = sha256(legacy).hexdigest()
+    verified = temp / "modern verified.exe"
+    call(tool, "--win62", "--expect", new_hash, "entry", verified, obj)
+    require(verified.read_bytes() == modern, "expected modern image")
+    rejected = temp / "no profile.exe"
+    for args in [("--win62", "--expect", old_hash), ("--expect", new_hash),
+                 ("--win62", "--win62", "--entry"), ("--win63", "--entry"),
+                 ("--win62", "--wrong"), ("--entry", "--win62")]:
+        call(tool, *args, "entry", rejected, obj, ok=1)
+        require(not rejected.exists(), args)
+    call(tool, "--win62", ok=1)
+    call(tool, "--win62", "--entry", "entry", rejected, ok=1)
+    require(not rejected.exists(), "missing object")
+    print("PASS - PE profiles 6.1 and 6.2, wrong profile digests and malformed options")
+
+
 def test(tool, temp, reference, ld):
     raw = object_file()
     obj = temp / "test input.o"
@@ -68,6 +107,7 @@ def test(tool, temp, reference, ld):
     call(tool, "--entry", "entry", pe, obj)
     original = pe.read_bytes()
     verify_pe(original)
+    profiles(tool, temp, obj, original, ld)
     h = sha256(original).hexdigest()
     if ld:
         other = temp / "gnu.exe"

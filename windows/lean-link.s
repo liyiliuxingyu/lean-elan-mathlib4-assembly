@@ -16,9 +16,11 @@
 help_text:
     .ascii "Usage: lean-link.exe --expect SHA256 ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
     .ascii "       lean-link.exe --entry ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
+    .ascii "       Prefix --win62 for the Windows 8+ rebuild driver profile.\r\n"
     .ascii "       Use --group NAME input.o [...] --end to prefix a group of symbols.\r\n"
     .ascii "Links this project's trusted AMD64 COFF inputs. No existing file is replaced.\r\n"
     .asciz "Use 64 lowercase hexadecimal digits for the complete PE SHA-256.\r\n"
+win62_arg:  .short 45,45,119,105,110,54,50,0
 expect_arg: .short 45,45,101,120,112,101,99,116,0
 entry_arg:  .short 45,45,101,110,116,114,121,0
 help_arg:   .short 45,45,104,101,108,112,0
@@ -44,6 +46,8 @@ match_text: .asciz "MATCH: linked PE32+ and verified its complete SHA-256.\r\n"
 .balign 16
 argc:        .skip 4
 io_bytes:    .skip 4
+win62:       .skip 4
+.balign 8
 io_size:     .skip 8
 expected:    .skip 8
 target:      .skip 8
@@ -84,7 +88,15 @@ win_start:
     lea rsi,[rip+help_text]
     jmp .Lsuccess
 .Largs:
-    cmp ebp,5
+    mov rdi,[r15+8]
+    lea rsi,[rip+win62_arg]
+    mov ecx,8
+    repe cmpsw
+    jne 1f
+    mov dword ptr [rip+win62],1
+    add r15,8
+    dec ebp
+1:  cmp ebp,5
     jb .Lusage
     mov rdi,[r15+8]
     lea rsi,[rip+entry_arg]

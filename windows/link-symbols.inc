@@ -51,6 +51,7 @@ import_table:
     api 2,545,GetConsoleMode
     api 2,566,GetCurrentDirectoryW
     api 2,573,GetCurrentProcess
+    api 2,574,GetCurrentProcessId
     api 2,608,GetEnvironmentStringsW
     api 2,613,GetExitCodeProcess
     api 2,624,GetFileAttributesW
@@ -62,6 +63,8 @@ import_table:
     api 2,653,GetLastError
     api 2,674,GetModuleFileNameW
     api 2,773,GetStdHandle
+    api 2,831,GetTickCount64
+    api 2,863,GetWindowsDirectoryW
     api 2,1035,LocalFree
     api 2,1052,MapViewOfFile
     api 2,1062,MoveFileExW
@@ -71,6 +74,7 @@ import_table:
     api 2,1228,ReleaseMutex
     api 2,1241,RemoveDirectoryW
     api 2,1250,ReplaceFileW
+    api 2,1335,SetCurrentDirectoryW
     api 2,1346,SetEnvironmentVariableW
     api 2,1347,SetErrorMode
     api 2,1362,SetFilePointerEx
@@ -79,6 +83,7 @@ import_table:
     api 2,1510,UnmapViewOfFile
     api 2,1534,VirtualAlloc
     api 2,1537,VirtualFree
+    api 2,1540,VirtualProtect
     api 2,1551,WaitForSingleObject
     api 2,1595,WideCharToMultiByte
     api 2,1614,WriteConsoleW

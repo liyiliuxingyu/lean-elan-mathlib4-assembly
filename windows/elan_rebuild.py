@@ -10,7 +10,7 @@ from elan_images import file_in
 from elan_kit import source_files
 from elan_layout import HERE, LAYOUT, PROFILE, paths
 from elan_startup import catalog, expected
-from lean_rebuild import SOURCE_PACKER, build_driver, inventory_bytes, launch_bytes, pack, safe
+from lean_rebuild import BOOT_PACKER, SOURCE_PACKER, build_driver, inventory_bytes, launch_bytes, pack, safe
 from rebuild_sdk import digest, hash_path, require
 
 NAME = "Elan-Rebuild"
@@ -61,8 +61,19 @@ def validate(files):
     require(fixed == controls(), "unexpected tool, plan or guide")
 
 
-def generate(files):
+BOOT_TOOLS = {
+    "bin/lean-pack.exe": BOOT_PACKER,
+    "bin/lean-object.exe": "5e7f58e15afd0ed1625b411ea403b4dd6585c82fc5b4d9fff29ef890ad259532",
+    "bin/lean-assemble.exe": "e43dca3724048cd3d3b47ef2c3b76a1f07fad1bfd01f3b47556db31641ff9b8f",
+}
+
+
+def generate(files, *, bootstrap=False):
     validate(files)
+    if bootstrap:
+        # Verify the archived distribution first. Only the three reviewed
+        # tool hashes are changed for the new assembly-built driver.
+        files = {**files, **BOOT_TOOLS}
     products_by_name = products()
     rows = [("sources", dict(sorted(files.items()))),
             ("options", {"Inputs/ld.rsp": products_by_name["Inputs/ld.rsp"]}),

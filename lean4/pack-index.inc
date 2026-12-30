@@ -20,6 +20,7 @@ pk_index_header:
 .endif
 
 .text
+.ifndef PACK_FIXED
 # Walk the completed assembler's own symbol records in symbol-table order.
 # A name is added only for a defined external. Driver objects stay separate.
 .Lpk_exports:
@@ -67,8 +68,26 @@ pk_index_header:
     jne .Lca_ret
     mov ecx,[r8+CN_LEN]
     mov rsi,[r8+CN_PTR]
+.endif
 # RSI name, ECX length. Image mode reads the finished object symbol table.
 .Lpk_add_name:
+.ifdef PACK_FIXED
+    cmp dword ptr [rip+rp_mode],0
+    jne 2f
+    cmp ecx,[rip+pk_length+4*4]
+    jne 1f
+    push rsi
+    push rcx
+    mov rdi,[rip+pk_col+4*8]
+    repe cmpsb
+    pop rcx
+    pop rsi
+    jne 1f
+    inc dword ptr [rip+pk_found_init]
+1:  cmp dword ptr [rip+pk_program],-1
+    jne .Lca_ret
+2:
+.endif
     test ecx,ecx
     jz .Lpk_bad
     mov r9,[rip+pk_base]

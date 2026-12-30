@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Static Linux x86-64 frontend for the recovered source-to-archive build.
 .intel_syntax noprefix
+.ifdef PACK_FIXED
+.include "lean4/pack-fixed-start.inc"
+.else
 .include "linux/elf-assemble.inc"
+.endif
 .include "lean4/pack-modules.inc"
 
 .bss
@@ -12,6 +16,15 @@ pack_dest:   .skip 4
 
 .section .rodata
 pack_help:
+.ifdef PACK_FIXED
+    .ascii "Usage: lean-fixed --export NATIVE NEW_SOURCES\n"
+    .ascii "       lean-fixed --check SOURCES\n"
+    .ascii "       lean-fixed SOURCES NEW_NATIVE\n"
+    .ascii "       lean-fixed --images RUNTIME_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-fixed --elan ELAN_IMAGES NEW_DIRECTORY\n"
+    .asciz "Trusted .image64 module kits. The host and target can differ.\n"
+pack_export: .asciz "--export"
+.else
     .ascii "Usage: lean-pack SOURCE_DIRECTORY NEW_DIRECTORY\n"
     .ascii "       lean-pack --check SOURCE_DIRECTORY\n"
     .ascii "       lean-pack --images RUNTIME_IMAGES NEW_DIRECTORY\n"
@@ -20,6 +33,7 @@ pack_help:
     .ascii "       lean-pack --elan ELAN_IMAGES NEW_DIRECTORY\n"
     .ascii "       lean-pack --check-elan ELAN_IMAGES\n"
     .asciz "Only use trusted LeanAsm exports. See tools/PACK.md.\n"
+.endif
 pack_elan: .asciz "--elan"
 pack_verify_elan: .asciz "--check-elan"
 pack_images: .asciz "--images"
@@ -50,6 +64,17 @@ _start:
     lea rsi,[rip+pack_help]
     jmp .Lpk_stop
 .Lrp_args:
+.ifdef PACK_FIXED
+    mov rdi, [rsp+16]
+    lea rsi, [rip+pack_export]
+    mov ecx, 9
+    repe cmpsb
+    jne 9f
+    mov dword ptr [rip+fx_export], 1
+    xor eax, eax
+    jmp 1f
+9:
+.endif
     mov rdi,[rsp+16]
     lea rsi,[rip+pack_images]
     mov ecx,9

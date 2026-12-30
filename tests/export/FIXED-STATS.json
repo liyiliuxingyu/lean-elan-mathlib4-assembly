@@ -1,0 +1,192 @@
+{
+  "stage": 142,
+  "commit_lean": "d633083e56e123dccdbeb6ca4e392fa47ad54e5a",
+  "modules": {
+    "Windows": {
+      "archive_sha256": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da",
+      "index": {
+        "exports": 549439,
+        "index_bytes": 55980190,
+        "member_bytes": 994410782,
+        "members": 12115
+      },
+      "platform": "windows",
+      "source_manifest_sha256": "4b767e0c1c3c95a5bb47d2794bd728e6bbf2703d464d3747cbb4073cf9490103",
+      "totals": {
+        "code_section_bytes": 350705453,
+        "code_sections": 625062,
+        "fixup_notes": 14493634,
+        "hex_lines": 20430495,
+        "inline_data_lines": 0,
+        "instructions": 83246062,
+        "nop_directives": 107834,
+        "object_bytes": 995065429,
+        "objects": 12120,
+        "source_bytes": 4433552620
+      }
+    },
+    "Linux": {
+      "archive_sha256": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c",
+      "index": {
+        "exports": 540792,
+        "index_bytes": 55589628,
+        "member_bytes": 1084593032,
+        "members": 12115
+      },
+      "platform": "linux",
+      "source_manifest_sha256": "df6547231f38b145b7de6240ed78a95c56f6c0440ee8275c234b2c06f288d4dc",
+      "totals": {
+        "code_section_bytes": 353226813,
+        "code_sections": 625062,
+        "fixup_notes": 14652635,
+        "hex_lines": 23324996,
+        "inline_data_lines": 0,
+        "instructions": 83982823,
+        "nop_directives": 68697,
+        "object_bytes": 1085340712,
+        "objects": 12120,
+        "source_bytes": 4702946303
+      }
+    }
+  },
+  "support": {
+    "Elan": {
+      "code_section_bytes": 6653854,
+      "code_sections": 2603,
+      "fixup_notes": 115199,
+      "hex_lines": 420871,
+      "inline_data_lines": 2,
+      "instructions": 1548522,
+      "nop_directives": 58685,
+      "object_bytes": 20072791,
+      "objects": 785,
+      "source_bytes": 82963041
+    },
+    "Linux": {
+      "code_section_bytes": 1884295,
+      "code_sections": 4529,
+      "fixup_notes": 49153,
+      "hex_lines": 128114,
+      "inline_data_lines": 0,
+      "instructions": 481342,
+      "nop_directives": 4765,
+      "object_bytes": 5895944,
+      "objects": 172,
+      "source_bytes": 25025791
+    },
+    "Windows": {
+      "code_section_bytes": 2071064,
+      "code_sections": 6446,
+      "fixup_notes": 54565,
+      "hex_lines": 162881,
+      "inline_data_lines": 0,
+      "instructions": 532726,
+      "nop_directives": 4989,
+      "object_bytes": 7196817,
+      "objects": 174,
+      "source_bytes": 29826074
+    }
+  },
+  "native_programs": {
+    "Windows": {
+      "files": {
+        "Everything.exe": "c992d155caa4c0f1c6c8050b075641e76f0b958c44e66c575c62a37627df7478",
+        "LakeMain.exe": "a83bce917329d2e1e248363262bcc5f9d6aa4a11d27101bdb1b87b5b0f20fba5",
+        "LeanChecker.exe": "d97bc1de1a43ab1f0a2e1d61ffadf9937f79adc458ada5e5a4b3fe65782b8f86",
+        "LeanExport.exe": "25a08ef6da03a7d4ddd41b953381d6408935694d32a5100df49fcb6bfc5075e2",
+        "LeanIR.exe": "fbe23a64f575b904af801ca8774fd8ec4cf3e503e6c095999c93e6d0a07a71dc",
+        "Leanc.exe": "52811eca44352b3efca063b4dd3efa631c59baaae94d38a4309308563ca457cf",
+        "ReplayModules.exe": "3e0624d3f0ccb9f46ab0159f734db29f3d6c980c7f27f2dc892a5e0a9c0dc981",
+        "Solver.exe": "04c24b95dd04fc0ce157bac9efd77b2b56fbdbf764b1b8fcfc73fb8c6b72e111",
+        "lean.exe": "501edfc2088ea7bcb02dcfe0a6f53d43367522cbda534612e3b1cb8414a7d849"
+      },
+      "modules": {
+        "Everything.exe": 11937,
+        "LakeMain.exe": 2865,
+        "LeanChecker.exe": 2705,
+        "LeanExport.exe": 2707,
+        "LeanIR.exe": 2702,
+        "Leanc.exe": 2702,
+        "ReplayModules.exe": 2701,
+        "Solver.exe": 2701,
+        "lean.exe": 2701
+      }
+    },
+    "Linux": {
+      "files": {
+        "everything": "ba246d6d5df92ea87b67cc4d34e9e3d464b4df1537a92be7f7f032bde814006b",
+        "lake": "f845cb2bffac886042ef990897f44aa8a4b30f188c01bfbfd8aec711beaea995",
+        "lean": "3b14c50dec18f23dcf0cc082376421468cee52bad0c7145ad7764ef559f419d3",
+        "leanc": "0139fdb7afb1a7d1fd456e552e8c400758f1af0b7205c26d61700c140512d32b",
+        "leanchecker": "3dca5d9f6793dd8be54b5b061fcf601939570f5594e72878a6b4bd58264840d8",
+        "leanexport": "75453994f16139acf4b518a60e2c6e67a91fa1019858ad495fd2ebaf9caa98a3",
+        "leanir": "5b6c451cf2a4296e86469099a753ac982e5db46337a4bb5272cbd885a048cf3d"
+      },
+      "modules": {
+        "everything": 11937,
+        "lake": 2865,
+        "lean": 2701,
+        "leanc": 2702,
+        "leanchecker": 2705,
+        "leanexport": 2707,
+        "leanir": 2702
+      }
+    }
+  },
+  "kits": {
+    "LeanAsm-Fixed-Build.zip": {
+      "sha256": "9614f8cea4beb5e832008c36c40718285cf19e80d0b6c3f26e9692b5873ccc6b",
+      "bytes": 1028351065,
+      "files": 14095,
+      "assembly": 13153
+    },
+    "LeanAsm-Fixed.zip": {
+      "sha256": "28db3d5e63008fc79a82cc334701ffc84933a29a9ff7455364a7f41fccb87df9",
+      "bytes": 2232507,
+      "files": 86,
+      "assembly": 32
+    },
+    "LeanAsm-Fixed-Linux.zip": {
+      "sha256": "6955fa76e75c06d37827de23b7b3a0aa0c9aad9e01dcab9acf109416e2dcf7b3",
+      "bytes": 871063515,
+      "files": 12408,
+      "assembly": 12324
+    }
+  },
+  "xor3": {
+    "Linux": {
+      "c_sha256": "f96fa00b637cec8f637c1b21eb3043f050e0ae691e91ea8b3f8eb8bc9a8c7391",
+      "compiler_assembly_sha256": "f6be371ba54ba719073b9dedafbd5007179307ab34f25ac29270d2d9419b0407",
+      "function_bytes": 36,
+      "lean_sha256": "a2c879c2ca1aba6a55a6729d75e44a69bb9736f1fdea9c025b9e7108d441aece",
+      "object_sha256": "43a054aa97f1e3e694d40bb3df1cf057a7dffadd214ee3b04ebc420c9e8dd850",
+      "offset": 208,
+      "platform": "linux",
+      "recovered_assembly_sha256": "d9168ed9da56edc1591533dc981963dea12812a39f599ecb1fdb123a9679f558",
+      "sha256": "ed934ee2759e8b82df65a024af25554c747c9000da09eef609a371034cf0ec1a",
+      "symbol": ".text.lp_mathlib_Bool_xor3"
+    },
+    "Windows": {
+      "c_sha256": "f96fa00b637cec8f637c1b21eb3043f050e0ae691e91ea8b3f8eb8bc9a8c7391",
+      "compiler_assembly_sha256": "e2c641805a05bab2875c76d2abc1684ef7a835f0935009185fd1dc0afee902eb",
+      "function_bytes": 36,
+      "lean_sha256": "a2c879c2ca1aba6a55a6729d75e44a69bb9736f1fdea9c025b9e7108d441aece",
+      "object_sha256": "d340a77157a120e62540116615d275c8a62b924072b7873532d4ea5703597b4c",
+      "offset": 1631,
+      "platform": "windows",
+      "recovered_assembly_sha256": "4a7cea22525178d5524cc557ba16eb540096d47e8cb974f78dc7b446e3aff4cb",
+      "sha256": "c2a32bf804f881fa68cb31840e98ee699714327db1478e6a88754acc7aa2015b",
+      "symbol": ".text$lp_mathlib_Bool_xor3"
+    }
+  },
+  "windows7": {
+    "static_pe": 6,
+    "executed": false
+  },
+  "elan": {
+    "version": "4.2.4",
+    "executed_on_windows": true,
+    "cli_tests": 28,
+    "sha256": "cf8c1fdcc323a0b27360a2881a7da6809ab9fb2f6b6482ecfa22f5850e780fdc"
+  }
+}

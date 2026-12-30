@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 142 阶段 · 从完整静态库导出汇编并重建 Lean、Lake 和 Elan
+
+[lean-fixed](tools/FIXED.md) 在 Windows 和 Linux 都能读写本项目两种目标格式的模块库。每个目标有 12,115 个库成员和 5 个程序入口。重新组装后，全部 24,240 个模块对象、两套索引与静态库逐字节匹配。运行支持与 Elan 的 1,131 个对象另行核对。详见[全量数据](tests/export/FIXED-STATS.json)和[三条路径的 Bool.xor3 示例](tools/FIXED.md#两种-s-有什么区别)。
+
+小包运行 Win7-Test.cmd 或 `sh Linux.sh`。Windows 完整包在现代 Windows x64 上执行 Build.cmd，从 3 个引导程序、13,153 份汇编和配套输入重建工具链。Linux 全库包运行 Full.cmd 或 `sh Full.sh`，得到模块静态库和运行支持。Linux 的 7 个上游程序另用 LLVM 和指定系统文件完成了链接。固定映像的重建与手写编译器、证明内核的功能覆盖分别验收。
 
 ## 第 141 阶段 · 在 Windows 和 Linux 从同一份汇编重建 Linux 程序
 

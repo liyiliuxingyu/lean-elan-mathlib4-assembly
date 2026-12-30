@@ -151,6 +151,17 @@ $(runtime)/c-extern.o: lean4/lean-c-extern.s lean4/c-extern-layout.inc | $(runti
 $(runtime)/lean-c-extern: $(runtime)/c-extern.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
 
+.PHONY: fixed test-fixed
+fixed: $(runtime)/lean-fixed
+
+test-fixed: $(runtime)/lean-fixed
+	python3 -B tests/export/fixed_check.py "$<"
+fixed_parts := $(wildcard lean4/pack-*.inc lean4/image-*.inc lean4/amd64-*.inc)
+$(runtime)/fixed.o: linux/lean-pack.s $(fixed_parts) | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym PACK_FIXED=1 -o "$@" "$<"
+$(runtime)/lean-fixed: $(runtime)/fixed.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+
 .PHONY: elf-link elf-inputs elf-kit test-elf-link
 elf-inputs: all edges axioms span scalar-images scalar-link elf-link \
             c-u64 c-scalar c-flow c-tags c-ctz c-chars c-closed c-pair

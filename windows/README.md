@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 142 阶段增加[完整静态库的汇编导出和重建](../tools/FIXED.md)。用 `python -B windows/build_fixed.py --out out-fixed` 编译。lean-fixed.exe 可在本机转换 Windows 和 Linux 目标。双平台小包的 Win7-Test.cmd 会从汇编重建两个工具并执行测试。6 个 PE 通过 Windows 7 x64 静态检查，实机待测。现代 Windows x64 上另有[完整重建包](Bootstrap-Fixed.txt)，双击 Build.cmd 生成 Lean、Lake 和 Elan。
+
 第 141 阶段增加[从 Windows 重建 Linux 程序](../linux/ELF-LINK.md)。运行 `python -B windows/build_elf_link.py --out out-win`。在独立包里双击 Win7-Test.cmd，两轮各构建 7 个 COFF 对象、5 个 Windows 程序和 224 个 Linux 文件。5 个 PE 通过 Windows 7 x64 静态检查，实机待测。
 
 第 140 阶段增加[直接读取模块引用](../lean4/EDGES.md)。用 `python -B windows/build_edges.py --out out-edges` 构建。独立包可运行 Win7-Test.cmd，从 18 份文件现场重建图。Check-Library.cmd 另接收完整 lib\lean 目录。6 个 PE 通过 Windows 7 x64 静态检查，实机待测。

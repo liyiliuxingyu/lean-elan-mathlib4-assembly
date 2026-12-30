@@ -151,7 +151,9 @@
     test edx,edx
     jz .Lpk_row
     xor edx,edx
+    .ifndef PACK_FIXED
     mov al,47
+    .endif
 1:  stosb
     dec ecx
     jnz .Lpk_component

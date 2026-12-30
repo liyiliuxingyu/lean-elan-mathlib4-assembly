@@ -2,7 +2,9 @@
 # Reconstruct the complete object without the original binary. The offset
 # column fixes every instruction boundary. Re-read the completed section
 # headers and require an exact match with all .code/.endcode intervals.
+.ifndef PACK_FIXED
 .include "lean4/image-common.inc"
+.endif
 .bss
 .balign 16
 im_expected: .skip IM_NSEC*16

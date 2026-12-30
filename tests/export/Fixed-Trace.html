@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bool.xor3 · 从 Lean 到 36 字节</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#132d32;--green:#006752;--lime:#cef479;--muted:#536d70;--line:#d6e1df;--bg:#f1f5f2;--paper:#fff;--code:Consolas,"SFMono-Regular","Liberation Mono",monospace}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header{width:min(1160px,92%);margin:auto}header{display:flex;align-items:center;justify-content:space-between;padding:25px 0 14px;border-bottom:1px solid #becfcb;gap:14px;flex-wrap:wrap}
+mark{font:700 14px var(--code);background:var(--ink);color:var(--lime);padding:6px 9px;border-radius:6px;letter-spacing:1px}header span,small{color:var(--muted);font-size:13px}
+header b{font:13px var(--code);color:#375b60}
+h1,h2,h3,p,pre,dl,dd{margin:0}h1{font-size:clamp(30px,3.5vw,46px);line-height:1.25;letter-spacing:-1px}
+h2{font-size:21px}h3{font-size:16px}code,pre,kbd,output,.mono{font-family:var(--code)}
+button{border:1px solid var(--line);font:inherit;background:white;cursor:pointer;color:inherit;border-radius:8px;padding:7px 14px;font-weight:600}
+button:hover:not(:disabled){border-color:#537d72}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #cc7b17;outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}button:disabled{opacity:.48;cursor:default}
+.hero{padding:24px 0 19px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.hero p{color:var(--muted);margin-top:8px;max-width:710px}.hero code{font-size:.96em}
+.tabs{display:inline-flex;gap:4px;background:#e2eae6;padding:5px;border-radius:11px}.tabs button{font-size:14px;white-space:nowrap;border-color:transparent;background:transparent;padding:9px 14px}.tabs button[aria-pressed=true]{background:white;color:var(--green);border:1px solid #d1dfd8;box-shadow:0 2px 4px #152b2610}
+.panel{background:var(--paper);border-radius:15px;border:1px solid var(--line);min-width:0;overflow:hidden}
+.topline{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700}
+.stage{display:grid;grid-template-columns:minmax(310px,.79fr) minmax(0,1.38fr);gap:16px}
+.experiment{padding:21px;display:flex;flex-direction:column;gap:16px}
+.dark{background:var(--ink);color:#e7f8f0;border-radius:10px;padding:15px;overflow:auto;font:14px/1.63 var(--code);white-space:pre-wrap;overflow-wrap:anywhere}
+.ins{display:grid;grid-template-columns:repeat(3,1fr) 24px 1.1fr;gap:7px;align-items:center}
+.ins button,.ins output{display:flex;flex-direction:column;align-items:center;justify-content:center;height:72px;padding:0;font:700 24px var(--code);border-radius:9px}
+.ins button span,.ins output span{font:13px var(--code);margin-bottom:5px}.ins button[aria-pressed=true]{background:var(--green);border-color:var(--green)}.ins output{background:var(--lime);color:#132e21}.arrow{text-align:center;font-size:23px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
+#choices button{padding:8px 0;font:14px var(--code)}#choices strong{margin-left:4px}
+.current{border-top:1px solid var(--line);padding-top:13px}
+input[type=range]{display:block;margin:12px 0;width:100%;accent-color:var(--green)}
+#explain{font-size:16px;color:var(--green);font-weight:600;min-height:28px;margin-bottom:10px}
+.regs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.regs div{background:#eef4f0;text-align:center;border-radius:7px;padding:5px;font:18px/1.45 var(--code)}.regs span{display:block;color:#516864;font-size:12px}
+.ctrl{display:flex;gap:7px;margin-top:auto}.ctrl button{font-size:14px;flex:1;padding:8px 4px}
+#next{background:var(--green);color:white}.asmhead{padding:16px 19px 12px}
+#code{padding:0 9px 7px;overflow-x:auto}
+.line{border-radius:5px;display:grid;grid-template-columns:31px 86px 112px 85px 1fr;line-height:1.1;min-height:28px;align-items:center;min-width:438px;font:14px/1.3 var(--code);padding:0 7px;text-align:left;white-space:nowrap;width:100%;border:1px solid transparent}
+button.line{color:#0a423a;background:#eff8f4}.line span:first-child{font-size:12px;color:var(--muted)}.line span:nth-child(2){font-size:13px}.line span:nth-child(3){color:#64787c;font-size:13px}.line b{color:#00604f}
+.line.label{font:12px "Microsoft YaHei",sans-serif;color:var(--muted);min-height:27px}
+.line[aria-current=step]{color:var(--ink);background:var(--lime);border-color:#96c844}.line[aria-current=step] span,.line[aria-current=step] b{color:inherit}
+.off,.off b,.off span{color:#718184!important}.off b{font-weight:400}
+.note{border-top:1px solid var(--line);padding:12px 19px;color:var(--muted);font-size:13px}
+.section{padding:20px 22px;margin-top:16px}.section p{color:var(--muted);margin:7px 0 12px}
+.paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.paths>div{border-top:3px solid #288a73;background:#f2f7f4;padding:13px;border-radius:3px 3px 9px 9px;font-size:14px}.paths h3{font:700 16px var(--code);margin-bottom:7px}
+.paths b{color:var(--green)}.hash{overflow-wrap:anywhere;font:13px/1.6 var(--code);color:#405e60}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:15px}
+summary{cursor:pointer;font-weight:600}details pre{overflow:auto;margin-top:12px;padding:15px;background:#f6f8f7;font-size:13px;line-height:1.5;max-height:420px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
+footer{padding:16px 0 36px;color:var(--muted);font-size:13px}
+@media(max-width:940px){.stage{grid-template-columns:minmax(0,1fr)}.line{grid-template-columns:36px 17% 22% 18% 1fr}.experiment{display:grid;grid-template-columns:1fr 1fr}.experiment>div,.experiment>pre{min-width:0}.experiment .dark,.experiment .current{grid-column:1/-1}.ctrl{grid-column:1/-1}.paths{grid-template-columns:1fr}}
+@media(max-width:680px){header{padding-top:18px}header b{font-size:11px}.experiment{display:flex;gap:13px}.split{grid-template-columns:minmax(0,1fr)}.hero{padding-top:18px}.section,.experiment{padding:15px}.line{min-width:0;grid-template-columns:24px 54px 76px 58px minmax(0,1fr);font-size:13px;padding:0 2px;min-height:30px}.line span:nth-child(2),.line span:nth-child(3){font-size:11px}#code{padding:0 5px 7px}.line.label{font-size:11px}.asmhead{padding:13px 12px 8px}.tabs{width:100%}.tabs button{flex:1;padding:8px 2px}.dark{font-size:13px}}
+@media(max-width:385px){.line{grid-template-columns:19px 42px 63px 46px minmax(0,1fr);font-size:11px}.line span:nth-child(3){font-size:10px}.line span:first-child{font-size:10px}.line.label{font-size:10px}.ins{gap:4px}.ins button,.ins output{height:62px}.section,.experiment{padding:13px}#choices button{font-size:12px}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<header><div><mark>LEANASM</mark>　<span>第 142 阶段</span></div><b>Mathlib.Data.Bool.Basic</b></header>
+<main>
+<div class="hero"><div><h1>从 Lean 到 36 字节</h1><p>把三个布尔值做两次异或。切换目标平台，观察同一份 C 如何生成不同的机器码。<br>点击输入或真值表，再用“下一步”沿实际跳转顺序查看指令。</p></div>
+<div class="tabs" aria-label="目标平台"><button id="Windows" aria-pressed="true">Windows · COFF</button><button id="Linux" aria-pressed="false">Linux · ELF</button></div></div>
+<div class="stage">
+<section class="panel experiment">
+<div class="row"><h2><code>Bool.xor3</code></h2><small>原始 Lean 定义</small></div>
+<pre id="lean" class="dark"></pre>
+<div class="ins"><button id="x"></button><button id="y"></button><button id="c"></button><span class="arrow">→</span><output id="answer"></output></div>
+<div><div class="row"><h3>真值表</h3><small>按 x、y、c 排列</small></div><div id="choices"></div></div>
+<div class="current"><div class="row"><h3 id="step"></h3><code id="pc"></code></div>
+<input type="range" id="slider" min="1" value="1" aria-label="执行步数">
+<div id="explain" aria-live="polite"></div>
+<div class="regs" id="regs"></div><small>显示本步执行后的值。横线代表此时无需读取。</small></div>
+<div class="ctrl"><button id="reset">回到开头</button><button id="prev">上一步</button><button id="next">下一步</button></div>
+</section>
+<section class="panel">
+<div class="asmhead"><div class="row"><h2>目标文件中的指令</h2><small id="loc"></small></div><small id="args"></small></div>
+<div id="code"></div>
+<div class="note">绿色是所选输入经过的指令，亮色标记当前步。偏移量从目标文件起点计算。<code>je</code> 和 <code>jmp</code> 使用相对下一条指令的字节位移，<code>ZF</code> 是零标志。跳转不一定按行号递增。</div>
+</section>
+</div>
+<section class="panel section">
+<div class="row"><h2>三条路径，核对同一份目标文件</h2><span id="size" class="mono"></span></div>
+<p>重建的 Lean 编译器从 <code>Basic.lean</code> 生成相同的 C。直接编译、先输出编译器汇编、再从目标文件导出汇编，这三种做法在本样本里得到相同的 <code>.o</code> 字节。36 字节只是其中一个函数。</p>
+<div class="paths">
+<div><h3>01　C → .o</h3><b id="bytes"></b><br>直接编译，用整个模块作参照。</div>
+<div><h3>02　C → .s → .o</h3><b id="asSize"></b><br>编译器生成标签和段指令，再交给 Clang 汇编。</div>
+<div><h3>03　.o → .s → .o</h3><b id="reSize"></b><br>LeanAsm 记录文件偏移、编码和重定位，重新组装。</div>
+</div>
+<p>三份目标文件的 SHA-256</p><div id="digest" class="hash"></div>
+<details id="source"><summary>并排查看编译器汇编和从 .o 导出的汇编</summary>
+<div class="split"><div><h3>编译器输出</h3><pre id="compiler"></pre></div><div><h3>固定布局文本</h3><pre id="fixed"></pre></div></div>
+<p>函数名、指令顺序与跳转语义对应。宏、标签、注释和原始格式通常不能从机器码唯一推回。</p></details>
+<details id="csource"><summary>查看 Lean 生成的 C 函数，起始于第 76 行</summary><pre id="cbody"></pre><p>完整 C 文件的 SHA-256</p><div class="hash" id="cHash"></div></details>
+</section>
+<footer>固定版本 Lean 4.39.0-nightly-2026-12-19　·　两端各实测 8 组输入，结果位掩码均为 0x96。页面按此函数的指令模拟寄存器变化，展示的是预先核对的执行路径。页面不运行本机程序。<br>源码与许可来自 Mathlib 和 Lean，原文及完整模块见随附的示例文件。定理证明与运行时机器码属于不同层次，目标文件相同不能证明证明项相同。</footer>
+</main>
+<script>
+const D=@@MODEL@@
+const el=s=>document.getElementById(s)
+let os="Windows",n=5,t=0
+const bits=v=>v.toString(2).padStart(3,"0")
+const hex=v=>v.toString(16).padStart(4,"0")
+const shown=v=>v===null?"–":v
+function pick(v){n=v;t=0;render()}
+function show(k){os=k;t=0;render()}
+function advance(i){t=Math.max(0,Math.min(i,D[os].traces[n].length-1));render()}
+function render(){
+ const m=D[os],path=m.traces[n],v=path[t],last=path.length-1
+ for(const k of ["Windows","Linux"])el(k).setAttribute("aria-pressed",String(os===k))
+ for(const [i,k] of ["x","y","c"].entries()){
+  const x=bits(n)[i];el(k).innerHTML="<span>"+k+"</span>"+x;el(k).setAttribute("aria-pressed",String(x==="1"))
+ }
+ el("answer").innerHTML="<span>结果</span>"+path[last][2]
+ for(let i=0;i<8;i++)el("choices").children[i].setAttribute("aria-pressed",String(i===n))
+ el("step").textContent="第 "+(t+1)+" / "+path.length+" 步"
+ el("pc").textContent="0x"+hex(m.rows[v[0]][0]);el("slider").max=path.length;el("slider").value=t+1
+ el("prev").disabled=el("reset").disabled=t===0;el("next").disabled=t===last
+ el("explain").textContent=v[1]
+ el("regs").innerHTML=["AL","CL","DL","ZF"].map((x,i)=>"<div><span>"+x+"</span>"+shown(v[i+2])+"</div>").join("")
+ el("loc").textContent="0x"+hex(m.offset)+" · 36 字节 · 16 条"
+ el("args").textContent=os==="Windows"?"输入寄存器为 CL、DL、R8B，结果在 AL":"输入寄存器为 DIL、SIL、DL，结果在 AL"
+ const board=el("code"),focused=document.activeElement,restore=focused.parentNode===board?focused.dataset.index:null
+ board.innerHTML='<div class="line label"><span>步</span><span>偏移</span><span>机器码</span><span>指令</span><span>操作数</span></div>'
+ m.rows.forEach(([p,b,op,a],i)=>{
+  const j=path.findIndex(o=>o[0]===i),row=document.createElement(j<0?"div":"button")
+  row.className=j<0?"line off":"line";row.dataset.index=i
+  row.innerHTML="<span>"+(j<0?"·":j+1)+"</span><span>"+hex(p)+"</span><span>"+b+"</span><b>"+op+"</b><span>"+a+"</span>"
+  if(t===j)row.setAttribute("aria-current","step")
+  if(j>=0)row.onclick=()=>advance(j)
+  board.appendChild(row)
+  if(String(i)===restore&&j>=0)row.focus({preventScroll:true})
+ })
+ const fmt=v=>v.toLocaleString("en-US")+" 字节"
+ el("size").textContent=os+" · "+fmt(m.size)
+ el("bytes").textContent="目标文件 "+fmt(m.size)
+ el("asSize").textContent="汇编文本 "+fmt(m.compilerSize)
+ el("reSize").textContent="汇编文本 "+fmt(m.sourceSize)
+ el("digest").textContent=m.hash;el("compiler").textContent=m.assembly
+ el("fixed").textContent=m.rows.map(([p,b,o,a])=>p.toString(16).padStart(8,"0")+"  "+o+"  "+a).join("\n")
+}
+el("lean").textContent=D.lean;el("cbody").textContent=D.c;el("cHash").textContent=D.cHash
+for(let i=0;i<8;i++){
+ const b=document.createElement("button");b.innerHTML=bits(i)+" →<strong>"+((150>>i)&1)+"</strong>"
+ b.onclick=()=>pick(i);el("choices").appendChild(b)
+}
+el("Windows").onclick=()=>show("Windows");el("Linux").onclick=()=>show("Linux")
+el("x").onclick=()=>pick(n^4);el("y").onclick=()=>pick(n^2);el("c").onclick=()=>pick(n^1)
+el("prev").onclick=()=>advance(t-1);el("next").onclick=()=>advance(t+1)
+el("reset").onclick=()=>advance(0);el("slider").oninput=e=>advance(Number(e.target.value)-1)
+render()
+</script>
+</body>
+</html>

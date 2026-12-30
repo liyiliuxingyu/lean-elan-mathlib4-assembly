@@ -31,6 +31,15 @@ pk_notice_error: .asciz "Unmatched source, driver or notice in the manifest.\n"
     call .Lpk_read
     lea r12,[rip+pk_catalog]
     lea r13,[r12+rax]
+    .ifdef PACK_FIXED
+    mov ecx,OFFSET FX_TAG_BYTES
+    cmp eax,ecx
+    jb .Lpk_meta
+    lea rsi,[rip+fx_tag]
+    mov rdi,r12
+    repe cmpsb
+    jne .Lpk_meta
+    .endif
     mov r8,r12
     mov r9,r13
     lea rsi,[rip+pk_native_key]
@@ -204,7 +213,17 @@ pk_notice_error: .asciz "Unmatched source, driver or notice in the manifest.\n"
     call .Lpk_read
     mov rdi,r13
     mov rsi,rax
+    .ifdef PACK_FIXED
+    cmp dword ptr [rip+fx_export],0
+    je 2f
+    call .Lfx_add_hash
+    jmp 3f
+2:
+    .endif
     call .Lpk_auth
+    .ifdef PACK_FIXED
+3:
+    .endif
     lea rdi,[rip+pk_notice_len]
     mov [rdi+rbx*4],eax
     inc ebx

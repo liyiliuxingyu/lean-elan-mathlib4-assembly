@@ -2,6 +2,8 @@
 
 `lean-pack` 读取本项目生成的规范汇编和清单，在同一进程里组装目标文件、建立 GNU 符号索引、核对 SHA-256，再将整套文件写入新目录。Windows 和 Linux 各用本平台的源码包。建库过程只需 [Windows EXE](../windows/lean-pack.s) 或 [Linux 静态程序](../linux/lean-pack.s)。生成的库供链接使用，不能直接运行。
 
+需要在 Windows 或 Linux 上从完整静态库导出 .image64 文本并同时支持两种目标时，使用[第 142 阶段的 lean-fixed](FIXED.md)。两种模块目录的文件命名和汇编格式各有独立要求。运行时、Elan 与单库模式继续共用。
+
 ## 先用随包样例
 
 Windows 便携包内可把 `examples\Library` 文件夹拖到 [Build-Library.cmd](../windows/Build-Library.cmd)，或在命令提示符执行下列命令。

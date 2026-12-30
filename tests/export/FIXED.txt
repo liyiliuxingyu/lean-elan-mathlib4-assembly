@@ -1,0 +1,29 @@
+LeanAsm 第 142 阶段 · 从静态库到可回编的汇编
+
+Windows x64 先运行 Win7-Test.cmd，命令行可加 --batch。Linux x86-64 运行 sh Linux.sh。请先核对发布摘要，完整解压到本地可写目录。Linux 请用能保留可执行权限的解压器，必要时运行 chmod +x Linux/*。自测不安装软件，不访问网络，不需要 Python、GNU as、ar、ld 或 LLVM。
+
+两平台小样本
+
+Sample\Windows 和 Sample\Linux 各包含 14 份真实的汇编。两个样本都选取 9 个库成员和 5 个程序入口，保留原始导入列、许可文件和对象摘要。这是用来学习文件格式的子集，缺少其他依赖，不能单独链接 Lean。
+Windows 自测先从 Sources 的四份文本重建两平台的 lean-fixed，自测使用重建的 EXE。Linux 自测从两份文本重建本机工具。两边均重建两种目标的库和入口，再从新库导出文本，逐份与样本比对。已有目录和错误输入需要被拒绝。每次使用新的 Test-* 目录。查看其中的 Report.txt。
+先看 Sample\Windows\src\Mathlib.Data.Bool.Basic.s 和对应的 Linux 文件。第一列是对象文件内的十六进制偏移。代码节显示指令，# fixup 指出重定位，.hex 保留非代码数据和对象结构。此格式约束指令编码与文件布局，有别于交给 GNU as 或 Clang 的普通汇编。
+
+手动运行
+
+Windows\lean-fixed.exe --check Sample\Windows
+Windows\lean-fixed.exe Sample\Windows WinNative
+Windows\lean-fixed.exe --export WinNative WinImages
+Windows\lean-fixed.exe --check WinImages
+
+Linux/lean-fixed --check Sample/Linux
+Linux/lean-fixed Sample/Linux ElfNative
+Linux/lean-fixed --export ElfNative ElfImages
+Linux/lean-fixed --check ElfImages
+
+源文件只接受这里使用的版本和路径规则。所有目标目录应为不存在的新路径。--export 检查每个对象并生成新清单。对导出结果再运行 --check，工具会独立生成符号索引并检查整库。导出途中断电可能留下没有完整清单的目录，应保留原输入并改用新目录重试。
+
+完整 Linux 包另外含 Full.cmd 和 Full.sh
+
+选择 Windows 的 Full.cmd 或在 Linux 执行 sh Full.sh。建议解压后另留 10 GB。程序会生成 12,115 个成员的静态库、5 个入口对象和运行时，然后再导出 12,120 份汇编，比较三份清单。Full-* 里的 Native 与 Support 用于后续链接。生成完整的 Linux 动态可执行程序还需要对应的系统输入和链接步骤。Windows 完整重建包 LeanAsm-Fixed-Build 另有 Build.cmd。
+
+小样本中的 Windows 程序按 Windows 7 x64 兼容要求构建和静态检查。尚未在 Windows 7 实机上验收。完整 Lean、Lake、Elan 的 Windows 程序应在现代 Windows x64 上运行。

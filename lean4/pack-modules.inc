@@ -64,12 +64,20 @@ pk_schema:      .asciz "\n  \"schema\": 1,"
 pk_arch_key:    .asciz "\n  \"archive_sha256\": \""
 pk_table_key:   .asciz "\n  \"modules_sha256\": \""
 pk_members_key: .asciz "\n  \"members\": "
+.ifdef PACK_FIXED
+pk_platform: .asciz "\n  \"platform\": \""
+pk_win: .asciz "\n  \"platform\": \"windows\","
+pk_elf: .asciz "\n  \"platform\": \"linux\","
+pk_win_target: .asciz "\n  \"target\": \"x86_64-w64-windows-gnu\"\n}"
+pk_elf_target: .asciz "\n  \"target\": \"x86_64-unknown-linux-gnu\"\n}"
+.else
 .ifdef LEANASM_COFF
 pk_platform:    .asciz "\n  \"platform\": \"windows\","
 pk_target:      .asciz "\n  \"target\": \"x86_64-w64-windows-gnu\"\n}"
 .else
 pk_platform:    .asciz "\n  \"platform\": \"linux\","
 pk_target:      .asciz "\n  \"target\": \"x86_64-unknown-linux-gnu\"\n}"
+.endif
 .endif
 pk_paths:
     .asciz "programs/LakeMain.o"
@@ -146,8 +154,25 @@ pk_empty:       .byte 0
     call .Lpk_find
     lea rsi,[rip+pk_platform]
     call .Lpk_find
+.ifdef PACK_FIXED
+    cmp rax,[rip+pk_meta_end]
+    jae .Lpk_meta
+    cmp byte ptr [rax],'w'
+    jne 1f
+    lea rsi,[rip+pk_win]
+    call .Lpk_find
+    mov dword ptr [rip+fx_target],IM_COFF
+    lea rsi,[rip+pk_win_target]
+    jmp 2f
+1:  lea rsi,[rip+pk_elf]
+    call .Lpk_find
+    mov dword ptr [rip+fx_target],IM_ELF
+    lea rsi,[rip+pk_elf_target]
+2:  call .Lpk_find
+.else
     lea rsi,[rip+pk_target]
     call .Lpk_find
+.endif
     lea rsi,[rip+pk_members_key]
     call .Lpk_find
     mov r12,rax
@@ -165,7 +190,14 @@ pk_empty:       .byte 0
     lea rsi,[rip+pk_arch_key]
     call .Lpk_digest_field
     mov [rip+pk_expected],rax
+.ifdef PACK_FIXED
+    cmp dword ptr [rip+fx_export],0
+    jne 2f
+.endif
     call .Lpk_inventory
+.ifdef PACK_FIXED
+2:
+.endif
     lea rdi,[rip+pk_table_file]
     lea rsi,[rip+pk_table]
     mov edx,PK_TABLE
@@ -192,6 +224,10 @@ pk_empty:       .byte 0
     mov [rip+pk_end],rax
     call .Lpk_reserve
     mov [rip+pk_base],rax
+.ifdef PACK_FIXED
+    cmp dword ptr [rip+fx_export],0
+    jne .Lfx_to_text
+.endif
     mov rdi,rax
     mov esi,PK_PREFIX
     call .Lpk_commit
@@ -212,10 +248,14 @@ pk_empty:       .byte 0
     lea rdi,[rip+pk_source]
     lea rdx,[rip+pk_object]
     mov ecx,PK_OBJECT
+.ifdef PACK_FIXED
+    call lean_asm_image_build
+.else
 .ifdef LEANASM_COFF
     call lean_asm_coff_x64
 .else
     call lean_asm_elf_x64
+.endif
 .endif
     cmp rax,-2
     je .Lpk_full
@@ -227,7 +267,17 @@ pk_empty:       .byte 0
     mov rdx,[rip+pk_col+5*8]
     call .Lpk_hash
     jne .Lpk_mismatch
+.ifdef PACK_FIXED
+    mov eax,[rip+im_type]
+    cmp eax,[rip+fx_target]
+    jne .Lpk_bad
+    mov dword ptr [rip+pk_found_init],0
+    call .Lrp_symbols
+    cmp eax,1
+    jne .Lpk_bad
+.else
     call .Lpk_exports
+.endif
     cmp dword ptr [rip+pk_found_init],1
     jne .Lpk_bad
     cmp dword ptr [rip+pk_program],-1
@@ -312,6 +362,9 @@ pk_empty:       .byte 0
     inc ebx
     cmp ebx,5
     jb 1b
+.ifdef PACK_FIXED
+.Lfx_copy_licenses:
+.endif
     lea r12,[rip+pk_dirs]
 2:  mov rdi,r12
     call .Lpk_mkdir
@@ -330,6 +383,10 @@ pk_empty:       .byte 0
     call .Lpk_advance
     jne 3b
 .Lpk_save:
+.ifdef PACK_FIXED
+    cmp dword ptr [rip+fx_export],0
+    jne .Lfx_publish
+.endif
     lea rdi,[rip+pk_library]
     mov rsi,[rip+pk_archive]
     mov rdx,[rip+pk_bytes]
@@ -382,3 +439,7 @@ pk_empty:       .byte 0
 .include "lean4/pack-catalog.inc"
 .include "lean4/pack-index.inc"
 .include "lean4/pack-images.inc"
+
+.ifdef PACK_FIXED
+.include "lean4/pack-fixed.inc"
+.endif

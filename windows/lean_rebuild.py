@@ -22,6 +22,8 @@ PROFILE = HERE / "lean-rebuild.json"
 EXE = "LeanRebuild.exe"
 SOURCE_PACKER = "5246358595d90ec64340b7cd097edf5f7e214b2cb783b7bf87798e96da90e7ce"
 BOOT_PACKER = "b8215d568fd8edb87fa3dbce3ecb8dfb22ffdd7783725ab61c1bdd1a2cd9a01c"
+FIXED_PACKER = "3a869e9a5eca7a2af769792392ec1ba4f17764771d15ea8b1b6524f6403b0ad4"
+FIXED_CATALOG = "4b767e0c1c3c95a5bb47d2794bd728e6bbf2703d464d3747cbb4073cf9490103"
 LIST = "SHA256SUMS"
 ENTRY = ("Build-Lean.cmd", "README.txt", EXE)
 
@@ -218,11 +220,15 @@ def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None
     return inventory
 
 
-def generate(meta, native=False, from_text=False, *, bootstrap=False):
+def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=False):
     inputs = controls(meta, native, from_text)
     if bootstrap:
         require(native and from_text, "bootstrap requires native linking and assembly inputs")
         inputs["bin/lean-pack.exe"] = BOOT_PACKER
+    if fixed:
+        require(bootstrap, "fixed profile requires the assembly bootstrap")
+        inputs["bin/lean-pack.exe"] = FIXED_PACKER
+        inputs["Modules/ASSEMBLY.json"] = FIXED_CATALOG
     if from_text:
         sources, binaries, sizes = text_inputs(meta)
         inputs = {k: h for k, h in inputs.items() if k not in sources}

@@ -1,0 +1,17 @@
+从汇编重新生成 Lean 4.39、Lake 和 Elan 4.2.4
+
+在现代 Windows x64 上完整解压到一个短的本地可写路径，例如 G:\Fixed。先检查压缩包摘要。解压后建议另留 18 GB 空间。完整重建可双击 Build.cmd。重复运行会另建 Boot-* 文件夹，查看其中的 Build.log 与 MATCH.txt。
+
+Build.cmd --tools 重建两轮工具并比较 42 个对象和 7 个程序。
+Build.cmd --check 还会验证 12,120 个模块、运行时、链接支持和 Elan。
+Build.cmd --batch 完整重建，运行三种版本检查。编译两个等价例子，检查产生的模块与 C，拒绝一个错误证明。
+
+三个起始程序在 Seeds 文件夹。两个循环都用它们或它们的重建版本做汇编和链接。为兼容驱动程序，第二轮的 lean-pack.exe 与本阶段 lean-fixed.exe 完全相同。程序不联网，不安装工具链。Inputs 下的旧版说明适用于原始独立分发包，使用本目录的 Build.cmd 操作这里的输入。
+
+Inputs\Lean-Rebuild\Modules\src 下是一份模块一个 .s，文件名保留模块名中的点。可用文本编辑器打开 Mathlib.Data.Bool.Basic.s。代码段保留机器指令和重定位说明，对象表、段头等以数据指令保留。要把库再导回文本，进入 Boot-*，找到实际的 Lean\Run-* 文件夹名并替换下面的 Run-XXX。目标目录必须还不存在。
+
+Second\bin\lean-pack.exe --export Lean\Run-XXX\Native More
+Second\bin\lean-pack.exe --check More
+fc.exe /b More\ASSEMBLY.json Lean\Modules\ASSEMBLY.json
+
+这套工具复现固定版本的程序。上游 Lean 与 Elan 的逻辑仍来自原代码。Windows 7 x64 请使用分发的便携自测包，这里的完整重建要求现代 Windows。

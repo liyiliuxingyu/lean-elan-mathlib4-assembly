@@ -2,7 +2,12 @@
 # Build an indexed AMD64 COFF library straight from a recovered source tree.
 # Only Win32 file, memory and command-line functions are imported.
 .intel_syntax noprefix
+.ifdef PACK_FIXED
+.equ LEANASM_COFF,1
+.include "lean4/pack-fixed-start.inc"
+.else
 .include "windows/coff-assemble.inc"
+.endif
 .include "lean4/pack-modules.inc"
 
 .bss
@@ -15,6 +20,15 @@ pack_path:    .skip 65536
 
 .section .rdata,"dr"
 pack_help:
+.ifdef PACK_FIXED
+    .ascii "Usage: lean-fixed.exe --export NATIVE NEW_SOURCES\n"
+    .ascii "       lean-fixed.exe --check SOURCES\n"
+    .ascii "       lean-fixed.exe SOURCES NEW_NATIVE\n"
+    .ascii "       lean-fixed.exe --images RUNTIME_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-fixed.exe --elan ELAN_IMAGES NEW_DIRECTORY\n"
+    .asciz "Trusted .image64 module kits. The host and target can differ.\n"
+pack_export: .short 45,45,101,120,112,111,114,116,0
+.else
     .ascii "Usage: lean-pack.exe SOURCE_DIRECTORY NEW_DIRECTORY\n"
     .ascii "       lean-pack.exe --check SOURCE_DIRECTORY\n"
     .ascii "       lean-pack.exe --images RUNTIME_IMAGES NEW_DIRECTORY\n"
@@ -23,6 +37,7 @@ pack_help:
     .ascii "       lean-pack.exe --elan ELAN_IMAGES NEW_DIRECTORY\n"
     .ascii "       lean-pack.exe --check-elan ELAN_IMAGES\n"
     .asciz "Only use trusted LeanAsm exports. See tools/PACK.md.\n"
+.endif
 pack_elan: .short 45,45,101,108,97,110,0
 pack_verify_elan: .short 45,45,99,104,101,99,107,45,101,108,97,110,0
 pack_images: .short 45,45,105,109,97,103,101,115,0
@@ -62,6 +77,17 @@ win_start:
     lea rsi,[rip+pack_help]
     jmp .Lpk_stop
 .Lrp_args:
+.ifdef PACK_FIXED
+    mov rdi, [rbx+8]
+    lea rsi, [rip+pack_export]
+    mov ecx, 9
+    repe cmpsw
+    jne 9f
+    mov dword ptr [rip+fx_export], 1
+    xor eax, eax
+    jmp 1f
+9:
+.endif
     mov rdi,[rbx+8]
     lea rsi,[rip+pack_images]
     mov ecx,9

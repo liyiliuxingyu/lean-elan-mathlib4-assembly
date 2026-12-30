@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 142 阶段增加[从源码和静态库双向重建](../tools/FIXED.md)。执行 `make -C linux -j2 test-fixed` 可生成 build/lean4/lean-fixed。双平台小包中运行 `sh Linux.sh` 测试 28 份真实汇编，完整 Linux 模块库运行 `sh Full.sh`。重建的 Native 和 Support 可交给[完整链接步骤](../tools/ASSEMBLY.md#linux-x86-64)。
+
 第 141 阶段增加[手写 ELF 链接器和两轮重建](ELF-LINK.md)。用 `make -C linux -j2 test-elf-link ELF_OUT=/tmp/lean-elf-kit` 从源码核对。独立包内运行 `sh Linux.sh`。另有 Windows 的输出时，可以传入 Second 目录比较 224 个共享文件。
 
 第 140 阶段增加[直接读取模块引用](../lean4/EDGES.md)。用 `make -C linux edges axioms scalar-images` 构建。独立包运行 `sh Test-Edges.sh`。另有完整的固定版本工具链时，运行 `sh Check-Library.sh "$LIB"` 复核七张图。

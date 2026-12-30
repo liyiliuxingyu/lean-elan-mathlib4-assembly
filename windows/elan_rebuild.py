@@ -10,7 +10,7 @@ from elan_images import file_in
 from elan_kit import source_files
 from elan_layout import HERE, LAYOUT, PROFILE, paths
 from elan_startup import catalog, expected
-from lean_rebuild import BOOT_PACKER, SOURCE_PACKER, build_driver, inventory_bytes, launch_bytes, pack, safe
+from lean_rebuild import BOOT_PACKER, FIXED_PACKER, SOURCE_PACKER, build_driver, inventory_bytes, launch_bytes, pack, safe
 from rebuild_sdk import digest, hash_path, require
 
 NAME = "Elan-Rebuild"
@@ -68,12 +68,15 @@ BOOT_TOOLS = {
 }
 
 
-def generate(files, *, bootstrap=False):
+def generate(files, *, bootstrap=False, fixed=False):
     validate(files)
     if bootstrap:
         # Verify the archived distribution first. Only the three reviewed
         # tool hashes are changed for the new assembly-built driver.
         files = {**files, **BOOT_TOOLS}
+    if fixed:
+        require(bootstrap, "fixed profile requires the assembly bootstrap")
+        files["bin/lean-pack.exe"] = FIXED_PACKER
     products_by_name = products()
     rows = [("sources", dict(sorted(files.items()))),
             ("options", {"Inputs/ld.rsp": products_by_name["Inputs/ld.rsp"]}),

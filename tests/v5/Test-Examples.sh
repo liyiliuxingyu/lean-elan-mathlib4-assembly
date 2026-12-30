@@ -23,5 +23,5 @@ check Bounded value 22 6
 check Indexed enter 11 5
 check Rigid long 9 2
 check Shared depth10 13 0
-check Scoped four 9 2
-echo 'PASS - 8 named proofs and 125 verdicts, 103 checked, 22 unsupported, 0 rejected'
+check Scoped four 10 1
+echo 'PASS - 8 named proofs and 125 verdicts, 104 checked, 21 unsupported, 0 rejected'

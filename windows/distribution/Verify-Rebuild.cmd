@@ -17,6 +17,8 @@ set "TEMP=%CD%\%work%"
 set "TMP=%TEMP%"
 VerifyAssembly.exe --batch --programs "%kit%" >"%work%\Programs.txt" || goto done
 type "%work%\Programs.txt"
+VerifyAssembly.exe --batch --objects "%kit%" >"%work%\Objects-Input.txt" || goto done
+type "%work%\Objects-Input.txt"
 for %%T in (lean-object lean-assemble lean-link) do if not exist "%tools%\%%T.exe" goto done
 for /f "usebackq tokens=1,2" %%A in ("OBJECTS.txt") do (
   "%tools%\lean-assemble.exe" --expect %%B "%%A.s" "%work%\%%A.o" || goto done
@@ -29,8 +31,10 @@ if not defined pin goto done
 "%tools%\lean-link.exe" --expect "%pin%" win_start "%work%\VerifyAssembly.exe" "%work%\verify.o" "%work%\hash.o" || goto done
 fc.exe /b "%work%\VerifyAssembly.exe" VerifyAssembly.exe >nul || goto done
 "%work%\VerifyAssembly.exe" --batch --programs "%kit%" >"%work%\Again.txt" || goto done
+"%work%\VerifyAssembly.exe" --batch --objects "%kit%" >"%work%\Objects-Output.txt" || goto done
+fc.exe /b "%work%\Objects-Input.txt" "%work%\Objects-Output.txt" >nul || goto done
 fc.exe /b "%work%\Programs.txt" "%work%\Again.txt" >nul || goto done
-echo PASS - two COFF objects, identical verifier and the same EXE/DLL report.>"%work%\Report.txt"
+echo PASS - two COFF objects, identical verifier and matching program and object reports.>"%work%\Report.txt"
 type "%work%\Report.txt"
 set "rc=0"
 :done

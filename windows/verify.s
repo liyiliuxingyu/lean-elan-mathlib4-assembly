@@ -13,12 +13,14 @@ usage:
     .ascii "  VerifyAssembly.exe [--batch] FILE-OR-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --sources KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --programs KIT-DIRECTORY\r\n"
+    .ascii "  VerifyAssembly.exe [--batch] --objects KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --sum FILE\r\n"
     .ascii "A directory must contain a supported release manifest.\r\n"
     .asciz "Extra files are ignored. Nothing is run, extracted or changed.\r\n"
 opt_batch:    .asciz "--batch"
 opt_sources:  .asciz "--sources"
 opt_programs: .asciz "--programs"
+opt_objects:  .asciz "--objects"
 opt_sum:      .asciz "--sum"
 opt_help:     .asciz "--help"
 manifest_txt: .asciz "SHA256SUMS.txt"
@@ -33,6 +35,9 @@ ok_zip:       .asciz "PASS - archive matches "
 ok_files:     .asciz "PASS - manifest and listed files verified: "
 ok_sources:   .asciz "PASS - assembly sources verified: "
 ok_programs:  .asciz "PASS - EXE and DLL files verified: "
+ok_objects:   .asciz "PASS - object files verified: "
+no_objects:   .asciz "FAIL - no object selection in this catalog entry.\r\n"
+no_sources:   .asciz "FAIL - no source selection in this catalog entry.\r\n"
 no_programs:  .asciz "FAIL - no EXE/DLL selection in this catalog entry.\r\n"
 progress:     .asciz "Checked "
 unlisted:     .asciz "FAIL - unknown or changed archive. Use --sum for other files.\r\n"
@@ -103,7 +108,7 @@ win_start:
     dec ebx
     jle .Lusage
 .Lmode:
-    xor r15d,r15d                        # 0 full, 1 sources, 2 sum, 3 programs
+    xor r15d,r15d                        # 0 full, 1 sources, 2 sum, 3 programs, 5 objects
     cmp ebx,1
     jne .Loptions
     mov rcx,[r12]
@@ -125,6 +130,11 @@ win_start:
     lea rdx,[rip+opt_programs]
     call .Lequal
     mov r15d,3
+    je 1f
+    mov rcx,[r12]
+    lea rdx,[rip+opt_objects]
+    call .Lequal
+    mov r15d,5
     je 1f
     mov rcx,[r12]
     lea rdx,[rip+opt_sum]
@@ -229,10 +239,21 @@ win_start:
     call .Lfind
     test r14,r14
     jz .Llist_error
+    # Low byte names the manifest. Upper 24 bits pin the .o and .obj count.
     mov eax,[rip+listing]
-    cmp eax,[r14+28]
+    cmp al,[r14+28]
     jne .Llist_error
-    cmp r15d,3
+    cmp r15d,5
+    jne 2f
+    cmp dword ptr [r14+28],256
+    jb .Lno_objects
+    jmp 1f
+2:  cmp r15d,1
+    jne 3f
+    cmp dword ptr [r14+20],0
+    je .Lno_sources
+    jmp 1f
+3:  cmp r15d,3
     jne 1f
     cmp dword ptr [r14+24],2
     jb .Lno_programs
@@ -293,9 +314,26 @@ win_start:
 .Lsource:
     inc dword ptr [rip+source_n]
     cmp r15d,3
-    je .Lcontinue
+    jae .Lcontinue
     jmp .Lconvert
+.Lobject:
+    # RBP points past LF. Fold only the extension letters.
+    cmp dword ptr [rip+line_size],3
+    jb .Lcontinue
+    movzx eax,word ptr [rbp-3]
+    or eax,0x2000
+    cmp eax,0x6f2e                       # .o
+    je .Lconvert
+    cmp dword ptr [rip+line_size],5
+    jb .Lcontinue
+    mov eax,[rbp-5]
+    or eax,0x20202000
+    cmp eax,0x6a626f2e                   # .obj
+    je .Lconvert
+    jmp .Lcontinue
 .Lother:
+    cmp r15d,5
+    je .Lobject
     test r15d,r15d
     jz .Lconvert
     cmp r15d,3
@@ -365,7 +403,16 @@ win_start:
     call .Lcount
     jmp .Lsuccess
 .Lend_sources:
-    cmp r15d,3
+    cmp r15d,5
+    jne 2f
+    mov ecx,[r14+28]
+    shr ecx,8
+    cmp ecx,[rip+count]
+    jne .Llist_error
+    say ok_objects
+    call .Lcount
+    jmp .Lsuccess
+2:  cmp r15d,3
     jne 1f
     mov ecx,[r14+24]
     shr ecx,1
@@ -598,6 +645,12 @@ win_start:
     jmp .Lfinish
 .Linput_error:
     say wrong_input
+    jmp .Lfail
+.Lno_objects:
+    say no_objects
+    jmp .Lfail
+.Lno_sources:
+    say no_sources
     jmp .Lfail
 .Lno_programs:
     say no_programs

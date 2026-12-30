@@ -35,7 +35,8 @@ def records(meta):
     basic = {"archive", "bytes", "label", "sha256"}
     kits = basic | {"folder", "manifest", "files", "sources", "paired", "list_bytes", "list_sha256"}
     for i, item in enumerate(meta["packages"]):
-        require(item.keys() in (basic, kits, kits | {"programs"}) and re.fullmatch(r"[-A-Za-z0-9.]+", item["archive"])
+        require((item.keys() == basic or kits <= item.keys() <= kits | {"programs", "objects"})
+                and re.fullmatch(r"[-A-Za-z0-9.]+", item["archive"])
                 and re.fullmatch(r"[-a-zA-Z0-9. ]{1,64}", item["label"]), "invalid archive entry")
         label = f"package{i}"
         lines.append(label + ": .asciz " + json.dumps(item["label"]))
@@ -43,20 +44,25 @@ def records(meta):
         if "manifest" in item:
             paths = {"LeanAsm": "SHA256SUMS.txt", "Lean-Rebuild": "SHA256SUMS",
                      "Elan-Rebuild": "SHA256SUMS.txt"}
-            for kit in ("LeanAsm-From-C", "LeanAsm-Mathlib-C", "LeanAsm-Add8"):
+            for kit in ("LeanAsm-From-C", "LeanAsm-Mathlib-C", "LeanAsm-Add8", "LeanAsm-Pairs", "LeanAsm-Signs",
+                        "LeanAsm-Kernel", "LeanAsm-Theorems", "LeanAsm-Examples", "LeanAsm-Assembly-Build"):
                 paths[kit] = "SHA256SUMS.txt"
+            objects = item.get("objects", 0)
+            require(type(objects) is int and 0 <= objects < 1 << 24 and
+                    ("objects" not in item or objects > 0), "invalid object count")
             programs = item.get("programs", 0)
             require(type(programs) is int and 0 <= programs < 2**31 and
                     ("programs" not in item or programs > 0), "invalid program count")
             require(item["folder"] in paths and paths[item["folder"]] == item["manifest"] and
                     type(item["paired"]) is bool and (not item["paired"] or item["folder"] == "LeanAsm") and
                     all(type(item[k]) is int for k in ("sources", "files", "list_bytes")) and
-                    0 < item["sources"] <= item["files"] and programs + item["sources"] <= item["files"] and
+                    0 <= item["sources"] <= item["files"] and
+                    0 < programs + objects + item["sources"] <= item["files"] and
                     68 * item["files"] <= item["list_bytes"] <= 16 << 20,
                     "invalid directory entry")
             row("manifests", label, item["list_bytes"], item["list_sha256"],
                 item["files"], item["sources"], int(item["paired"]) | (programs << 1),
-                1 if item["manifest"].endswith(".txt") else 2)
+                (objects << 8) | (1 if item["manifest"].endswith(".txt") else 2))
     for name, entries in groups.items():
         lines.extend([".balign 8", name + ":", *entries, ".zero 64"])
     return "\n".join(lines) + "\n"

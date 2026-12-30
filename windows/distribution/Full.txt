@@ -5,13 +5,20 @@ LeanAsm  /  Windows x64  /  完整离线版
 解压、编译和重建建议预留 35 GB 空间。测试无需联网、全局工具链或 Python。
 Windows 7 x64 请单独使用汇编便携版和配套的 Win7-Test.cmd。
 
-三个从 C 到汇编的例子
+五个从 C 到汇编的例子
 ----------------------
 
   Start.html                     在现代浏览器中打开离线导航
   LeanAsm-From-C\Win7-Test.cmd      改动生成的 C，观察结果从 22 变成 32
   LeanAsm-Mathlib-C\Demo.html       把一个字节展开到六个 Mathlib 函数
   LeanAsm-Add8\Demo.html            点击二进制位，观察进位如何从右向左传递
+  LeanAsm-Pairs\Win7-Test.cmd       读取两份 C，生成四个跨模块标量函数
+  LeanAsm-Signs\Demo.html           观察一列符号的变化，核对 Lean 参考结果
+
+在根目录的命令提示符中输入 LeanAsm-Signs\Windows\SignChanges.exe --trace +0-++-。
+去零后是 +-++-，相邻同号合并成 +-+-，共变化 3 次。八个位置各有三种选择，
+随包程序与 Lean 生成的 6,561 个答案逐项对照。Oracle.lean 对任意长度的列表证明了算法
+与 Mathlib 定义等价。原生程序限制为 4,096 个字符，另经测试。
 
 在 LeanAsm 根目录打开命令提示符，输入 LeanAsm-Add8\Windows\Add8.exe 255 1。
 输出 0 1 代表低八位为 0，进位为 1。加上第三个参数 1 可以再传入一位进位。
@@ -21,6 +28,11 @@ Windows 7 x64 请单独使用汇编便携版和配套的 Win7-Test.cmd。
   在根目录重建完整模块
   LeanAsm-Mathlib-C\Full.cmd .     重新生成 Mathlib.Data.UInt 的 C、汇编和程序
   LeanAsm-Add8\Full.cmd .          重新生成 Mathlib.Data.Bool.Basic 并核对全部输出
+  LeanAsm-Pairs\Full.cmd .         生成四份 C 和八份目标文件，再测试跨模块函数
+  LeanAsm-Signs\Full.cmd .         用 Lean 复查定理并重新生成两个输入文件
+
+这些组件自带的说明可能以第 123 阶段完整工具链为例。在本版根目录使用上面的命令即可。
+手写汇编编译器仅处理选定的标量函数，整模块仍使用配套 Lean 与 Clang 构建。
 
 最快看到结果
 ------------
@@ -55,10 +67,10 @@ Edit 来自 Compare\Edited-C.s，Source5 从 Compare\WithMain5.lean 重新编译
 全套自测
 --------
 
-双击 Test-All.cmd。先运行十四组便携测试，再测 Lean 与 Lake、构建器、内核复核、
+双击 Test-All.cmd。先运行十六组便携测试，再测 Lean 与 Lake、构建器、内核复核、
 Elan、从汇编重建和双平台比较、真实 Nat 模块、编译路线、证明擦除和经 C 的区间实验，
-最后重建两个 Mathlib 模块并分别与 Lean 对照。包含便携测试在内共二十五组。
-全部通过会显示 PASS - all 25 checks on this computer.
+最后重建六个 Lean 与 Mathlib 模块，复查符号变化定理。包含便携测试在内共二十九组。
+全部通过会显示 PASS - all 29 checks on this computer.
 详细日志在新建的 Full-数字-数字\Report.txt 中。自测可带 --batch 参数运行。
 全套重建耗时较长，每次运行会创建新目录并额外生成数 GB 文件。
 便携部分的详细用法见 Portable.txt。Win7-PE.txt 仅涵盖便携部分。
@@ -69,7 +81,7 @@ Elan、从汇编重建和双平台比较、真实 Nat 模块、编译路线、�
 证明实验用两种方式证明加法交换律。运行后，在 Proof-Lab 下新建的 Proof-数字-数字 中，
 Left 与 Right 的 Program.olean 不同。两边的 C、目标文件、汇编、清单和 EXE 完全一致。
 第三个程序的证明有误，Lean 会在生成 C 之前报错。原始报告在 Proof-Lab\Evidence 中。
-随包的手写汇编检查器还会复查八组独立样例，预期 103 条通过，22 条暂不支持。
+随包的手写汇编检查器还会复查八组独立样例，预期 104 条通过，21 条暂不支持。
 
 单独使用各组件
 --------------

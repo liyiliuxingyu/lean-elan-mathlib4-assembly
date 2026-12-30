@@ -23,7 +23,7 @@ section,.card,details{border:1px solid var(--border);border-radius:16px;backgrou
 .hero a{display:inline-block;border-radius:8px;background:var(--gold);font-weight:700;padding:8px 15px;text-decoration:none;color:#412602}
 .hero a:hover{background:#ffe1a0}
 .bits{border-radius:12px;background:#214446;padding:13px 16px 12px;font:600 18px/1.95 var(--mono);display:grid;grid-template-columns:auto 1fr 34px;align-items:center;text-align:right;gap:2px 10px}
-.bits span:nth-child(3n+2){text-align:center;letter-spacing:.19em;font-size:21px}
+.bits span:nth-child(3n+1){font:600 15px system-ui,"Microsoft YaHei",sans-serif;text-align:left}.bits span:nth-child(3n+2){text-align:center;letter-spacing:.19em;font-size:21px}
 .bits span:nth-child(n+7){color:var(--gold);border-top:1px solid #69918d;padding-top:5px}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
@@ -37,35 +37,38 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 details{margin:12px 0;padding:14px 18px}
 summary{cursor:pointer;font-weight:650}
 footer{margin-top:20px;color:var(--dim)}
-@media(max-width:810px){.hero{grid-template-columns:1fr 1fr;padding:20px;gap:12px}.cards{grid-template-columns:1fr 1fr}.card:last-child{grid-column:1/-1}.bits{padding:12px;font-size:15px}.bits span:nth-child(3n+2){letter-spacing:.1em;font-size:18px}.run{gap:14px}}
+@media(max-width:810px){.hero{grid-template-columns:1fr 1fr;padding:20px;gap:12px}.cards{grid-template-columns:1fr 1fr}.bits{padding:12px;font-size:15px}.bits span:nth-child(3n+2){letter-spacing:.1em;font-size:18px}.run{gap:14px}}
 @media(max-width:650px){main{width:92%}.hero,.cards,.run{grid-template-columns:1fr}.hero,.card,section{padding:16px}.hero{gap:18px}.bits{font-size:14px;gap:0 5px}.bits span:nth-child(3n+2){font-size:16px}header{font-size:12px;gap:8px}.hero a{width:100%;text-align:center}.run{gap:18px}summary{font-size:15px}}
 </style></head>
 <body><main>
-<header><strong>LeanAsm</strong><span>Windows x64 &nbsp; / &nbsp; <span class="full">完整离线版</span><span class="portable">汇编便携版</span> &nbsp; / &nbsp; 123</span></header>
+<header><strong>LeanAsm</strong><span>Windows x64 &nbsp; / &nbsp; <span class="full">完整离线版</span><span class="portable">汇编便携版</span> &nbsp; / &nbsp; 128</span></header>
 <section class="hero">
-<div><h1>从 Lean 源码看到机器码</h1><p>从 255 加 1 开始。逐个翻转输入位，查看进位，再对照同一段 Mathlib 定义在 Windows 和 Linux 上生成的 C、汇编与目标文件。</p>
-<a href="LeanAsm-Add8/Demo.html">试一试八位加法 →</a></div>
-<div class="bits" aria-label="255 加 1 等于 256，二进制结果为 1 后面八个零">
-<span></span><span>11111111</span><span>255</span>
-<span>+</span><span>00000001</span><span>1</span>
-<span>1</span><span>00000000</span><span>256</span>
+<div><h1>从 Lean 源码看到机器码</h1><p>从一列正负号开始。先去掉零，合并连续同号项，再和 Mathlib 的答案核对。可以查看 Lean 证明，也可以运行手写汇编链接出的程序。</p>
+<a href="LeanAsm-Signs/Demo.html">试一试符号变化 →</a></div>
+<div class="bits" aria-label="忽略零和连续重复的符号后，正负正负共变化三次">
+<span>输入</span><span>+0-++-</span><span>6</span>
+<span>去零</span><span>+-++-</span><span>5</span>
+<span>变化</span><span>+-+-</span><span>3</span>
 </div>
 </section>
 <h2>继续查看</h2>
 <div class="cards">
-<article class="card"><span class="num">01 / UInt8</span><h3>一个字节，六个函数</h3><p>输入 65，观察 Mathlib 如何识别大写字母 A。对比两种平台上的寄存器和指令。</p><a href="LeanAsm-Mathlib-C/Demo.html">查看字节表 →</a></article>
-<article class="card"><span class="num">02 / UInt64</span><h3>改一个常量</h3><p>用手写编译器读取 Lean 生成的 C。将乘数从 3 改成 5，核对原程序输出 22，改后输出 32。</p><a href="LeanAsm-From-C/README.txt">打开复现实验 →</a></article>
-<article class="card"><span class="num">03 / Mathlib4</span><h3>查找定理所在的模块</h3><p>从 Nat.le_trans 查到对应模块、实际文件大小、指令数与手写内核已经检查的证明。</p><a href="Module-Map.html">打开模块地图 →</a></article>
+<article class="card"><span class="num">01 / SignType</span><h3>跟踪一次变号</h3><p>查看程序怎样略过零和同号项，再检查 Lean 写出的等价定理。原生程序另与 6,561 个答案逐项对照。</p><a href="LeanAsm-Signs/README.txt">查看证明和程序说明 →</a></article>
+<article class="card"><span class="num">02 / Bool</span><h3>把 255 加 1</h3><p>翻转二进制位，看进位如何传递。加法器用两个 Mathlib 函数组成，附上全部 131,072 组输入的测试。</p><a href="LeanAsm-Add8/Demo.html">试一试八位加法 →</a></article>
+<article class="card"><span class="num">03 / UInt8</span><h3>一个字节，六个函数</h3><p>输入 65，观察 Mathlib 如何识别大写字母 A。对比两种平台上的寄存器和指令。</p><a href="LeanAsm-Mathlib-C/Demo.html">查看字节表 →</a></article>
+<article class="card"><span class="num">04 / UInt64</span><h3>改一个常量</h3><p>用手写编译器读取 Lean 生成的 C。将乘数从 3 改成 5，核对原程序输出 22，改后输出 32。</p><a href="LeanAsm-From-C/README.txt">打开复现实验 →</a></article>
+<article class="card"><span class="num">05 / COFF · ELF</span><h3>从两个模块取函数</h3><p>把两份 C 交给手写编译器，解析跨文件调用。另有四个完整 Lean 模块的编译器汇编和目标文件可对照。</p><a href="LeanAsm-Pairs/README.txt">查看跨模块编译 →</a></article>
+<article class="card"><span class="num">06 / Mathlib4</span><h3>查找定理所在的模块</h3><p>从定理找到模块，对比两个平台的指令数。手写检查器已通过 15,077 条，地图标出本次新增的 1,081 条。</p><a href="Module-Map.html">打开模块地图 →</a></article>
 </div>
 <h2>在本机运行</h2>
 <section class="run">
 <div>
 <h3>先试算一次</h3><p>在解压后的 LeanAsm 文件夹中打开命令提示符，运行</p>
-<code>LeanAsm-Add8\Windows\Add8.exe 255 1</code>
-<p>输出的 0 是低八位，1 是最高位进位。省略所有参数即可检查全部 131,072 种组合。</p>
+<code>LeanAsm-Signs\Windows\SignChanges.exe --trace +0-++-</code>
+<p>跟踪输出中，+0-++- 先变成 +-++-，再变成 +-+-。最终的 3 代表正负号共切换三次。</p>
 </div>
-<div class="portable"><h3>便携自测 · 14 组</h3><p>在文件夹中双击</p><code>Win7-Test.cmd</code><p>每次建立独立的 Check- 目录。保留 Report.txt。Windows 7 x64 仅作静态兼容检查，需在目标机上运行本自测。</p></div>
-<div class="full"><h3>完整自测 · 25 组</h3><p>在文件夹中双击</p><code>Test-All.cmd</code><p>先运行 14 组便携自测，再验证本地 Lean、Lake、Elan，重建工具和三个 Lean 模块。详见 Full- 和 Check- 目录中的 Report.txt。</p></div>
+<div class="portable"><h3>便携自测 · 16 组</h3><p>在文件夹中双击</p><code>Win7-Test.cmd</code><p>每次建立独立的 Check- 目录。保留 Report.txt。Windows 7 x64 仅作静态兼容检查，需在目标机上运行本自测。</p></div>
+<div class="full"><h3>完整自测 · 29 组</h3><p>在文件夹中双击</p><code>Test-All.cmd</code><p>先运行 16 组便携自测，再验证本地 Lean、Lake、Elan，重建工具和七个 Lean 模块，复查变号定理。详见 Full- 和 Check- 目录中的 Report.txt。</p></div>
 </section>
 <details>
 <summary>把一个实际的 C 函数变成 .s、.o 和 .exe</summary>
@@ -80,14 +83,16 @@ Windows\lean.exe --assemble-u64 MyTest\Recovered.s MyTest\Again.o
 fc /b MyTest\Direct.o MyTest\Again.o
 Windows\lean.exe --link-u64-o MyTest\Again.o MyTest\Xor3.exe
 MyTest\Xor3.exe 1 1 0</code></pre>
-<p>最后一步应输出 0。手写编译器支持 Lean 生成的部分无符号整数和布尔函数。整模块的 Clang 汇编可从两个离线对照页查看。</p>
+<p>最后一步应输出 0。手写编译器支持 Lean 生成的部分无符号整数和布尔函数。整模块的 Clang 汇编可从配套的离线对照页查看。</p>
 </details>
 <details class="full">
-<summary>从 Mathlib 源文件重建两个完整模块</summary>
+<summary>从 Lean 源文件重建六个完整模块，再复查变号定理</summary>
 <p>在 LeanAsm 根目录的命令提示符中分别运行</p>
 <pre><code>LeanAsm-Mathlib-C\Full.cmd .
-LeanAsm-Add8\Full.cmd .</code></pre>
-<p>脚本调用随包的 Lean，再用 Clang 生成目标文件与汇编。回读目标文件后用项目汇编器重建，逐字节比较。两项各有独立输出目录。</p>
+LeanAsm-Add8\Full.cmd .
+LeanAsm-Pairs\Full.cmd .
+LeanAsm-Signs\Full.cmd .</code></pre>
+<p>脚本调用随包的 Lean，再用 Clang 生成目标文件与汇编。回读目标文件后用项目汇编器重建，逐字节比较。最后一个脚本还会让 Lean 检查等价定理。每项各有独立输出目录。</p>
 </details>
 <footer><span>页面只读取本地内容，运行程序请在文件夹中操作。</span><span><a href="README.txt">使用说明</a>　<a href="Win7-PE.txt">兼容检查</a>　<a href="SHA256SUMS.txt">文件校验清单</a></span></footer>
 </main></body></html>

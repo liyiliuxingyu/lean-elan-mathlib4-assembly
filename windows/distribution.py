@@ -21,19 +21,22 @@ COMPLETE = ("Stage112/LeanAsm-Windows-Complete-x64.zip", "92359120cfa03bf91321f5
 NAT = ("Stage114/Nat-Routes.zip", "171b3d1ae8766221dc6b58731874d1467a6be9cea0619e3459098882f748e565")
 BOOT = ("Stage118/LeanAsm-Bootstrap.zip", "2d8b5dbbee7f0ad1dc933b99324cf8819269f11d8bd04f6c769931c0f64d9b35")
 KITS = {
+    "LeanAsm-Examples": (128, "ead6613335f13738b4cac3ea9a9b285cc382099f982ce12820d4d5f29009dcae"),
+    "LeanAsm-Pairs": (126, "64d5c6e66e8b868df5b9429d594046d26839960f82c0b33d64ffa3fd0857df88"),
+    "LeanAsm-Signs": (127, "adbe01c8399f1ecae16c705ab16b0c5939e6314c81e552b42bd673b847fe925e"),
     "LeanAsm-From-C": (120, "8e52e31d76370e5c22923ea4cccb3c7417a57e4bf5f054beda52da897ad33dbc"),
     "LeanAsm-Mathlib-C": (121, "d3fa24b4a498d6fe335aa77b88861f551501d788693431e4b0b7b4e99770f9ff"),
     "LeanAsm-Add8": (122, "fa9a1afdd6507abf9044e4f04f79447683cc27455a919beddf9b986be3830489"),
-    "LeanAsm-Windows-x64": (117, "8a5002963348b417ae05d5875cc62e8f7056c8abc505a353833e21affab1a2bf"),
-    "LeanModule-Windows-x64": (117, "1a41b7e7e9360350f7a715e442c9a26d27a647a077f9b68a37008c7ae6bc46c1"),
-    "LeanAsm-Kernel": (117, "48d4dce2418ff9dbba6034b85ead2d299e3e275141d219e581ead5946ea00878"),
-    "LeanAsm-Theorems": (117, "a555965ff69eb1e1eddc43312ceba06197a9f6f789e831154265cba7892b10c9"),
-    "LeanAsm-Assembly-Build": (118, "f7523e0f2cfee148d982b9b7e4eb860e298e9ab99fa1d423c28aa2439da7f4f7"),
+    "LeanAsm-Windows-x64": (125, "82ab03572f23d191147e684693e1bcabe266a43abaecad421d09c51599879f6c"),
+    "LeanModule-Windows-x64": (125, "ac3079e6432c4ab483b98b81efdb725b4acac149db2cd0a78d2bf805829bf833"),
+    "LeanAsm-Kernel": (125, "047658751579445c9c88e493a2f121d265325d825d063775a5b3ff1cdeb917d3"),
+    "LeanAsm-Theorems": (125, "ad0698f64f1312dd1c3b7eed128fcd53e342cb72d28cb5286964866186b1427f"),
+    "LeanAsm-Assembly-Build": (128, "21d202114a071613dfdaa42f976bc41ae543ba44a78ea387a9ff35943b6451cd"),
 }
 MAP = {
-    "Module-Map.html": "8f606fef6821a00335e6bea9bb91de5546d7679cec0ed0a863914eb8a410eb4b",
-    "Module-Map.tsv": "ee13b2c0436fa73850f507379a494c77b648b33bce3353a6225edb40d26cc398",
-    "HISTORY.tsv": "e6068a4f9a67f479091850a19cad192fb399483078c68b81821a614e7c1b57b3",
+    "Module-Map.html": "cad9385624c01de5fd8d8a40a06470a4cb3acb38a1a974833e31153c96119077",
+    "Module-Map.tsv": "4c1b109da704322c79bb6ed5484df52f58f88577ef411eed59371da977700414",
+    "CONGRUENCE.tsv": "b6df409a1006be20f5f1f0dfded69db7931ae17b8859018a4fa004fae6a4e421",
 }
 
 
@@ -69,7 +72,7 @@ def update_example(files, folder, key, data):
 
 def module_map(root, files):
     for name, stamp in MAP.items():
-        data = checked(root, ("Stage117/" + name, stamp)).read_bytes()
+        data = checked(root, ("Stage125/" + name, stamp)).read_bytes()
         if name.endswith(".html"):
             page = data.decode()
             for start, end, body in [
@@ -77,8 +80,8 @@ def module_map(root, files):
                      '<a href="./Module-Map.tsv">导出表格</a><a href="./LeanAsm-Theorems/README.txt">定理查询</a>'),
                     ("<p>在 Linux 把程序名", "</p>", "<p>在 LeanAsm-Theorems 文件夹打开命令提示符，运行上方命令。"
                      "可用 Find-Theorem.cmd 查找完整名称。更多模块的提取见本包说明。"),
-                    ("<footer>", "</footer>", "<footer>模块数据来自第 102 阶段，证明结果来自第 117 阶段。"
-                     "查询只读取已保存的结果。")]:
+                    ("<footer>", "</footer>", "<footer>模块数据来自第 102 阶段，证明结果来自第 125 阶段。"
+                     "可查 1,081 条新增记录。查询只读取已保存的结果。")]:
                 require(page.count(start) == 1, "unexpected map markup")
                 i = page.index(start)
                 page = page[:i] + body + page[page.index(end, i):]
@@ -93,9 +96,10 @@ def portable(root, full):
     require(len(old) == 435 and old[c.LIST] == checksums(old), "wrong portable baseline")
     replaced = {c.LIST, "Win7-Test.cmd", "README.txt", "Win7-PE.txt"}
     files = {k: v for k, v in old.items() if k not in replaced and
-             not k.startswith((c.PORTABLE, "LeanModule-Windows-x64/"))}
+             not k.startswith((c.PORTABLE, "LeanModule-Windows-x64/", "LeanAsm-Examples/"))}
     for name, (stage, stamp) in KITS.items():
-        spec = (f"Stage{stage}/{name}.zip", stamp)
+        filename = "LeanAsm-Examples-125" if name == "LeanAsm-Examples" else name
+        spec = (f"Stage{stage}/{filename}.zip", stamp)
         with zipfile.ZipFile(checked(root, spec)) as z:
             for e, key in members(z, name + "/"):
                 add(files, name + "/" + key, z.read(e))
@@ -103,9 +107,18 @@ def portable(root, full):
     require(checker == files["LeanAsm-Kernel/Windows/lean-v5-check.exe"], "proof checker mismatch")
     require(files["LeanAsm-Theorems/lean-module.exe"] == files["LeanModule-Windows-x64/lean-module.exe"],
             "module reader mismatch")
-    update_example(files, "LeanAsm-Examples/", "LeanAsm-Examples/bin/lean-v5-check.exe", checker)
+    require(files["LeanAsm-Examples/bin/lean-v5-check.exe"] == checker and
+            files["LeanAsm-Examples/bin/lean-v5-check"] == files["LeanAsm-Kernel/Linux/lean-v5-check"],
+            "different checkers in the proof samples")
     update_example(files, "LeanAsm-Window/", "LeanAsm-Window/Windows/lean.exe",
                    files[c.PORTABLE + "bin/lean.exe"])
+    shared = 0
+    for row in files["LeanAsm-Assembly-Build/PROGRAMS.txt"].decode("ascii").splitlines():
+        stamp, name = row.split("  ")
+        if c.PORTABLE + name in files:
+            require(digest(files[c.PORTABLE + name]) == stamp, "desktop and rebuild disagree on " + name)
+            shared += 1
+    require(shared == 30, "missing desktop reference programs")
     module_map(root, files)
     page = (HERE / "distribution" / "Start.html").read_text("utf-8")
     add(files, "Start.html", page.replace("@@MODE@@", "full" if full else "portable").encode())
@@ -117,7 +130,7 @@ def portable(root, full):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(data)
         report = audit.audit(Path(d))
-    require(report.count("\nPASS\t") == 69, "expected 69 portable programs")
+    require(report.count("\nPASS\t") == 85, "expected 85 portable programs")
     if full:
         report = report.replace("in this folder", "in the portable components")
     add(files, "Win7-PE.txt", report.replace("\n", "\r\n").encode())
@@ -203,7 +216,7 @@ def package(root, full, output, reserve_mib=0):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, required=True, help="parent of Stage112 through Stage122 releases")
+    parser.add_argument("--inputs", type=Path, required=True, help="parent of Stage112 through Stage128 releases")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--full", action="store_true", help="include Lean 4.39, complete SDK and bootstrap")
     parser.add_argument("--reserve-mib", type=int, default=0)

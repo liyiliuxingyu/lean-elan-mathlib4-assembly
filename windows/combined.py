@@ -110,12 +110,45 @@ C_KITS = {
 }
 
 
+EXTENDED_KITS = {
+    "LeanAsm-Examples/": (51, "82e241f3ae90911133da333f7c5703192f9a8dee94c8d66c139dd4b730b04315"),
+    "LeanAsm-Pairs/": (94, "936978114db004595c4782a03b3ffc32c593394fdd50324c8eb210092cc2cdd5"),
+    "LeanAsm-Signs/": (55, "84053abf25a89bb833e27c46d4d339a1c39d9a121c471851bf8a9f59bef04863"),
+}
+INDEX_123 = {"c948943ef084ff72f8083da639abcc227273f65622ea6a43fc0145dac0b8da56",
+             "93c1518197f8d37fffd0c89dcbdc55595fcb7f34c95bbb32aa8b609fcb581048"}
+INDEX_128 = {"8c3928a896b8489e9083da4ccaba548f4402066e533a452ec2562d8091826117",
+             "38d2e40e0dbb53b81935c7dab7f181998b08adc1bb34005f94baecd842e97b78"}
+# Here the hash covers every file, including a kit's own manifest, if present.
+COMPANIONS = {
+    "LeanAsm-Windows-x64/": (294, "197b1fc409c80216d98ec2a71502ad1a3acd6bc61dd7b8070e7b7863605720a0"),
+    "LeanModule-Windows-x64/": (11, "b3773f45df34f6bced9a30993c10b605b4e68c41a8bba9590b0ba07edc5fe4d3"),
+    "LeanAsm-Kernel/": (125, "c62b0de21debbe2f053145505050ae0377d03a2c2af8ebac9699f5cbc80aa8e0"),
+    "LeanAsm-Theorems/": (24, "915334757c5715580ab34163ac7dd1541835a902110ab228029e95fc5e9000e5"),
+    "LeanAsm-Assembly-Build/": (175, "2b6ac9ac63a39728b9e9a17b9d387202e86c8ec91dfc84e5ed49f502b64a1992"),
+}
+
+
 def c_inventory(files, required=False):
-    """Accept legacy archives or check all three separately built examples."""
-    if not required and "Start.html" not in files and not any(k.startswith(tuple(C_KITS)) for k in files):
+    """Accept both published indexes and avoid silently falling back to three examples."""
+    extra = any(k.startswith(("LeanAsm-Pairs/", "LeanAsm-Signs/")) for k in files)
+    modern = extra or "CONGRUENCE.tsv" in files
+    index = files.get("Start.html")
+    if not required and not modern and index is None and not any(k.startswith(tuple(C_KITS)) for k in files):
         return
-    require("Start.html" in files, "missing example index")
-    for prefix, (size, pin) in C_KITS.items():
+    if modern or index in INDEX_128:
+        require(index in INDEX_128 and files.get("CONGRUENCE.tsv") ==
+                "b6df409a1006be20f5f1f0dfded69db7931ae17b8859018a4fa004fae6a4e421", "missing or changed Stage 128 index")
+        for prefix, (size, pin) in COMPANIONS.items():
+            subset = {k[len(prefix):]: h for k, h in files.items() if k.startswith(prefix)}
+            text = "".join(f"{v}  {k}\n" for k, v in sorted(subset.items())).encode()
+            require(len(subset) == size and hashlib.sha256(text).hexdigest() == pin,
+                    "mismatched Windows component " + prefix)
+        kits = {**C_KITS, **EXTENDED_KITS}
+    else:
+        require(index in INDEX_123, "missing or changed Stage 123 index")
+        kits = C_KITS
+    for prefix, (size, pin) in kits.items():
         subset = {k[len(prefix):]: h for k, h in files.items() if k.startswith(prefix)}
         found = subset.pop(LIST, None)
         require(len(subset) == size and found == pin, "missing or changed examples in " + prefix)

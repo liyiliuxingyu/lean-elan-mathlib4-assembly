@@ -2,21 +2,28 @@ LeanAsm  /  Windows x64  /  汇编便携版
 =====================================
 
 把整个 LeanAsm 文件夹解压到可写的短路径。这里所有测试都能脱机运行。
-双击 Win7-Test.cmd。程序会显示系统版本，依次执行十四组测试。
-最后出现 PASS - fourteen portable checks on this computer. 表示这台电脑通过。
+双击 Win7-Test.cmd。程序会显示系统版本，依次执行十六组测试。
+最后出现 PASS - sixteen portable checks on this computer. 表示这台电脑通过。
 每次重新运行都会新建 Check-数字-数字 文件夹。完整日志保存在其中的 Report.txt。
 如果中途中断，请查看末尾那组测试的输出，并保留日志以便排查。
 
 在 Windows 7 x64 上先运行这个自测。Win7-PE.txt 记录了打包时的静态检查。
 Windows 7 实机结果需在目标设备确认。Windows 7 32 位无法运行本包。
 
-三个从 C 到汇编的例子
+五个从 C 到汇编的例子
 ----------------------
 
   Start.html                     在现代浏览器中打开离线导航
   LeanAsm-From-C\Win7-Test.cmd      改动生成的 C，观察结果从 22 变成 32
   LeanAsm-Mathlib-C\Demo.html       把一个字节展开到六个 Mathlib 函数
   LeanAsm-Add8\Demo.html            点击二进制位，观察进位如何从右向左传递
+  LeanAsm-Pairs\Win7-Test.cmd       读取两份 C，生成四个跨模块标量函数
+  LeanAsm-Signs\Demo.html           观察一列符号的变化，核对 Lean 参考结果
+
+在根目录的命令提示符中输入 LeanAsm-Signs\Windows\SignChanges.exe --trace +0-++-。
+去零后是 +-++-，相邻同号合并成 +-+-，共变化 3 次。八个位置各有三种选择，
+随包程序与 Lean 生成的 6,561 个答案逐项对照。Oracle.lean 对任意长度的列表证明了算法
+与 Mathlib 定义等价。原生程序限制为 4,096 个字符，另经测试。
 
 在 LeanAsm 根目录打开命令提示符，输入 LeanAsm-Add8\Windows\Add8.exe 255 1。
 输出 0 1 代表低八位为 0，进位为 1。加上第三个参数 1 可以再传入一位进位。
@@ -32,7 +39,7 @@ Windows 7 实机结果需在目标设备确认。Windows 7 32 位无法运行本
   LeanAsm-Assembly-Build\Win7-Test.cmd 只用三个随包工具和系统命令，从 157 份汇编连续两轮
   重建 38 个程序和 7 个 Elan 别名。完整重建 Lean 4.39 等上游程序请使用现代 Windows 完整版。
 
-第 117 阶段手写内核通过 13,739 / 585,804 条，另有 572,065 条暂不支持。
+第 125 阶段手写内核通过 15,077 / 585,804 条，另有 570,727 条暂不支持。
 索引保存检查结果。查询不会重新检查证明。各平台的完整模块 ZIP 另行提供，包内有一个双平台样例。
 交互页面请用支持现代 JavaScript 的浏览器。命令行和自测不需要浏览器。
 
@@ -77,8 +84,8 @@ Compare\Edited.s 只改了乘数。重组后输出 32，与 Compare\Mix5.lean �
 
 Windows 7 x64 只运行直接编译的区间测试。Test-Window-Full.cmd 需要现代 Windows 完整版。
 
-证明样例包含 103 条通过和 22 条超出当前检查范围的结果。每一条都要与预期报告一致。
-Shared 组的 13 条全部通过，Scoped 组的 11 条中通过 9 条。报告目录已存在时，脚本会保留它，改用新目录。
+证明样例包含 104 条通过和 21 条超出当前检查范围的结果。每一条都要与预期报告一致。
+Shared 组的 13 条全部通过，Scoped 组的 11 条中通过 10 条。报告目录已存在时，脚本会保留它，改用新目录。
 汇编和目标文件核对可执行代码。复核证明还需要 .olean 等信息。
 只使用可信任的输入。各组件附带许可，SHA256SUMS.txt 记录本包原始文件。
 

@@ -1,6 +1,6 @@
 # 用同一批模块测试 Windows 和 Linux
 
-第 110 阶段的[八个样例](#样例清单)合计有 125 条定理。两套手写汇编检查器读取相同的 Lean 4.39 模块，分别把逐条结果与包内的参考报告作字节比较。运行离线包只需要对应的 x64 系统和自带的命令行工具。
+第 128 阶段重新编译的[八个样例](#样例清单)合计有 125 条定理。两套手写汇编检查器读取相同的 Lean 4.39 模块，分别把逐条结果与包内的参考报告作字节比较。运行离线包只需要对应的 x64 系统和自带的命令行工具。
 
 第 109 阶段的 Windows 套件仍固定使用原来的 7 个模块和对应程序。它有 114 条定理，94 条通过，20 条暂不支持。请把新版样例解压到新目录，保留原包内的参考报告。
 
@@ -11,10 +11,12 @@
 成功时最后一行为
 
 ```text
-PASS - 8 named proofs and 125 verdicts, 103 checked, 22 unsupported, 0 rejected
+PASS - 8 named proofs and 125 verdicts, 104 checked, 21 unsupported, 0 rejected
 ```
 
 脚本先在每个模块检查一条定理，再检查该模块的全部定理。8 条指定的定理已计入总数。输出目录会显示在第一行，里面是本次实际生成的 TSV 文件。参考报告保存在 `reports`。Windows 7 x64 仍需实机验证。
+
+第 110 阶段保留原始结果，103 条通过、22 条暂不支持。第 128 阶段将同样的八份源码重新编译，使用第 125 阶段的两套检查器。`Scoped.far` 由超出内核检查限额变为通过，`Scoped.farDeep` 仍记为暂不支持。其余 124 条结果保持一致。
 
 ## 样例清单
 
@@ -27,7 +29,7 @@ PASS - 8 named proofs and 125 verdicts, 103 checked, 22 unsupported, 0 rejected
 | [Indexed](Indexed.lean) | `Indexed.enter` | 11 | 5 | 构造器与命题索引 |
 | [Rigid](Rigid.lean) | `Rigid.long` | 9 | 2 | 重复引用和深度边界 |
 | [Shared](Shared.lean) | `Shared.depth10` | 13 | 0 | 复用[封闭表达式的类型](INFERRED.md) |
-| [Scoped](Scoped.lean) | `Scoped.four` | 9 | 2 | 复用[依赖绑定环境的类型](SCOPED.md) |
+| [Scoped](Scoped.lean) | `Scoped.four` | 10 | 1 | 复用[依赖绑定环境的类型](SCOPED.md) |
 
 可以在 Windows 包的解压目录单独查看 [引用深度测试](RIGID.md)。
 

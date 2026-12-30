@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百二十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百二十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 128 阶段 · 在一个 Windows 目录里复现五个实验
+
+解压[Windows 离线包](windows/DISTRIBUTION.md)后打开 `LeanAsm/Start.html`。便携版运行 `Win7-Test.cmd`，覆盖 16 组。现代 Windows 完整版运行 `Test-All.cmd`，含便携部分共 29 组。两版都能用三个汇编工具从 157 份汇编重建 38 个程序与 7 个 Elan 别名，再用重建结果重复一次。Windows 7 x64 只作便携组件的静态兼容检查，目标机仍需自测。
+
+新版[汇编校验器](windows/VERIFY.md)可用 `--objects` 只核对清单中的 .o 和 .obj，便携版 37 个、完整版 48 个。手写内核与查询器已同步到第 125 阶段。[八组证明样例](tests/v5/EXAMPLES.md)在 Windows 与 Linux 各有 104 条通过、21 条暂不支持。完整上游 SDK 和手写汇编子集的能力边界见[接续说明](CONTINUE_HERE.md)。
 
 ## 第 127 阶段 · 计算列表中的符号变化次数
 

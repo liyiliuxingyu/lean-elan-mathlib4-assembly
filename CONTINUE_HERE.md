@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百二十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百二十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 128 阶段的复验
+
+1. 用[汇编校验器](windows/VERIFY.md)核对第 128 阶段两个发布 ZIP 和解压目录。检查程序、汇编与目标文件时分别用 `--programs`、`--sources`、`--objects`。默认模式检查全部列出的文件。用[离线工具](windows/DISTRIBUTION.md)运行 16 组便携和包含便携在内的 29 组完整自测。
+2. 样例兼容检查要同时更换 Windows 和 Linux 的检查器，并用同一组 .olean 重新生成报告。`Scoped.far` 已通过，`Scoped.farDeep` 仍为 `kernel-limit`。用 `tests/v5/pack_examples.py` 和两端脚本复核。历史第 110 阶段的总数仍为 103 和 22。
+3. 后续关注四类限制，包括小自然数辅助函数、带前提的尾递归、对象与闭包，以及全库仍暂不支持的 570,727 条记录。按原始函数的输入域编写正例，并保留错误来源、错误类型和不终止输入的拒绝测试。
 
 ## 第 127 阶段的复验
 

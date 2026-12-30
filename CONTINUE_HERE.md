@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百三十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百三十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 139 阶段的复验
+
+1. 先看[公理依赖](lean4/AXIOMS.md)与[独立包说明](tests/axioms/Guide.txt)。Windows 运行 Win7-Test.cmd，Linux 运行 sh Test-Axioms.sh。比较七个摘要，重组程序并追踪 Nat.exists_infinite_primes 的引用。
+2. 保留模块名、定理名和导入组。仔细对照 List.zipWith.eq_def 的几份证明，以及 List.zipWith.eq_2 在 Mathlib 和 Lake 两组中的结果。图遍历、引用路径和证明类型检查是三项不同的工作。
+3. 下一步可直接从 v5 私有模块用汇编读取声明引用，保留 Lean 导出的直接边和官方公理集合用于逐项对照。继续保留两端独立构建入口，Windows 7 x64 仍需实机验证。
 
 ## 第 138 阶段的复验
 

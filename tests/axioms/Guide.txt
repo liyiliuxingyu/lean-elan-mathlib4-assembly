@@ -1,0 +1,37 @@
+LeanAsm · 离线定理依赖查看器
+Windows x64 ／ Linux x86-64 · Lean 4.39.0-nightly-2026-12-19
+
+一、打开一条定理
+请先完整解压到一个可写的新目录，尽量使用短路径。用支持现代 JavaScript 的浏览器打开 Index.html。页面按需读取同一目录的 Data 文件，不访问网络。
+
+默认示例 Nat.exists_infinite_primes 说明素数无穷多。点击 Classical.choice、Quot.sound 或 propext 可切换路径。第一项从定理出发，经 Nat.minFac_prime 等声明，沿七次引用到达 Classical.choice。每一步显示的图中编号仅对当前导入组有效。
+
+输入关键词可查定理名与模块名。选择筛选条件可以只看严格通过、带条件通过、尚未支持或随导入环境变化的记录。选择 List.zipWith.eq_2 并切换 Mathlib 和 Lake 组，就能看到同一模块和定理的依赖差别。导入组和程序库是两个不同的字段，例如 Init 的定理也会出现在 Mathlib 导入组里。
+
+二、运行本机自测
+Windows 双击 Win7-Test.cmd。它校验文件清单，用包内工具重建 x64 程序，从七份图重新计算依赖，并检查示例路径和两项预期失败。请在可信的解压目录内运行。检查结果保存在新建的 Check-数字-数字 目录。Windows 7 x64 只做静态兼容检查，仍需在该系统上运行此脚本验证。旧浏览器无法打开页面时仍可使用命令行。
+
+Linux 在解压目录执行 sh Test-Axioms.sh。脚本会重组两份 ELF 目标。如果安装了 GNU ld，还会重新链接并逐字节比较程序。依赖计算本身不需要安装 Lean、Python 或编译器。
+
+三、从命令行追踪
+在 Windows 命令提示符进入本目录，逐行运行
+
+Windows\lean-axioms.exe --find Nat.add_comm Graphs\Mathlib.bin
+Windows\lean-axioms.exe --show 965 Graphs\Mathlib.bin
+Windows\lean-axioms.exe --path 213440 Classical.choice Graphs\Mathlib.bin
+Windows\lean-axioms.exe --path 1438 Classical.choice Graphs\Mathlib.bin
+Windows\lean-axioms.exe --show 1730 Graphs\Lake.bin
+Windows\lean-axioms.exe --table Graphs\Init.bin
+
+Linux 将命令开头换为 ./Linux/lean-axioms 并使用斜杠。示例
+
+./Linux/lean-axioms --path 7 Quot.sound Graphs/Init.bin
+
+--show 和 --path 采用当前导入组中的定理记录号，从 0 开始。--find 对模块名和定理名做区分大小写的子串搜索。--table 输出整组，包含与其他组重合的记录。--masks 和 --routes 返回原始二进制，请重定向到新文件。--digest 返回按记录顺序排列的公理位集的 SHA-256。
+
+四、如何解释结果
+程序在直接引用图上计算传递依赖。每个公理自身和类型中的引用均计入。归纳类型和构造子可以互相依赖。同名定理按各自的类型和证明保留。存在多条最短路径时，按输入中直接引用的顺序选择一条。网页展示随包数据，命令行会重新遍历图。
+
+6 组共 965,692 条定理记录。按官方重放清单的首次覆盖顺序取 585,804 条，其中 64,864 条没有可达公理。重复记录里有 155 条定理随环境变化，共 762 次差异，详见 Contexts.tsv。Inventory.json 列出分组统计。Graphs/Init.bin 是单独的小样本，不计入合并总数。
+
+没有可达公理并不保证当前汇编检查器能验证证明。第 138 阶段的严格检查通过 15,077 条。显式允许 propext 后有 12,591 条带条件通过。558,136 条尚未支持。依赖路径本身不进行类型检查。原始直接引用仍由 Lean 的私有模块数据导出，导出工具见 Sources/Lean。Windows 与 Linux 两套程序分别放置，公共汇编见 Sources/LeanAsm。

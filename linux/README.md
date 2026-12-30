@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 139 阶段新增[公理依赖和最短路径](../lean4/AXIOMS.md)。源码构建 `make -C linux axioms scalar-images`。在独立包中运行 `sh Test-Axioms.sh` 和 `./Linux/lean-axioms --path 7 Quot.sound Graphs/Init.bin`。GNU ld 可用时也会核对重链后的 ELF。
+
 第 138 阶段的[命题外延性实验](../tests/v5/PROPEXT.md)使用 `make -C linux cache-check`。解压对应的独立包后，运行 `sh Test-Propext.sh`。Linux 会复核 ELF 指令和 COFF 完整映像。
 
 第 136 阶段增加[可按编号运行的 Lean216](../lean4/SHELF.md)。独立包执行 `sh Test-216.sh`，然后试用 `./Linux/Lean216 --list Bool` 和 `./Linux/Lean216 100 1 0 1`。

@@ -151,6 +151,13 @@ $(runtime)/c-extern.o: lean4/lean-c-extern.s lean4/c-extern-layout.inc | $(runti
 $(runtime)/lean-c-extern: $(runtime)/c-extern.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
 
+.PHONY: axioms
+axioms: $(runtime)/lean-axioms
+$(runtime)/axioms.o: lean4/lean-axioms.s lean4/axioms-graph.inc lean4/axioms-query.inc lean4/axioms-io.inc lean4/axioms-routes.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-axioms: $(runtime)/axioms.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+
 .PHONY: span
 span: $(runtime)/lean-span
 $(runtime)/span.o: lean4/lean-span.s lean4/span-coff.inc lean4/span-elf.inc lean4/span-output.inc | $(runtime)

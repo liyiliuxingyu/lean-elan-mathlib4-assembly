@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>LeanAsm · 查定理的公理依赖</title>
+<link rel="stylesheet" href="View.css">
+<header>
+ <div class="wrap">
+  <div class="top">
+   <span class="brand"><svg aria-hidden="true" viewBox="0 0 32 30"><path d="M5 5v20h22M5 5l13 12 9-12" fill="none" stroke="currentColor" stroke-width="2.4"/><g fill="#eee9cc" stroke="#172f34" stroke-width="1.5"><circle cx="5" cy="5" r="4"/><circle cx="18" cy="17" r="4"/><circle cx="27" cy="5" r="4"/><circle cx="27" cy="25" r="4"/></g></svg> LeanAsm</span>
+   <span class="release">LEAN 4.39 <b>·</b> X86-64</span>
+   <nav><a href="README.txt">使用说明</a><a href="Win7-PE.txt">兼容检查</a></nav>
+  </div>
+  <div class="intro">
+   <div><h1>定理的公理依赖</h1><p>选择定理，沿着直接引用逐步追到公理。</p></div>
+   <dl>
+    <div><dt>定理记录</dt><dd id="total">585,804</dd></div>
+    <div><dt>最短路径</dt><dd id="walks">1,360,011</dd></div>
+    <div><dt>用到的公理</dt><dd>84</dd></div>
+   </dl>
+  </div>
+ </div>
+</header>
+<main class="wrap layout">
+ <aside class="card">
+  <div class="tools">
+   <label class="label" for="search">查找定理或模块</label>
+   <div class="field"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.7"/><path d="m12 12 5 5"/></svg><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="例如 Nat.add_comm"></div>
+   <div class="filters">
+    <select id="lib" aria-label="筛选程序库"><option value="">全部库</option></select>
+    <select id="filter" aria-label="筛选依赖或检查状态">
+     <option value="">全部依赖</option>
+     <option value="empty">无可达公理</option>
+     <option value="one">只用 propext</option>
+     <option value="many">含 Lake 公理</option>
+     <option value="different">随环境变化</option>
+     <optgroup label="第 138 阶段的检查结果">
+      <option value="s1">严格通过</option>
+      <option value="s2">条件通过</option>
+      <option value="s0">尚未支持</option>
+     </optgroup>
+     <optgroup label="包含以下公理" id="axes"></optgroup>
+    </select>
+   </div>
+   <div class="group"><span id="summary" role="status">索引载入中…</span><button id="reset" class="link" type="button">查看全部</button></div>
+  </div>
+  <div id="rows" aria-label="搜索结果"></div>
+  <div id="pages" hidden><button id="back">上一页</button><span id="page"></span><button id="more">下一页</button></div>
+  <div class="sideFoot"><b>如何读这张表</b>
+   <p>同名定理按所属模块分别保留。数字表示该记录在所选导入组中依赖的公理数。</p>
+   <button id="vary" class="link">比较 155 条随环境变化的记录 →</button>
+  </div>
+ </aside>
+ <article id="detail">
+  <div class="card plate">
+   <div id="part" class="group"><span id="library">LeanAsm</span><span id="where"></span></div>
+   <h2 id="name" tabindex="-1">正在读取本地文件…</h2>
+   <div id="module"></div>
+   <div class="verdict"><span id="state"></span><span id="note"></span></div>
+   <div id="contrast" hidden>
+    <div class="group"><label for="group">切换导入环境</label><select id="group"></select></div>
+    <p id="change"></p>
+   </div>
+   <div class="routeHead"><h3 id="title">公理</h3><span id="sub"></span></div>
+   <div id="tabs" aria-label="选择要追踪的公理"></div>
+   <div id="empty" hidden><strong>没有可达公理</strong><p>在当前导入和已加载的私有数据中，沿类型与证明的引用无法到达任何公理。</p></div>
+   <div id="chain">
+    <div class="group rowHeader"><b id="distance"></b><span>类型 &nbsp; / &nbsp; 图中编号</span></div>
+    <ol id="list"></ol>
+   </div>
+  </div>
+  <div id="run" class="card">
+   <div class="group">
+    <h3>用汇编程序复查</h3>
+    <div class="switch"><button id="windows" aria-pressed="true">Windows</button><button id="linux" aria-pressed="false">Linux</button></div>
+   </div>
+   <div class="code"><code id="cmd"></code><button id="copy">复制</button></div>
+   <p id="hint"></p>
+  </div>
+  <details class="card" id="facts"><summary>数据范围与验证方法</summary>
+   <p>6 个导入组共比较 965,692 条定理记录。按官方重放清单首次覆盖的导入组保留每条记录，得到 12,120 个模块中的 585,804 条。379,888 条重复记录中有 762 次依赖差异，涉及 155 条定理。切换环境可以查看差异。</p>
+   <p>直接引用由 Lean 4.39 的私有模块数据导出。Windows 和 Linux 版汇编程序分别计算依赖集合及最短路径，再与 Lean 的依赖结果及独立的路径检查对照。存在同长路径时按直接引用的先后顺序选择。图中编号从 0 开始，仅在当前导入组内有效。</p>
+   <p>网页离线读取已算好的结果。证明状态沿用第 138 阶段默认及显式启用 propext 的检查。无可达公理仍可能遇到该检查器不支持的表达式。导入环境变化时，页面会保留原检查状态的适用范围。</p>
+   <a href="Inventory.json">查看各组统计</a> · <a href="SHA256SUMS.txt">核对文件摘要</a> · <a href="Contexts.tsv">查看环境差异</a>
+  </details>
+ </article>
+</main>
+<footer class="wrap">LEANASM <span>／</span> 139 <span>·</span> 本地数据 <span>·</span> Windows x64 和 Linux x86-64</footer>
+<noscript>请在浏览器中启用 JavaScript，或按照 README.txt 直接使用本地程序。</noscript>
+<script src="Data/Meta.js"></script>
+<script src="Data/Paths.js"></script>
+<script src="View.js"></script>
+</html>

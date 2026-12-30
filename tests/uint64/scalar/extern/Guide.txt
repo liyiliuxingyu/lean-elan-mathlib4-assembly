@@ -1,0 +1,38 @@
+LeanAsm 135  |  外部调用与长符号  |  x86-64
+
+解压到可写目录。Windows 先运行 Win7-Test.cmd，Linux 使用 sh Test-Extern.sh。
+在现代 Windows 可另运行 Full.cmd "完整包里的 LeanAsm 路径"。使用第 128 阶段
+或后续带有相同 Lean 4.39 SDK 的完整包。Windows 7 x64 已做静态兼容检查，
+目标系统仍需实际运行便携自测。完整测试不属于 Windows 7 便携版。
+
+一、检查当前目录
+在命令行调用 Windows\RootProbe.exe 或 Linux/RootProbe。结果 1 表示可查询到
+当前目录里的 Mathlib，0 表示查询失败。普通文件和目录都可以返回 1。
+此命令只读元数据，不下载缓存，不改动项目。不要为了测试改名真实的 Mathlib。
+自测会创建隔离的四种文件系统情形。测试宿主仅处理这里用到的七位 ASCII 名称。
+本机还用完整的官方 Lean 运行库验证过这次查询。其他文件系统与权限情形可能不同。
+
+二、从 C 得到链接前的两个目标文件
+Windows\lean-c-extern.exe --coff lp_mathlib_Cache_IO_isMathlibRoot Cache\IO.c MyRoot.o
+Windows\lean-c-extern.exe --elf lp_mathlib_Cache_IO_isMathlibRoot Cache\IO.c OtherRoot.o
+Windows\lean-c-extern.exe --recover OtherRoot.o Readable.s
+Windows\lean-c-extern.exe --assemble Readable.s Rebuilt.o
+
+输出必须是新文件。查看文本也可以用 --asm-coff 或 --asm-elf 加函数名、C 路径。
+在 Linux 用 ./Linux/lean-c-extern 并改用斜线。工具只接受受检的四个 C 模块及
+对应函数、生成的特定 .o 和 .s。允许将 Mathlib 改成七位 ASCII 字母、数字、
+连字符或下划线组成的名称。完整 C 文件里的其他内容要保持一致。每个 .o 只含
+一个入口，需要链接运行时函数。Selected 是两个平台的四组入口。Modules 含
+五个完整模块的 COFF、ELF、编译器汇编、重组汇编和带字节的反汇编。
+
+三、不可达分支
+其余三个输入域分别是空范畴的对象、PEmpty 和 Fin 0。Domains.lean 验证这些
+输入不存在。因此三个入口保留原来的无返回调用。自测专用处理函数原地拦截，
+用 91、92、93 作为进程退出码。它们不是 Lean 返回值。不要把测试用处理函数
+当作正式运行时。Windows 链接官方库时只调用有正常输入的文件系统入口。
+
+四、重建工具
+Sources 存放 Windows 两个工具和测试宿主所需的四份可重组汇编。可选链接器
+lean-link-wide.exe 支持最长 4031 字节的符号。节名仍最多 63 字节。启动程序
+需要 win_start 入口。详见项目中的 lean4/EXTERN.md 和 windows/Extern-Test.cmd。
+SHA256SUMS.txt 列出各文件校验值。许可条款见各 LICENSE 文件。

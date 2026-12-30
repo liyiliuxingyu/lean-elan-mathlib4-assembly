@@ -3,10 +3,10 @@
 # record with a name and a final RVA. No code or data is read from DLLs.
 # The API names and hint numbers describe the Windows x64 import libraries
 # used by the reference build. Only referenced names get slots or thunks.
-.set I_DLL,   64
-.set I_HINT,  68
-.set I_USED,  72
-.set I_STUB,  76
+.set I_DLL,   SYM_ROOM
+.set I_HINT,  SYM_ROOM+4
+.set I_USED,  SYM_ROOM+8
+.set I_STUB,  SYM_ROOM+12
 .set I_RVA,   Y_RVA
 
 .bss
@@ -22,7 +22,7 @@ entry_symbol:  .skip 8
 .balign 16
 .macro api lib, hint, key
 1:  .asciz "\key"
-    .zero 64-(.-1b)
+    .zero SYM_ROOM-(.-1b)
     .long \lib,\hint
     .zero 56
 .endm
@@ -91,7 +91,7 @@ import_table:
     # SHELL32.dll
     api 3,10,CommandLineToArgvW
 import_end:
-.set API_COUNT,(import_end-import_table)/128
+.set API_COUNT,(import_end-import_table)/SYM_BYTES
 
 .text
 # Look up the name at rdi among rcx definitions or imported names. In the
@@ -137,7 +137,7 @@ import_end:
     lea rdx,[rip+globals]
     mov [rdx+rax*8],r14
     inc dword ptr [rip+nglobals]
-1:  add r14,128
+1:  add r14,SYM_BYTES
     dec r15d
     jnz .Ldefine
     lea rdi,[rip+entry_name]
@@ -183,7 +183,7 @@ import_end:
     jz .Luse_api
     inc edx
     jmp 1b
-2:  add rax,128
+2:  add rax,SYM_BYTES
     dec ecx
     jnz .Lfind_api
     jmp .Lundefined
@@ -201,7 +201,7 @@ import_end:
 .Lfound_target:
     mov [r14+Y_TARGET],rax
 .Lresolved:
-    add r14,128
+    add r14,SYM_BYTES
     dec r15d
     jnz .Lresolve
     ret

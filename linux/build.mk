@@ -139,6 +139,18 @@ include lean4/name-basic.mk
 include lean4/nat-compare.mk
 include lean4/uint64-compiler.mk
 
+.PHONY: test-c-extern
+test-c-extern: c-extern
+	@test -n "$(EXTERN_DIR)" -a -n "$(EXTERN_OUT)" || { echo 'Set EXTERN_DIR and EXTERN_OUT' >&2; exit 2; }
+	python3 -B tests/uint64/scalar/check_extern.py "$(runtime)/lean-c-extern" --ir "$(EXTERN_DIR)" --out "$(EXTERN_OUT)"
+
+.PHONY: c-extern
+c-extern: $(runtime)/lean-c-extern
+$(runtime)/c-extern.o: lean4/lean-c-extern.s lean4/c-extern-layout.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-c-extern: $(runtime)/c-extern.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+
 .PHONY: span
 span: $(runtime)/lean-span
 $(runtime)/span.o: lean4/lean-span.s lean4/span-coff.inc lean4/span-elf.inc lean4/span-output.inc | $(runtime)

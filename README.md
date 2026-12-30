@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百三十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百三十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 135 阶段 · 外部调用和长符号
+
+[lean-c-extern](lean4/EXTERN.md) 为剩余的四项生成 COFF 与 ELF 目标。文件系统入口保留调用，三个不可达入口保留无返回行为。216 个固定标量导出中，212 个有独立执行路径，4 个依赖运行时。每个平台还核对了五个完整模块的两种汇编重建结果。
+
+Windows 另有支持 4031 字节符号的可选链接器。全库的 517,741 条公开标签逐批作为测试数据的名称，507 个输出与 GNU ld 逐字节一致并通过执行检查。
 
 ## 第 134 阶段 · 消去比较闭包与常量字符串切片
 

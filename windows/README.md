@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 135 阶段增加[外部调用与重组工具](../lean4/EXTERN.md)。独立包内运行 `Win7-Test.cmd`，用 `Windows\RootProbe.exe` 查询当前目录中是否存在 Mathlib。另附可选的长符号链接器。
+
 第 134 阶段增加[正负号比较和 JSX 字符判断](../lean4/CLOSED.md)。解压独立包，运行 `Win7-Test.cmd`。在命令行中使用 `Windows\SignCmp.exe 1 0` 和 `Windows\JsxChar.exe 60`。
 
 第 133 阶段增加[函数对照页](../tools/FUNCTIONS.md)。在本机用现代浏览器打开解压后的 `Index.html`，可以搜索公开符号，在 Windows 与 Linux 两栏查看目标字节、编译器汇编和从 .o 恢复的汇编。小样版包含 624 对标签。

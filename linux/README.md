@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 135 阶段增加[外部调用与重组工具](../lean4/EXTERN.md)。执行 `make -C linux c-extern`，独立包内运行 `sh Test-Extern.sh`。用 `./Linux/RootProbe` 查询当前目录中的 Mathlib。
+
 第 134 阶段增加[正负号比较和 JSX 字符判断](../lean4/CLOSED.md)。用 `make -C linux c-closed` 构建。独立包内运行 `sh Test-Closed.sh`，可直接执行 `./Linux/SignCmp 1 0` 和 `./Linux/JsxChar 60`。
 
 第 133 阶段增加[函数对照页](../tools/FUNCTIONS.md)。在本机用现代浏览器打开解压后的 `Index.html`，可以搜索公开符号，在 Windows 与 Linux 两栏查看目标字节、编译器汇编和从 .o 恢复的汇编。小样版包含 624 对标签。

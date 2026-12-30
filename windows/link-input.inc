@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Parse only AMD64 objects with the section conventions of windows/build.py.
 # All on-disk offsets and counts are zero extended before any addition.
-# Input records live for the whole link. Names are NUL-terminated, at most
-# 63 bytes. Auxiliary symbol records have no name and cannot be referenced.
+# Input records live for the whole link. Section names occupy 64 bytes.
+# Each symbol name is NUL-terminated within SYM_ROOM bytes. Auxiliary symbol records have no name and cannot be referenced.
 .set S_RANK,   64
 .set S_ALIGN,  68
 .set S_SIZE,   72
@@ -13,17 +13,17 @@
 .set S_FIX,    96
 .set S_SYMS,  104
 .set S_NSYM,  112
-.set Y_CLASS,  64
-.set Y_VALUE,  68
-.set Y_SEC,    72
-.set Y_TARGET, 80
-.set Y_RVA,    88
-.set Y_PREFIX, 92
+.set Y_CLASS,  SYM_ROOM
+.set Y_VALUE,  SYM_ROOM+4
+.set Y_SEC,    SYM_ROOM+8
+.set Y_TARGET, SYM_ROOM+16
+.set Y_RVA,    SYM_ROOM+24
+.set Y_PREFIX, SYM_ROOM+28
 
 .bss
 .balign 16
 sections:      .skip MAX_SECTIONS*128
-symbols:       .skip MAX_SYMBOLS*128
+symbols:       .skip MAX_SYMBOLS*SYM_BYTES
 num_sections:  .skip 4
 num_symbols:   .skip 4
 num_relocs:    .skip 4
@@ -111,7 +111,7 @@ section_flags:
     cmp esi,MAX_SYMBOLS
     ja .Llimit
     mov [rip+num_symbols],esi
-    shl ecx,7
+    shl ecx,SYM_SHIFT
     lea rdi,[rip+symbols]
     add rdi,rcx
     mov [rip+sym_base],rdi
@@ -283,7 +283,7 @@ section_flags:
     mov [r14],rax
     jmp 2f
 1:  mov eax,[rbp+4]
-    call .Llong_name
+    call .Lsymbol_name
 2:  cmp byte ptr [r14],0
     je .Lsym_bad
     movzx ebx,byte ptr [rbp+16]
@@ -302,7 +302,7 @@ section_flags:
     inc eax
     jmp 1b
 2:  lea edx,[rax+rcx]
-    cmp edx,63
+    cmp edx,SYM_ROOM-1
     ja .Lsym_bad
     lea rdi,[r14+rcx]
 1:  mov dl,[r14+rax]
@@ -358,7 +358,7 @@ section_flags:
     jz .Lparsed
     imul edx,eax,18
     add rbp,rdx
-    shl eax,7
+    shl eax,SYM_SHIFT
     add r14,rax
     jmp .Lsymbol
 .Lparsed:
@@ -391,12 +391,23 @@ section_flags:
 
 # eax indexes the validated COFF string table, r14 is a zeroed record.
 .Llong_name:
+.ifdef WIDE_SYMBOLS
+    mov ecx,64
+    jmp .Lcopy_name
+.endif
+.Lsymbol_name:
+.ifdef WIDE_SYMBOLS
+    mov ecx,SYM_ROOM
+.Lcopy_name:
+.endif
     cmp eax,4
     jb .Lsym_bad
     add rax,[rip+str_start]
     mov rsi,rax
     mov rdi,r14
+.ifndef WIDE_SYMBOLS
     mov ecx,64
+.endif
 1:  cmp rsi,r13
     jae .Lsym_bad
     lodsb

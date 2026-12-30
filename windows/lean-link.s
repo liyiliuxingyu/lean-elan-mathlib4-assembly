@@ -7,6 +7,15 @@
 .set MAX_OUTPUT,  8*1024*1024
 .set MAX_SECTIONS,512
 .set MAX_SYMBOLS, 16384
+# The default record remains 128 bytes. Long mode holds 4031 bytes
+# plus a terminating zero, then the same 64 bytes of internal fields.
+.ifdef WIDE_SYMBOLS
+.set SYM_SHIFT, 12
+.else
+.set SYM_SHIFT, 7
+.endif
+.set SYM_BYTES, (1 << SYM_SHIFT)
+.set SYM_ROOM, SYM_BYTES-64
 .set MAX_GLOBALS, 2048
 .set MAX_IMAGE,   512*1024*1024
 .set MAX_RELOCS,  262144
@@ -19,8 +28,14 @@ help_text:
     .ascii "       lean-link-scalar.exe --entry ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
     .ascii "       Place generated lean_u64_eval objects in named groups.\r\n"
     .else
+    .ifdef WIDE_SYMBOLS
+    .ascii "Usage: lean-link-wide.exe --expect SHA256 ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
+    .ascii "       lean-link-wide.exe --entry ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
+    .ascii "       Symbols up to 4031 bytes, sections up to 63.\r\n"
+    .else
     .ascii "Usage: lean-link.exe --expect SHA256 ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
     .ascii "       lean-link.exe --entry ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
+    .endif
     .endif
     .ascii "       Prefix --win62 for the Windows 8+ rebuild driver profile.\r\n"
     .ascii "       Use --group NAME input.o [...] --end to prefix a group of symbols.\r\n"
@@ -59,7 +74,7 @@ expected:    .skip 8
 target:      .skip 8
 used_input:  .skip 4
 file_bytes:  .skip 4
-entry_name:  .skip 64
+entry_name:  .skip SYM_ROOM
 prefix_name: .skip 16
 prefix_len:  .skip 4
 group_files: .skip 4
@@ -133,7 +148,7 @@ win_start:
     cmp ax,126
     ja .Lentry_bad
     inc ecx
-    cmp ecx,63
+    cmp ecx,SYM_ROOM-1
     ja .Lentry_bad
     stosb
     jmp .Lentry_char

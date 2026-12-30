@@ -166,7 +166,7 @@ dll_keys:
     mov eax,[rdx+S_RVA]
     add eax,[r14+Y_VALUE]
     mov [r14+Y_RVA],eax
-2:  add r14,128
+2:  add r14,SYM_BYTES
     dec ecx
     jnz 1b
     mov rax,[rip+entry_symbol]
@@ -257,7 +257,7 @@ dll_keys:
     lea rsi,[rip+import_end]
     mov ecx,API_COUNT
 .Lstub_api:
-    sub rsi,128
+    sub rsi,SYM_BYTES
     cmp [rsi+I_DLL],r10d
     jne 1f
     cmp dword ptr [rsi+I_USED],0
@@ -344,7 +344,7 @@ dll_keys:
     inc ebp
     and ebp,-2
 .Lskip_api:
-    add r15,128
+    add r15,SYM_BYTES
     lea rax,[rip+import_end]
     cmp r15,rax
     jb .Limport_name

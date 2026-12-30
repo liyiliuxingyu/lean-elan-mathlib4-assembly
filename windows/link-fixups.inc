@@ -15,7 +15,7 @@
     mov edx,[r12+4]
     cmp edx,[r14+S_NSYM]
     jae .Lrel_bad
-    shl edx,7
+    shl edx,SYM_SHIFT
     add rdx,[r14+S_SYMS]
     mov eax,[rdx+Y_CLASS]
     cmp eax,2

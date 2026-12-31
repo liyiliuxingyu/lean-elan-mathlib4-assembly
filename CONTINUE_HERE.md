@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百五十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百五十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 155 阶段的复验
+
+1. 参照[复验说明](tools/SHARING.md)重建共享检查器，核对[报告摘要](tests/v5/sharing/results.json)。使用新的输出目录，分别比较严格、依赖 propext 和未支持的记录。独立包两端应有七项 PASS。
+2. 运行 [verify_sharing.py](tests/v5/verify_sharing.py)，用第 138 阶段的两个旧报告核对增量。保留全部 27,950 项公理依赖对照和 282 项独立进程结果。改动共享范围时重跑 17 组变异、单槽、单桶、刚性参数和声明历史测试。
+3. Linux 端进一步覆盖上游 Elan 的 Rust 对象和归档成员。对照 GNU 指令边界、库索引和最终程序，保留已验证的 Windows Elan 路线。证明检查器仍需扩展归纳类型支持。两项工作分别验收。
 
 ## 第 154 阶段的复验
 

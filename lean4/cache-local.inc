@@ -32,6 +32,10 @@
     mov [rip+.Llc_active],rbp
     mov rax,[rip+.Llc_count]
     mov [rbp+LC_BASE],rax
+.ifdef SHARE_EXPR
+    mov rax,[rip+.Lxc_count]
+    mov [rbp+XC_BASE],rax
+.endif
     call .Lverify_fresh
     push rax
     push rdx
@@ -47,6 +51,9 @@
     call lean_dec
     jmp .Llc_release
 .Llc_return:
+.ifdef SHARE_EXPR
+    call .Lxc_release
+.endif
     pop rdx
     pop rax
     pop qword ptr [rip+.Llc_active]

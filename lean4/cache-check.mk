@@ -8,10 +8,23 @@ $(runtime)/v5-catalog_input.o $(runtime)/v5-catalog_memory.o: mathlib4/catalog_l
 $(runtime)/v5-%.o: mathlib4/%.s mathlib4/olean_layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 -I mathlib4 -o "$@" "$<"
 
-$(runtime)/cache-v5.o: lean4/cache-check.s lean4/cache-v5.inc lean4/cache-library-io.inc lean4/cache-rigid.inc lean4/cache-propext.inc lean4/cache-local.inc lean4/cache-batch.inc lean4/cache-explain.inc lean4/cache-metadata.inc lean4/cache-literal.inc lean4/cache-tagged.inc lean4/cache-heterogeneous.inc lean4/cache-bound.inc lean4/cache-image.inc lean4/cache-dag.inc lean4/cache-names.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc mathlib4/v5_stream.inc | $(runtime)
-	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 -I mathlib4 -I lean4 -o "$@" "$<"
+$(runtime)/cache-share.o: share_flags := --defsym SHARE_EXPR=1
+$(runtime)/cache-share-small.o: share_flags := --defsym SHARE_EXPR=1 --defsym XC_MAX=1 --defsym XC_BUCKETS=1
+$(runtime)/cache-share-collide.o: share_flags := --defsym SHARE_EXPR=1 --defsym XC_BUCKETS=1
+$(runtime)/cache-v5.o $(runtime)/cache-share.o $(runtime)/cache-share-small.o $(runtime)/cache-share-collide.o: lean4/cache-check.s lean4/cache-sharing.inc lean4/cache-v5.inc lean4/cache-library-io.inc lean4/cache-rigid.inc lean4/cache-propext.inc lean4/cache-local.inc lean4/cache-batch.inc lean4/cache-explain.inc lean4/cache-metadata.inc lean4/cache-literal.inc lean4/cache-tagged.inc lean4/cache-heterogeneous.inc lean4/cache-bound.inc lean4/cache-image.inc lean4/cache-dag.inc lean4/cache-names.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc mathlib4/v5_stream.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 $(share_flags) -I mathlib4 -I lean4 -o "$@" "$<"
 
 $(runtime)/lean-v5-check: $(runtime)/cache-v5.o $(v5_reader) $(standalone)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
+
+.PHONY: share-check share-stress share-fields
+share-check: cache-check $(runtime)/lean-v5-share
+share-fields: share-check fieldview elf-link
+	python3 -B tools/share_fields.py --ar "$(AR)" --ld "$(LD)" "$(runtime)" $(runtime)/cache-share.o $(v5_reader) $(standalone)
+share-stress: share-check $(runtime)/lean-v5-share-small $(runtime)/lean-v5-share-collide
+$(runtime)/lean-v5-share: $(runtime)/cache-share.o $(v5_reader) $(standalone)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
+$(runtime)/lean-v5-share-%: $(runtime)/cache-share-%.o $(v5_reader) $(standalone)
 	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
 
 $(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-explain.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc | $(runtime)

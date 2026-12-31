@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百五十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百五十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 155 阶段 · 用汇编检查共享子证明
+
+[复验步骤](tools/SHARING.md) · [282 条新增记录](tests/v5/sharing/Gains.tsv) · [结果与摘要](tests/v5/sharing/results.json) · [交互图解源码](tests/v5/sharing/Index.html)
+
+新程序 `lean-v5-share` 复用同一次验证中已成功解码的节点。在 12,120 个模块的 585,804 条定理记录中，严格通过 15,163 条，显式允许 propext 后另外通过 12,787 条。原有结果全部保留，新增 86 条严格通过和 196 条有条件通过。557,854 条仍不支持。两种输入逐字节一致，27,950 条通过记录的公理依赖都与本轮官方 Lean 提取结果一致。
+
+本地解压 LeanAsm-Proof-Sharing.zip，Windows 双击 Win7-Test.cmd，Linux 运行 `sh Linux.sh`。两端都用 67 份字段汇编重建两个平台的程序。打开 Index.html 可对比一个 14 层样例和只改动 3 字节的错误证明。Windows 7 SP1 x64 已完成静态检查并附自测，尚待实机验证。
 
 ## 第 154 阶段 · 从汇编重建两个 Windows 窗口
 

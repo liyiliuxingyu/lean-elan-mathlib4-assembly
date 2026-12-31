@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 155 阶段使用 `make -C linux -j2 share-fields share-stress` 构建[共享证明检查器](../tools/SHARING.md)，验证 33 份 ELF 字段汇编和静态库。独立离线包运行 `sh Linux.sh`，同时核对 Windows 版本的文件摘要。
+
 第 154 阶段支持[交叉生成 Windows 窗口](../tools/GUI-REBUILD.md)。运行 `make -C linux -j2 test-gui-tools gui-fields`。独立包中执行 `sh Linux.sh --custom`，依次检查静态 ELF 工具、COFF 对象、资源和 PE 映像。Linux 核对文件，窗口在 Windows 上运行。
 
 第 153 阶段加入[指令清单与编译检查](../tools/FIELD-VIEW.md)。运行 `make -C linux -j2 test-fieldview` 检查查看器。用[补充自测](../tests/fieldview/compiler/README.txt)对七个重建程序、证明、分步生成的 C 和三份 ELF 对象进行复验。指定 `LEAN_CC` 指向 GCC。

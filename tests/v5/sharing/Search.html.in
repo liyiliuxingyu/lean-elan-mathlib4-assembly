@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>新增的 282 条证明记录 · LeanAsm 155</title>
+<style>
+:root{--text:#15352e;--green:#076b55;--lite:#e2f4eb;--dim:#546762;--paper:#f6f5ef;--line:#d5dfd7;--warm:#804611;--mono:Consolas,'Liberation Mono',monospace;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--text);font:15px/1.62 'Segoe UI','Microsoft YaHei',sans-serif}
+main,header{width:min(1160px,93%);margin:auto}
+header,.pair,.top,.tagbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:18px 0;border-bottom:1px solid #c8d3c9}
+header strong{font-size:21px;letter-spacing:-.03em}
+.brand{display:flex;align-items:center;gap:11px}
+svg{width:36px;height:36px}
+.stage{font:14px var(--mono);letter-spacing:.04em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(29px,3.5vw,43px);letter-spacing:-.04em;line-height:1.26}
+h2{font-size:18px;line-height:1.5}
+h3,.label{font-size:13px;font-weight:600;color:var(--dim)}
+p{color:var(--dim)}
+.top{padding:30px 0 23px;align-items:flex-end;flex-wrap:wrap}
+.top p{margin-top:9px}
+button,input,select{font:inherit;color:inherit}
+input,select,button{border:1px solid #bccdc3;background:white;border-radius:8px;min-height:43px;padding:8px 12px}
+button,select{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #188769;outline-offset:2px}
+button:hover{background:var(--lite)}
+button:disabled{opacity:.4;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:23px}
+.stats button{text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 20px;border-radius:14px;border-color:var(--line);box-shadow:0 1px 3px #12281505}
+.stats b{font:700 29px var(--mono);letter-spacing:-.035em}
+.stats span{font-weight:650}
+.stats button[aria-pressed=true]{color:white;background:#123f37;border-color:#123f37}
+#conditional:not([aria-pressed=true]){color:var(--warm)}
+#strict:not([aria-pressed=true]){color:var(--green)}
+.tools{display:grid;grid-template-columns:minmax(210px,1fr) 165px 218px auto;gap:10px;align-items:end}
+label{display:grid;gap:4px}
+#reset{background:transparent}
+.bar{padding:16px 0 12px;font-size:14px;color:var(--dim)}
+.wrap{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(320px,1fr);gap:20px;align-items:start}
+section,article{border-radius:15px;background:#fff;border:1px solid var(--line)}
+article{padding:22px}
+section{overflow:hidden}
+#rows{max-height:493px;overflow:auto;scrollbar-width:thin}
+#rows button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e6eae5;border-radius:0;padding:14px 18px 15px;overflow-wrap:anywhere}
+#rows button:focus-visible{outline-offset:-3px}
+#rows button[aria-pressed=true]{background:#e7f4eb;box-shadow:inset 4px 0 var(--green)}
+#rows b{font:600 15px/1.5 var(--mono);display:block;margin:5px 0}
+#rows small{font:13px/1.5 var(--mono);color:var(--dim)}
+.package{font-weight:600;font-size:13px}
+.status{display:inline-block;color:#056148;background:var(--lite);font-weight:650;padding:2px 9px;border-radius:6px;font-size:13px}
+.status[data-level="conditional-propext"]{color:var(--warm);background:#ffeedc}
+.pager{display:flex;justify-content:center;align-items:center;gap:16px;border-top:1px solid var(--line);padding:14px}
+.pager button{font-size:14px;min-height:36px;padding:5px 14px}
+code,pre,.mono{font-family:var(--mono);overflow-wrap:anywhere}
+pre{white-space:pre-wrap;font-size:13px;margin:10px 0;background:#103a33;color:#fafffa;padding:15px;border-radius:11px;user-select:all}
+#details{overflow-wrap:anywhere}
+#details h2{font:700 19px/1.36 var(--mono);margin:14px 0}
+#details p{font-size:14px}
+#type{font-size:14px;margin-top:3px}
+dl{display:grid;grid-template-columns:107px 1fr;gap:10px 5px;font-size:14px;padding:15px 0;margin:17px 0;border-block:1px solid var(--line)}
+dt{color:var(--dim)}
+dd{margin:0;font-family:var(--mono)}
+.tip{font-size:13px;margin:20px 0}
+#empty{padding:30px;text-align:center}
+footer{padding:24px 0 36px;color:var(--dim);font-size:14px}
+details{border-top:1px solid var(--line);padding:16px 0}
+summary{font-weight:650;font-size:15px;cursor:pointer}
+details p{margin:9px 0}
+@media(max-width:870px){.tools{grid-template-columns:1fr 1.3fr auto}.search{grid-column:1/-1}.wrap{grid-template-columns:1fr}.stats button{flex-direction:column;align-items:start;padding:11px 12px}.stats{gap:8px}#rows{max-height:310px}.stats span{font-size:14px}.bar{flex-wrap:wrap}.top{padding-top:23px}}
+@media(max-width:540px){.tools{grid-template-columns:1fr 1fr}.search,.filter{grid-column:1/-1}.stage{font-size:12px}.stats span{font-size:12px}.stats button{padding:11px 7px}.stats b{font-size:24px}.stats{gap:5px}header .brand span{display:none}article{padding:16px}dl{grid-template-columns:81px 1fr}#rows button{padding:12px}.bar{gap:4px}.pager{gap:7px;padding:10px}.pager button{padding:5px 8px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#14644f"/><path d="M10 10v5l8 7 8-7v-5M18 22v5" stroke="#fff" fill="none" stroke-width="2"/><g fill="#bcf3cd"><circle cx="10" cy="10" r="3"/><circle cx="26" cy="10" r="3"/><circle cx="18" cy="26" r="3"/></g></svg><strong>LeanAsm</strong><span>证明检查</span></div><span class="stage">155　/　LEAN 4.39</span></header>
+<main>
+<div class="top"><div><h1>新增的 282 条证明记录</h1>
+<p>来自 110 个模块。每条记录都经过独立进程复验，公理依赖已与官方 Lean 对照。</p></div></div>
+<div class="stats" role="group" aria-label="按结论筛选">
+<button id="all" aria-pressed="true"><span>全部新增</span><b>282</b></button>
+<button id="strict" aria-pressed="false"><span>严格通过</span><b>86</b></button>
+<button id="conditional" aria-pressed="false"><span>依赖 propext</span><b>196</b></button>
+</div>
+<div class="tools">
+<label class="search"><span class="label">搜索</span><input id="find" type="search" autocomplete="off" placeholder="输入定理名、模块名或原受限项"></label>
+<label><span class="label">来源</span><select id="pkg"><option value="">全部来源</option><option>Mathlib</option><option>LeanSDK</option><option>batteries</option></select></label>
+<label class="filter"><span class="label">旧检查器报告</span><select id="issue"><option value="">全部原因</option></select></label>
+<button id="reset">重置</button>
+</div>
+<div class="pair bar"><span id="info" role="status"></span><span>点击记录，查看如何按名称复验</span></div>
+<div class="wrap">
+<section aria-label="查询结果"><div id="rows"></div><p id="empty" hidden>没有匹配的记录。可以减少筛选条件再试。</p>
+<div class="pager"><button id="prev">上一页</button><span id="page" class="mono"></span><button id="next">下一页</button></div></section>
+<article id="details" aria-live="polite">
+<div class="tagbar"><strong id="source"></strong><span class="status" id="kind"></span></div>
+<h2 id="name"></h2>
+<p class="mono" id="module"></p>
+<dl><dt>旧检查位置</dt><dd id="phase"></dd><dt>原受限项</dt><dd id="reason"></dd><dt>官方公理依赖</dt><dd id="dep"></dd><dt>独立进程返回</dt><dd id="rc"></dd></dl>
+<h3>Windows 命令提示符</h3><pre id="command"></pre>
+<p id="explain"></p>
+</article>
+</div>
+<p class="tip">以上命令使用完整的 Lean 4.39 库。请将 LEAN_PATH 设为含所选模块的 lib\lean 目录，在有新检查器的目录运行。小型离线自测包只带样例。网页不会执行命令。</p>
+<footer><details open><summary>怎样理解整个库的结果</summary>
+<p>12,120 个模块共 585,804 条记录。当前严格通过 15,163 条，依赖 propext 的有 12,787 条。还有 557,854 条超出当前检查器的支持范围。网页只列出相对第 138 阶段新增通过的记录。</p>
+<p>这里的结论按模块和定理名分别统计。官方数据用于对照公理依赖。旧报告中的原因是当时遇到的首个限制，不能据此判断一整类归纳类型或递归定义已经受到支持。</p>
+</details></footer></main>
+<script>
+'use strict';
+const data=/*ROWS*/null;
+const by=id=>document.getElementById(id);
+const filters={all:'',strict:'checked',conditional:'conditional-propext'};
+const text=(id,t)=>{by(id).textContent=t};
+const amount=12;
+let mode='all',start=0,selected=null,results=[];
+function state(el,row){
+ el.dataset.level=row[3];el.textContent=row[3]==='checked'?'严格通过':'依赖 propext';
+}
+function select(row){
+ selected=row;
+ by('details').hidden=!row;
+ const buttons=by('rows').children;
+ for(let i=0;i<buttons.length;i++)buttons[i].setAttribute('aria-pressed',String(results[start+i]===row));
+ if(!row)return;
+ const [lib,mod,name,kind,phase,reason,detail,query,rc]=row,strict=kind==='checked';
+ text('source',lib);state(by('kind'),row);text('name',name);text('module',mod);
+ text('phase',(phase==='type'?'类型':'证明')+' · '+reason);text('reason',detail==='-'?'未列出':detail);
+ text('dep',strict?'无':'propext');text('rc',rc);
+ const flag=strict?'--explain':'--with-propext';
+ text('command','lean-v5-share.exe '+flag+' "%LEAN_PATH%\\'+mod.split('.').join('\\')+'.olean" "'+query+'" --lean-path');
+ text('explain',strict?'返回 0 表示严格模式通过。无需额外公理。':'返回 4，标准错误流会显示 conditional on propext。严格模式下该记录仍受公理限制。');
+}
+function show(){
+ const rows=by('rows');rows.replaceChildren();
+ for(let i=start;i<Math.min(results.length,start+amount);i++){
+  const row=results[i],b=document.createElement('button'),head=document.createElement('div'),tag=document.createElement('span'),pkg=document.createElement('span');
+  head.className='tagbar';pkg.className='package';pkg.textContent=row[0];tag.className='status';state(tag,row);head.append(pkg,tag);
+  const name=document.createElement('b'),mod=document.createElement('small');name.textContent=row[2];mod.textContent=row[1];b.append(head,name,mod);
+  b.onclick=()=>{select(row);if(innerWidth<=870)by('details').scrollIntoView({block:'nearest'})};rows.append(b);
+ }
+ const n=results.length,active=n>0;
+ by('empty').hidden=active;by('prev').disabled=start===0;by('next').disabled=start+amount>=n;
+ text('page',(active?Math.floor(start/amount)+1:0)+' / '+Math.ceil(n/amount));
+ text('info','匹配 '+n+' 条，共 '+new Set(results.map(r=>r[1])).size+' 个模块');
+ select(active?results[start]:null);rows.scrollTop=0;
+}
+function filter(){
+ for(let k in filters)by(k).setAttribute('aria-pressed',String(k===mode));
+ const terms=by('find').value.trim().toLowerCase().split(/\s+/),pkg=by('pkg').value,issue=by('issue').value;
+ results=data.filter(r=>(!filters[mode]||filters[mode]===r[3])&&(!pkg||r[0]===pkg)&&(!issue||r[5]===issue)&&terms.every(t=>([r[2],r[1],r[6],r[7]].join(' ').toLowerCase()).includes(t)));
+ start=0;show();
+}
+for(const issue of [...new Set(data.map(r=>r[5]))].sort())by('issue').add(new Option(issue,issue));
+for(let id in filters)by(id).onclick=()=>{mode=id;filter()};
+by('reset').onclick=()=>{by('find').value='';by('pkg').value='';by('issue').value='';mode='all';filter()};
+by('prev').onclick=()=>{if(start>0){start-=amount;show()}};
+by('next').onclick=()=>{if(start+amount<results.length){start+=amount;show()}};
+by('find').oninput=filter;by('pkg').onchange=filter;by('issue').onchange=filter;
+data.sort((a,b)=>(b[2]==='Fin.succ_natAdd')-(a[2]==='Fin.succ_natAdd'));
+filter();
+</script>
+</body>
+</html>

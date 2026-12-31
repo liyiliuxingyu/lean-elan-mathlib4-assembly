@@ -438,6 +438,9 @@ _start:
 # already checked closed body for delta expansion. Root queries stay theorems.
 # EDX = 0 success, 1 unsupported, 2 rejected. Caller saves rbx/r12/r13.
 .ifdef CACHE_V5
+.ifdef SHARE_EXPR
+.include "cache-sharing.inc"
+.endif
 .include "cache-local.inc"
 .endif
 .Lverify:
@@ -1110,7 +1113,15 @@ _start:
     call lean_level_mk_succ
     jmp .Lreturn
 
+.ifdef CACHE_V5
+.ifdef SHARE_EXPR
+.Ldecode_node:
+.else
 .Lexpression:
+.endif
+.else
+.Lexpression:
+.endif
     frame
     test ecx,ecx
     jz .Lbvar

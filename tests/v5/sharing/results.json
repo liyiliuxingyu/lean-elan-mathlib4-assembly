@@ -1,0 +1,209 @@
+{
+  "base": "be8acdc77f154633edf9e739d83d84f34e30337c",
+  "compiler_case": {
+    "axioms": [],
+    "changed_bytes": [
+      2024,
+      2025,
+      2026
+    ],
+    "lean": "4.39.0",
+    "levels": 14,
+    "negative_variants": 17,
+    "new_checked": 5,
+    "old_checked": 4,
+    "policies": 2,
+    "theorem": "Sharing.doubled"
+  },
+  "declarations": 585804,
+  "gains": {
+    "by_package": {
+      "LeanSDK": {
+        "checked": 58,
+        "conditional-propext": 138
+      },
+      "Mathlib": {
+        "checked": 27,
+        "conditional-propext": 54
+      },
+      "batteries": {
+        "checked": 1,
+        "conditional-propext": 4
+      }
+    },
+    "by_status": {
+      "checked": 86,
+      "conditional-propext": 196
+    },
+    "modules": 110,
+    "previous_phase": {
+      "proof": 262,
+      "type": 20
+    },
+    "previous_reason": {
+      "arguments": 8,
+      "constructor": 6,
+      "expression-limit": 238,
+      "inductive": 11,
+      "kernel-limit": 17,
+      "recursor": 2
+    },
+    "records": 282
+  },
+  "kit": {
+    "bytes": 4668690,
+    "entries": 127,
+    "linux_guest": "6.12.123-0-virt x86_64",
+    "linux_guest_checks": 7,
+    "linux_members": 26,
+    "linux_objects": 33,
+    "name": "LeanAsm-Proof-Sharing.zip",
+    "sha256": "be2759a028ae5499124e7ff4fd497d7095104044a3f6184cce9e49791267acfe",
+    "sha256_builds": {
+      "ARCHIVE": "4f17f25e7547e37d5a8f9ceb27023fa80b3c0c89585b9de271384d3936172b61",
+      "ELF-SHA": "07f25aa63c86b0991d2247e275fd72eb0a38c851b27834bd7d55dd50c4d6aa3b",
+      "PE": "a0f02a8c9945bf51f670a4a12ca6bbb5f502315f2868d6b7388a5e28fc20b0ad"
+    },
+    "windows7_execution": false,
+    "windows7_static": {
+      "binaries": 6,
+      "imports": 55,
+      "system_dlls": 3
+    },
+    "windows_host": "10.0.26200.9168 x64",
+    "windows_native_checks": 7,
+    "windows_objects": 34
+  },
+  "limits": {
+    "buckets": 4096,
+    "environment_entries": 512,
+    "expression_budget": 65536,
+    "expression_depth": 256,
+    "max_entries": 16384,
+    "probes": 6
+  },
+  "modules": 12120,
+  "official": {
+    "differences": 0,
+    "files": {
+      "Lake": "db9e54667cdb5bda6227f110d460014243f9dbf69fea55d6c3d25255b82faca6",
+      "LeanChecker": "05dea314e5ada1814d44c54e49c68af1ff0c3ecc20a6b6a7dcb5f62a7c830cc3",
+      "LeanExport": "c5c73834ff54d375238cbeeade2b5a240f4f9adae38093acc29476e306c7ee9b",
+      "LeanIR": "d7469e50de9ed36a8e442c62353a2fab6361d8f4937511750a6f8d00893846cc",
+      "Leanc": "db24ed184a088d1d99a5843282dcbb5e2ea0256f73595b2ad65a9ff7805702b3",
+      "Mathlib": "3677882272200785ee649177d5ce790b5c1199a0d912458a5fb122a0778e7670"
+    },
+    "matched": 27950
+  },
+  "previous": {
+    "checked": 15077,
+    "conditional_propext": 12591,
+    "rejected": 0,
+    "unsupported": 558136
+  },
+  "regression": {
+    "assertions_per_width": [
+      93,
+      862
+    ],
+    "baseline_aliases": 7,
+    "baseline_programs": 38,
+    "edge_widths": [
+      320,
+      390,
+      834,
+      1190,
+      1258
+    ],
+    "linux_allocated_sections": 6,
+    "linux_reference_objects": 33,
+    "windows_reference_objects": 34,
+    "windows_unchanged_files": 206
+  },
+  "reports": {
+    "bytes": 69549820,
+    "direct_bytes": 51641304,
+    "files": 30,
+    "modules_with_gains": 110,
+    "name": "LeanAsm-155-Reports.zip",
+    "packed_library_bytes": 8166129705,
+    "packed_library_sha256": "900bcf48437ea91d4797f9d68cbaff82cff7e31ee27774019b91a80c8db3122d",
+    "sha256": "0c3c49c31aea0c6eefef6dd2db22e07084f7e1c8b7c09a3ffa9741521fa57dfe",
+    "strict_bytes": 51680941,
+    "unpacked": 605536273,
+    "unsupported_diagnostic_differences_between_modes": 8160
+  },
+  "sha256": {
+    "direct": "7607c56e0c7d7c960561936604125b0cda342158ee436f5a35a6d0b0e51539f7",
+    "fixture_page": "803823bedf38264966d94181cebc6da43bb5817f315f664cc409899e539339b8",
+    "gains": "b78632b5f74a840e5264807aaa20cd7c3f21bd3c84e1c602e8772bfb4b5b7e39",
+    "named": "bb6a100b6bff4cf36a718e6ac2fde22d168edd3c200868b2c0ca91f0b0483565",
+    "official": "24a7b6a7a793d312e378077ae67f5d232e657bc3d1e85fccfb4690849ae41e62",
+    "packed": "7607c56e0c7d7c960561936604125b0cda342158ee436f5a35a6d0b0e51539f7",
+    "search_page": "d992cf5f5954a98841366591e60b627569ddfdfef9bb37008330521140c4b82c",
+    "strict": "6fb99aca16b229a75a64fc73da3058416171e0c6851c76715047c511cee730fc",
+    "zip": "be2759a028ae5499124e7ff4fd497d7095104044a3f6184cce9e49791267acfe"
+  },
+  "stage": 155,
+  "status": {
+    "checked": 15163,
+    "conditional-propext": 12787,
+    "rejected": 0,
+    "unsupported": 557854
+  },
+  "status_by_package": {
+    "LeanSDK": {
+      "checked": 5609,
+      "conditional-propext": 3028,
+      "unsupported": 91243
+    },
+    "LeanSearchClient": {
+      "unsupported": 19
+    },
+    "Mathlib": {
+      "checked": 8969,
+      "conditional-propext": 9475,
+      "unsupported": 459745
+    },
+    "Qq": {
+      "unsupported": 36
+    },
+    "aesop": {
+      "checked": 23,
+      "conditional-propext": 1,
+      "unsupported": 756
+    },
+    "batteries": {
+      "checked": 549,
+      "conditional-propext": 282,
+      "unsupported": 5535
+    },
+    "importGraph": {
+      "checked": 5,
+      "unsupported": 277
+    },
+    "plausible": {
+      "checked": 6,
+      "conditional-propext": 1,
+      "unsupported": 80
+    },
+    "proofwidgets": {
+      "checked": 2,
+      "unsupported": 163
+    }
+  },
+  "unsupported": {
+    "ambiguous": 17,
+    "arguments": 248,
+    "axiom": 4135,
+    "constructor": 144,
+    "expression-limit": 11524,
+    "inductive": 536017,
+    "kernel-limit": 679,
+    "literal": 593,
+    "metadata": 3,
+    "opaque": 340,
+    "quotient": 3641,
+    "recursor": 513
+  }
+}

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一份子证明，两条引用 · LeanAsm 155</title>
+<style>
+:root{color-scheme:light;--paper:#f5f4ee;--ink:#17322e;--muted:#586965;--light:#d9dfd8;--green:#086a54;--aqua:#e2f3e9;--fire:#a63f24;--orange:#ffe6d6;--code:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);font:15px/1.63 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink)}
+main,.mast{width:min(1140px,93%);margin:auto}
+.mast{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:21px 0 15px;border-bottom:1px solid #cbd5cf}
+.identity{display:flex;align-items:center;gap:11px;font-weight:750;font-size:20px;letter-spacing:-.7px}
+.identity svg{width:36px;height:36px}
+.trail{border-left:1px solid #b5c6bf;padding-left:12px;margin-left:3px;letter-spacing:0;color:#4e635c;font-size:14px;font-weight:500}
+.platform{font:13px/1.5 var(--code);color:#435953;text-align:right}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:26px;margin:31px 0 26px}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,3.7vw,44px);font-weight:730;line-height:1.23;letter-spacing:-1.6px}
+h2{font-size:20px;line-height:1.42}
+.intro p{margin-top:10px;color:#425b53}
+code,.mono{font: 1em/1.45 var(--code);overflow-wrap:anywhere}
+.label{font-weight:600;color:var(--green);letter-spacing:.05em;font-size:13px}
+.stamp{font:13px/1.4 var(--code);flex:none;margin:0 0 4px 0;padding:8px 13px;border:1px solid #ccd8d0;border-radius:6px;background:#fbfcf9}
+.grid{display:grid;grid-template-columns:minmax(0,1.82fr) minmax(0,1fr);gap:19px;align-items:stretch}
+.card{border:1px solid #d5ded7;background:#fffefc;border-radius:18px;padding:23px 25px;box-shadow:0 3px 5px #17322e04}
+.side{display:flex;flex-direction:column;background:#163a33;border-color:#163a33;color:#fafcf8}
+.side .label{color:#99e2c9}
+.side p{font-size:14px;color:#cadfd9;overflow-wrap:anywhere}
+.side h2{margin:6px 0 14px}
+.tools,.resultTabs{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.choice{display:flex;background:#eeeee9;border-radius:9px;padding:4px;gap:2px}
+button{border:0;color:inherit;font:inherit;font-weight:550;font-size:14px;background:transparent;cursor:pointer;line-height:1.5}
+.choice button{padding:6px 12px;border-radius:6px}
+.choice button[aria-pressed=true]{color:#fff;background:var(--green);box-shadow:0 2px 4px #122a2523}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #dc931e;outline-offset:3px}
+.choice button#wrong[aria-pressed=true]{background:var(--fire)}
+.choose{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;margin-top:24px}
+.level{font-weight:650;font-size:15px}
+.num{font:600 21px/1.4 var(--code);color:var(--green)}
+input[type=range]{width:100%;accent-color:var(--green);cursor:ew-resize;margin:0}
+.play{display:flex;align-items:center;gap:9px}
+.play button{height:33px;width:33px;line-height:1;font-size:21px;border-radius:8px;background:#f9faf7;border:1px solid #cbd7cf;color:var(--green)}
+.play button:disabled{color:#9eaba5;cursor:default;background:#f1f3ee}
+.diagram{padding:19px 18px 17px;border:1px solid #d9e2d9;background-color:#f8faf6;background-image:radial-gradient(#d7ded5 .85px,transparent 1px);background-size:12px 12px;border-radius:13px;margin:19px 0 16px;position:relative}
+.expression{text-align:center;display:flex;align-items:center;justify-content:center;gap:13px;margin-bottom:16px;flex-wrap:wrap}
+.expression code{font-size:17px;font-weight:600;background:#f8faf6;padding:3px 8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box{background:white;border:1px solid #bed4c7;border-radius:10px;padding:12px 12px 14px;text-align:center;box-shadow:0 3px 3px #18382e05}
+.address{color:#45645b;font-size:13px;line-height:1.4}
+.address .mono{font-weight:700;color:var(--ink)}
+.bytes{display:flex;gap:clamp(1.5px,.3vw,4px);margin-top:11px;align-items:center;justify-content:center;flex-wrap:wrap}
+.bytes span{font:600 15px/1.8 var(--code);background:#edf1eb;border-radius:4px;width:1.78em}
+.broken #right{border-color:#c67254}
+.broken .bytes span.mark{background:var(--orange);color:#922b13;box-shadow:inset 0 -2px #bd5532}
+.join{display:block;width:100%;height:49px}
+.join path{fill:none;stroke:var(--green);stroke-width:2;vector-effect:non-scaling-stroke}
+.join .cut{display:none}
+.broken .join .ok{display:none}
+.broken .join .cut{display:block;stroke:var(--fire)}
+.nodes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.target{padding:11px 8px;border:1px solid #9ac4b4;border-radius:10px;background:var(--aqua);text-align:center;color:#104b3e}
+.target strong,.target small{display:block}
+.target small{font-size:12px}
+#target{grid-column:1/3;justify-self:center;width:64%}
+#invalid{display:none;background:var(--orange);border-color:#da9a81;color:#842f1b}
+.broken #target{grid-column:auto;width:100%}
+.broken #invalid{display:block}
+.pointer{font:14px/1.5 var(--code);overflow-wrap:anywhere}
+#caption{font-size:14px;line-height:1.73;min-height:3.4em;color:#38534b}
+.counts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:14px;border-top:1px solid var(--light);margin-top:16px}
+.counts strong{font:600 24px/1.3 var(--code);display:block;color:#144e40;margin-bottom:2px}
+.counts small{display:block;color:var(--muted);font-size:13px}
+.verdict{border:1px solid #41615a;border-radius:11px;padding:15px 16px;margin:6px 0 7px;text-align:left;position:relative}
+.side button.verdict{width:100%;transition:background .15s}
+.verdict span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.verdict b{font-size:22px;line-height:1.25;letter-spacing:-.3px}
+.verdict small{font:13px/1.4 var(--code);display:block;color:#d2e3db;margin-top:6px}
+.verdict[aria-pressed=true]{border-color:#9cd9bd;background:#235849;box-shadow:inset 3px 0 #a6ebc0}
+.verdict.danger[aria-pressed=true]{border-color:#f5b89d;background:#683b2f;box-shadow:inset 3px 0 #ffc2a2}
+.side .explainer{margin-top:12px;min-height:5.5em}
+.side #why{color:#f4fff9;font-size:15px}
+.side .linen{border-top:1px solid #43635a;padding-top:17px;margin-top:auto}
+.side .linen strong{font-size:16px;display:block;margin-bottom:8px;color:#c4efd9}
+#filehint{font-size:12px;margin-top:12px;color:#abc8bf}
+.below{margin:19px 0 35px}
+summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-weight:650;font-size:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";font:21px/1 var(--code)}
+details[open] summary::after{content:"−"}
+pre{background:#f1f4ef;border-radius:8px;padding:15px 18px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:3;color:#1b493e;font:14px/1.75 var(--code)}
+.below p{font-size:14px;color:#45615a}
+.details{display:flex;gap:15px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:15px}
+.lite{font-size:13px;color:#4c665e}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.side .explainer{min-height:0;margin:12px 0 20px}.intro{align-items:flex-start}.stamp{display:none}.verdict{padding:11px 14px}.side .linen{margin-top:0}}
+@media(max-width:610px){.card{padding:18px 16px;border-radius:14px}.mast{padding:13px 0}.intro{margin:21px 0 18px}.trail{display:none}.platform{font-size:11px}.grid{gap:14px}.intro p{font-size:14px}.bytes span{width:1.9em;font-size:13px}.bytes{display:grid;grid-template-columns:repeat(4,1.9em);gap:3px;font-size:13px}.box{padding:10px 4px}.diagram{padding:12px 7px}.pair,.nodes{gap:8px}.choose{margin-top:17px;gap:11px}.expression{gap:3px;margin-bottom:10px}.expression code{font-size:15px}#target{width:87%}.target strong{font-size:14px}.pointer{font-size:12px}.counts small{font-size:12px}.counts strong{font-size:22px}.tools h2{width:100%}.choice{width:100%}.choice button{flex:1}.choose .play{gap:5px}.address .mono{display:block}.address{font-size:12px}.join{height:35px}.broken .target small{overflow-wrap:anywhere}.below{margin-top:14px}.below summary{font-size:15px}.below pre{padding:12px;font-size:12px}.num{font-size:18px}}
+@media(max-width:360px){main,.mast{width:95%}.card{padding:14px 11px}.bytes{font-size:12px;grid-template-columns:repeat(4,1.85em)}.bytes span{font-size:12px;width:1.85em}.diagram{padding:12px 5px}.pair,.nodes{gap:6px}.choice button{padding-left:6px;padding-right:6px}.play button{height:28px;width:28px}.target{padding:8px 4px}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="identity"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#14644f"/><path d="M10 10v5l8 7 8-7v-5M18 22v5" stroke="#fff" fill="none" stroke-width="2"/><g fill="#bcf3cd"><circle cx="10" cy="10" r="3"/><circle cx="26" cy="10" r="3"/><circle cx="18" cy="26" r="3"/></g></svg>LeanAsm <span class="trail">证明检查实验</span></div><div class="platform">155　/　WINDOWS + LINUX</div></header>
+<main>
+<div class="intro"><div><h1>一份子证明，两条引用</h1><p>这个 Lean 样例把同一个证明反复用在左右两边。展开 14 层会写出 16,384 个 <code>x</code>，编译后每层的两个参数都指向同一处。</p></div><span class="stamp">Sharing.doubled</span></div>
+<div class="grid">
+<section class="card">
+<div class="tools"><h2>查看真实文件里的 8 字节引用</h2><div class="choice" role="group" aria-label="样本"><button id="good" aria-pressed="true">原始证明</button><button id="wrong" aria-pressed="false">改错 3 字节</button></div></div>
+<div class="choose"><label class="level" for="level">第 <span id="num" class="num">14</span> 层</label><input type="range" min="1" max="14" value="14" step="1" id="level" aria-label="查看的子证明层数"><div class="play"><button id="less" aria-label="往内一层">−</button><button id="more" aria-label="往外一层">+</button></div></div>
+<div class="diagram" id="diagram">
+<div class="expression"><code id="formula"></code></div>
+<div class="pair"><div class="box"><div class="address">左参数 <span id="p1" class="mono"></span></div><div class="bytes" id="b1"></div></div><div class="box" id="right"><div class="address">右参数 <span id="p2" class="mono"></span></div><div class="bytes" id="b2"></div></div></div>
+<svg class="join" viewBox="0 0 620 50" preserveAspectRatio="none" aria-hidden="true"><path class="ok" d="M151 0V11 Q151 23 164 23H296Q310 23 310 36V48M469 0V11Q469 23 456 23H324Q310 23 310 36M304 41L310 48 316 41"/><path class="cut" style="stroke:var(--green)" d="M151 0V48M145 41L151 48 157 41"/><path class="cut" d="M469 0V48M463 41L469 48 475 41"/></svg>
+<div class="nodes">
+<div class="target" id="target"><strong id="node"></strong><span class="pointer" id="ptr"></span><small class="mono" id="loc"></small></div>
+<div class="target" id="invalid"><strong>错误的绑定变量</strong><span class="pointer">0x3672829a0410</span><small class="mono">Sharing.olean + 1040</small></div>
+</div>
+</div>
+<p id="caption" aria-live="polite"></p>
+<div class="counts"><div><strong id="occurrences"></strong><small>原始子树展开后的 x 次数</small></div><div><strong id="calls"></strong><small>原始子树展开后的 both 次数</small></div></div>
+</section>
+<aside class="card side">
+<div class="label">实测记录　/　14 层完整样例</div><h2>5 条定理中，通过了几条？</h2>
+<button class="verdict" id="old" aria-pressed="false"><span>原检查器<b>4 / 5</b></span><small>unsupported · environment-limit</small></button>
+<button class="verdict" id="now" aria-pressed="true"><span>共享检查器<b>5 / 5</b></span><small>checked · Sharing.doubled</small></button>
+<button class="verdict danger" id="bad" aria-pressed="false"><span>改错后的样例<b>4 / 5</b></span><small>rejected · kernel</small></button>
+<div class="explainer"><p id="why" aria-live="polite"></p></div>
+<div class="linen"><strong>怎样复验</strong><p>Windows 运行 Win7-Test.cmd，Linux 运行 sh Linux.sh。两端都从字段汇编重建检查器，再比较报告和错误证明。</p><p id="filehint">离线实测数据　·　网页不会执行本机程序</p></div>
+</aside>
+</div>
+<details class="card below" id="detail"><summary>查看这次选择对应的原始检查报告</summary>
+<div class="details"><span class="label" id="which"></span><span class="lite">模块统计依次为总数、严格通过、未支持、拒绝。</span></div>
+<pre id="report"></pre>
+<p>左边两列是压紧后文件里对同一子证明的引用，按小端字节序排列。图中偏移均为从 0 开始的十进制文件位置。浅层和深层的结果来自同一份十四层文件，滑块只改变查看位置。这里统计的展开次数不等于程序实际执行的指令数。内核的类型检查、变量作用域和限额仍然生效。</p>
+</details>
+</main>
+<script>
+const graph=[{"first":["Sharing.olean.private",1992],"level":14,"parent":["Sharing.olean.private",2008],"pointer":"0x3672829c0798","second":["Sharing.olean.private",2024],"target":["Sharing.olean.private",1944]},{"first":["Sharing.olean.private",1928],"level":13,"parent":["Sharing.olean.private",1944],"pointer":"0x3672829c0758","second":["Sharing.olean.private",1960],"target":["Sharing.olean.private",1880]},{"first":["Sharing.olean.private",1864],"level":12,"parent":["Sharing.olean.private",1880],"pointer":"0x3672829c0718","second":["Sharing.olean.private",1896],"target":["Sharing.olean.private",1816]},{"first":["Sharing.olean.private",1800],"level":11,"parent":["Sharing.olean.private",1816],"pointer":"0x3672829c06d8","second":["Sharing.olean.private",1832],"target":["Sharing.olean.private",1752]},{"first":["Sharing.olean.private",1736],"level":10,"parent":["Sharing.olean.private",1752],"pointer":"0x3672829c0698","second":["Sharing.olean.private",1768],"target":["Sharing.olean.private",1688]},{"first":["Sharing.olean.private",1672],"level":9,"parent":["Sharing.olean.private",1688],"pointer":"0x3672829c0658","second":["Sharing.olean.private",1704],"target":["Sharing.olean.private",1624]},{"first":["Sharing.olean.private",1608],"level":8,"parent":["Sharing.olean.private",1624],"pointer":"0x3672829c0618","second":["Sharing.olean.private",1640],"target":["Sharing.olean.private",1560]},{"first":["Sharing.olean.private",1544],"level":7,"parent":["Sharing.olean.private",1560],"pointer":"0x3672829c05d8","second":["Sharing.olean.private",1576],"target":["Sharing.olean.private",1496]},{"first":["Sharing.olean.private",1480],"level":6,"parent":["Sharing.olean.private",1496],"pointer":"0x3672829c0598","second":["Sharing.olean.private",1512],"target":["Sharing.olean.private",1432]},{"first":["Sharing.olean.private",1416],"level":5,"parent":["Sharing.olean.private",1432],"pointer":"0x3672829c0558","second":["Sharing.olean.private",1448],"target":["Sharing.olean.private",1368]},{"first":["Sharing.olean.private",1352],"level":4,"parent":["Sharing.olean.private",1368],"pointer":"0x3672829c0518","second":["Sharing.olean.private",1384],"target":["Sharing.olean.private",1304]},{"first":["Sharing.olean.private",1288],"level":3,"parent":["Sharing.olean.private",1304],"pointer":"0x3672829c01f0","second":["Sharing.olean.private",1320],"target":["Sharing.olean.private",496]},{"first":["Sharing.olean.private",480],"level":2,"parent":["Sharing.olean.private",496],"pointer":"0x3672829c01b0","second":["Sharing.olean.private",512],"target":["Sharing.olean.private",432]},{"first":["Sharing.olean.private",416],"level":1,"parent":["Sharing.olean.private",432],"pointer":"0x3672829a0590","second":["Sharing.olean.private",448],"target":["Sharing.olean",1424]}];
+const base="checked\tSharing.after\nchecked\tSharing.small\nchecked\tSharing.both\nchecked\tSharing.control\nunsupported\tSharing.doubled\tproof\tenvironment-limit\tSharing.both\nmodule\t5\t4\t1\t0\n";
+const pass="checked\tSharing.after\nchecked\tSharing.small\nchecked\tSharing.both\nchecked\tSharing.control\nchecked\tSharing.doubled\nmodule\t5\t5\t0\t0\n";
+const fail={"offset":2024,"old":"98 07 9c 82 72 36 00 00","new":"10 04 9a 82 72 36 00 00","before":"b98dbbdbf00cc6303ef96fcdfb675989c0d59a56bc328e939394c67aa7bf138c","after":"596c587684e836d4acfb82bb24b20dede63dd2baa695fadd4b5e32925309e365","changed":[2024,2025,2026],"error":"checked\tSharing.after\nchecked\tSharing.small\nchecked\tSharing.both\nchecked\tSharing.control\nrejected\tSharing.doubled\tproof\tkernel\t-\nmodule\t5\t4\t0\t1\n"};
+const $=id=>document.getElementById(id);
+const info={old:['Examples/Old.tsv',base,'第 5 条用完了 512 个环境条目。原检查器报告未支持，无法据此断言这个证明有错。'],now:['Examples/New.tsv',pass,'在同一次检查里，汇编程序复用已成功解码的相同节点。五条定理全部严格通过，官方 Lean 也确认 doubled 不依赖公理。'],bad:['Invalid/Expected.tsv',fail.error,'右参数指向了错误的绑定变量。内核拒绝这条证明，另外四条仍然通过。不要用官方 Lean 加载这个负例。']};
+function bytes(id,s,change){
+ const arr=s.toUpperCase().split(' ');$(id).replaceChildren(...arr.map((t,i)=>{let z=document.createElement('span');z.textContent=t;if(change&&i<3)z.className='mark';return z}))
+}
+function render(level,mode){
+ const broken=mode==='bad';
+ if(broken)level=14;
+ let row=graph[14-level],next=level>1?'t'+(level-1):'x',seq=row.pointer.slice(2).padStart(16,'0').match(/../g).reverse().join(' ');
+ $('diagram').classList.toggle('broken',broken);
+ $('level').value=level;$('num').textContent=level;$('less').disabled=level===1;$('more').disabled=level===14;
+ $('good').setAttribute('aria-pressed',String(!broken));$('wrong').setAttribute('aria-pressed',String(broken));
+ $('formula').textContent='t'+level+' = both '+next+' '+(broken?'p':next);
+ $('p1').textContent='偏移 '+row.first[1];$('p2').textContent='偏移 '+row.second[1];
+ bytes('b1',seq,false);bytes('b2',broken?fail.new:seq,broken);
+ $('node').textContent=(broken?'有效子证明 ':'共同指向 ')+next;
+ $('ptr').textContent=row.pointer;$('loc').textContent=row.target[0]+' + '+row.target[1];
+ $('caption').textContent=broken?'在 Sharing.olean.private 的偏移 2024、2025 和 2026 修改三个字节。右参数从证明变成了命题 p，本来应当交给 both 的是 p 的证明。':'在 Sharing.olean.private 里，偏移 '+row.first[1]+' 和 '+row.second[1]+' 对应的八个字节完全相同。'+(level===1?'两者都指向公开分片中的变量 x。':'两处都指向第 '+(level-1)+' 层的子证明。');
+ $('occurrences').textContent=(2**level).toLocaleString('en-US');$('calls').textContent=(2**level-1).toLocaleString('en-US');
+ for(const key of Object.keys(info))$(key).setAttribute('aria-pressed',String(key===mode));
+ const [id,data,text]=info[mode];$('why').textContent=text;$('report').textContent=data;$('which').textContent=id;
+}
+function navigate(n){render(n,$('old').getAttribute('aria-pressed')==='true'?'old':'now')}
+$('level').oninput=()=>navigate(Number($('level').value));
+$('less').onclick=()=>navigate(Number($('level').value)-1);$('more').onclick=()=>navigate(Number($('level').value)+1);
+$('good').onclick=()=>render(14,'now');$('wrong').onclick=()=>render(14,'bad');
+for(const key of Object.keys(info))$(key).onclick=()=>render(key==='bad'?14:Number($('level').value),key);
+render(14,'now');
+</script>
+</body></html>

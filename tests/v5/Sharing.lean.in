@@ -1,0 +1,16 @@
+-- SPDX-License-Identifier: Apache-2.0
+module
+prelude
+public import Init.Prelude
+@[expose] public section
+set_option autoImplicit false
+set_option maxHeartbeats 0
+namespace Sharing
+theorem both {p : Prop} (x _y : p) : p := x
+theorem small {p : Prop} (x : p) : p := both (both x x) (both x x)
+theorem doubled {p : Prop} (x : p) : p :=
+  @TERM@
+theorem control {p q : Prop} (x : p) (_y : q) : p := both x x
+theorem after {p : Prop} (x : p) : p := x
+end Sharing
+#print axioms Sharing.doubled

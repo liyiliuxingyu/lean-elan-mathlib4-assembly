@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 155 阶段用 [build_shared.py](build_shared.py) 生成独立的共享证明检查器。按[说明](../tools/SHARING.md)从 34 个 COFF 对象和 33 个 ELF 对象同时重建两个程序。解压小包后双击 Win7-Test.cmd。Windows 7 SP1 x64 已检查 PE 和导入表，仍需目标系统运行。
+
 第 154 阶段提供[两个可重建的窗口](../tools/GUI-REBUILD.md)。小包运行 `Win7-Test.cmd`、`Build-Custom.cmd` 或 `Build-Modern.cmd`。完整包运行 `Open.cmd` 或 `Open-Objects.cmd`。使用 [build_gui.py](build_gui.py) 从汇编源码构建，`--reference` 可加做 GNU windres 和 ld 对照。Windows 7 SP1 x64 仅完成独立小包静态检查。
 
 第 153 阶段的[编译窗口与目标文件查看器](../tools/FIELD-VIEW.md)支持从 Lean、C、汇编和对象开始。完整包运行 `Open.cmd` 或 `Test.cmd --batch`。仅需查看时可以用 [Win7-Test.cmd](../tests/fieldview/Win7-Test.cmd) 所在的小包。用 `python -B windows/build_reloc.py --fieldview --out win-view` 构建新查看器。完整包面向现代 Windows。

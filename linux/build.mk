@@ -335,3 +335,20 @@ $(runtime)/lean-fields: $(runtime)/fields.o $(runtime)/reloc-inflate.o $(runtime
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
 test-fields: fields
 	python3 -B tests/payload/check_fields.py "$(runtime)/lean-fields"
+
+field_parts := lean4/symbol-records.inc lean4/table-records.inc lean4/payload-records.inc lean4/payload-rows.inc
+.PHONY: fieldpack fieldlib field-link
+fieldpack: $(runtime)/lean-fieldpack
+fieldlib: $(runtime)/lean-fieldlib
+field-link: fieldpack fieldlib
+$(runtime)/fieldpack.o: linux/lean-pack.s $(fixed_parts) lean4/reloc-records.inc $(field_parts) | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym PACK_FIXED=1 --defsym RELOC_TEXT=1 --defsym PAYLOAD_TEXT=1 -o "$@" "$<"
+$(runtime)/lean-fieldpack: $(runtime)/fieldpack.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+$(runtime)/fieldlib.o: linux/lean-reloc.s $(reloc_parts) $(field_parts) lean4/elf-compressed.inc lean4/table-stream.inc lean4/library-command.inc windows/link-inputs.s | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym RELOC_LIBRARY=1 --defsym RELOC_Z=1 --defsym SYMBOL_TEXT=1 --defsym TABLE_TEXT=1 --defsym PAYLOAD_TEXT=1 -o "$@" "$<"
+$(runtime)/lean-fieldlib: $(runtime)/fieldlib.o $(runtime)/reloc-inflate.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+.PHONY: test-field-link
+test-field-link: field-link
+	python3 -B tests/fieldlink/check_link.py "$(runtime)/lean-fieldpack" "$(runtime)/lean-fieldlib"

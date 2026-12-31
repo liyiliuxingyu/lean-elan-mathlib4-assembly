@@ -8,6 +8,7 @@ import re
 import zipfile
 
 PIN = "37f66fe46a20c269fc66ccf4b43173252533bd02184e6e0e9691dc417acc4085"
+FIELDS = "8c6b279f95f2ca6508b73b2f7b987d4d184ea92723590a1e019a2d9caeeca65f"
 NAME = "LeanAsm-Repack"
 LIBRARY = "d90c62a1531e6ec8441c639967d7214de78fe72a90d857485a0716e222c43f27"
 
@@ -21,8 +22,11 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
-def manifest(data, library=False):
+def manifest(data, library=False, fields=False):
+    require(not (library and fields), "one kit profile required")
     pin, expected = (LIBRARY, 14105) if library else (PIN, 14101)
+    if fields:
+        pin, expected = FIELDS, 14106
     require(digest(data) == pin, "Windows kit inventory")
     files = {k: h for h, k in (line.split("  ", 1) for line in data.decode("ascii").splitlines())}
     files["SHA256SUMS.txt"] = pin
@@ -30,9 +34,10 @@ def manifest(data, library=False):
     return files
 
 
-def pack(root, output, library=False):
-    name = "LeanAsm-Library" if library else NAME
-    files = manifest((root/"SHA256SUMS.txt").read_bytes(), library)
+def pack(root, output, library=False, fields=False):
+    name = "LeanAsm-WinFields" if fields else "LeanAsm-Library" if library else NAME
+    files = manifest((root/"SHA256SUMS.txt").read_bytes(), library, fields)
+    tag = b".field64 COFF\n" if fields else b".reloc64 COFF\n"
     count = total = objects = imports = tables = 0
     with zipfile.ZipFile(output, "x", allowZip64=True) as z:
         for i, (k, h) in enumerate(sorted(files.items())):
@@ -42,10 +47,12 @@ def pack(root, output, library=False):
             require(digest(data) == h, k)
             if k.endswith(".s"):
                 require(data.startswith(b".library " if "/Link-Sources/" in k
-                                        else b".reloc64 COFF\n"), k)
-                if library and "/Link-Sources/" in k:
+                                        else tag), k)
+                if fields:
+                    require(b"\t.hex " not in data and b"\n.reloc64 " not in data, k)
+                if (fields or library) and "/Link-Sources/" in k:
                     require(b"\n.image64 " not in data and b"\n.data64 " not in data, k)
-                    objects += data.count(b"\n.reloc64 COFF\n")
+                    objects += data.count(b"\n"+tag)
                     imports += data.count(b"\n.import ")
                     tables += data.count(b"\t.reloc ")
                 count += 1
@@ -60,8 +67,8 @@ def pack(root, output, library=False):
         require(z.namelist() == [name+"/"+k for k in sorted(files)], "unexpected paths")
         for k, h in files.items():
             require(digest(z.read(name+"/"+k)) == h, k)
-    require(count == (13156 if library else 13155), "expected assembly")
-    if library:
+    require(count == (13157 if fields else 13156 if library else 13155), "expected assembly")
+    if library or fields:
         require((objects, imports, tables) == (3630, 10371, 374868), "unexpected members")
     with output.open("rb") as stream:
         h = sha256()
@@ -76,5 +83,6 @@ if __name__ == "__main__":
     ap.add_argument("directory", type=Path)
     ap.add_argument("output", type=Path)
     ap.add_argument("--library", action="store_true", help="typed library profile")
+    ap.add_argument("--fields", action="store_true", help="field records and two-seed application build")
     a = ap.parse_args()
-    pack(a.directory, a.output, a.library)
+    pack(a.directory, a.output, a.library, a.fields)

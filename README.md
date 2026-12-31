@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百五十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百五十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 152 阶段 · 从字段汇编重建两平台程序
+
+[复建与使用](tools/FIELD-LINK.md) · [四份本地包的校验值](tests/fieldlink/results.json) · [一条指令的八种结果](tests/fieldlink/branch/README.txt)
+
+两种宿主都能从每个平台的 12,120 份模块汇编还原库和驱动，导回的源清单一致。Windows 从两个起始程序生成两代工具，进而重建 Lean、Lake 和 Elan。Linux 完整包链接七个程序。两边都实测了 264 组 Mathlib 结果和错误输入。
+
+先试小包中的 `Win7-Test.cmd` 或 `sh Linux.sh`。Windows 7 SP1 x64 仍须目标机运行。要看改变一条指令的效果，可以运行 LeanAsm-CMove 包，比较 `cmove` 与 `cmovne` 对八组布尔输入产生的差异。
 
 ## 第 151 阶段 · 看懂目标文件里的数据
 

@@ -22,6 +22,17 @@ pack_path:    .skip 65536
 pack_help:
 .ifdef PACK_FIXED
 .ifdef RELOC_TEXT
+.ifdef PAYLOAD_TEXT
+    .ascii "Usage: lean-fieldpack.exe --export NATIVE NEW_SOURCES\n"
+    .ascii "       lean-fieldpack.exe --check SOURCES\n"
+    .ascii "       lean-fieldpack.exe SOURCES NEW_NATIVE\n"
+    .ascii "       lean-fieldpack.exe --images RUNTIME_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-fieldpack.exe --elan ELAN_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-fieldpack.exe --check-images RUNTIME_IMAGES\n"
+    .ascii "       lean-fieldpack.exe --check-elan ELAN_IMAGES\n"
+    .ascii "       lean-fieldpack.exe --archive MEMBER_DIRECTORY NEW_DIRECTORY\n"
+    .asciz "Trusted .field64 module kits. The host and target can differ.\n"
+.else
     .ascii "Usage: lean-repack.exe --export NATIVE NEW_SOURCES\n"
     .ascii "       lean-repack.exe --check SOURCES\n"
     .ascii "       lean-repack.exe SOURCES NEW_NATIVE\n"
@@ -31,6 +42,7 @@ pack_help:
     .ascii "       lean-repack.exe --check-elan ELAN_IMAGES\n"
     .ascii "       lean-repack.exe --archive MEMBER_DIRECTORY NEW_DIRECTORY\n"
     .asciz "Trusted .reloc64 module kits. The host and target can differ.\n"
+.endif
 .else
     .ascii "Usage: lean-fixed.exe --export NATIVE NEW_SOURCES\n"
     .ascii "       lean-fixed.exe --check SOURCES\n"

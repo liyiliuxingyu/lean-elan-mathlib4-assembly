@@ -18,7 +18,7 @@ def contents(folder):
             for f in folder.rglob("*") if f.is_file()}
 
 
-def verify(exe, base, platform, typed=False):
+def verify(exe, base, platform, typed=False, field_text=None):
     def library(count):
         files, lib = fixture(platform, count)
         return {"libLeanAsm.a": lib, "NATIVE.json": files["NATIVE.json"],
@@ -41,9 +41,13 @@ def verify(exe, base, platform, typed=False):
         for i, symbol in enumerate([b"demo", b"demq"][:n]):
             raw = obj.sample().replace(b"demo", symbol)
             name = f"src/Demo.Unit{i}.s"
-            want[name] = reference(raw, coff, typed).replace(b"demo", symbol)
+            if field_text:
+                want[name] = field_text(raw)
+            else:
+                want[name] = reference(raw, coff, typed).replace(b"demo", symbol)
             records[name] = digest(want[name])
-        tag = "LeanAsm.reloc64.v1" if typed else "LeanAsm.image64.v1"
+        kind = "field64" if field_text else "reloc64" if typed else "image64"
+        tag = "LeanAsm."+kind+".v1"
         catalog = dict(format=tag, native=digest(want["NATIVE.json"]), files=records)
         want["ASSEMBLY.json"] = (json.dumps(catalog, indent=2) + "\n").encode()
         check(snapshot == want, platform, n)
@@ -97,7 +101,7 @@ def verify(exe, base, platform, typed=False):
     for changed in [raw[:-1], raw.replace(b"\tje\t", b"\tjne\t"), raw.replace(b".code ", b".data ")]:
         check(changed != raw)
         reject({key: changed, "ASSEMBLY.json": c.replace(digest(raw).encode(), digest(changed).encode())})
-    if typed:
+    if typed or field_text:
         # Same reconstructed binary, different text. Even a matching
         # ASSEMBLY.json digest cannot authorize a noncanonical listing.
         for changed in [raw.replace(b"\t# item\n", b"\t# name\n", 1),
@@ -106,7 +110,14 @@ def verify(exe, base, platform, typed=False):
                         raw.replace(b"\t.reloc 0000000", b"\t.reloc 0000001", 1)]:
             check(changed != raw)
             reject({key: changed, "ASSEMBLY.json": c.replace(digest(raw).encode(), digest(changed).encode())})
-        reject({"ASSEMBLY.json": c.replace(b"reloc64", b"image64")})
+        reject({"ASSEMBLY.json": c.replace(kind.encode(), b"image64")})
+        if field_text:
+            for old in [b".reloc64", b".table64", b".image64"]:
+                changed = raw.replace(b".field64", old, 1)
+                check(changed != raw)
+                reject({key: changed, "ASSEMBLY.json":
+                        c.replace(digest(raw).encode(), digest(changed).encode())})
+            reject({"ASSEMBLY.json": c.replace(b"field64", b"reloc64")})
     for field, value in [("schema", 2), ("members", 3), ("target", "other"), ("platform", "other"),
                          ("archive_sha256", "0" * 64)]:
         reject(altered(**{field: value}))

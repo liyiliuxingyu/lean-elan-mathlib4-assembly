@@ -18,14 +18,16 @@ def gnu_link(folder, prefix, output, *units):
     audit.inspect(output.read_bytes())
 
 
-def build(folder, prefix, tools, compressed=False, library=False, symbol=False, table=False, fields=False):
+def build(folder, prefix, tools, compressed=False, library=False, symbol=False, table=False,
+          fields=False, fieldlib=False):
     folder.mkdir(parents=True)
     units = {}
-    require(sum((compressed, library, symbol, table, fields)) <= 1, "select one object profile")
+    require(sum((compressed, library, symbol, table, fields, fieldlib)) <= 1, "select one object profile")
+    fields = fields or fieldlib
     table = table or fields
     symbol = symbol or table
     compressed = compressed or symbol
-    stem = "fields" if fields else "table" if table else "symbol" if symbol else "library" if library else "reloc-z" if compressed else "reloc"
+    stem = "fieldlib" if fieldlib else "fields" if fields else "table" if table else "symbol" if symbol else "library" if library else "reloc-z" if compressed else "reloc"
     app = "lean-" + stem + ".exe"
     inputs = [(stem, ROOT/"linux/lean-reloc.s")]
     if compressed:
@@ -39,8 +41,8 @@ def build(folder, prefix, tools, compressed=False, library=False, symbol=False, 
             extra += ["--defsym", "TABLE_TEXT=1"]
         if fields and k == stem:
             extra += ["--defsym", "PAYLOAD_TEXT=1"]
-        if library and k == stem:
-            extra = ["--defsym", "RELOC_LIBRARY=1"]
+        if (library or fieldlib) and k == stem:
+            extra += ["--defsym", "RELOC_LIBRARY=1"]
         if k in ("sha256", "inflate"):
             text = ("\n".join(coff(file))+"\n").encode()
             file = folder/(k+".s")
@@ -92,5 +94,7 @@ if __name__ == "__main__":
     p.add_argument("--symbol", action="store_true", help="build lean-symbol with typed symbol records")
     p.add_argument("--fields", action="store_true", help="build lean-fields with payload records")
     p.add_argument("--table", action="store_true", help="build lean-table for object metadata")
+    p.add_argument("--fieldlib", action="store_true", help="build lean-fieldlib for .field64 archives")
     a = p.parse_args()
-    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.compressed, a.library, a.symbol, a.table, a.fields)
+    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.compressed, a.library, a.symbol, a.table,
+          a.fields, a.fieldlib)

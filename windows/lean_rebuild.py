@@ -27,6 +27,10 @@ FIXED_CATALOG = "4b767e0c1c3c95a5bb47d2794bd728e6bbf2703d464d3747cbb4073cf949010
 REPACK_PACKER = "4bef9fa4a2d1e782d72f2611070541c599d2c6929c774720b38c7343aea2760a"
 REPACK_CATALOG = "ba96b4883dfb5b635494f8c2fbc906f1beab9e6338689c42e7eae72366dfbf77"
 REPACK_RUNTIME = "91dedebfb7a249300fde8d20c9b83d958389b12414e3ae8b33e5e5967f9f1aa0"
+FIELD_PACKER = "5aa1bc8c2f1b68baf3709dc16d2552f3b22c2331750a4089a316496b738d92d8"
+FIELD_CATALOG = "d967baa600f01ae703dcee35f25970dff813a9d49dbc7369a125dd9b4321ee65"
+FIELD_RUNTIME = "5bdf4890877966f846e33e627040be337baf053dece2b6fe4e2f7c5f5de06feb"
+FIELD_LIBRARIES = "422468811a252704bae405662e24c065ceb3bee5ac55c550c26c1e930c70a9c6"
 LIST = "SHA256SUMS"
 ENTRY = ("Build-Lean.cmd", "README.txt", EXE)
 
@@ -117,16 +121,20 @@ def link_inputs(meta):
     return dict(sorted(names.items()))
 
 
-def text_inputs(meta, *, typed=False):
+def text_inputs(meta, *, typed=False, fields=False):
     """Return source paths and the corresponding flattened output names in linker order."""
-    body = (HERE / ("link-reloc.json" if typed else "link-sources.json")).read_bytes()
+    require(not (fields and typed), "choose one dependency format")
+    name = "link-fields.json" if fields else "link-reloc.json" if typed else "link-sources.json"
+    body = (HERE / name).read_bytes()
+    if fields:
+        require(digest(body) == FIELD_LIBRARIES, "unexpected field library profile")
     if typed:
         require(digest(body) == "6cf302aa48144ecc36c4ee96ff1f8743df2c25b2c574974e34e8804d3f311167",
                 "unexpected typed library profile")
     data = json.loads(body)
     rows = data["inputs"]
     required = [k[5:] for k in link_inputs(meta) if k.startswith("Link/")]
-    require(data["schema"] == (2 if typed else 1) and list(rows) == required and len(rows) == 32,
+    require(data["schema"] == (3 if fields else 2 if typed else 1) and list(rows) == required and len(rows) == 32,
             "wrong assembly input order")
     src, obj, sizes = {}, {}, []
     for key, record in rows.items():
@@ -228,8 +236,9 @@ def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None
 
 
 def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=False, repack=None,
-             typed=False):
-    require(not typed or (from_text and repack is not None), "typed libraries require repack")
+             typed=False, fields=False):
+    require(not (typed or fields) or (from_text and repack is not None),
+            "typed libraries require repack")
     inputs = controls(meta, native, from_text)
     if bootstrap:
         require(native and from_text, "bootstrap requires native linking and assembly inputs")
@@ -239,14 +248,15 @@ def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=Fals
         inputs["bin/lean-pack.exe"] = FIXED_PACKER
         inputs["Modules/ASSEMBLY.json"] = FIXED_CATALOG
     if repack is not None:
-        require(bootstrap and not fixed and digest(inventory_bytes(repack)) == REPACK_RUNTIME,
-                "unexpected .reloc64 runtime inputs")
+        expected = FIELD_RUNTIME if fields else REPACK_RUNTIME
+        require(bootstrap and not fixed and digest(inventory_bytes(repack)) == expected,
+                "unexpected runtime inputs")
         inputs = {k: h for k, h in inputs.items() if not k.startswith(RUNTIME + "/")}
         inputs.update({RUNTIME + "/" + k: h for k, h in sorted(repack.items())})
-        inputs["bin/lean-pack.exe"] = REPACK_PACKER
-        inputs["Modules/ASSEMBLY.json"] = REPACK_CATALOG
+        inputs["bin/lean-pack.exe"] = FIELD_PACKER if fields else REPACK_PACKER
+        inputs["Modules/ASSEMBLY.json"] = FIELD_CATALOG if fields else REPACK_CATALOG
     if from_text:
-        sources, binaries, sizes = text_inputs(meta, typed=typed)
+        sources, binaries, sizes = text_inputs(meta, typed=typed, fields=fields)
         inputs = {k: h for k, h in inputs.items() if k not in sources}
     libraries = {k: v for k, v in meta["products"].items() if "/" in k}
     programs = {v + ".exe": meta["products"][v + ".exe"] for v in GROUPS.values()}
@@ -296,8 +306,10 @@ def compile_driver(dest, native=False, from_text=False):
 
 
 def build_driver(dest, exe, tables, *, native, from_text=False, elan=False, objects=None,
-                 typed=False):
-    require(not typed or (native and from_text and not elan), "typed dependencies on the Lean driver")
+                 typed=False, fields=False):
+    require(not (fields and typed), "choose one dependency format")
+    require(not (typed or fields) or (native and from_text and not elan),
+            "typed dependencies on the Lean driver")
     require(not elan or (native and not from_text and exe == "ElanRebuild.exe"), "driver profile")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         w = Path(tmp)
@@ -306,7 +318,7 @@ def build_driver(dest, exe, tables, *, native, from_text=False, elan=False, obje
         (w / "sha256.s").write_bytes(code.encode("utf-8"))
         units = [("hash", "sha256.s"), ("driver", HERE / "rebuild.s")]
         if from_text:
-            units.append(("inputs", HERE / ("link-typed.s" if typed else "link-inputs.s")))
+            units.append(("inputs", HERE / ("link-typed.s" if (typed or fields) else "link-inputs.s")))
         for key, source in units:
             opts = ["--defsym", "LEAN_COFF=1", "-I", HERE] if native and key == "driver" else []
             if from_text and key == "driver":
@@ -315,6 +327,8 @@ def build_driver(dest, exe, tables, *, native, from_text=False, elan=False, obje
                 opts += ["--defsym", "ELAN_COFF=1"]
             if key == "inputs":
                 opts = ["-I", HERE.parent]
+                if fields:
+                    opts += ["--defsym", "PAYLOAD_TEXT=1"]
             subprocess.run(["as", "--64", *opts, source, "-o", key + ".o"], cwd=w, check=True)
         subprocess.run(["ld", "-m", "i386pep", "--subsystem", "console:6.2", "--major-os-version",
                         "6", "--minor-os-version", "2", "--no-insert-timestamp", "--dynamicbase",

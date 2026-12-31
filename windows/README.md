@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 152 阶段用[字段汇编重建程序](../tools/FIELD-LINK.md)。在现代 Windows 解压完整包，运行 `Build.cmd --batch`。用 `python -B windows/build_fixed.py --fields --out win-pack` 和 `python -B windows/build_reloc.py --fieldlib --out win-lib` 分别构建模块和链接库工具。Windows 7 SP1 x64 请先运行独立小包的 Win7-Test.cmd。
+
 第 151 阶段的[数据字段与栈展开](../tools/FIELDS.md)用 `python -B windows/build_reloc.py --fields --out fields-win` 构建。离线包可双击 Win7-Test.cmd，或打开 Frames.html 逐步查看 Mathlib 的指令。已有恢复脚本同时支持两代清单。
 
 第 150 阶段的[完整对象汇编器](../tools/TABLES.md)用 `python -B windows/build_reloc.py --table --out table-win` 构建。解压后执行 Win7-Test.cmd，单个 .s 可拖到 Rebuild.cmd。整套目录使用 `windows\Restore-Tables.cmd PACKAGE OUTPUT`，支持追加 --resume。命令行自测和单个回装不依赖 Python。

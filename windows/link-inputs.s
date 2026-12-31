@@ -210,7 +210,11 @@ lean_build_dependency:
     mov [rip+di_raw],r14
     mov [rip+di_limit],rax
     .ifdef RELOC_LIBRARY
+    .ifdef PAYLOAD_TEXT
+    movabs rax,0x3436646c6569662e    # .field64 COFF
+    .else
     movabs rax,0x3436636f6c65722e    # .reloc64 COFF
+    .endif
     cmp [r12],rax
     jne .Ldi_import
     cmp ebx,IM_MAX

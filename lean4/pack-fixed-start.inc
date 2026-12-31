@@ -1,6 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Reuse the packer's two native host frontends without linking the
 # platform-specific module assemblers. One decoder handles both layouts.
+.ifdef PAYLOAD_TEXT
+.equ SYMBOL_TEXT,1
+.equ TABLE_TEXT,1
+.endif
 .equ SCALAR_ELF,1
 .bss
 .balign 8

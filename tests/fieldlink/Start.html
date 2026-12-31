@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; connect-src 'none'">
+<title>LeanAsm · 从汇编重建 Lean 与 Elan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182e36;background:#f4f6f5;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;--green:#006c58;--accent:#a63f18;--dark:#17343d;--line:#d2dedb}
+a{color:#006452;text-underline-offset:4px;text-decoration-thickness:1px}button,input{font:inherit}button{border:1px solid var(--line);border-radius:7px;cursor:pointer;color:#1c4148;background:white;padding:7px 13px;font-weight:600}button:hover,a.card:hover{border-color:#408b79;background:#eef8f3}button[aria-pressed=true],.primary{background:var(--green);color:white;border-color:var(--green)}:focus-visible{outline:3px solid #d58b32;outline-offset:3px}button,a{-webkit-tap-highlight-color:transparent}h1,h2,h3,p,ul,ol{margin:0}h1{font-size:clamp(27px,3.5vw,43px);line-height:1.22;letter-spacing:-.035em;margin:16px 0}h2{font-size:23px;line-height:1.3;letter-spacing:-.025em}h3{font-size:18px}code,.mono,pre,.label,td,th{font:14px/1.55 "Cascadia Mono",Consolas,"Microsoft YaHei",monospace;font-variant-numeric:tabular-nums}code,.mono{overflow-wrap:anywhere}
+.wrap{max-width:1160px;padding:0 28px;margin:auto}header{background:#fff;border-bottom:1px solid var(--line)}nav,.row,.title,.links,.tabs,.files{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{min-height:66px;justify-content:space-between;padding:10px 0}nav a{text-decoration:none;color:#39535a;font-size:14px}nav a:hover{text-decoration:underline}.logo{font-size:22px;font-weight:720;letter-spacing:-.7px;display:flex;align-items:center;gap:10px}.mark{display:inline-grid;grid-template-columns:repeat(3,6px);grid-template-rows:repeat(3,6px);gap:2px;transform:skewY(-10deg)}.mark i{background:#007c62}.mark i:nth-child(1),.mark i:nth-child(9){background:#e17e42}.mark i:nth-child(4),.mark i:nth-child(6){opacity:.23}.ver{border-left:1px solid #ced9d6;margin-left:4px;padding-left:12px;font-size:13px;font-weight:500;letter-spacing:0;color:#53686d}.links{gap:24px}.hero,.lab,.routes{display:grid;grid-template-columns:.93fr 1.07fr;gap:28px;align-items:stretch}.hero{padding:35px 0 29px}.lead{align-self:center;padding:6px 0}.lead p{color:#495f66;max-width:470px}.label{color:#006c58;font-size:12px;letter-spacing:.09em;font-weight:650}.stats{display:flex;gap:26px;margin-top:27px;border-top:1px solid #c9d5d1;padding-top:17px}.stats b{display:block;font-size:24px;line-height:1.2;letter-spacing:-.6px}.stats span{font-size:13px;color:#50676c}section{scroll-margin:12px}.box{border:1px solid var(--line);background:#fff;border-radius:15px;min-width:0;padding:21px 22px}.tabs{gap:4px;border-radius:10px;background:#eef3f1;padding:4px;flex-wrap:nowrap}.tabs button{flex:1;border:0;font-size:14px;background:transparent;white-space:nowrap;padding:7px 5px}.tabs button[aria-pressed=true]{background:#fff;color:var(--green);box-shadow:0 1px 4px #26423e24}.select h3{margin:17px 0 5px}.description{min-height:52px;color:#3e565c}.open{margin:13px 0 10px;display:flex;align-items:center;gap:10px}.open .mono{background:#f0f5f3;border-radius:7px;padding:9px 12px;font-size:13px;flex:1}.copy{font-size:13px;white-space:nowrap}.sub{font-size:13px;color:#50676c}.primary{display:inline-flex;align-items:center;gap:9px;border-radius:7px;font-weight:600;padding:9px 15px;text-decoration:none}.primary:hover{background:#005242}.row{justify-content:space-between}.files{gap:17px;margin-top:17px}.files a:not(.primary){font-size:14px}summary{cursor:pointer;color:#31525b;font-size:13px}details{margin-top:13px}details .mono{display:block;font-size:12px;color:#385257;margin-top:8px}.notice{color:var(--accent);font-weight:600}#saved{color:#006550;font-size:13px}#saved:empty{display:none}
+.title{justify-content:space-between;margin-bottom:18px}.title p{color:#496369;font-size:14px}.play{margin:6px 0 30px}.lab{grid-template-columns:1.06fr .94fr;gap:0;border:1px solid var(--line);background:white;border-radius:15px;overflow:hidden}.lab>div{min-width:0;padding:23px 25px}.console{background:#16343e;color:#effaf6}.console .label{color:#a7e9ce}.console .sub{color:#c6dbdf}.console button{color:#daeeec;background:#1a404b;border:1px solid #55737b}.console button[aria-pressed=true]{background:#c0efdc;color:#123b37;border-color:#c0efdc}.controls{display:flex;gap:4px}.controls button{padding:5px 12px;font-size:13px}.console h3{margin:17px 0 6px}.trace{padding:16px 0;border-top:1px solid #42616a;border-bottom:1px solid #42616a;margin:17px 0 12px;display:grid;gap:8px}.trace div{display:grid;grid-template-columns:3.8em 1fr 1.13fr 2.2em;align-items:center;gap:10px}.trace strong{font-size:18px;justify-self:end}.trace span{color:#b4d7df}.trace mark{background:#3b5c63;color:#f5fffb;padding:2px 5px;border-radius:3px}.trace div:last-child mark{background:#ffcf9d;color:#562008}.trace div:last-child strong{color:#ffd4a5}.console p{margin-top:10px}.jump{font-size:13px;color:#caede5;overflow-wrap:anywhere}.console .jump a{color:#c7fce8}
+.bits{margin:0 0 12px;display:flex;justify-content:flex-start;gap:10px}.bits button{padding:6px 12px;flex:1;font:16px/1.55 Consolas,monospace}table{width:100%;border-collapse:collapse;text-align:center;color:#244148}th,td{padding:3px 6px;line-height:1.5}th{color:#596d71;font-weight:600;font-size:13px}tbody tr{border-top:1px solid #e9efec;cursor:pointer}td button{font:inherit;color:inherit;background:transparent;border:0;padding:0 8px}tbody tr:hover{background:#f2f7f5}tr.active{background:#daf4e8;font-weight:bold}td.changed{color:#a54517;font-weight:700}tfoot{border-top:1px solid #bfcfcb}tfoot td{font-weight:bold;padding-top:7px}tfoot td:last-child{color:var(--accent)}.insight{margin-top:12px;color:#374f54;font-size:14px}.routes{grid-template-columns:1fr 1fr;gap:16px}.routes h3{font-size:16px}.routes p{color:#445f63;font-size:14px}.flow{font-size:15px;color:#006956;font-weight:bold;margin:10px 0}.guide{margin:20px 0 35px}.guide>p{margin-bottom:15px}.resources{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:21px}a.card{display:block;text-decoration:none;background:white;border:1px solid var(--line);padding:14px 16px;border-radius:10px;color:#193b43}a.card b{display:flex;justify-content:space-between}a.card b:after{content:'↗';color:#03775c}footer{border-top:1px solid var(--line);padding:19px 0 32px;color:#556d71;font-size:13px}.hint{margin-top:12px}
+@media(max-width:910px){.hero,.lab{grid-template-columns:1fr}.hero{padding:26px 0;gap:18px}.lead p{max-width:none}.stats{margin-top:16px;padding-top:12px}.description{min-height:0}.resources{grid-template-columns:repeat(2,1fr)}.links{gap:15px}.routes{gap:12px}.lab>div{padding:20px}.trace div{max-width:520px}.stats{gap:30px}}
+@media(max-width:620px){.wrap{padding:0 15px}.links{gap:15px}.links a{font-size:13px}.logo{font-size:20px}h2{font-size:21px}.box,.lab>div{padding:16px}.routes,.resources{grid-template-columns:1fr}.title{gap:6px}.tabs button{font-size:13px}.stats{gap:16px;justify-content:space-between}.stats b{font-size:20px}.stats span{font-size:12px}.open{gap:7px}.open .mono{padding:8px;font-size:12px}.copy{padding:7px}.files{gap:12px}.trace div{grid-template-columns:3.5em 1fr 1.12fr 1.5em;gap:5px}.trace,.trace code{font-size:13px}.controls button{padding:5px 8px}.trace strong{font-size:16px}td,th{padding:4px}.bits{gap:6px}.bits button{padding:5px 8px}.resources{gap:8px}nav{gap:6px}.lead p,.description{font-size:14px}}
+@media(max-width:370px){.wrap{padding:0 10px}.box,.lab>div{padding:12px}.tabs{gap:1px}.tabs button{font-size:12px;padding:7px 3px}.trace,.trace code{font-size:12px}.stats{gap:8px}.stats b{font-size:18px}.stats span{font-size:11px}td,th{font-size:12px}.label{font-size:11px}h1{font-size:25px}.row{gap:8px}}
+</style>
+<header><nav class="wrap"><div class="logo"><span aria-hidden="true" class="mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>LeanAsm <span class="ver">第 152 阶段</span></div><div class="links"><a href="#run">开始重建</a><a href="#play">单字节实验</a><a href="#paths">两条路线</a><a href="#read">查阅</a></div></nav></header>
+<main class="wrap">
+<section class="hero" id="run">
+<div class="lead"><span class="label">x86-64　/　离线工作台</span>
+<h1>从汇编重建 Lean 与 Elan</h1>
+<p>先选运行环境，打开对应的本机脚本。每次都新建结果目录，保留上一轮的程序、日志和校验记录。</p>
+<div class="stats"><div><b>12,120</b><span>每个平台的模块</span></div><div><b>8,803</b><span>其中的 Mathlib 模块</span></div><div><b>29,004</b><span>两平台目标文件</span></div></div>
+</div>
+<div class="box select">
+<div class="tabs" role="group" aria-label="运行环境"><button data-kit="win" aria-pressed="true">Windows</button><button data-kit="win7" aria-pressed="false">Win 7</button><button data-kit="linux" aria-pressed="false">Linux</button><button data-kit="demo" aria-pressed="false">小实验</button></div>
+<div aria-live="polite"><h3 id="kit"></h3><p id="description" class="description"></p></div>
+<div class="open"><span class="mono" id="cmd"></span><button class="copy" id="copy">复制路径</button></div>
+<p class="sub" id="hint"></p><p aria-live="polite" id="saved"></p>
+<div class="files"><a class="primary" id="archive"></a><a id="folder">打开目录 ↗</a><a id="proof">验收记录 ↗</a></div>
+<details><summary>查看 ZIP 文件名与 SHA-256</summary><code class="mono" id="filename"></code><code class="mono" id="digest"></code></details>
+</div></section>
+<section id="play" class="play"><div class="title"><h2>一条条件传送，八组输入</h2><p>切换 a、b、c，或点选真值表中的一行。</p></div>
+<div class="lab"><div class="console"><div class="row"><span class="label">Mathlib.Data.Bool.Basic</span><div class="controls" role="group" aria-label="目标文件"><button data-format="Windows" aria-pressed="true">COFF</button><button data-format="Linux" aria-pressed="false">ELF</button></div></div>
+<h3>Bool.xor3</h3><div class="sub" id="address"></div>
+<div class="trace mono"><div><span>原版</span><code>0f <mark>44</mark> c2</code><code>cmove</code><strong id="r0"></strong></div>
+<div><span>实验版</span><code>0f <mark>45</mark> c2</code><code>cmovne</code><strong id="r1"></strong></div></div>
+<p id="trace" aria-live="polite"></p><p class="sub" id="checksum"></p>
+<p class="jump"><a id="a0">查看原汇编</a>　<a id="a1">查看改动版</a>　<a href="Windows/Fields-152/LeanAsm-CMove/delta.json">校验值</a></p>
+</div><div>
+<div role="group" aria-label="布尔输入" class="bits"><button data-bit="4"></button><button data-bit="2"></button><button data-bit="1"></button></div>
+<table aria-label="按 4a 加 2b 加 c 编号的真值表"><thead><tr><th>位号</th><th>a b c</th><th>原版</th><th>实验版</th></tr></thead><tbody id="rows"></tbody><tfoot><tr><td colspan="2">退出码</td><td>150</td><td>40</td></tr></tfoot></table>
+<p class="insight">原版为 a ⊕ b ⊕ c，实验版为 (a ⊕ b) ∧ c。退出码的第 i 位记录第 i 组的结果，最低位对应 000。</p></div></div>
+<p class="sub hint">先重组完整模块，再按符号提取 36 字节函数。两个小程序用同一个调用者链接。页面展示已验证的指令逻辑，实际执行请选上方的“小实验”。</p></section>
+<section class="guide" id="paths"><div class="title"><h2>从 Lean 到汇编，两条路线在哪里分开</h2></div>
+<p>Lean 4 的编译器主要用 Lean 编写，内核与运行时也有 C++ 代码。Elan 用 Rust 编写。这里选择 Lean 的 C 后端，公共部分是 <code>Lean → IR → C</code>。</p>
+<div class="routes"><div class="box"><h3>编译器先写汇编</h3><div class="flow mono">.c → clang -S → .s → .o</div><p>从 C 生成汇编文本，再让汇编器写出目标文件。可以看到编译器的标签、节指令和调用约定。</p></div>
+<div class="box"><h3>从已编译的目标文件还原</h3><div class="flow mono">.c → clang -c → .o → .field64 → .o</div><p>用 lean-fields 读出指令、节、符号、重定位和数据，再按原布局组装并逐字节比较。.field64 是这个项目的专用格式。</p></div></div>
+<p class="hint sub">两条路线可以得到相同机器码。目标文件通常无法恢复原来的宏、注释和证明。证明项与声明需要另从 Lean 模块核对。</p></section>
+<section id="read"><div class="title"><h2>继续查阅</h2></div><div class="resources" id="cards"></div></section>
+<noscript>请启用本地 JavaScript 查看各包和实验，也可从项目根目录运行 00-Win7自测和双平台工具重建-152.cmd。</noscript>
+</main><footer class="wrap">LeanAsm　·　Windows x64 / Linux x86-64　·　只处理本地文件。Windows 7 SP1 x64 待实机自测。</footer>
+<script>
+'use strict'
+const $=k=>document.getElementById(k),all=q=>Array.from(document.querySelectorAll(q))
+const catalog={
+ win:['Windows x64 完整重建','重建两代工具和 32 份链接输入，生成 Lean、Lake、Elan 等程序。建议在现代 64 位 Windows 运行。','00-从字段汇编重建Windows版Lean和Elan-152.cmd','LeanAsm-Fields-Complete-Windows-x64.zip','LeanAsm-WinFields','Windows-Results.txt','在资源管理器中双击脚本。完成后查看 Boot 目录中的 MATCH.txt。'],
+ win7:['Windows 7 SP1 x64 自测','两个起始程序与七个重建程序已通过静态检查。请在目标系统运行小包，保留 Report.txt 和返回码。','00-Win7自测和双平台工具重建-152.cmd','LeanAsm-Fields-Test.zip','LeanAsm-Fields-Test','Win7-Static.txt','解压后双击 Win7-Test.cmd。完整 Lean 和 Clang 需要现代 Windows。'],
+ linux:['从汇编链接七个 Linux 程序','在 Windows 生成 Linux 文件。在 Linux x86-64 可运行 sh Full.sh 原生重建。实际运行需匹配的 musl 动态库。','00-从字段汇编重建七个Linux程序-152.cmd','LeanAsm-Fields-Complete-Linux-x64.zip','VerifiedC/LeanAsm-Fields-Complete-Linux-x64','Linux-Linked-on-Windows.txt','上面的本机脚本只负责构建。Linux 上请阅读包内 README.txt。'],
+ demo:['改一个字节，看八组结果','分别组装原版和修改版 Bool.xor3。提取函数、链接并运行两个小程序，对照下方的真值表。','00-改一条条件指令看八组结果-152.cmd','LeanAsm-CMove.zip','LeanAsm-CMove','CMove-Results.txt','双击本机脚本，或在 Linux 包目录运行 sh Flip.sh。']
+}
+const packages={"LeanAsm-Fields-Complete-Windows-x64.zip":{"bytes":1064944125,"sha256":"4648b00a072cc6f7f825860ac1c91bc69591d045c5bf2746248d5e1b1547ef62"},"LeanAsm-Fields-Test.zip":{"bytes":52720703,"sha256":"daeee1272aca1ee54484d869e53eedb3928397c9cbe14d047e1c21cc632b2861"},"LeanAsm-Fields-Complete-Linux-x64.zip":{"bytes":1025588556,"sha256":"b0d92185b89241a747573b000accf6d208326f7435856abd37e7e6391680f5d0"},"LeanAsm-CMove.zip":{"bytes":273870,"sha256":"69f6ab33f238962df78eb879733185f124ff570793e2318001898f49e2163423"}}
+const branch={"Linux":{"call":4141,"call_hex":"e82d000000","caller":"d9a24b1d8cd0c04ab434cd9dacb599e89b4e4bafeecb5cff555843e39735ffab","checksum":null,"deltas":[241,97,4224],"files":{"Basic.s":"30229a5411e59f8f8feb0063930bc66a765c22766962b0ce4f936622c4123bc8","Main.s":"79a547a158d4791171f608156a769ecf5daf09cbfcaeab9fc2b94b671e2a5d1b","Modified.s":"808c626c3b8f87634fe4c6c9c0893b7ea82b5b3bf26296088a82430101e2a3b3","Prefix.inc":"b54a8f7fabe9aa8de405eabff9ff064717a1e908e132652c2479120902163d69","Suffix.inc":"613e7aa0a6a047f5e63aab77b9c8ec85bab42b84f4bd2309c6c12d8f6574d89b"},"mask_order":"4a+2b+c","origin":64,"symbol":"lp_mathlib_Bool_xor3","target":4191,"versions":{"Basic":{"body":"85f6740b4084ff740b31c089d1eb094084ff74f5b00131c984d20fb6d00fb6c10f44c2c3","full":"43a054aa97f1e3e694d40bb3df1cf057a7dffadd214ee3b04ebc420c9e8dd850","mask":150,"program":"194486db1689d7f72c7f81e10669a26d085801ad135c3ac4e61126ea9cbeb531","unit":"46372b64c19cb15cc2c429b9162dcfc161b11e31475f909f4080331214a24d3e"},"Modified":{"body":"85f6740b4084ff740b31c089d1eb094084ff74f5b00131c984d20fb6d00fb6c10f45c2c3","full":"46145033d6c6c0ec01f48d7adacd078db83a0eda4fec6ba566921ee440fec865","mask":40,"program":"83bb6278856aa179eb0ec4e57bf127e2a2412ae29831361c08decd18a2c6d65b","unit":"173fc41126cb6da2ec9cb15e41ef4528817ad92a969b7cc9113b05a6a064e7a5"}}},"Windows":{"call":1074,"call_hex":"e839000000","caller":"b6d6a6f682e34fcba16b7960061f0a5dae567f4cbe37df87bbf38138cb97e03d","checksum":[49248,49504],"deltas":[1664,173,1169],"files":{"Basic.s":"887bed8a7798f67d9704c9da0c36d66758604707cbc4ee46f90edcaeddac6310","Main.s":"44bef7445aab4f456843e879ce09717f008e504a50be876a631216dbeb3ce0db","Modified.s":"efcfc6ce4b2390882dfc418aa4afcf914d8e8072a42532a0224e58510770185e","Prefix.inc":"327e739fa253cae85c1715fc160a1e2dad8c00da366a9eedcafe86b6f9200020","Suffix.inc":"ce7e1925f5ae4f1ad221d0ff0521dacf606f87c6d135c1353ca0e0b1034ad7e6"},"mask_order":"4a+2b+c","origin":140,"symbol":"lp_mathlib_Bool_xor3","target":1136,"versions":{"Basic":{"body":"84d2740b84c9740b31c04489c1eb0884c974f5b00131c94584c00fb6d00fb6c10f44c2c3","full":"d340a77157a120e62540116615d275c8a62b924072b7873532d4ea5703597b4c","mask":150,"program":"29c00b8f9cc7576729247056030c8fc95bc587969b79b0fe7b6fbd8d925531fa","unit":"571435df1a6345ae4a20c33ecc8d524354d3e8f3a98ac9b911f48873f3fac42f"},"Modified":{"body":"84d2740b84c9740b31c04489c1eb0884c974f5b00131c94584c00fb6d00fb6c10f45c2c3","full":"33ea478fd3af45282b9db3c288feeee747593b3dac5bcfd6ba842b55198fa3aa","mask":40,"program":"add17d190b6d20061e29cd5be44498a7eb12bf28151e1913b1e534925203df02","unit":"16257e0291bd3184c5e4cea146f8db57f54a5fbf49407fb467b359ad9ddb2ac9"}}}}
+let n=3,command=''
+function switchTo(key){
+ const [title,explain,file,zip,dir,proof,hint]=catalog[key]
+ const meta=packages[zip],size=meta.bytes
+ all('[data-kit]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kit===key)))
+ $('kit').textContent=title
+ $('description').textContent=explain
+ $('cmd').textContent=file
+ $('hint').textContent=hint
+ $('hint').className=key==='win7'?'sub notice':'sub'
+ $('filename').textContent=zip
+ $('digest').textContent=meta.sha256
+ $('archive').href='outputs/Stage152/'+zip
+ $('archive').download=zip
+ $('archive').textContent='保存 ZIP ↓　'+(size>=1e9?(size/1e9).toFixed(2)+' GB':size>=1e6?(size/1e6).toFixed(1)+' MB':Math.round(size/1000)+' KB')
+ $('folder').href='Windows/Fields-152/'+dir+'/'
+ $('proof').href='outputs/Stage152/'+proof
+ const p=new URL(file,document.baseURI)
+ command=p.protocol==='file:'?decodeURIComponent(p.pathname).replace(/^\/([a-z]:)/i,'$1').replaceAll('/','\\'):file
+ $('saved').textContent=''
+}
+$('copy').onclick=async()=>{
+ const value=command
+ try{await navigator.clipboard.writeText(value);if(command===value)$('saved').textContent='已复制到剪贴板。'}
+ catch{if(command===value){$('saved').textContent='请手动复制 '+value;$('saved').style.overflowWrap='anywhere';const r=document.createRange();r.selectNodeContents($('saved'));r.setStart($('saved').firstChild,6);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}}
+}
+all('[data-kit]').forEach(b=>b.onclick=()=>switchTo(b.dataset.kit))
+function showFormat(t){
+ const d=branch[t],hex=k=>'0x'+k.toString(16)
+ all('[data-format]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.format===t)))
+ $('address').textContent=t+' · 模块 07355 · 指令字节偏移 '+hex(d.deltas[0])
+ $('checksum').textContent='调用位置 '+hex(d.call)+' → 函数位置 '+hex(d.target)+'。'+(t==='Windows'?'EXE 在 '+hex(d.deltas[2])+' 改变一个代码字节，PE 校验和也从 49248 变成 49504。':'ELF 文件只在 '+hex(d.deltas[2])+' 改变一个字节。')
+ $('a0').href='Windows/Fields-152/LeanAsm-CMove/'+t+'/Basic.s'
+ $('a1').href='Windows/Fields-152/LeanAsm-CMove/'+t+'/Modified.s'
+}
+all('[data-format]').forEach(b=>b.onclick=()=>showFormat(b.dataset.format))
+function compute(i){
+ const a=i>>2,b=(i>>1)&1,c=i&1
+ const edx=a^b,eax=edx?0:c
+ return {a,b,c,eax,edx,old:c?eax:edx,changed:c?edx:eax}
+}
+for(let i=0;i<8;i++){
+ const {a,b,c,old,changed}=compute(i)
+ let tr=$('rows').insertRow()
+ tr.insertCell().textContent=i
+ let btn=document.createElement('button')
+ btn.textContent=[a,b,c].join(' ')
+ btn.setAttribute('aria-label','选择输入 '+a+b+c)
+ tr.insertCell().append(btn)
+ tr.insertCell().textContent=old
+ let out=tr.insertCell()
+ out.textContent=changed
+ if(old!==changed)out.className='changed'
+ tr.onclick=()=>render(i)
+}
+function render(i){
+ n=i
+ const {a,b,c,eax,edx,old,changed}=compute(n)
+ all('[data-bit]').forEach((b,k)=>{const v=Number(!!(n&Number(b.dataset.bit)));b.textContent='abc'[k]+' = '+v;b.setAttribute('aria-pressed',String(!!v))})
+ all('#rows tr').forEach((row,j)=>{row.classList.toggle('active',j===n);row.querySelector('button').setAttribute('aria-current',j===n?'true':'false')})
+ $('r0').textContent=old
+ $('r1').textContent=changed
+ $('trace').textContent='第 '+n+' 组。执行前 eax = '+eax+'，edx = '+edx+'。c 为 '+c+'，'+(c?'原版保留 eax，实验版取 edx。':'原版取 edx，实验版保留 eax。')
+}
+all('[data-bit]').forEach(b=>b.onclick=()=>render(n^Number(b.dataset.bit)))
+const cards=[
+ ['查看模块与完整字段','按名称检索两平台的 29,004 份汇编','00-查看完整汇编和数据字段-151.html'],
+ ['追踪函数的栈展开','核对 Windows 指令、序言和展开记录','00-跟着Mathlib指令看栈展开-151.html'],
+ ['交换两个符号偏移','保持函数体不变，观察调用结果','00-只改两个符号偏移会怎样-149.html'],
+ ['比较 GCC 和 Clang','从同一段 Lean 代码追踪两种编译结果','00-比较GCC与Clang的汇编-145.html'],
+ ['查看声明与证明依赖','从命题找到 Lean 模块和公理依赖','00-查看定理公理依赖-139.html'],
+ ['使用完整 Windows 工具包','第 143 阶段的离线编译器、示例和自测','00-最新入口-143.html']
+]
+for(const [name,desc,href] of cards){
+ const a=document.createElement('a'),title=document.createElement('b'),detail=document.createElement('span')
+ a.href=href;a.className='card';title.textContent=name;detail.className='sub';detail.textContent=desc
+ a.append(title,detail);$('cards').append(a)
+}
+switchTo('win');showFormat('Windows');render(n)
+</script>
+</html>

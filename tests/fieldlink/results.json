@@ -1,0 +1,350 @@
+{
+  "base": "98c3c3ea1554fc62dfb88e8d00b1743056d4fae9",
+  "desktop": {
+    "combinations_per_width": 64,
+    "sha256": "dd1801ec09c939b7e0a133a6cced7403322e27ff24856eec48861772360a341a",
+    "widths": [
+      320,
+      390,
+      834,
+      1190,
+      1258
+    ]
+  },
+  "experiment": {
+    "delta": "7b92d31b874c85a09ba69b8494fe73978d8b2ede4efaf58362c56d4498394762",
+    "masks": [
+      150,
+      40
+    ],
+    "windows_checksum": [
+      49248,
+      49504
+    ]
+  },
+  "hosts": [
+    "Windows x64 10.0.26200.9168",
+    "Linux x86-64 QEMU TCG, no network or disks"
+  ],
+  "input_sets": {
+    "Linux": {
+      "images": 22,
+      "inputs": "c577c1c3997705f4cf45e263a7f515d3fd0c7ec9b053c7aeae3d991bb1ab0dd5",
+      "manifest": "32968f39a5edac2622fc63ded433ccc5e2c20bd4eed634ecc9b5d03aa0f9ddff",
+      "modules": 12120,
+      "object_archive": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c",
+      "runtime": 172
+    },
+    "Windows": {
+      "images": 22,
+      "inputs": "b64bf63048601ad13ec47341be2e565e3b55195d1d28c63e59cd5fcde53e5572",
+      "manifest": "d967baa600f01ae703dcee35f25970dff813a9d49dbc7369a125dd9b4321ee65",
+      "modules": 12120,
+      "object_archive": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da",
+      "runtime": 174
+    }
+  },
+  "linux": {
+    "cases": 264,
+    "identical_c": true,
+    "shared_libraries": 10,
+    "targets": {
+      "checker": "3dca5d9f6793dd8be54b5b061fcf601939570f5594e72878a6b4bd58264840d8",
+      "everything": "ba246d6d5df92ea87b67cc4d34e9e3d464b4df1537a92be7f7f032bde814006b",
+      "export": "75453994f16139acf4b518a60e2c6e67a91fa1019858ad495fd2ebaf9caa98a3",
+      "ir": "5b6c451cf2a4296e86469099a753ac982e5db46337a4bb5272cbd885a048cf3d",
+      "lake": "f845cb2bffac886042ef990897f44aa8a4b30f188c01bfbfd8aec711beaea995",
+      "leanc": "0139fdb7afb1a7d1fd456e552e8c400758f1af0b7205c26d61700c140512d32b",
+      "shell": "3b14c50dec18f23dcf0cc082376421468cee52bad0c7145ad7764ef559f419d3"
+    }
+  },
+  "packages": {
+    "LeanAsm-CMove.zip": {
+      "bytes": 273870,
+      "files": 29,
+      "inventory": "091ddac5897e7e221e6e2078c60b8de1fedccc8524ef567fd2063682c90c9dd0",
+      "listings": 6,
+      "sha256": "69f6ab33f238962df78eb879733185f124ff570793e2318001898f49e2163423",
+      "unpacked": 904718
+    },
+    "LeanAsm-Fields-Complete-Linux-x64.zip": {
+      "bytes": 1025588556,
+      "files": 12536,
+      "inventory": "185406b94342560698f34f5fc58796082e55109481d20cf23cc7ca27a631d852",
+      "listings": 12372,
+      "sha256": "b0d92185b89241a747573b000accf6d208326f7435856abd37e7e6391680f5d0",
+      "unpacked": 6968341748
+    },
+    "LeanAsm-Fields-Complete-Windows-x64.zip": {
+      "bytes": 1064944125,
+      "files": 14106,
+      "inventory": "8c6b279f95f2ca6508b73b2f7b987d4d184ea92723590a1e019a2d9caeeca65f",
+      "listings": 13157,
+      "sha256": "4648b00a072cc6f7f825860ac1c91bc69591d045c5bf2746248d5e1b1547ef62",
+      "unpacked": 6661578301
+    },
+    "LeanAsm-Fields-Test.zip": {
+      "bytes": 52720703,
+      "files": 182,
+      "inventory": "e9500cd2267c194b87ba5c0801285bc7e3201af6e153a7c549e94a9d6448e5d8",
+      "listings": 80,
+      "sha256": "daeee1272aca1ee54484d869e53eedb3928397c9cbe14d047e1c21cc632b2861",
+      "unpacked": 239685547
+    }
+  },
+  "shared": {
+    "bytes": 66062337,
+    "elan_images": 178,
+    "files": 32,
+    "linux_images": 12,
+    "matched": 240,
+    "members": {
+      "code": 3041,
+      "data": 589,
+      "import": 10371
+    },
+    "windows_images": 18
+  },
+  "suite": {
+    "additional_targets": 11,
+    "invalid_module_sets_per_target": 34,
+    "linux_elan_aliases": 7,
+    "linux_programs": 38,
+    "malformed_archives_per_target": 10,
+    "negative_archive_samples": 45,
+    "rejected_swapped_indexes_per_target": 1,
+    "unchanged_windows_files": 206
+  },
+  "toolchain": {
+    "Linux": {
+      "objects": {
+        "fieldlib": {
+          "object": "41d21c0359b6b8139d0948ebf7c0956b0387a05af59223224bda9cc02d773423",
+          "source": "3711808fb46121fe887491da7ae29b378759dd69515ced3c18dd9a3cebbc4d2a"
+        },
+        "fieldpack": {
+          "object": "7c737f4be82dd248e525900ddcaaddc65e5f30b1ab2fd84c2ea6feec12d45a19",
+          "source": "6efdeeabe3179ffda6463e89b110bb4adf88d574ebede7e3e3ae2559f643c878"
+        },
+        "fields": {
+          "object": "bd8ee47f3877cb2f0023b9f14a893e60e1bf49b5526242c9c7adbfdfe1953d81",
+          "source": "eb12925465ea5f727903f7e92975210461774d61008c2ca22a86df57a8708e4c"
+        },
+        "inflate": {
+          "object": "cb9470ab515f9dab656dc735bc5f089ec83120550c1babb1e83e374784a23e47",
+          "source": "61bfe342338882b0ae14626578c9c03b260b6c52ffce7009252bfe4e942dd9d7"
+        },
+        "link-elf": {
+          "object": "b302a54bf31124360747a6f97bad94184b134be92dcbac4ec086231a51dca9e9",
+          "source": "cf80fe6d75d0d86a69cc86c4e3c1e1a499ce50b24cfae5f3d8b882048c29ea56"
+        },
+        "pie": {
+          "object": "4e35c5ed7532699155f9dab2b6ee5e57555e03c782ee22d27e8dc558caa12b0c",
+          "source": "b9fe647e4f98c9975a6d8d010b4e6a30db5ae5e7ce1673d4227cb3a3b1099e07"
+        },
+        "sha256": {
+          "object": "b65cc973e2cdae61786521c8897f01f46abeafd4360240fa28989fdca82c93fd",
+          "source": "cf65d025a184511123fc12fed9200197255301ae90d150e6adcc703087579d25"
+        }
+      },
+      "programs": {
+        "lean-fieldlib": {
+          "sha256": "9e7f97e0ee8ed468d1ea07cca883e48ec05cad5cc8d6b4e1accfd390d7f5c9fd",
+          "units": [
+            "fieldlib",
+            "inflate",
+            "sha256"
+          ]
+        },
+        "lean-fieldpack": {
+          "sha256": "1a58408ae80b72f5fd45bc01926c6031b62ee4d1d239ca03ce138a34d1de7d41",
+          "units": [
+            "fieldpack",
+            "sha256"
+          ]
+        },
+        "lean-fields": {
+          "sha256": "e59dd8cb87ac87dfde7b6048b537e964e7a2a1d577602d090fcd0f65b5d740d6",
+          "units": [
+            "fields",
+            "inflate",
+            "sha256"
+          ]
+        },
+        "lean-link-elf": {
+          "sha256": "c9dc5dfa305eafe41d53279bf5c776631ac7f945bd3360cc744a83683bc7504b",
+          "units": [
+            "link-elf",
+            "sha256"
+          ]
+        },
+        "lean-link-pie": {
+          "sha256": "f03072edf1d16361301b033340fc1cd7571fffc441abbdce4591020da0dc834d",
+          "units": [
+            "pie",
+            "sha256"
+          ]
+        }
+      },
+      "seeds": [
+        "lean-fields",
+        "lean-link-elf"
+      ]
+    },
+    "Windows": {
+      "objects": {
+        "fieldlib": {
+          "object": "8b5624838ec8c685490b6c19e62c5b62d9d3d6fd49fcd8bedd1d09be709eb88a",
+          "source": "74edc02114d665fcb4fc30c706731ff48f94d3b6d774b08eb0831b2302d20280"
+        },
+        "fieldpack": {
+          "object": "74991de0d9b7894a3893c29882a1f5fa2edf115e894366f6669edf31889e9bc2",
+          "source": "97559912ffd68d0a24816b1073170c216b409f25d479dcb2ce30d34ab3f71fd9"
+        },
+        "fields": {
+          "object": "18d6299da40885be79549cf124385436df177980770a1013fb00233c65e3846f",
+          "source": "67ee53d44c7ce961504475ec1051d8b9776f3965d17b6c97b56f6bc8ad77a055"
+        },
+        "inflate": {
+          "object": "8c13a4700fb057a768f27982ce17e67bf11146fcd0243e1844b483b39b9e8ee5",
+          "source": "742007a4ae570339de0ba8686ee7e21c79ff9a0f9d69ce561199926f695e13f1"
+        },
+        "link": {
+          "object": "9ccd4ad4857682d534a087eac2ae414d91fe99eac02bb7d1bc6440f577e1242a",
+          "source": "f4806d58f61dc164a7df23f65bbf70b425f7ad105bb17308aeff3e5d65edc6a3"
+        },
+        "link-elf": {
+          "object": "dc11640642e803e7f99a65cd2aeaa09077719345b0c1418a7c5c1ef374f16823",
+          "source": "155fa2844d01b05afd7720a9eff5053c9984e958cf66861f9cc047ea4a17acb4"
+        },
+        "pie": {
+          "object": "08eebd6bd2714ebb35e62f5c8b9949d76bf22229c8d52fbe49de14eda3390441",
+          "source": "3157c1a86b7bb9a9c6f6df5e44725ae8c9f9a60899383e0df6dec9ec3c322f89"
+        },
+        "sha256": {
+          "object": "662a1a3295b47f653d58bc15c28fe1f607cf89424e0731fb2530843ab5e25b9d",
+          "source": "311e88d117ca7e9d8442f7afc2232e4077887cbe1c69a17cf9c35b00a60fb031"
+        },
+        "system": {
+          "object": "6f3fb5bc9fc0fed96a92dd56ec58e8a5d643a21825afae7b1912fc863f4ed0e6",
+          "source": "1f5ab4612eaba6d4754759a229f6fca42ed90f7601f9707503c763f8a37b5ecb"
+        },
+        "verify": {
+          "object": "18ba20c291682bc982cf399bf415dd037e69ad8867c54173468e97aeabf1d703",
+          "source": "da1d26babb3cd132677c21565d6eaaded0e5bbe9a54ba5a91040852f119776b3"
+        }
+      },
+      "programs": {
+        "VerifyAssembly.exe": {
+          "sha256": "19217e4527ff67bbf9b86b725e095509a916d19fe5f80f49c1e41ec1d33eb969",
+          "units": [
+            "verify",
+            "sha256"
+          ]
+        },
+        "lean-fieldlib.exe": {
+          "sha256": "ebb3749f23954776531916a0ef2195c790fbc10a1841a2c60c8fd0380f5526cd",
+          "units": [
+            "fieldlib",
+            "inflate",
+            "sha256"
+          ]
+        },
+        "lean-fieldpack.exe": {
+          "sha256": "5aa1bc8c2f1b68baf3709dc16d2552f3b22c2331750a4089a316496b738d92d8",
+          "units": [
+            "fieldpack",
+            "sha256"
+          ]
+        },
+        "lean-fields.exe": {
+          "sha256": "e7d965226973c2114a87bf8256f04849fc304da4df0f36156915520573afb63c",
+          "units": [
+            "fields",
+            "inflate",
+            "sha256"
+          ]
+        },
+        "lean-link-elf.exe": {
+          "sha256": "ebf543412a2bfd5f8b541da94474c566288d99dff02e38dcf804925500e16f6c",
+          "units": [
+            "system",
+            "link-elf",
+            "sha256"
+          ]
+        },
+        "lean-link-pie.exe": {
+          "sha256": "4cb91d6c3f1be13f6dd1ea4a38889cb1f47b3a8e44dbcd1e702500c598970b23",
+          "units": [
+            "pie",
+            "sha256"
+          ]
+        },
+        "lean-link.exe": {
+          "sha256": "9f87b11c083f844dc89e8a5644c80dff1060505c0a0a1c629749165f2d134110",
+          "units": [
+            "link",
+            "sha256"
+          ]
+        }
+      },
+      "seeds": [
+        "lean-fields.exe",
+        "lean-link.exe"
+      ]
+    }
+  },
+  "version": 152,
+  "windows": {
+    "bad_argument_exit": 2,
+    "bad_proof_refused": true,
+    "cases": 264,
+    "check": "b7d37440ddcbb9e37f59dd08b5caf78624424228ed75431d0b3cc1ca57208b69",
+    "code": "5a8d7887ceaae7b8d71cc0095ce9ce2d50433ace9a526208cbbee8f471bb9791",
+    "elan": 179,
+    "generations": 2,
+    "ir": "494b8038c125b22946eaa433315e4e51c0b5d1e6d3202352e8d8db7b2c87e241",
+    "lean": 25,
+    "objects": 46,
+    "programs": {
+      "Everything.exe": "c992d155caa4c0f1c6c8050b075641e76f0b958c44e66c575c62a37627df7478",
+      "LakeMain.exe": "a83bce917329d2e1e248363262bcc5f9d6aa4a11d27101bdb1b87b5b0f20fba5",
+      "LeanChecker.exe": "d97bc1de1a43ab1f0a2e1d61ffadf9937f79adc458ada5e5a4b3fe65782b8f86",
+      "LeanExport.exe": "25a08ef6da03a7d4ddd41b953381d6408935694d32a5100df49fcb6bfc5075e2",
+      "LeanIR.exe": "fbe23a64f575b904af801ca8774fd8ec4cf3e503e6c095999c93e6d0a07a71dc",
+      "Leanc.exe": "52811eca44352b3efca063b4dd3efa631c59baaae94d38a4309308563ca457cf",
+      "ReplayModules.exe": "3e0624d3f0ccb9f46ab0159f734db29f3d6c980c7f27f2dc892a5e0a9c0dc981",
+      "Solver.exe": "04c24b95dd04fc0ce157bac9efd77b2b56fbdbf764b1b8fcfc73fb8c6b72e111",
+      "elan.exe": "cf8c1fdcc323a0b27360a2881a7da6809ab9fb2f6b6482ecfa22f5850e780fdc",
+      "lake.exe": "a83bce917329d2e1e248363262bcc5f9d6aa4a11d27101bdb1b87b5b0f20fba5",
+      "lean.exe": "501edfc2088ea7bcb02dcfe0a6f53d43367522cbda534612e3b1cb8414a7d849"
+    },
+    "proofs": 2,
+    "tools": {
+      "ElanRebuild.exe": "e857924a10bb52c047cc3030812a82f255a4591882df0adc4d11e9a8bb897430",
+      "LeanRebuild.exe": "7d0c9e4c868d821c8388b88e8248c500dcb9ccfbad2103fdb1407f5d2f9148e2",
+      "VerifyAssembly.exe": "19217e4527ff67bbf9b86b725e095509a916d19fe5f80f49c1e41ec1d33eb969",
+      "lean-assemble.exe": "e43dca3724048cd3d3b47ef2c3b76a1f07fad1bfd01f3b47556db31641ff9b8f",
+      "lean-fieldlib.exe": "ebb3749f23954776531916a0ef2195c790fbc10a1841a2c60c8fd0380f5526cd",
+      "lean-fields.exe": "e7d965226973c2114a87bf8256f04849fc304da4df0f36156915520573afb63c",
+      "lean-link.exe": "9f87b11c083f844dc89e8a5644c80dff1060505c0a0a1c629749165f2d134110",
+      "lean-object.exe": "5e7f58e15afd0ed1625b411ea403b4dd6585c82fc5b4d9fff29ef890ad259532",
+      "lean-pack.exe": "5aa1bc8c2f1b68baf3709dc16d2552f3b22c2331750a4089a316496b738d92d8",
+      "lean-v5-check.exe": "a8b8f4e3d9b2be762e8b6a855cd78fcda2b359ec0b665207e459c5b0342c6fa7"
+    },
+    "versions": [
+      "Lean (version 4.39.0-nightly-2026-12-19, x86_64-w64-windows-gnu, commit d633083e56e123dccdbeb6ca4e392fa47ad54e5a, Release)",
+      "Lake version 5.0.0-src (Lean version 4.39.0-nightly-2026-12-19)",
+      "elan 4.2.4"
+    ]
+  },
+  "windows7": {
+    "command": "Win7-Test.cmd",
+    "executed": false,
+    "minimum": "Windows 7 SP1 x64",
+    "rebuilt_imports": 55,
+    "rebuilt_pe": 7,
+    "seed_imports": 11,
+    "seeds": 2
+  }
+}

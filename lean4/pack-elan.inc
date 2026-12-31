@@ -10,7 +10,11 @@
 .endif
 ep_plan:       .asciz "ELAN.tsv"
 .ifdef RELOC_TEXT
+.ifdef PAYLOAD_TEXT
+ep_standalone: .ascii "bbe1473162eae04252cff1abc8488e665bb595a0152dc4513f8d85b50d1bd5ba"
+.else
 ep_standalone: .ascii "d0e99ca28c1a64d8f4cfd2877bf1d34d4236a6e8d14f75f61cdc3924c448e6a3"
+.endif
 .else
 ep_full:       .ascii "334d23be1357d5f7bdf9e6ddbd2f611a79c6f555f92b5263a2a1db1bdae336a9"
 ep_standalone: .ascii "66ec5d40582091c03d4452db02e727be210d341194d30bd1f898bbd163c52cb5"
@@ -24,7 +28,11 @@ ep_match:      .asciz "MATCH: Elan plan, sources, COFF objects, library indexes 
 ep_ld_match:   .asciz "MATCH: 785 sources, 169 libraries, eight objects and ld.rsp verified.\n"
 ep_written:    .asciz "Saved the verified Elan link inputs. No external program was run.\n"
 .ifdef RELOC_TEXT
+.ifdef PAYLOAD_TEXT
+ep_error:      .asciz "Expected the pinned .field64 Elan 4.2.4 build plan.\n"
+.else
 ep_error:      .asciz "Expected the pinned .reloc64 Elan 4.2.4 build plan.\n"
+.endif
 .else
 ep_error:      .asciz "Expected the complete Elan 4.2.4 plan or the bundled archive example.\n"
 .endif

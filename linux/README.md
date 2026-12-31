@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 152 阶段用[字段汇编链接七个 Linux 程序](../tools/FIELD-LINK.md)。在仓库根目录运行 `make -C linux test-field-link`。解压完整包后运行 `sh Full.sh`，再将重建结果目录和匹配的 musl 根目录传给 Smoke.sh。另有 `sh Flip.sh` 可在单字节实验包里运行。
+
 第 151 阶段的[数据字段汇编器](../tools/FIELDS.md)使用 `make -C linux test-fields` 构建与测试。解压后运行 `sh Linux.sh`，对照两种目标格式。既有恢复脚本可以直接处理新包。
 
 第 150 阶段的[完整对象汇编器](../tools/TABLES.md)使用 `make -C linux test-table`。解压后执行 `sh Linux.sh`，整套恢复使用 `sh linux/Restore-Tables.sh PACKAGE OUTPUT`。Windows 和 Linux 目标都可在本宿主回装。

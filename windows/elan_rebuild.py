@@ -87,6 +87,23 @@ def generate(files, *, bootstrap=False, fixed=False, repack=None):
         files = {k: h for k, h in files.items() if not k.startswith(IMAGES + "/")}
         files.update({IMAGES + "/" + k: h for k, h in repack.items()})
         files["bin/lean-pack.exe"] = REPACK_PACKER
+    return driver_tables(files)
+
+
+def field_driver(images):
+    """The layout and Expected files remain the original ones."""
+    from lean_rebuild import FIELD_PACKER
+    require(len(images) == 1612 and sum(k.endswith(".s") for k in images) == 785 and
+            digest(inventory_bytes(images)) ==
+            "021ec073fb08c7431d3a5c6e50041f3115bde61221cba3e84271cf5333a78893",
+            "unexpected Elan field inputs")
+    files = {**controls(), **BOOT_TOOLS}
+    files["bin/lean-pack.exe"] = FIELD_PACKER
+    files.update({IMAGES + "/" + k: h for k, h in images.items()})
+    return driver_tables(files)
+
+
+def driver_tables(files):
     products_by_name = products()
     rows = [("sources", dict(sorted(files.items()))),
             ("options", {"Inputs/ld.rsp": products_by_name["Inputs/ld.rsp"]}),

@@ -13,12 +13,23 @@
 .endif
 rt_help:
 .ifdef PAYLOAD_TEXT
+.ifdef RELOC_LIBRARY
+    .ascii "Usage: lean-fieldlib archive SIZE8 SHA256 INPUT.s NEW.a\n"
+    .ascii "SIZE8 and SHA256 are lowercase hex. Use eight digits for the byte count.\n"
+    .ascii "       lean-fieldlib dump INPUT.o NEW.s\n"
+    .ascii "       lean-fieldlib build INPUT.s NEW.o\n"
+    .ascii "       lean-fieldlib check INPUT.o INPUT.s\n"
+    .ascii "       lean-fieldlib dump-all OBJECTS NEW-TEXT\n"
+    .ascii "       lean-fieldlib build-all TEXT NEW-OBJECTS\n"
+    .asciz "Trusted AMD64 COFF/ELF .field64 including section payloads and padding.\n"
+.else
     .ascii "Usage: lean-fields dump INPUT.o NEW.s\n"
     .ascii "       lean-fields build INPUT.s NEW.o\n"
     .ascii "       lean-fields check INPUT.o INPUT.s\n"
     .ascii "       lean-fields dump-all OBJECTS NEW-TEXT\n"
     .ascii "       lean-fields build-all TEXT NEW-OBJECTS\n"
     .asciz "Trusted AMD64 COFF/ELF .field64 including section payloads and padding.\n"
+.endif
 .else
 .ifdef TABLE_TEXT
     .ascii "Usage: lean-table dump INPUT.o NEW.s\n"
@@ -83,7 +94,11 @@ rt_fault:   .asciz "Unsupported layout, instruction or relocation, or noncanonic
 .endif
 rt_diff:    .asciz "Whole-file comparison failed.\n"
 .ifdef TABLE_TEXT
+.ifdef RELOC_LIBRARY
+rt_readerr: .asciz "Cannot read file (32 MiB object, 96 MiB listing, 128 MiB library, 192 MiB batch).\n"
+.else
 rt_readerr: .asciz "Cannot read file (32 MiB per object, 96 MiB per listing, 192 MiB per batch).\n"
+.endif
 .else
 .ifdef SYMBOL_TEXT
 rt_readerr: .asciz "Cannot read file or size exceeded (32 MiB object, 96 MiB listing).\n"

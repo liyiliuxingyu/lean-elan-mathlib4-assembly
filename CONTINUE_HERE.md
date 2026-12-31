@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百五十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百五十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 152 阶段的复验
+
+1. 对照[验收记录](tests/fieldlink/results.json)，按[说明](tools/FIELD-LINK.md)在独立目录构建。Windows 检查 Boot 下的 MATCH.txt 和两代工具。Linux 检查七项摘要、264 组输出以及正确和错误证明。Windows 7 SP1 x64 还要用真实系统复验。
+2. 对照[单字节实验](tests/fieldlink/branch/README.txt)，确认两个平台的退出码为 150 和 40。核对 Windows 可执行文件的 PE 校验和与独立代码变动。
+3. 下一步把字段汇编接入离线编译窗口。从新的 Mathlib 示例生成 C、编译器汇编和目标文件还原的汇编，并将同一批对象的文件偏移、机器码和指令并排核对。保留现有程序和模块数据。
 
 ## 第 151 阶段的复验
 

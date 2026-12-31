@@ -16,7 +16,11 @@ from verify import verify
 from lean_link_sources_check import data_object, record, unit, vectors, vector_sample, require
 
 
-def exercise(exe, tmp):
+def exercise(exe, tmp, *, field_mode=False):
+    if field_mode:
+        sys.path.insert(0, str(HERE.parent/"payload"))
+        from verify_fields import fields
+        from check_symbols import with_coff
     counts = Counter()
 
     def run(*args, rc=0):
@@ -30,7 +34,11 @@ def exercise(exe, tmp):
         (tmp/(key+".o")).write_bytes(data)
         run("dump", key+".o", key+".s")
         text = (tmp/(key+".s")).read_bytes()
-        verify(data, text)
+        if field_mode:
+            fields(data, text)
+            require(b"\t.hex " not in text and text.startswith(b".field64 "), "field text")
+        else:
+            verify(data, text)
         return text
 
     def rebuild(text, data, rc=0, size=None, pin=None, target="out.a"):
@@ -73,7 +81,17 @@ def exercise(exe, tmp):
         cases.append((text, out))
         rebuild(source, out, 1)
 
-    for i, raw in enumerate((coff(), coff(overflow=65536))):
+    if field_mode:
+        # The historical minimal fixture has a blank COFF section auxiliary.
+        # Keep it as a refusal and use fully described auxiliary records for the positives.
+        (tmp/"blank.o").write_bytes(coff())
+        run("dump", "blank.o", "unexpected.s", rc=1)
+        require(not (tmp/"unexpected.s").exists(), "invalid auxiliary accepted")
+        counts["invalid_auxiliary"] += 1
+        code_objects = (with_coff(), with_coff(65536))
+    else:
+        code_objects = (coff(), coff(overflow=65536))
+    for i, raw in enumerate(code_objects):
         cases.append((unit(raw, dump("code"+str(i), raw)), raw))
     for i, (source, obj) in enumerate(cases):
         target = f"comparison {i}.obj"
@@ -87,10 +105,16 @@ def exercise(exe, tmp):
     # if the enclosing archive skipped the canonical second pass.
     src, obj = cases[4]
     for old, new in [(b".reloc 00000001", b".reloc 00000002"), (b"# beta", b"# Beta"),
-                     (b"# fixup ", b"# Fixup "), (b".reloc64 COFF", b".image64 COFF"),
+                     (b"# fixup ", b"# Fixup "), (b".field64 COFF" if field_mode else b".reloc64 COFF", b".image64 COFF"),
                      (b".member ", b".membeR "), (b".end\n", b".bad\n")]:
         require(old in src, old)
         rebuild(src.replace(old, new, 1), obj, 1)
+    if field_mode:
+        for tag in (b".reloc64", b".table64", b".typed64"):
+            rebuild(src.replace(b".field64", tag, 1), obj, 1)
+        body, raw = cases[0]
+        require(b"\t.payload " in body, "data section")
+        rebuild(body.replace(b"\t.payload ", b"\t.payloaD ", 1), raw, 1)
     foreign = elf()
     rebuild(unit(foreign, dump("elf", foreign)), foreign, 1)
     for i in (2, 3):

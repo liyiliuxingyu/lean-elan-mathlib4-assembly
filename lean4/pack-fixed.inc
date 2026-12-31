@@ -8,7 +8,11 @@
 .section .rodata
 .endif
 .ifdef RELOC_TEXT
+.ifdef PAYLOAD_TEXT
+fx_tag:      .ascii "{\n  \"format\": \"LeanAsm.field64.v1\",\n  \"native\": \""
+.else
 fx_tag:      .ascii "{\n  \"format\": \"LeanAsm.reloc64.v1\",\n  \"native\": \""
+.endif
 .else
 fx_tag:      .ascii "{\n  \"format\": \"LeanAsm.image64.v1\",\n  \"native\": \""
 .endif
@@ -20,7 +24,11 @@ fx_end:      .ascii "\n  }\n}\n"
 fx_src:      .asciz "src"
 fx_bad:      .asciz "Invalid indexed archive or unexpected member order.\n"
 .ifdef RELOC_TEXT
+.ifdef PAYLOAD_TEXT
+fx_success:  .asciz "Saved and reassembled all .field64 sources. Use --check to verify the archive index.\n"
+.else
 fx_success:  .asciz "Saved and reassembled all .reloc64 sources. Use --check to verify the archive index.\n"
+.endif
 .else
 fx_success:  .asciz "Saved and reassembled all .image64 sources. Use --check to verify the archive index.\n"
 .endif
@@ -329,5 +337,10 @@ fx_bytes:    .skip 8
 
 .ifdef RELOC_TEXT
 .include "lean4/reloc-records.inc"
+.ifdef PAYLOAD_TEXT
+.include "lean4/symbol-records.inc"
+.include "lean4/table-records.inc"
+.include "lean4/payload-records.inc"
+.endif
 .include "lean4/pack-recheck.inc"
 .endif

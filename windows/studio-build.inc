@@ -1,6 +1,34 @@
 # SPDX-License-Identifier: Apache-2.0
 # Executable and options are fixed here. Only the two file arguments vary.
 .section .rdata,"dr"
+.ifdef FIELD_DRIVER
+st_switch_0:  .asciz "LeanFieldBuild.exe --via-object-only "
+st_switch_1:  .asciz "LeanFieldBuild.exe --via-object "
+st_switch_2:  .asciz "LeanFieldBuild.exe --object-only "
+st_switch_3:  .asciz "LeanFieldBuild.exe --clang "
+st_switch_4:  .asciz "LeanFieldBuild.exe --from-c-via-object-only "
+st_switch_5:  .asciz "LeanFieldBuild.exe --from-c-via-object "
+st_switch_6:  .asciz "LeanFieldBuild.exe --from-c-only "
+st_switch_7:  .asciz "LeanFieldBuild.exe --from-c "
+st_switch_8:  .asciz "LeanFieldBuild.exe --assemble-native-only "
+st_switch_9:  .asciz "LeanFieldBuild.exe --assemble-native "
+st_switch_10: .asciz "LeanFieldBuild.exe --assemble-only "
+st_switch_11: .asciz "LeanFieldBuild.exe --assemble "
+st_switch_12: .asciz "LeanFieldBuild.exe --roundtrip "
+st_route_0:   .asciz "Lean → C → Direct.obj → .field64 → Program.o     ·     核对目标文件"
+st_route_1:   .asciz "Lean → C → Direct.obj → .field64 → Program.o → Program.exe"
+st_route_2:   .asciz "Lean → C → Clang 汇编 → Program.o     ·     与直接编译的目标文件核对"
+st_route_3:   .asciz "Lean → C → Clang 汇编 → Program.o → Program.exe"
+st_route_4:   .asciz "C → Direct.obj → .field64 → Program.o     ·     核对目标文件"
+st_route_5:   .asciz "C → Direct.obj → .field64 → Program.o → Program.exe"
+st_route_6:   .asciz "C → Clang 汇编 → Program.o     ·     与直接编译的目标文件核对"
+st_route_7:   .asciz "C → Clang 汇编 → Program.o → Program.exe"
+st_route_8:   .asciz ".field64 → lean-fieldview → Program.o     ·     无需 Lean 和 LLVM"
+st_route_9:   .asciz ".field64 → lean-fieldview → Program.o → Program.exe"
+st_route_10:  .asciz "Intel 汇编 → Clang 汇编器 → Program.o"
+st_route_11:  .asciz "Intel 汇编 → Clang 汇编器 → Program.o → Program.exe"
+st_route_12:  .asciz "COFF 或 ELF → .field64 → Program.o     ·     逐字节核对"
+.else
 st_switch_0:  .asciz "LeanAsmBuild.exe --via-object-only "
 st_switch_1:  .asciz "LeanAsmBuild.exe --via-object "
 st_switch_2:  .asciz "LeanAsmBuild.exe --object-only "
@@ -27,6 +55,7 @@ st_route_9:   .asciz "还原的 .s → 手写汇编器 → Program.o → Program
 st_route_10:  .asciz "Intel 汇编 → Clang 汇编器 → Program.o"
 st_route_11:  .asciz "Intel 汇编 → Clang 汇编器 → Program.o → Program.exe"
 st_route_12:  .asciz "AMD64 COFF → Program.s → Program.o     ·     仅核对，不链接"
+.endif
 .balign 8
 st_steps:
 .irp i,0,1,2,3,4,5,6,7,8,9,10,11,12

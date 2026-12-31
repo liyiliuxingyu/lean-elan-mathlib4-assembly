@@ -88,6 +88,37 @@ opt_native_only: .asciz "--assemble-native-only"
 opt_asm_only: .asciz "--assemble-only"
 opt_help:    .asciz "--help"
 usage:
+.ifdef FIELD_DRIVER
+.ifdef INSPECT_ONLY
+    .ascii "LeanFieldInspect / Windows x64\r\n"
+    .ascii "  LeanFieldInspect [--inspect] file.o NEW_DIR   restore, reassemble, compare and list\r\n"
+    .ascii "  LeanFieldInspect --roundtrip file.o NEW_DIR   same, without listing\r\n"
+    .ascii "  LeanFieldInspect --assemble-native-only restored.s NEW_DIR   write Program.o\r\n"
+    .ascii "  LeanFieldInspect --compare A.o B.o            compare all bytes, including timestamps\r\n"
+    .asciz "Use trusted AMD64 COFF or ELF input. No code is executed from the object.\r\n"
+.else
+    .ascii "LeanFieldBuild / Windows x64\r\n"
+    .ascii "  LeanFieldBuild source.lean NEW_DIR            via .field64 to Program.exe\r\n"
+    .ascii "  LeanFieldBuild --clang source.lean NEW_DIR     emit Intel assembly first and link\r\n"
+    .ascii "  LeanFieldBuild --object-only source.lean NEW_DIR    stop after COFF check\r\n"
+    .ascii "  LeanFieldBuild --via-object source.lean NEW_DIR   C -> COFF -> ASM -> COFF -> EXE\r\n"
+    .ascii "  LeanFieldBuild --via-object-only source.lean NEW_DIR stop before linking\r\n"
+    .ascii "  LeanFieldBuild --roundtrip file.o NEW_DIR    COFF or ELF through .field64, no LLVM\r\n"
+    .ascii "  LeanFieldBuild --inspect file.o NEW_DIR      round trip and annotated listing, no LLVM\r\n"
+    .ascii "  LeanFieldBuild --from-c source.c NEW_DIR     start at generated C\r\n"
+    .ascii "  LeanFieldBuild --from-c-only source.c NEW_DIR     stop before linking\r\n"
+    .ascii "  LeanFieldBuild --from-c-via-object source.c NEW_DIR   COFF -> ASM -> COFF -> EXE\r\n"
+    .ascii "  LeanFieldBuild --from-c-via-object-only source.c NEW_DIR   stop before linking\r\n"
+    .ascii "  LeanFieldBuild --assemble source.s NEW_DIR   assemble with Clang, list and link\r\n"
+    .ascii "  LeanFieldBuild --assemble-only source.s NEW_DIR    Clang assembly and listing\r\n"
+    .ascii "  LeanFieldBuild --assemble-native restored.s NEW_DIR   lean-fieldview, list and link\r\n"
+    .ascii "  LeanFieldBuild --assemble-native-only restored.s NEW_DIR    write COFF or ELF without LLVM\r\n"
+    .ascii "  LeanFieldBuild --disassemble file.o NEW_DIR  inspect an AMD64 object\r\n"
+    .ascii "  LeanFieldBuild --recover file.o NEW_DIR      alias of --roundtrip\r\n"
+    .ascii "  LeanFieldBuild --compare A.o B.o             compare all bytes, including timestamps\r\n"
+    .asciz "Only build trusted input. Each new build uses the module name Program.\r\n"
+.endif
+.else
 .ifdef INSPECT_ONLY
     .ascii "LeanInspect / Windows x64\r\n"
     .ascii "  LeanInspect [--inspect] file.o NEW_DIR   restore, reassemble, compare and list\r\n"
@@ -116,13 +147,22 @@ usage:
     .ascii "  LeanAsmBuild --compare A.o B.o             ignore only COFF timestamps\r\n"
     .asciz "Only build trusted input. Each new build uses the module name Program.\r\n"
 .endif
+.endif
 bad_path: .asciz "Cannot use input, tool or destination path. Use a new, short local folder.\r\n"
 bad_copy: .asciz "Cannot stage input. Check the input file and write permission.\r\n"
 bad_launch: .asciz "Could not start or wait for the selected tool. Check both extracted folders.\r\n"
 bad_child: .asciz "Build stopped. The preceding command failed.\r\n"
+.ifdef FIELD_DRIVER
+bad_pair: .asciz "Exact comparison failed (input, header, size or content).\r\n"
+.else
 bad_pair: .asciz "COFF comparison failed (input, header, size or content).\r\n"
+.endif
 bad_output: .asciz "Cannot create Program.disasm.txt.\r\n"
+.ifdef FIELD_DRIVER
+ok_pair: .asciz "MATCH  identical object bytes including timestamp if present\r\n"
+.else
 ok_pair: .asciz "MATCH  AMD64 COFF, ignoring only the four-byte timestamp\r\n"
+.endif
 ok_object: .asciz "OK     Program.o and Program.disasm.txt\r\n"
 ok_exe: .asciz "OK     Program.exe (not run)\r\n"
 step_lean: .asciz "LEAN   Program.lean -> Program.c\r\n"
@@ -130,11 +170,20 @@ step_c: .asciz "CLANG  Program.c -> Program.s (Intel)\r\n"
 step_as: .asciz "ASM    Program.s -> Program.o\r\n"
 ok_round: .asciz "OK     Program.s and Program.o (not run)\r\n"
 step_obj: .asciz "CLANG  Program.c -> Direct.obj\r\n"
+.ifdef FIELD_DRIVER
+step_restore: .asciz "READ   Direct.obj -> Program.s (lean-fieldview dump)\r\n"
+step_portable: .asciz "WRITE  Program.s -> Program.o (lean-fieldview build)\r\n"
+.else
 step_restore: .asciz "READ   Direct.obj -> Program.s (lean-object)\r\n"
 step_portable: .asciz "WRITE  Program.s -> Program.o (lean-assemble)\r\n"
+.endif
 step_direct: .asciz "CHECK  Program.c -> Direct.obj\r\n"
 step_dump: .asciz "DUMP   Program.o -> Program.disasm.txt\r\n"
+.ifdef FIELD_DRIVER
+step_list: .asciz "LIST   Program.o -> Program.disasm.txt (offset, bytes, instruction)\r\n"
+.else
 step_list: .asciz "LIST   Program.o -> Program.disasm.txt (lean-object)\r\n"
+.endif
 step_link: .asciz "LINK   Program.o + Lean assembly libraries -> Program.exe\r\n"
 # The only substitutions are absolute paths obtained from Windows.
 # @ = builder, # = fresh output, ? = Windows. No input is re-scanned.
@@ -159,11 +208,20 @@ cc_tool:    .asciz "@\\llvm\\bin\\clang.exe"
 ld_tool:    .asciz "@\\llvm\\bin\\clang++.exe"
 dump_tool:  .asciz "@\\llvm\\bin\\llvm-objdump.exe"
 .endif
+.ifdef FIELD_DRIVER
+reader_tool:
+writer_tool: .asciz "@\\lean-fieldview.exe"
+read_flags:  .asciz "dump Direct.obj Program.s"
+list_flags:  .asciz "list Program.o Program.disasm.txt"
+write_flags: .asciz "build Program.s Program.o"
+opt_clang:   .asciz "--clang"
+.else
 reader_tool: .asciz "@\\lean-object.exe"
 writer_tool: .asciz "@\\lean-assemble.exe"
 read_flags:  .asciz "Direct.obj Program.s"
 list_flags:  .asciz "--listing Program.o Program.disasm.txt"
 write_flags: .asciz "Program.s Program.o"
+.endif
 lean_flags: .asciz "-j2 --root=. -o Program.olean -i Program.ilean -c Program.c Program.lean"
 dump_flags: .asciz "-dr --x86-asm-syntax=intel Program.o"
 
@@ -212,7 +270,11 @@ win_start:
 .ifdef INSPECT_ONLY
     mov r12d,MODE_INSPECT
 .else
+.ifdef FIELD_DRIVER
+    mov r12d,MODE_VIA
+.else
     xor r12d,r12d
+.endif
 .endif
     cmp dword ptr [rip+argc],3
     je .Largs
@@ -224,6 +286,9 @@ win_start:
     option opt_inspect,MODE_INSPECT
     option opt_native_only,MODE_NATIVE_ONLY
 .else
+    .ifdef FIELD_DRIVER
+    option opt_clang,MODE_LINK
+    .endif
     option opt_compile,MODE_COMPILE
     option opt_asm,MODE_ASM
     option opt_dump,MODE_DUMP
@@ -232,7 +297,11 @@ win_start:
     option opt_c_only,MODE_C_ONLY
     option opt_c_via,MODE_C_VIA
     option opt_c_via_only,MODE_C_VIA_ONLY
+    .ifdef FIELD_DRIVER
+    option opt_recover,MODE_ROUNDTRIP
+    .else
     option opt_recover,MODE_RECOVER
+    .endif
     option opt_via,MODE_VIA
     option opt_via_only,MODE_VIA_ONLY
     option opt_round,MODE_ROUNDTRIP
@@ -323,8 +392,10 @@ win_start:
 .else
     cmp r12d,MODE_DUMP
     je .Ldump
+    .ifndef FIELD_DRIVER
     cmp r12d,MODE_RECOVER
     je .Lrecover
+    .endif
     cmp r12d,MODE_ROUNDTRIP
     je .Lportable_round
     cmp r12d,MODE_INSPECT
@@ -362,12 +433,20 @@ win_start:
 .Lnative_input:
     say step_portable
     tool writer_tool,write_flags
-    # A standalone .s input has no reference COFF. Do not claim a MATCH.
+    # A standalone assembly input has no independent file to compare.
     cmp r12d,MODE_NATIVE_ONLY
+    .ifdef FIELD_DRIVER
+    je .Lnative_listing
+    .else
     je .Lround_done
+    .endif
 .ifndef INSPECT_ONLY
     cmp r12d,MODE_NATIVE
+    .ifdef FIELD_DRIVER
+    je .Lnative_listing
+    .else
     je .Ldump
+    .endif
     jmp .Lverify_object
 .Lcompile:
     say step_c
@@ -412,12 +491,20 @@ win_start:
     say step_list
     tool reader_tool,list_flags
 .ifndef INSPECT_ONLY
+    .ifdef FIELD_DRIVER
+    cmp r12d,MODE_NATIVE
+    je .Llink
+    .endif
     cmp r12d,MODE_VIA
     je .Llink
     cmp r12d,MODE_C_VIA
     je .Llink
     jmp .Lobject
 .Ldump:
+    .ifdef FIELD_DRIVER
+    say step_list
+    tool reader_tool,list_flags
+    .else
     say step_dump
     lea rcx,[rip+listing]
     mov edx,0x40000000
@@ -434,6 +521,7 @@ win_start:
     mov rcx,[rip+h_output]
     call CloseHandle
     mov qword ptr [rip+h_output],0
+    .endif
     cmp r12d,MODE_ASM_ONLY
     je .Lobject
     cmp r12d,MODE_COMPILE
@@ -645,8 +733,8 @@ win_start:
     add rsp,56
     ret
 
-# Read-only, bounded comparison of standard AMD64 COFF files. Check the
-# machine and lack of optional header. Ignore only TimeDateStamp in memory.
+# Read-only, bounded comparison. The original COFF mode normalizes the
+# timestamp. FIELD_DRIVER accepts either object format and compares every byte.
 .Lcheck_pair:
     sub rsp,56
     mov rcx,r13
@@ -682,12 +770,30 @@ win_start:
     jnz .Lcompare_block
     cmp ecx,20
     jbe .Lmismatch
+.ifdef FIELD_DRIVER
+    cmp word ptr [rsi],0x8664
+    jne .Lcompare_elf
+    cmp word ptr [rsi+16],0
+    jne .Lmismatch
+    jmp .Lcompare_exact
+.Lcompare_elf:
+    cmp ecx,64
+    jb .Lmismatch
+    cmp dword ptr [rsi],0x464c457f
+    jne .Lmismatch
+    cmp word ptr [rsi+4],0x0102
+    jne .Lmismatch
+    cmp dword ptr [rsi+16],0x003e0001  # ET_REL, EM_X86_64
+    jne .Lmismatch
+.Lcompare_exact:
+.else
     cmp word ptr [rsi],0x8664
     jne .Lmismatch
     cmp word ptr [rsi+16],0
     jne .Lmismatch
     mov dword ptr [rsi+4],0
     mov dword ptr [rdi+4],0
+.endif
     mov ebx,1
 .Lcompare_block:
     test ecx,ecx
@@ -704,5 +810,7 @@ win_start:
     ret
 
 .ifndef INSPECT_ONLY
+.ifndef FIELD_DRIVER
 .include "recover.inc"
+.endif
 .endif

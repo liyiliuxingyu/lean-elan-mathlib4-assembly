@@ -31,6 +31,9 @@ import_table:
     api 1,29,BCryptGenRandom
     # KERNEL32.dll
     api 2,151,CloseHandle
+    .ifdef FIELD_LINK
+    api 2,193,CopyFileW
+    .endif
     api 2,208,CreateDirectoryW
     api 2,223,CreateFileMappingW
     api 2,226,CreateFileW

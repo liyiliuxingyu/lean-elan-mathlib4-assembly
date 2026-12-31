@@ -23,12 +23,23 @@ rt_help:
     .ascii "       lean-fieldlib build-all TEXT NEW-OBJECTS\n"
     .asciz "Trusted AMD64 COFF/ELF .field64 including section payloads and padding.\n"
 .else
+.ifdef FIELD_VIEW
+    .ascii "Usage: lean-fieldview list INPUT.o NEW.txt\n"
+    .ascii "       lean-fieldview list-all OBJECTS NEW-VIEWS\n"
+    .ascii "       lean-fieldview dump INPUT.o NEW.s\n"
+    .ascii "       lean-fieldview build INPUT.s NEW.o\n"
+    .ascii "       lean-fieldview check INPUT.o INPUT.s\n"
+    .ascii "       lean-fieldview dump-all OBJECTS NEW-TEXT\n"
+    .ascii "       lean-fieldview build-all TEXT NEW-OBJECTS\n"
+    .asciz "Trusted AMD64 COFF/ELF .field64 including section payloads and padding.\n"
+.else
     .ascii "Usage: lean-fields dump INPUT.o NEW.s\n"
     .ascii "       lean-fields build INPUT.s NEW.o\n"
     .ascii "       lean-fields check INPUT.o INPUT.s\n"
     .ascii "       lean-fields dump-all OBJECTS NEW-TEXT\n"
     .ascii "       lean-fields build-all TEXT NEW-OBJECTS\n"
     .asciz "Trusted AMD64 COFF/ELF .field64 including section payloads and padding.\n"
+.endif
 .endif
 .else
 .ifdef TABLE_TEXT
@@ -138,6 +149,9 @@ lean_asm_error_line: .skip 4
 .endif
 .endif
 .endif
+.ifdef FIELD_VIEW
+.include "lean4/field-view.inc"
+.endif
 .include "linux/pie-io.inc"
 .ifdef RELOC_LIBRARY
 .include "windows/link-inputs.s"
@@ -175,6 +189,14 @@ lean_asm_error_line: .skip 4
     cmp edi,4
     jne .Lpie_usage
     .ifdef TABLE_TEXT
+    .ifdef FIELD_VIEW
+    lea rdi,[rip+fv_list]
+    call .Lrt_equal
+    je .Lfv_list
+    lea rdi,[rip+fv_all]
+    call .Lrt_equal
+    je .Lfv_all
+    .endif
     lea rdi,[rip+ta_dump]
     call .Lrt_equal
     je .Lta_dump
@@ -227,6 +249,10 @@ lean_asm_error_line: .skip 4
     jne .Lrt_mismatch
     cmp dword ptr [rip+rt_check],0
     jne .Lrt_check
+    .ifdef FIELD_VIEW
+    cmp dword ptr [rip+fv_flag],0
+    jne .Lfv_single
+    .endif
     mov rsi,[rip+rt_text]
     mov rdx,[rip+rt_len]
     jmp .Lrt_write

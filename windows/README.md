@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 153 阶段的[编译窗口与目标文件查看器](../tools/FIELD-VIEW.md)支持从 Lean、C、汇编和对象开始。完整包运行 `Open.cmd` 或 `Test.cmd --batch`。仅需查看时可以用 [Win7-Test.cmd](../tests/fieldview/Win7-Test.cmd) 所在的小包。用 `python -B windows/build_reloc.py --fieldview --out win-view` 构建新查看器。完整包面向现代 Windows。
+
 第 152 阶段用[字段汇编重建程序](../tools/FIELD-LINK.md)。在现代 Windows 解压完整包，运行 `Build.cmd --batch`。用 `python -B windows/build_fixed.py --fields --out win-pack` 和 `python -B windows/build_reloc.py --fieldlib --out win-lib` 分别构建模块和链接库工具。Windows 7 SP1 x64 请先运行独立小包的 Win7-Test.cmd。
 
 第 151 阶段的[数据字段与栈展开](../tools/FIELDS.md)用 `python -B windows/build_reloc.py --fields --out fields-win` 构建。离线包可双击 Win7-Test.cmd，或打开 Frames.html 逐步查看 Mathlib 的指令。已有恢复脚本同时支持两代清单。

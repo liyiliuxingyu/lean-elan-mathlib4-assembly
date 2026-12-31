@@ -57,26 +57,50 @@ st_initial:    .asciz "选择文件或示例后再构建。结果另存至新目
 st_intro:      .asciz "可以从 Lean 源码、生成的 C、汇编或目标文件开始。\r\n\r\n先试“有 main 的程序”，点击“开始构建”。\r\n构建完成后，在这里切换查看 C 源码、汇编和反汇编。\r\n\r\n若只有定理和定义，请取消勾选“链接 Program.exe”。"
 st_selected:   .asciz "正在预览输入文件。核对构建方式后，点击“开始构建”。"
 st_object_info:.asciz "已选目标文件。点击“开始构建”会在新目录中保存三份文件。\r\n\r\nDirect.obj    输入副本\r\nProgram.s     从目标文件还原的汇编\r\nProgram.o     用手写汇编器重组的目标文件\r\n\r\n请在日志中确认 MATCH 和 OK。此步骤不链接，也不运行程序。"
+.ifdef FIELD_DRIVER
+st_object_note: .asciz "支持本项目可还原的 x86-64 COFF 或 ELF 目标文件。"
+.else
 st_object_note:.asciz "只支持本项目可还原的 AMD64 COFF 目标文件。"
+.endif
 st_input_bad:  .asciz "无法预览输入文件。请检查读取权限或重新选择文件。"
 st_setup_bad:  .asciz "请完整解压 Lean-Builder 到较短的本地路径。"
+.ifdef FIELD_DRIVER
+st_start_bad: .asciz "无法开始构建。请检查路径长度、输出权限和 LeanFieldBuild.exe。"
+.else
 st_start_bad:  .asciz "无法开始构建。请检查路径长度、输出权限和 LeanAsmBuild.exe。"
+.endif
 st_inflight:   .asciz "正在构建，请稍候。你可以查看日志或最小化此窗口。"
 st_busy:       .asciz "构建尚未完成，完成后可以关闭窗口。"
 st_fail:       .asciz "构建失败。请查看日志，并检查源码、所选路线和依赖。"
 st_timeout:    .asciz "已超出运行时间或日志上限，请查看已捕获的输出。"
 st_success:    .asciz "构建完成。可以查看输出文件或打开目录。"
 st_success_exe:.asciz "已链接 Program.exe，未运行。可以在输出目录中查看。"
+.ifdef FIELD_DRIVER
+st_checked: .asciz "已还原并重新组装，全部字节一致。"
+.else
 st_checked:    .asciz "目标文件已还原并重新组装。比较通过，仅忽略 COFF 时间戳。"
+.endif
 st_no_view:    .asciz "无法读取所选文件，请检查输出目录。"
 st_view_note:  .asciz "只读预览。要修改文件，请打开输出目录并在编辑器中另存。"
 st_truncated:  .asciz "只显示前 1 MiB。请打开输出目录查看完整文件。"
 st_long_log:   .asciz "日志较长，窗口只显示最后 1 MiB。"
 st_folder_bad: .asciz "无法打开目录。可选中下方路径并复制。"
+.ifdef FIELD_DRIVER
+st_chk_src: .asciz "从目标文件还原 .field64 汇编并逐字节核对"
+.else
 st_chk_src:    .asciz "先生成目标文件，再用手写汇编还原并重组"
+.endif
+.ifdef FIELD_DRIVER
+st_chk_asm: .asciz "使用 lean-fieldview 重组 .field64 汇编"
+.else
 st_chk_asm:    .asciz "使用手写汇编器（用于 lean-object 还原的 .s）"
+.endif
 st_chk_obj:    .asciz "用手写汇编还原、重组并核对目标文件"
+.ifdef FIELD_DRIVER
+st_default: .asciz "Lean → C → Direct.obj → .field64 → Program.o     ·     可选链接 Program.exe"
+.else
 st_default:    .asciz "Lean → C → Direct.obj → 汇编 → Program.o     ·     可选链接 Program.exe"
+.endif
 st_probe:      .asciz "examples\\Probe.lean"
 st_identity:   .asciz "examples\\Identity.lean"
 st_smoke:      .asciz "--smoke"

@@ -19,15 +19,15 @@ def gnu_link(folder, prefix, output, *units):
 
 
 def build(folder, prefix, tools, compressed=False, library=False, symbol=False, table=False,
-          fields=False, fieldlib=False):
+          fields=False, fieldlib=False, fieldview=False):
     folder.mkdir(parents=True)
     units = {}
-    require(sum((compressed, library, symbol, table, fields, fieldlib)) <= 1, "select one object profile")
-    fields = fields or fieldlib
+    require(sum((compressed, library, symbol, table, fields, fieldlib, fieldview)) <= 1, "select one object profile")
+    fields = fields or fieldlib or fieldview
     table = table or fields
     symbol = symbol or table
     compressed = compressed or symbol
-    stem = "fieldlib" if fieldlib else "fields" if fields else "table" if table else "symbol" if symbol else "library" if library else "reloc-z" if compressed else "reloc"
+    stem = "fieldview" if fieldview else "fieldlib" if fieldlib else "fields" if fields else "table" if table else "symbol" if symbol else "library" if library else "reloc-z" if compressed else "reloc"
     app = "lean-" + stem + ".exe"
     inputs = [(stem, ROOT/"linux/lean-reloc.s")]
     if compressed:
@@ -41,6 +41,8 @@ def build(folder, prefix, tools, compressed=False, library=False, symbol=False, 
             extra += ["--defsym", "TABLE_TEXT=1"]
         if fields and k == stem:
             extra += ["--defsym", "PAYLOAD_TEXT=1"]
+        if fieldview and k == stem:
+            extra += ["--defsym", "FIELD_VIEW=1"]
         if (library or fieldlib) and k == stem:
             extra += ["--defsym", "RELOC_LIBRARY=1"]
         if k in ("sha256", "inflate"):
@@ -95,6 +97,7 @@ if __name__ == "__main__":
     p.add_argument("--fields", action="store_true", help="build lean-fields with payload records")
     p.add_argument("--table", action="store_true", help="build lean-table for object metadata")
     p.add_argument("--fieldlib", action="store_true", help="build lean-fieldlib for .field64 archives")
+    p.add_argument("--fieldview", action="store_true", help="build lean-fieldview for annotated listings")
     a = p.parse_args()
     build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.compressed, a.library, a.symbol, a.table,
-          a.fields, a.fieldlib)
+          a.fields, a.fieldlib, a.fieldview)

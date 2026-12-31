@@ -1,0 +1,45 @@
+LeanAsm | Windows 7 SP1 x64 兼容检查与双平台汇编查看
+=========================================================
+本包的 Windows 工具以 AMD64、系统和子系统版本 6.1 为目标。
+已在现代 Windows 做静态 PE 检查和本机测试，尚无 Windows 7 实机结果。
+不需要 Python、管理员权限、在线安装、LLVM 或 Lean。请完整解压到可写短路径。
+请先从受信任的发布渠道核验压缩包 SHA-256，只处理受信任的文件。
+
+Windows
+    双击 Win7-Test.cmd。批处理调用 Win7-Test.cmd --batch。
+    结果在新建的 Inspect-数字-数字\Report.txt，成功共有四条 PASS。
+    查看 Windows-Basic\Program.disasm.txt 与 Linux-Basic\Program.disasm.txt。
+    把 .o、.obj 或本项目的 .s 拖到 Inspect-File.cmd，结果存到 View-*\Result。
+    也可以使用下列命令，输出目录必须是全新目录。
+
+    Ready\LeanFieldInspect.exe --assemble-native-only Windows\Basic.s FromText
+    Ready\LeanFieldInspect.exe FromText\Program.o FromObject
+    Ready\LeanFieldInspect.exe --compare FromText\Program.o FromObject\Program.o
+
+    该工具只比较文件字节和识别头部，完整结构检查使用 --inspect。
+    --compare 的返回值 0 表示相同，1 表示不同或出错，2 表示参数错误。
+    时间戳也参与比较。不会运行用户输入的目标代码。
+
+Linux x86-64
+    使用保留可执行权限的解压工具，在本目录运行 sh Linux.sh。
+    如果由 Windows 解压后转入 Linux，先对 Linux/lean-fields 与
+    Linux/lean-link-elf 执行 chmod +x。依赖 sh 和常见 coreutils。
+    结果写入 Inspect-Linux-*，各样本生成 .o、.s、.txt。
+    新建目录中的 lean-fieldview 也可以单独使用。
+    ./lean-fieldview list input.o listing.txt
+    ./lean-fieldview dump input.o input.s
+    ./lean-fieldview build input.s restored.o
+
+看懂输出
+    Windows 与 Linux 的 Basic 来自 Mathlib.Data.Bool.Basic。
+    Modified 只改变条件传送的一位，查看原件和修改件中对应的指令。
+    Windows 的 0000067f 与 Linux 的 000000f0 是指令开头的文件偏移。
+    第二个字节从 44 改成 45，cmove 变成 cmovne。Windows/Timestamp.s
+    另演示只改变 COFF 时间戳的情形。Main 是实验用入口。
+    .field64 是可重新汇编的项目格式。清单列出十六进制偏移、字节和指令，
+    外部符号引用标注为 fixup。机器码清单不包含原有的注释或 Lean 证明。
+    完整 Lean、Mathlib 和 Elan 开发工具包需要现代 Windows。
+    Windows 与 Linux 两套样本仅用于目标文件检查与还原，不做跨平台执行。
+
+引导所用工具与许可证见 Windows、Linux、LICENSE 和 LICENSES。
+源码与重建步骤见 https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly

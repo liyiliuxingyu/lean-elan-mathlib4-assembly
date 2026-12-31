@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百五十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百五十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 153 阶段的复验
+
+1. 按[构建说明](tools/FIELD-VIEW.md)核对[本阶段数据](tests/fieldview/results.json)。开发包运行 Test.cmd。Win7-Test.cmd 只在独立查看包中用于目标机复验。两个浏览包各有 Index.html，解压后可直接核对清单。
+2. Linux 补充包需要第 152 阶段的程序和对应的系统根目录。给 leanc 指定外部 LEAN_CC，给分步编译启用 compiler.postponeCompile。检查五行 PASS，特别是不同类型的证明被内核拒绝和三份 ELF 对象一致。
+3. 下一步继续扩展手写链接器。先验证窗口资源节、多系统库导入、GUI 子系统和签入的程序摘要，保留第 153 阶段的基线。检查窗口打开 COFF 与 ELF 时的指令预览。更大范围的内核等价性还需单独验证。
 
 ## 第 152 阶段的复验
 

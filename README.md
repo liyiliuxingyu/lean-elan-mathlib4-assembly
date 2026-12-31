@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百五十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百五十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 153 阶段 · 从 Lean 到机器码
+
+[开发包和构建步骤](tools/FIELD-VIEW.md) · [Lean 源码与证明](examples/ConditionDemo.lean) · [验收数据及五个离线包的摘要](tests/fieldview/results.json)
+
+在现代 Windows 运行开发包的 `Open.cmd` 打开编译窗口，或用 `Test.cmd` 对比两个流程。第一条路线把 Lean 生成的 C 编译为 COFF，手写汇编工具再导出 .field64，重组并核对原对象。第二条路线先生成 Intel 汇编。示例的两份汇编文本不同，.o、指令清单和 .exe 逐字节相同。Windows 7 SP1 x64 请使用[独立小包](tests/fieldview/Inspect.txt)，仍待实机验证。
+
+两种宿主已逐项核对 29,004 个对象的机器码清单，共 172,048,723 条指令。解压[浏览包](tests/fieldview/Listings.txt)后打开 Index.html。Linux 上的[补充自测](tests/fieldview/compiler/README.txt)实际运行七个程序，检查直接与延迟编译、证明重放、外部 GCC 和三份 ELF 对象。
 
 ## 第 152 阶段 · 从字段汇编重建两平台程序
 

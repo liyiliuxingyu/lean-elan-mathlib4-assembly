@@ -48,6 +48,12 @@ ta_back:  .skip 4
     lea r15,[rax+TA_LIMIT]
     mov [rax+8],rbp
     mov rsi,[rip+ta_src]
+    .ifdef FIELD_VIEW
+    cmp dword ptr [rip+fv_flag],0
+    je .Lfv_regular_stream
+    mov rsi,[rip+fv_magic]
+.Lfv_regular_stream:
+    .endif
     mov edi,IM_MAX
     cmp dword ptr [rip+ta_back],0
     je 2f
@@ -112,6 +118,12 @@ ta_back:  .skip 4
     mov rsi,r12
     repe cmpsb
     jne .Lrt_mismatch
+    .ifdef FIELD_VIEW
+    cmp dword ptr [rip+fv_flag],0
+    je .Lfv_regular_size
+    call .Lfv_batch
+.Lfv_regular_size:
+    .endif
     add r12,rbx
     mov eax,[r14]
     lea r14,[r14+rax+4]

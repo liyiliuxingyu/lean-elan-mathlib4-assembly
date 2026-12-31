@@ -1,0 +1,228 @@
+{
+  "base": "efb6b3706e4659cb3645d14bbb44593f334546a6",
+  "browser": {
+    "archives": [
+      388,
+      1180
+    ],
+    "checks_per_archive_width": 14,
+    "checks_per_width": 28,
+    "file": "00-查看汇编和机器码-153.html",
+    "sha256": "e99b12110ddedea076922e94574f529b49a1d5e15acf6492fe34e5ee1eaa711f",
+    "widths": [
+      320,
+      390,
+      834,
+      1190,
+      1258
+    ]
+  },
+  "drivers": {
+    "LeanFieldBuild.exe": "672bf9377acd87cbcd310417286b789d28cf8a85fb1bd053b41e0ddbdf5ef57c",
+    "LeanFieldInspect.exe": "2037b0d118171e7c850b1be6c1eadc7d67dc4895ea3997f9012b06d2b31591c9",
+    "LeanFieldStudio.exe": "50812ba81558e71000fae32a9809be9f0b06ec17e09c98dd19185ee18321c4c0",
+    "lean-field-link.exe": "cf046068003b69f9df99e9c70d4d7d53fd86bd170b3de936796195de7a739fa6",
+    "lean-fieldview.exe": "68071624860eb38362e727f3afcd3db54f89fe0bde1d7bfab9d6b63f3cfd22df"
+  },
+  "engines": {
+    "Linux": "eb8832c6471f73985fbd28da364e7e592df900e52175142f724a6425cb816c0e",
+    "Windows": "68071624860eb38362e727f3afcd3db54f89fe0bde1d7bfab9d6b63f3cfd22df"
+  },
+  "hosts": [
+    "Windows 10.0.26200.9168 x64",
+    "Linux x86-64 offline QEMU TCG, no disks or network"
+  ],
+  "inventory": {
+    "cross_batches": 189,
+    "cross_digest": "043c51fc0787b8c77b6d2a38851dd6b2ce7905fe504df3a83eee436567205b06",
+    "objects": "d8f31100b2ec311cf17c437f064fafcdef5cfcffc8901334f0781a2bd1bc22bb",
+    "summary": {
+      "bytes": 723853394,
+      "directives": 287859,
+      "fixups": 29599831,
+      "instructions": 172048723,
+      "no_code": 695,
+      "objects": 29004,
+      "sections": 1272408,
+      "strings": 10,
+      "text": 7506184418
+    },
+    "targets": {
+      "Linux": {
+        "catalog": "98860b4d5fc8d2a9df34963e376363e3acf131acf46a5fdc5b163d99743e5eb2",
+        "chunks": 273,
+        "data": "bf829858c55300c8c33c98329592b6beb4551660c7ddd44bc1d984e1b782a53b",
+        "fields": "65cc17c89531ec6d15e0abd8a7e89faba94982c26ce96e76a207a5a0b1dfa9be",
+        "format": "LEANVIEW",
+        "groups": {
+          "LeanSDK": 2890,
+          "Mathlib": 8803,
+          "Packages": 427,
+          "Runtime": 172,
+          "Startup": 3
+        },
+        "parts": "0f7f4325280304afdba6425c09632c53ebba341b0eadedf38e41c9e5611e199f",
+        "target": "Linux",
+        "totals": {
+          "bytes": 355111171,
+          "directives": 73462,
+          "fixups": 14701794,
+          "instructions": 84464183,
+          "no_code": 4,
+          "objects": 12295,
+          "sections": 629597,
+          "strings": 0,
+          "text": 3701547998
+        }
+      },
+      "Windows": {
+        "catalog": "1dfdc373e97d453f3d471b657a7dc5d8e0d61b625ce80915d4c991c1958d08e3",
+        "chunks": 306,
+        "data": "e4f7c6cd83c198a394e164bda47006067aa5ee2652f9993bc39496191104cfc4",
+        "fields": "1c1f114bcb3536203cd3befd2abce674a3b76a11fa62823afb32f46854d6dc73",
+        "format": "LEANVIEW",
+        "groups": {
+          "Elan": 785,
+          "LeanSDK": 2890,
+          "Libraries": 3627,
+          "Mathlib": 8803,
+          "Packages": 427,
+          "Runtime": 174,
+          "Startup": 3
+        },
+        "parts": "00419681441507ab94f1e97ced3b240ec33d6fe33906a6161a94a79de1910a06",
+        "target": "Windows",
+        "totals": {
+          "bytes": 368742223,
+          "directives": 214397,
+          "fixups": 14898037,
+          "instructions": 87584540,
+          "no_code": 691,
+          "objects": 16709,
+          "sections": 642811,
+          "strings": 10,
+          "text": 3804636420
+        }
+      }
+    }
+  },
+  "linux_toolchain": {
+    "artifacts": {
+      "Compiler.txt": "a76eb39445192f52e395316b7eca923cb86139d727f20cf29481e537947782d4",
+      "Digests.txt": "c45d224ea00c1acf5092e4b0cb8042b401b92256e2dd2a92db6c3911ea86c99e",
+      "Direct.o": "6d11ebb19e4ff7baa9c8773598c64c3fe838a353f3bd9639e54efdb87e171898",
+      "Equivalent.jsonl": "8a7cc7d3eb79bb074c9fab496f87eac7b05ef6c4c2b88b239394c862638b4a28",
+      "Mismatch.jsonl": "5eb455f8eb98f3ea5c873895931689f2cbc357ff7cb244578f56509bd5660bc7",
+      "Mismatch.txt": "5645a5b45fb45e6625dd41e1efb71b438bacb2b4e4f505ab33f227f486d8cd00",
+      "Native.o": "6d11ebb19e4ff7baa9c8773598c64c3fe838a353f3bd9639e54efdb87e171898",
+      "Native.s": "24877a00f3f30a835ca1dab47a4324cba2786a9afb190b701cf76690d83d9043",
+      "Proofs.jsonl": "6c7f5bf064e205bcf0f48cd8d4af9aecf1eced6adb221bf882cffcdf4e65040c",
+      "Rebuilt.c": "5a8d7887ceaae7b8d71cc0095ce9ce2d50433ace9a526208cbbee8f471bb9791",
+      "Rebuilt.s": "ab969083164f14fa09d3b915fecb49107334bd6d2a6f09ca00fc0cb0f4309c25",
+      "Rebuilt.txt": "b87787f34ccdb8343a791b2dbea933b60b70ebb47069d28be2e0dbe604952f51",
+      "Report.txt": "1f3e9649b481e0894103325a511cb2341ea24eb62d0bd7c8b1e0e3cb11239098",
+      "Restored.o": "6d11ebb19e4ff7baa9c8773598c64c3fe838a353f3bd9639e54efdb87e171898"
+    },
+    "compiler": "GCC 14.2.0, as 2.44",
+    "exported_declarations": [
+      "Rebuilt.twice",
+      "Rebuilt.identity",
+      "Rebuilt.order"
+    ],
+    "mathlib": 264,
+    "packages": "6b9dc8fe8fddd9593c85124832890dae9a037a2e0a6b0f72a8088990c9ac07f8",
+    "programs": {
+      "checker": "3dca5d9f6793dd8be54b5b061fcf601939570f5594e72878a6b4bd58264840d8",
+      "everything": "ba246d6d5df92ea87b67cc4d34e9e3d464b4df1537a92be7f7f032bde814006b",
+      "export": "75453994f16139acf4b518a60e2c6e67a91fa1019858ad495fd2ebaf9caa98a3",
+      "ir": "5b6c451cf2a4296e86469099a753ac982e5db46337a4bb5272cbd885a048cf3d",
+      "lake": "f845cb2bffac886042ef990897f44aa8a4b30f188c01bfbfd8aec711beaea995",
+      "leanc": "0139fdb7afb1a7d1fd456e552e8c400758f1af0b7205c26d61700c140512d32b",
+      "shell": "3b14c50dec18f23dcf0cc082376421468cee52bad0c7145ad7764ef559f419d3"
+    },
+    "proof_examples": {
+      "different_type": "refused",
+      "original": "accepted",
+      "same_type": "accepted"
+    },
+    "uses_lean_cc": true
+  },
+  "offline": {
+    "modules": 12120,
+    "rebuilt_files": 50,
+    "routes": {
+      "fields": "24f1a9835756026352281a9a362a022ff5e95226971b14195a4cf06a270331bf",
+      "intel": "014fd46a29fe716ad6dd7fdbf7953e217fcd3754e6e2268f301c18ef7fc5a7e8",
+      "outputs": [
+        150,
+        40
+      ],
+      "shared": {
+        "Program.c": "5d576fb7d3d1e7abbc714bc057f36a1fd8a4175533e26d44a5242cca32b5330b",
+        "Program.disasm.txt": "0b4e12592dba6341d1e3eacd590f3c6b7f0851962841f4a866d1661e2105d4a6",
+        "Program.exe": "90d88801a783e0aa7db79a81b1f7201206a503ececed2d83351f625af90ec859",
+        "Program.lean": "d3b2c03bc2e4bbca0fc6d0c3cb1450a615010a3974ce4fc835aa88ab94b88ea2",
+        "Program.o": "89a1ada1a29ac0d76a1c421f5af51c5b00a92cb970615e44a3b2ad51aa4e1842",
+        "Program.olean": "e62ea315a5afe66f36fe5c44c76f88d094ee050128c36f217f5435182db1f213"
+      }
+    },
+    "sdk": "cd03382ec85de08b7d20bb694d7772cc1df3e440aa9acd98c0639b4727df3339"
+  },
+  "packages": {
+    "LeanAsm-Field-Inspect.zip": {
+      "bytes": 488369,
+      "files": 35,
+      "inventory": "a22738ef28d61e3077edae1e0e9f8c7aab2db7d765a50bb7ea4c3c1b54acea7c",
+      "sha256": "1630ed43f6833bc668ca62bc63a93d4dbd717131ffd27758e74f892123a55aba",
+      "unpacked": 1981448
+    },
+    "LeanAsm-Field-Studio-x64.zip": {
+      "bytes": 3972563457,
+      "files": 74056,
+      "inventory": "20280224a392f33d4a13792f4629869fbb38003dbdf61c734767bef5334073b3",
+      "sha256": "a16c9c73bcba0a249998ec6d861e7e4cad81c4f18185e5461b8ccd7d3691c86c",
+      "unpacked": 12419221834
+    },
+    "LeanAsm-Linux-Compiler-Check.zip": {
+      "bytes": 1666567,
+      "files": 30,
+      "inventory": "ddda0181785fcc971abc762ab2db498e9bb91901001e62c999374806c73eab0d",
+      "sha256": "629424397beb9cbde2745ec4b83116c6a5351679652f13412a7f6ac72229d812",
+      "unpacked": 5892897
+    },
+    "LeanAsm-Listings-Linux-x64.zip": {
+      "bytes": 674019807,
+      "files": 285,
+      "inventory": "0c7c14de9c33b31264f680a1a1e7f8abf7a8c61713dd393b6d2f5303eb479f77",
+      "sha256": "3a3fa5358620959363f840e5928708cb3e0b77e380640e2e43b1ee9ad04e3ee0",
+      "unpacked": 876849936
+    },
+    "LeanAsm-Listings-Windows-x64.zip": {
+      "bytes": 719257847,
+      "files": 318,
+      "inventory": "df15fe6b938c0cded4e9b9e0c2dcbab03c29f9ab5d53a46c2d623a7d91ab7fc2",
+      "sha256": "b59aae707a94d561050ab7688279d84a927c7e0d707d91cabc72573ea8565ba0",
+      "unpacked": 936078375
+    }
+  },
+  "suite": {
+    "elan_aliases": 7,
+    "extra_targets": 12,
+    "identical_windows": 206,
+    "linux": 38,
+    "view_cases": 12
+  },
+  "version": 153,
+  "windows7": {
+    "architecture": "AMD64",
+    "command": "Win7-Test.cmd",
+    "distributed_imports": 31,
+    "distributed_pe": 5,
+    "executed_on_windows7": false,
+    "rebuilt_imports": 22,
+    "rebuilt_pe": 4,
+    "samples": 6,
+    "subsystem": "6.1",
+    "system": "6.1"
+  }
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>LeanAsm 153 · 从 Lean 到机器码</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122d37;--dim:#506871;--green:#036558;--line:#d7e2e1;--mono:Consolas,monospace}
+body{font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;background:#eef3f3;color:var(--ink);margin:0}
+header{background:#102e38;color:white;border-bottom:4px solid #70d5bc}
+main,.wrap,footer{max-width:1280px;padding-inline:clamp(14px,3vw,42px);margin:auto}
+.wrap{padding-block:24px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,42px);line-height:1.26;margin-bottom:8px}h2{font-size:21px}h3{font-size:16px}
+.topline{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.topline b,.over{font-weight:700;font-size:12px;letter-spacing:.16em;color:#8bdecd}
+header p{color:#c1dadf}header a{color:#a8eedc;font-size:14px}
+main{padding-top:17px}
+.pair{display:grid;grid-template-columns:1.05fr 1fr;gap:17px;align-items:stretch;margin-bottom:17px}
+article{border-radius:15px;padding:clamp(15px,2.1vw,25px);background:white;border:1px solid var(--line);min-width:0}
+code{font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+a{font-weight:600;text-underline-offset:4px}main a,footer a{color:var(--green)}
+.link,button{display:inline-block;border:1px solid #bfd3d2;background:white;border-radius:8px;padding:7px 12px;text-decoration:none;cursor:pointer;color:var(--ink);font-weight:600;font-size:14px;line-height:1.6}
+a:focus-visible,button:focus-visible{outline:3px solid #e5a04b;outline-offset:2px}
+a:hover,button:hover{filter:brightness(.89)}
+.primary,button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+.browse{background:#e7f8f2;border-color:#beded6}
+.browse .over{color:#036458}
+.sample{background:#102d36;border-radius:10px;margin:17px 0;padding:14px;color:#cfe8f5}
+.sample code{display:block;white-space:pre-wrap}.sample span{color:#9ae6d5}
+mark{background:#ffcb85;border-radius:4px;color:#433417;padding:1px 3px}
+.gap,.small{font-size:13px;color:var(--dim)}
+.gap{margin-block:6px 13px}
+.flex{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.steps{display:grid;gap:12px;margin-top:16px}
+.step{display:flex;gap:11px;align-items:flex-start}.step div{min-width:0}.step i{color:#036754;background:#e6f4ef;border-radius:50%;width:27px;height:27px;text-align:center;font-style:normal;flex:none;font-weight:600}
+.step code{font-size:13px;display:block;color:var(--dim);word-break:break-all}
+.steps .small{margin-top:3px}.pipe{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding-block:13px}
+.pipe code{border:1px solid #cddedb;padding:3px 9px;border-radius:6px;background:#f1f6f6}
+.actions{display:flex;gap:10px 17px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:11px;margin-top:16px;font-size:14px}
+.pack{margin-top:17px}.pack .flex{margin:12px 0 16px}.panel{display:flex;gap:14px;flex-wrap:wrap;background:#f0f6f5;border:1px solid var(--line);padding:15px;border-radius:10px;align-items:center}
+.panel>div{min-width:0;flex:1 1 450px}.panel h3,.panel #sha{overflow-wrap:anywhere}
+#sha{display:block;font-size:12px;margin-top:7px;color:#496367}.mainlinks{display:flex;gap:10px 19px;flex-wrap:wrap;margin:12px 0}
+footer{font-size:13px;color:var(--dim);padding-block:16px 34px}
+@media(max-width:820px){.pair{grid-template-columns:1fr}.sample code{font-size:13px}.wrap{padding-block:17px}.topline{margin-bottom:14px}.topline b{letter-spacing:.09em}}
+@media(max-width:460px){.flex{gap:6px}button,.link{font-size:13px;padding:6px 9px}.pipe code{font-size:13px}.sample{padding:10px}.sample code{font-size:12px}h2{font-size:19px}.panel{padding:11px}#sha{word-break:break-all}}
+</style></head>
+<body>
+<header><div class="wrap">
+<div class="topline"><b>LEANASM　/　153　·　x86-64</b><a href="00-最新入口-152.html">上一版的重建实验</a></div>
+<h1>从 Lean 到机器码</h1>
+<p>用同一份 Mathlib 示例比较两种编译顺序，或挑选一个真实目标文件，逐条查看字节和汇编。</p>
+</div></header>
+<main>
+<div class="pair">
+<article class="browse">
+<div class="over">01　/　双平台浏览</div>
+<h2>对照 Windows 和 Linux</h2>
+<p class="gap">共 29,004 个对象，已核对 172,048,723 条指令。示例来自 Mathlib.Data.Bool.Basic。</p>
+<div class="sample"><code><span>COFF   0000067f</span>   0f <mark>44</mark> c2   cmove   eax, edx
+<span>ELF    000000f0</span>   0f <mark>44</mark> c2   cmove   eax, edx</code></div>
+<div class="flex"><a class="link primary" href="00-查看汇编和机器码-153.html">打开机器码浏览器</a><a class="link" href="00-查看完整汇编和数据字段-151.html">看完整字段</a></div>
+<p class="small" style="margin-top:11px">切换到 45，就能看到 cmovne。查看文件偏移、重定位以及对应的可重建 .s 文件。</p>
+</article>
+<article>
+<div class="over" style="color:#096355">02　/　Windows 本机入口</div>
+<h2>在项目根目录双击脚本</h2>
+<div class="steps">
+<div class="step"><i>1</i><div><b>打开编译窗口</b><code>00-打开Windows汇编编译窗口-153.cmd</code></div></div>
+<div class="step"><i>2</i><div><b>自动编译、比较两条路线并测试固定示例</b><code>00-从两条路线编译同一个Mathlib程序-153.cmd</code></div></div>
+<div class="step"><i>3</i><div><b>把 .o、.obj 或 .field64 的 .s 拖到脚本上</b><code>00-拖入目标文件或汇编查看机器码-153.cmd</code></div></div>
+</div>
+<p class="small" style="margin-top:12px">完整编译使用现代 Windows。Windows 7 x64 请选下方小包，实机兼容性仍待复验。</p>
+</article>
+</div>
+<article>
+<h2>同一个示例，两种汇编文本</h2>
+<p class="gap">切换路线可以看实际保存的中间文件。固定示例的 .o、指令清单和 .exe 逐字节相同。</p>
+<div id="routes" class="flex"><button data-route="0">先生成对象</button><button data-route="1">先生成汇编</button></div>
+<div id="steps" class="pipe" aria-live="polite"></div><p id="desc"></p>
+<div class="actions"><a href="outputs/Stage153/Example-Program.lean">Lean 源码与证明</a><a href="outputs/Stage153/Example-Program.c">生成的 C</a><a id="asm" href="outputs/Stage153/Example-Program.s">.field64 汇编</a><a href="outputs/Stage153/Example-Program.disasm.txt">机器码清单</a><a href="outputs/Stage153/Windows-Demo.txt">八组结果</a><a href="outputs/Stage153/Windows-Compiler.txt">验收记录</a></div>
+</article>
+<article class="pack">
+<h2>离线工具和清单包</h2>
+<div id="kits" class="flex"></div>
+<div class="panel"><div><h3 id="name"></h3><p id="note"></p><code id="sha"></code></div><a class="link primary" id="zip">打开 ZIP</a></div>
+<div class="mainlinks"><a id="proof">查看这项的验收记录</a><a href="outputs/Stage153/SHA256SUMS.txt">交付文件校验和</a><a href="outputs/Stage153/FIELD-VIEW.md">重建说明</a></div>
+<p class="small">只编译可信输入。先核对压缩包 SHA-256，再完整解压到本地可写短路径。浏览器请使用新版 Edge、Chrome 或 Firefox。</p>
+</article>
+</main>
+<footer>LeanAsm 153　·　Windows AMD64 COFF 与 Linux ELF64　·　手写汇编工具保留目标文件中的字节、符号和重定位。完整编译还依赖上游编译器、运行库和模块。</footer>
+<script>
+const packages={"LeanAsm-Field-Inspect.zip":{"bytes":488369,"files":35,"inventory":"a22738ef28d61e3077edae1e0e9f8c7aab2db7d765a50bb7ea4c3c1b54acea7c","sha256":"1630ed43f6833bc668ca62bc63a93d4dbd717131ffd27758e74f892123a55aba","unpacked":1981448},"LeanAsm-Field-Studio-x64.zip":{"bytes":3972563457,"files":74056,"inventory":"20280224a392f33d4a13792f4629869fbb38003dbdf61c734767bef5334073b3","sha256":"a16c9c73bcba0a249998ec6d861e7e4cad81c4f18185e5461b8ccd7d3691c86c","unpacked":12419221834},"LeanAsm-Linux-Compiler-Check.zip":{"bytes":1666567,"files":30,"inventory":"ddda0181785fcc971abc762ab2db498e9bb91901001e62c999374806c73eab0d","sha256":"629424397beb9cbde2745ec4b83116c6a5351679652f13412a7f6ac72229d812","unpacked":5892897},"LeanAsm-Listings-Linux-x64.zip":{"bytes":674019807,"files":285,"inventory":"0c7c14de9c33b31264f680a1a1e7f8abf7a8c61713dd393b6d2f5303eb479f77","sha256":"3a3fa5358620959363f840e5928708cb3e0b77e380640e2e43b1ee9ad04e3ee0","unpacked":876849936},"LeanAsm-Listings-Windows-x64.zip":{"bytes":719257847,"files":318,"inventory":"df15fe6b938c0cded4e9b9e0c2dcbab03c29f9ab5d53a46c2d623a7d91ab7fc2","sha256":"b59aae707a94d561050ab7688279d84a927c7e0d707d91cabc72573ea8565ba0","unpacked":936078375}};
+const list=[
+['Windows 开发包','LeanAsm-Field-Studio-x64.zip','解压后运行 Open.cmd 或 Test.cmd。包含 Lean、Elan、Clang 和 12,120 个离线模块。','Windows-Compiler.txt'],
+['Windows 7 检查','LeanAsm-Field-Inspect.zip','运行 Win7-Test.cmd。通过静态审计和现代 Windows 自测，尚未在 Windows 7 实机验证。','Inspect-PE.txt'],
+['Windows 清单','LeanAsm-Listings-Windows-x64.zip','打开 Index.html，查看 16,709 个 COFF 对象。','Windows-Listings.json'],
+['Linux 清单','LeanAsm-Listings-Linux-x64.zip','打开 Index.html，查看 12,295 个 ELF 对象。','Linux-Listings.json'],
+['Linux 编译检查','LeanAsm-Linux-Compiler-Check.zip','运行 sh Check.sh。需要第 152 阶段的七个程序、匹配的 musl 系统根目录和 GCC。','Linux-Compiler.txt']
+];
+const $=id=>document.getElementById(id);
+function route(k){
+  const text=k===0?['Lean','C','Direct.obj','Program.s','Program.o','Program.exe']:['Lean','C','Program.s','Program.o','Program.exe'];
+  $('steps').replaceChildren();
+  text.forEach((s,i)=>{const c=document.createElement('code');c.textContent=s;if(i)$('steps').append('→');$('steps').append(c)});
+  $('asm').href='outputs/Stage153/Example-'+(k?'Intel.s':'Program.s');
+  $('asm').textContent=k?'Intel 汇编':'.field64 汇编';
+  $('desc').textContent=k?'Clang 先写出 Intel 语法的汇编，随后组装成 COFF。':'Clang 先写出 COFF，手写汇编工具再导出 .field64 并重组，最后核对 Direct.obj。';
+  document.querySelectorAll('[data-route]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.route===k)));
+}
+function kit(k){
+ const [label,name,note,report]=list[k],meta=packages[name];
+ $('name').textContent=name+'　·　'+meta.bytes.toLocaleString('en-US')+' 字节';
+ $('sha').textContent='SHA-256  '+meta.sha256;$('note').textContent=note;
+ $('zip').href='outputs/Stage153/'+name;$('zip').download=name;$('zip').textContent='保存 '+label;
+ $('proof').href='outputs/Stage153/'+report;
+ [...$('kits').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(k===i)));
+}
+document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>route(+b.dataset.route));
+list.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>kit(i);$('kits').append(b)});
+route(0);kit(0);
+</script>
+</body></html>

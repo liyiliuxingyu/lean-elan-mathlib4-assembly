@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Windows 链接库与启动对象 · LeanAsm 148</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:#172c32;background:#f2f5f4;--green:#066352;--line:#d6dfdf;--muted:#486066}
+body{margin:0}
+main,header{max-width:1260px;padding:0 clamp(14px,3.2vw,46px);margin:auto}
+header{padding-top:27px}
+nav{display:flex;align-items:center;gap:.9em;flex-wrap:wrap;font:600 13px Consolas,monospace;color:var(--green);letter-spacing:.06em}
+nav b{background:#163a40;color:white;padding:4px 9px}
+h1,h2,p{margin:.5rem 0}
+h1{font-size:clamp(24px,3vw,36px);letter-spacing:.02em}
+h2{font-size:21px;overflow-wrap:anywhere;line-height:1.35}
+p,footer,small{color:var(--muted)}
+p,footer{font-size:14px}
+.tabs,form,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tabs{margin:14px 0}
+input,button,a.button,select{border:1px solid #c3d0d0;border-radius:7px;padding:9px 12px;color:inherit;background:white;font:inherit;font-size:14px;line-height:1.5;cursor:pointer;max-width:100%}
+input{cursor:text;min-width:0;flex:2 1 280px}
+select{min-width:0;flex:1 1 180px}
+:focus-visible{outline:3px solid #e39b31;outline-offset:1px}
+button:hover{border-color:#31786e}
+button:disabled{color:#829494;cursor:default}
+button[aria-pressed=true],a.button{background:var(--green);color:white;border-color:var(--green)}
+a{color:var(--green);text-underline-offset:4px}
+.button{text-decoration:none}
+.row{justify-content:space-between}
+.boxes{margin:14px 0;display:grid;grid-template-columns:minmax(250px,30%) minmax(0,1fr);gap:14px;align-items:start}
+aside,article{min-width:0;padding:16px;background:#fff;border:1px solid var(--line);border-radius:12px}
+aside{padding:10px}
+aside .row{padding:5px}
+#items{margin:9px 0}
+#items button{width:100%;text-align:left;padding:9px 10px;display:block;border:1px solid transparent}
+#items b,#items small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#items button[aria-current=true]{background:#e1f2ec;color:#085847;border-color:#82b6ac}
+#items button:hover{border-color:#528980}
+code,pre,.mono{font:14px/1.55 Consolas,"Cascadia Mono",monospace;overflow-wrap:anywhere}
+.badge{font-size:13px;line-height:1.6;font-weight:600;color:#085847;background:#e1f2ec;border-radius:5px;padding:3px 7px;overflow-wrap:anywhere}
+pre{padding:14px;background:#0f2b34;color:#f8fbfa;border-radius:8px;tab-size:4;white-space:pre-wrap;font-size:13px}
+strong{color:#153b3f}
+mark{color:#ffce8f;background:none}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:.8em 0}
+dl div{background:#f2f6f7;padding:6px 10px;border-radius:5px}
+dt{font-size:12px;color:var(--muted)}
+dd{font:600 17px/1.4 Consolas,monospace;margin:2px 0}
+details{margin-top:15px}
+summary{cursor:pointer;color:var(--green);font-size:14px}
+details code{display:block;user-select:all}
+footer{padding:2px 0 30px}
+footer a{margin-right:16px}
+#notice{font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:760px){.boxes{grid-template-columns:1fr}#items{max-height:154px;overflow-y:auto}dl{grid-template-columns:1fr 1fr}pre{font-size:12px}article{padding:13px}header{padding-top:16px}}
+</style>
+</head>
+<body>
+<header>
+<nav><b>LeanAsm</b> 148 / AMD64 · COFF</nav>
+<h1>Windows 链接库与启动对象</h1>
+<p>按名称查看 29 个静态库和 3 个启动对象。每个成员都保留原始偏移、独立汇编文本和两个 SHA-256 摘要。</p>
+</header>
+<main>
+<div id="types" class="tabs" role="group" aria-label="成员类型"></div>
+<form id="filters" onsubmit="return false">
+<input id="query" type="search" placeholder="搜索成员名、导入函数、预览文字或摘要" aria-label="搜索">
+<select id="file" aria-label="选择输入文件"><option value="">全部 32 个输入文件</option></select>
+<button type="button" id="reset">重置</button>
+</form>
+<div class="boxes">
+<aside>
+<div class="row"><small id="note" role="status"></small><div><button id="prev" aria-label="上一页">←</button> <button id="next" aria-label="下一页">→</button></div></div>
+<div id="items" aria-label="匹配的成员"></div>
+<p id="empty" hidden>没有匹配结果。可以清空搜索框或选择其他输入文件。</p>
+</aside>
+<article id="detail">
+<div class="row"><span class="badge" id="group"></span><small id="offset" class="mono"></small></div>
+<h2 id="member"></h2>
+<p class="mono" id="filename"></p>
+<dl>
+<div><dt>原始字节</dt><dd id="raw"></dd></div>
+<div><dt>汇编文本字节</dt><dd id="bytes"></dd></div>
+<div><dt>代码重定位</dt><dd id="calls"></dd></div>
+<div><dt>其他重定位</dt><dd id="other"></dd></div>
+</dl>
+<p id="hint"></p>
+<pre id="lines"></pre>
+<div class="row"><a class="button" id="download" download>保存完整汇编</a><code id="path"></code></div>
+<details id="more">
+<summary>查看摘要和重建方法</summary>
+<p>原始成员 SHA-256</p><code id="objhash"></code>
+<p>汇编文本 SHA-256</p><code id="texthash"></code>
+<p id="how"></p><code id="command"></code>
+</details>
+</article>
+</div>
+<noscript>请启用 JavaScript 或直接打开 MEMBERS.tsv 查看索引。</noscript>
+<footer><a href="MEMBERS.tsv">成员清单</a><a href="SHA256SUMS.txt">文件校验表</a><a href="LICENSE">许可证</a>
+<p>页面离线运行，搜索范围包含上方预览。使用压缩包时请先完整解压。成员编号从 1 开始，与清单中的数据行一一对应。完整重建工具另见 LeanAsm-Libraries 包。</p>
+</footer>
+</main>
+<script id="data" type="application/json">@@CONTENTS@@</script>
+<script>
+'use strict';
+const $=k=>document.getElementById(k),rows=JSON.parse($('data').textContent);
+const labels={'':'全部',code:'代码',data:'数据',import:'DLL 导入'},size=8;
+const fmt=n=>n.toLocaleString('en-US'),num=i=>String(i+1).padStart(5,'0');
+const nameOf=r=>r[2]==='import'?r[10].split(' ')[3].split('\t')[0]:r[1];
+const put=(id,v)=>$(id).textContent=v;
+const search=rows.map((r,i)=>[num(i),r[0],r[1],r[8],r[9],r[10]].join(' ').toLowerCase());
+let selected=-1,page=0,matches=[],type='';
+function show(i){
+ selected=i;
+ const r=rows[i];
+ $('detail').hidden=!r;
+ if(!r)return;
+ put('group',labels[r[2]]+' · '+r[0]);
+ put('offset','#'+num(i)+' / 0x'+r[3].toString(16).padStart(8,'0'));
+ put('member',nameOf(r));
+ put('filename',r[2]==='import'?r[1]+' / .import':'.reloc64 COFF');
+ ['raw','bytes','calls','other'].forEach((k,j)=>put(k,fmt(r[4+j])));
+ const text={code:'下方是首个代码段的开头。# fixup 标出待链接字段，空行后可见重定位表节选。',data:'下方是对象头及可用的重定位记录节选。此成员没有可执行代码段。',import:'这条记录给出提示值、类型、导入符号、DLL 和可选的别名。链接时由导入库提供。'};
+ put('hint',text[r[2]]);
+ const lines=$('lines');
+ lines.replaceChildren();
+ for(const part of r[10].split(/(#[^\n]*|\.reloc\b|\.import\b)/g)){
+  if(part.startsWith('#')||part==='.reloc'||part==='.import'){
+   const mark=document.createElement('mark');mark.textContent=part;lines.append(mark);
+  }else lines.append(part);
+ }
+ const path='Members/'+num(i).slice(0,2)+'/'+num(i)+'.s';
+ put('path',path);
+ $('download').href=path;$('download').download=num(i)+'.s';
+ put('objhash',r[8]);put('texthash',r[9]);
+ put('how',r[2]==='import'?'请从完整库文件重建这条短导入记录。':'将重建好的 lean-library.exe 放在索引目录下。在该目录运行以下命令，并比较输出与原始成员的摘要。');
+ put('command',r[2]==='import'?'LeanAsm-Libraries / Library / '+r[0]+'.s':'lean-library.exe build '+path+' '+num(i)+'.o');
+ for(const b of $('items').children)b.setAttribute('aria-current',String(Number(b.dataset.i)===i));
+}
+function render(i){
+ const n=matches.length,lo=page*size,hi=Math.min(n,lo+size);
+ $('prev').disabled=!page;$('next').disabled=hi===n;
+ $('empty').hidden=n>0;put('note',(n?fmt(lo+1)+'–'+fmt(hi):'0')+' / '+fmt(n));
+ const list=$('items');list.replaceChildren();
+ for(const j of matches.slice(lo,hi)){
+  const r=rows[j],b=document.createElement('button'),top=document.createElement('b'),sub=document.createElement('small');
+  top.textContent=nameOf(r);sub.textContent=r[0]+' · '+labels[r[2]]+' #'+num(j);
+  b.title=top.textContent;b.dataset.i=j;b.append(top,sub);b.onclick=()=>show(j);list.append(b);
+ }
+ list.scrollTop=0;show(i===undefined?matches[lo]:i);
+}
+function apply(initial){
+ const words=$('query').value.toLowerCase().trim().split(/\s+/),lib=$('file').value;
+ matches=[];
+ rows.forEach((r,i)=>{if((!type||r[2]===type)&&(!lib||r[0]===lib)&&words.every(w=>search[i].includes(w)))matches.push(i)});
+ for(const b of $('types').children)b.setAttribute('aria-pressed',String(b.dataset.kind===type));
+ const pos=initial===true?matches.findIndex(i=>rows[i][0]==='crt2.o'):-1;
+ page=pos>=0?Math.floor(pos/size):0;render(pos>=0?matches[pos]:undefined);
+}
+for(const kind of Object.keys(labels)){
+ const b=document.createElement('button');
+ b.textContent=labels[kind]+' '+fmt(kind?rows.filter(r=>r[2]===kind).length:rows.length);
+ b.dataset.kind=kind;b.onclick=()=>{type=kind;apply()};$('types').append(b);
+}
+for(const f of [...new Set(rows.map(r=>r[0]))].sort())$('file').add(new Option(f,f));
+$('query').oninput=apply;$('file').onchange=apply;
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('reset').onclick=()=>{$('query').value='';$('file').value='';type='';apply(true)};
+apply(true);
+</script>
+</body>
+</html>

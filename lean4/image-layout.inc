@@ -4,7 +4,11 @@
 # Executable spans are derived from the actual section headers on both paths.
 # This is a reader for the pinned compiler outputs, not a general linker.
 .intel_syntax noprefix
+.ifdef RELOC_LIBRARY
+.equ IM_MAX,33554432                 # includes the ICU data member
+.else
 .equ IM_MAX,16777216
+.endif
 .equ IM_NSEC,32767
 .equ IM_COFF,1
 .equ IM_ELF,2

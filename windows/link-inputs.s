@@ -4,9 +4,11 @@
 # Private SysV ABI: RDI source, RSI length, RDX output, RCX exact output length.
 # Returns the exact size or zero. Single-threaded, like the image assembler.
 .intel_syntax noprefix
+.ifndef RELOC_LIBRARY
 .equ LEANASM_COFF,1
 .include "lean4/amd64-encode.inc"
 .include "lean4/image-build.inc"
+.endif
 
 .equ DI_MS,1
 .equ DI_GNU,2
@@ -17,7 +19,11 @@
 .equ DI_LONG,65536
 .equ DI_BUCKETS,32768
 
+.ifdef LEANASM_COFF
 .section .rdata,"dr"
+.else
+.section .rodata
+.endif
 di_ar:       .ascii "!<arch>\n"
 di_member:   .ascii "                0           0     0     644               \140\n"
 di_index:    .ascii "/               0           0     0     0                 \140\n"
@@ -41,7 +47,11 @@ di_digits:
 
 .bss
 .balign 16
+.ifdef RELOC_LIBRARY
+di_review: .skip 96*1024*1024
+.else
 lean_asm_error_line: .skip 8
+.endif
 di_frame:     .skip 8
 di_base:      .skip 8
 di_body:      .skip 8
@@ -199,9 +209,17 @@ lean_build_dependency:
     ja .Ldi_bad
     mov [rip+di_raw],r14
     mov [rip+di_limit],rax
+    .ifdef RELOC_LIBRARY
+    movabs rax,0x3436636f6c65722e    # .reloc64 COFF
+    cmp [r12],rax
+    jne .Ldi_import
+    cmp ebx,IM_MAX
+    ja .Ldi_bad
+    .else
     movabs rax,0x34366567616d692e    # .image64 COFF
     cmp [r12],rax
     jne .Ldi_noncode
+    .endif
     mov rdi,r12
     mov rsi,rbp
     sub rsi,rdi
@@ -212,6 +230,23 @@ lean_build_dependency:
     jne .Ldi_bad
     cmp dword ptr [rip+im_type],IM_COFF
     jne .Ldi_bad
+    .ifdef RELOC_LIBRARY
+    # A second pass verifies the exact source, including the relocation
+    # owner, original symbol, the width of each field and code boundaries.
+    mov rdi,r14
+    mov esi,ebx
+    lea rdx,[rip+di_review]
+    mov ecx,96*1024*1024
+    call lean_asm_image_dump
+    mov rcx,rbp
+    sub rcx,r12
+    cmp rax,rcx
+    jne .Ldi_bad
+    mov rsi,r12
+    lea rdi,[rip+di_review]
+    repe cmpsb
+    jne .Ldi_bad
+    .else
     mov dword ptr [rip+di_is_data],0
     jmp .Ldi_coff
 .Ldi_noncode:
@@ -220,6 +255,7 @@ lean_build_dependency:
     jne .Ldi_import
     call .Ldi_data
     mov dword ptr [rip+di_is_data],1
+    .endif
 .Ldi_coff:
     call .Ldi_exports
 .Ldi_finish_member:
@@ -366,6 +402,7 @@ lean_build_dependency:
 
 # Data-only COFF. Check exact lengths, LF and nibble case on every row.
 # The resulting object must pass the non-executable section check below.
+.ifndef RELOC_LIBRARY
 .Ldi_data:
     cmp dword ptr [r12+8],0x46464f43
     jne .Ldi_bad
@@ -417,6 +454,7 @@ lean_build_dependency:
 
 # .import hhhh ffff name TAB dll [TAB export] LF. Build an actual
 # IMPORT_OBJECT_HEADER and NUL-terminated names including EXPORTAS aliases.
+.endif
 .Ldi_import:
     movabs rax,0x2074726f706d692e
     cmp [r12],rax
@@ -524,6 +562,7 @@ lean_build_dependency:
     add eax,20
     cmp eax,ebx
     ja .Ldi_bad
+    .ifndef RELOC_LIBRARY
     cmp dword ptr [rip+di_is_data],0
     je .Ldi_symbol_table
     lea rsi,[r14+20]
@@ -542,6 +581,7 @@ lean_build_dependency:
     dec ecx
     jnz 1b
 .Ldi_symbol_table:
+    .endif
     mov r12d,[r14+8]
     cmp r12d,eax
     jb .Ldi_bad

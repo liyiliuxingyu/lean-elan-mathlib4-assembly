@@ -12,6 +12,14 @@
 .section .rodata
 .endif
 rt_help:
+.ifdef RELOC_LIBRARY
+    .ascii "Usage: lean-library archive SIZE8 SHA256 INPUT.s NEW.a\n"
+    .ascii "       lean-library dump INPUT.o NEW.s\n"
+    .ascii "       lean-library build INPUT.s NEW.o\n"
+    .ascii "       lean-library check INPUT.o INPUT.s\n"
+    .ascii "SIZE8 and SHA256 are lowercase hex. Use eight digits for the byte count.\n"
+    .asciz "Trusted .library, COFF, ELF and .reloc64 profiles. Outputs must be new.\n"
+.else
 .ifdef RELOC_Z
     .ascii "Usage: lean-reloc-z dump INPUT.o NEW.s\n"
     .ascii "       lean-reloc-z build INPUT.s NEW.o\n"
@@ -25,6 +33,7 @@ rt_help:
     .ascii "Trusted x86-64 COFF/ELF only. Typed relocation tables in .reloc64.\n"
     .asciz "dump and build verify both directions before creating a file.\n"
 .endif
+.endif
 rt_helpopt: .asciz "--help"
 rt_dumpopt: .asciz "dump"
 rt_buildopt:.asciz "build"
@@ -32,7 +41,11 @@ rt_checkopt:.asciz "check"
 rt_ok:      .asciz "PASS - verified the complete object and its relocation listing.\n"
 rt_fault:   .asciz "Unsupported layout, instruction or relocation, or noncanonical source.\n"
 rt_diff:    .asciz "Whole-file comparison failed.\n"
+.ifdef RELOC_LIBRARY
+rt_readerr: .asciz "Cannot read file or size exceeded (32 MiB object, 96 MiB listing, 128 MiB library).\n"
+.else
 rt_readerr: .asciz "Cannot read file or size exceeded (16 MiB object, 96 MiB listing).\n"
+.endif
 rt_large:   .asciz "Unsupported size or insufficient memory.\n"
 rt_exists:  .asciz "Cannot write output. Supply a new name.\n"
 
@@ -52,6 +65,10 @@ lean_asm_error_line: .skip 4
 .include "lean4/image-build.inc"
 .include "lean4/reloc-records.inc"
 .include "linux/pie-io.inc"
+.ifdef RELOC_LIBRARY
+.include "windows/link-inputs.s"
+.include "lean4/library-command.inc"
+.endif
 
 .text
 .Lrt_equal:
@@ -77,6 +94,10 @@ lean_asm_error_line: .skip 4
     mov [rip+rt_argv],rsi
     cmp edi,2
     je .Lrt_help
+    .ifdef RELOC_LIBRARY
+    cmp edi,6
+    je .Lla_main
+    .endif
     cmp edi,4
     jne .Lpie_usage
     lea rdi,[rip+rt_buildopt]

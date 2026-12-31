@@ -1,0 +1,111 @@
+{
+  "base": "a0a202945a3db09ac9d5fb18d594d6b4fd9e04ef",
+  "full": {
+    "different_proof_files": [
+      "Rebuilt.olean.private",
+      "Rebuilt.olean.server"
+    ],
+    "elan_outputs": 179,
+    "generations": 2,
+    "identical_inputs": 32,
+    "identical_proof_files": [
+      "Rebuilt.olean",
+      "Rebuilt.ir",
+      "Rebuilt.c",
+      "Proofs.tsv"
+    ],
+    "invalid_number_rejected": true,
+    "invalid_proof_rejected": true,
+    "lean_outputs": 25,
+    "mathlib_checks": 264,
+    "seeds": 2,
+    "tool_objects": 45,
+    "tool_programs": 10
+  },
+  "hosts": {
+    "Linux": "x86_64 Linux QEMU TCG, no network or disks",
+    "Windows": "x86_64 Windows 10.0.26200.9168"
+  },
+  "inputs": {
+    "bytes": 66062337,
+    "code_relocations": 234639,
+    "driver": "008b4707c16ed3ca48122069c1e3ac54a48776ba7a053bfc51555ced83abc3f3",
+    "formats": {
+      "COFF": 28,
+      "GNU": 1,
+      "UNIT": 3
+    },
+    "linux_tool": "248aab959441b866b5f81d044f3cdb53359683127ce0a4e96b12aec2d693ce92",
+    "listing_bytes": 217059318,
+    "members": {
+      "code": 3041,
+      "data": 589,
+      "import": 10371
+    },
+    "other_relocations": 140229,
+    "profile": "6cf302aa48144ecc36c4ee96ff1f8743df2c25b2c574974e34e8804d3f311167",
+    "table": "2b50912506f7e05104044680d7cc885eba87ad869b78015cb7e1d485847787d1",
+    "windows_tool": "63d4a013f519bd498525a138649e56a9aaf58e817fae167c6f6d523af60396db"
+  },
+  "packages": {
+    "LeanAsm-Libraries.zip": {
+      "bytes": 47427361,
+      "files": 108,
+      "inventory": "63aa350d67750a3f694b4d543282cf255f7681d124b7a4fe3dae05b0a4b975cc",
+      "listings": 43,
+      "sha256": "b41190ba891f950bd14e1eb438ada06ee2c11f217ca0efec088be232f45ab6e0",
+      "unpacked": 222974435
+    },
+    "LeanAsm-Library-Members.zip": {
+      "bytes": 52875087,
+      "files": 14052,
+      "inventory": "5de82c73217a245c96496470584bda2a8cb909da5441123d0465275ef1ffd46e",
+      "listings": 14001,
+      "sha256": "e40dec6cf2f810f943011b9787b8e9475249bdb92c8cc4b157fc492d2563e803",
+      "unpacked": 225988008
+    },
+    "LeanAsm-Library-Windows-x64.zip": {
+      "bytes": 1004689154,
+      "files": 14105,
+      "inventory": "d90c62a1531e6ec8441c639967d7214de78fe72a90d857485a0716e222c43f27",
+      "listings": 13156,
+      "sha256": "f2a72f003920698497ac7c201975a131560352dd1cabb5e1ef84f459a8ae5a1e",
+      "unpacked": 5912528748
+    }
+  },
+  "tests": {
+    "archive_accepted": 6,
+    "archive_rejected": 41,
+    "dual_host_kit_refusals": 4,
+    "elan_aliases": 7,
+    "existing_preserved": 6,
+    "inputs_rebuilt_on_each_host": 32,
+    "linux_programs": 38,
+    "original_windows_files_unchanged": 206,
+    "programs_from_linux": 3,
+    "programs_from_windows": 8,
+    "stale_crt_rejected": true,
+    "tool_objects": 11,
+    "usage_rejections": 12
+  },
+  "version": 148,
+  "view": {
+    "launcher_sha256": "e718d42c89def4f3d444f62e99e9f5938a0024526ad356840f12eab5a4493ef5",
+    "members": 14001,
+    "preview_sha256": "37a3c817e5b8afe3b7d3aebf9d69ea8e9461f746a5a35d567c3ba68aaf8ed5fb",
+    "tested_widths": [
+      320,
+      390,
+      834,
+      1190,
+      1258
+    ]
+  },
+  "windows7": {
+    "command": "Win7-Test.cmd",
+    "executed": false,
+    "pe_6_1_rebuilt": 5,
+    "system_dlls": 3,
+    "unique_imports": 55
+  }
+}

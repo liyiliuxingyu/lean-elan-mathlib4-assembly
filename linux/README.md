@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 148 阶段增加[链接库组装与自测](../windows/LIBRARY.md)。运行 `make -C linux test-library` 生成 lean-library。独立包内以 `sh Linux.sh` 组装三个本机工具和 32 份 Windows AMD64 链接输入。
+
 第 147 阶段增加[含重定位记录的建库与压缩节检查](../tools/REPACK.md)。使用 `make -C linux -j2 test-repack test-reloc-z`。小包运行 `sh Linux.sh`。完整包运行 `sh Full.sh` 链接七个 Linux 程序。提供匹配的 musl 根目录后，运行 [Smoke.sh](../tests/repack/Smoke.sh) 检查新程序和证明。
 
 第 146 阶段增加[重定位表的汇编导出和回装](RELOC.md)。在仓库根目录运行 `make -C linux test-reloc`，生成 build/lean4/lean-reloc。独立包内运行 `sh Linux.sh`，重建工具与模块，核对两套调用方并执行 Linux 的求和位、进位程序。

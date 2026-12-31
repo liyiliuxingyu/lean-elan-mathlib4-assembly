@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 148 阶段增加[链接库组装与自测](../windows/LIBRARY.md)。运行 `python -B windows/build_reloc.py --library --out library-win` 生成 lean-library.exe。在小包运行 Win7-Test.cmd。完整包执行 Build.cmd，复验两代工具及 204 个参考结果。
+
 第 147 阶段的[两程序自举](../tools/REPACK.md)从 lean-reloc.exe 和 lean-link.exe 生成 9 个工具，再生成 Lean、Lake 和 Elan。完整包在现代 Windows x64 上运行 Build.cmd。Windows 7 x64 可用单独的小包执行 [Win7-Test.cmd](../tests/repack/Win7-Test.cmd)。七个 Windows 工具通过静态兼容检查，仍需目标系统运行。另有 Full.cmd 在 Windows 上从汇编链接 Linux 程序。
 
 第 146 阶段增加[重定位表的汇编导出和回装](../linux/RELOC.md)。运行 `python -B windows/build_reloc.py --out reloc-win` 构建 lean-reloc.exe。离线包使用 `Win7-Test.cmd` 重建工具，验证真实 Mathlib 模块和两个调用目标。已在现代 Windows x64 运行，Windows 7 x64 仍需目标机自测。

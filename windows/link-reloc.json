@@ -1,0 +1,419 @@
+{
+  "inputs": {
+    "lib/clang/23/lib/windows/libclang_rt.builtins-x86_64.a": {
+      "code_relocations": 619,
+      "members": {
+        "code": 171,
+        "data": 4
+      },
+      "other_relocations": 859,
+      "size": 249804,
+      "source": "libclang_rt.builtins-x86_64.a.s",
+      "source_bytes": 908532,
+      "source_sha256": "93488b8e33b1ec47c93f7527abcea7d509c62e1af691643442752f4af0b657f1",
+      "variant": "COFF"
+    },
+    "lib/crt2.o": {
+      "code_relocations": 54,
+      "members": {
+        "code": 1
+      },
+      "other_relocations": 22,
+      "size": 5613,
+      "source": "crt2.o.s",
+      "source_bytes": 21726,
+      "source_sha256": "b2cdcf2f37c46126550f47c3e4850bd8bd96d60ea3eb0db550c1d4f820422348",
+      "variant": "UNIT"
+    },
+    "lib/crtbegin.o": {
+      "code_relocations": 0,
+      "members": {
+        "data": 1
+      },
+      "other_relocations": 0,
+      "size": 628,
+      "source": "crtbegin.o.s",
+      "source_bytes": 1649,
+      "source_sha256": "0e08bb98e6314208568c66150207bd421281a542efa21937c2d796a9a3f2efc1",
+      "variant": "UNIT"
+    },
+    "lib/crtend.o": {
+      "code_relocations": 0,
+      "members": {
+        "data": 1
+      },
+      "other_relocations": 0,
+      "size": 628,
+      "source": "crtend.o.s",
+      "source_bytes": 1647,
+      "source_sha256": "94352d36d670c6079f8bd128c94f7ff6795ee125af74a4adad2864ee60f3e3b6",
+      "variant": "UNIT"
+    },
+    "lib/libadvapi32.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 879
+      },
+      "other_relocations": 3,
+      "size": 200914,
+      "source": "libadvapi32.a.s",
+      "source_bytes": 82115,
+      "source_sha256": "d294303f07675472d73bc3eae8e65d510a36b6f5f479205264cefc86350c8bb6",
+      "variant": "COFF"
+    },
+    "lib/libbcrypt.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 64
+      },
+      "other_relocations": 3,
+      "size": 16244,
+      "source": "libbcrypt.a.s",
+      "source_bytes": 7690,
+      "source_sha256": "bb4ddec8414b26089af4a12e16764bb90be2bf60ab6afd43d653502d292d6b2d",
+      "variant": "COFF"
+    },
+    "lib/libc++.a": {
+      "code_relocations": 19346,
+      "members": {
+        "code": 78,
+        "data": 6
+      },
+      "other_relocations": 13994,
+      "size": 4112010,
+      "source": "libc++.a.s",
+      "source_bytes": 16501115,
+      "source_sha256": "5cbd0739f87063efe8cac09abf0b9102bc61a8815e033739be627feabd05c44d",
+      "variant": "COFF"
+    },
+    "lib/libcrypt32.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 298
+      },
+      "other_relocations": 3,
+      "size": 73954,
+      "source": "libcrypt32.a.s",
+      "source_bytes": 29627,
+      "source_sha256": "aba83af921b267d31bf6526033dfbd815e6859cd55906ca2e7d073fc147c2960",
+      "variant": "COFF"
+    },
+    "lib/libcrypto.a": {
+      "code_relocations": 97190,
+      "members": {
+        "code": 993,
+        "data": 41
+      },
+      "other_relocations": 54780,
+      "size": 9469506,
+      "source": "libcrypto.a.s",
+      "source_bytes": 46420434,
+      "source_sha256": "a80e78af6e7aded80cbc697b3e38dcd4fde8c28b4957785a4ae4a227db00b0d5",
+      "variant": "COFF"
+    },
+    "lib/libdbghelp.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 231
+      },
+      "other_relocations": 3,
+      "size": 49766,
+      "source": "libdbghelp.a.s",
+      "source_bytes": 21851,
+      "source_sha256": "488ceda1b655e5b281c0582d933b36ccc18cf01c3e37595c264c4265add78197",
+      "variant": "COFF"
+    },
+    "lib/libgmp.a": {
+      "code_relocations": 6020,
+      "members": {
+        "code": 682,
+        "data": 14
+      },
+      "other_relocations": 2588,
+      "size": 1257966,
+      "source": "libgmp.a.s",
+      "source_bytes": 5884957,
+      "source_sha256": "e6482ed37bd35e88167ec43f16aa7dcdaff914f27d6d1dce2c0a1610d447c6f1",
+      "variant": "GNU"
+    },
+    "lib/libicudt.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 1
+      },
+      "other_relocations": 0,
+      "size": 33107824,
+      "source": "libicudt.a.s",
+      "source_bytes": 81734472,
+      "source_sha256": "ea32ee413e64f6f2f01ab296a4f4f184327cf8e061903a9acafebcfe0148203f",
+      "variant": "COFF"
+    },
+    "lib/libicuin.a": {
+      "code_relocations": 56915,
+      "members": {
+        "code": 253,
+        "data": 1
+      },
+      "other_relocations": 33801,
+      "size": 7656006,
+      "source": "libicuin.a.s",
+      "source_bytes": 32335125,
+      "source_sha256": "ff0155c888adb82d7961dcb63261bc85777320f85155d996d11daca648e24d53",
+      "variant": "COFF"
+    },
+    "lib/libicuuc.a": {
+      "code_relocations": 22336,
+      "members": {
+        "code": 199,
+        "data": 3
+      },
+      "other_relocations": 17005,
+      "size": 3400656,
+      "source": "libicuuc.a.s",
+      "source_bytes": 15118684,
+      "source_sha256": "8571e4baadc28c07f068a82dd238d70fbc2dc6e3ba4f3c9610a8c555353abe53",
+      "variant": "COFF"
+    },
+    "lib/libiphlpapi.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 348
+      },
+      "other_relocations": 3,
+      "size": 84806,
+      "source": "libiphlpapi.a.s",
+      "source_bytes": 34630,
+      "source_sha256": "4794d05c6481517e997d35a9beac19f8135bb8ac1c19f6284462ce100d34c6de",
+      "variant": "COFF"
+    },
+    "lib/libkernel32.a": {
+      "code_relocations": 4,
+      "members": {
+        "code": 93,
+        "data": 5,
+        "import": 1669
+      },
+      "other_relocations": 63,
+      "size": 458458,
+      "source": "libkernel32.a.s",
+      "source_bytes": 345894,
+      "source_sha256": "43d5479bb4d0befd36c3d69e61f4c03137e09bc78b8c7c822ecde70d0a0445c1",
+      "variant": "COFF"
+    },
+    "lib/libmingw32.a": {
+      "code_relocations": 223,
+      "members": {
+        "code": 23,
+        "data": 9
+      },
+      "other_relocations": 115,
+      "size": 52038,
+      "source": "libmingw32.a.s",
+      "source_bytes": 157014,
+      "source_sha256": "a36e9b108f3bc3fa6dffcddfc479a26427b28ae14835995d04f6a5eb7f3871b1",
+      "variant": "COFF"
+    },
+    "lib/libmingwex.a": {
+      "code_relocations": 3174,
+      "members": {
+        "code": 305,
+        "data": 13
+      },
+      "other_relocations": 2137,
+      "size": 580504,
+      "source": "libmingwex.a.s",
+      "source_bytes": 2394505,
+      "source_sha256": "153bd7953614fa6acbd5a4f3c126ac4218f1dc8d30f29f698e3c5cbe27d47cc1",
+      "variant": "COFF"
+    },
+    "lib/libmoldname.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 1
+      },
+      "other_relocations": 0,
+      "size": 926,
+      "source": "libmoldname.a.s",
+      "source_bytes": 1672,
+      "source_sha256": "314e9ec789b3f844f19e7d354c8b185a1b0cc31df1a75e525107644a71587a41",
+      "variant": "COFF"
+    },
+    "lib/libmsvcrt.a": {
+      "code_relocations": 182,
+      "members": {
+        "code": 67,
+        "data": 397,
+        "import": 2331
+      },
+      "other_relocations": 259,
+      "size": 673044,
+      "source": "libmsvcrt.a.s",
+      "source_bytes": 755680,
+      "source_sha256": "a13d582e06d83761e9595bca1e0046a4cb444a363042650e3a180937cf99c177",
+      "variant": "COFF"
+    },
+    "lib/libntdll.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 2338
+      },
+      "other_relocations": 3,
+      "size": 545270,
+      "source": "libntdll.a.s",
+      "source_bytes": 205069,
+      "source_sha256": "6487be6300eeed8e8cf4697750373385587c0c8583c2205adc48dbee525361fd",
+      "variant": "COFF"
+    },
+    "lib/libole32.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 530
+      },
+      "other_relocations": 3,
+      "size": 119320,
+      "source": "libole32.a.s",
+      "source_bytes": 46961,
+      "source_sha256": "f433432c1d0cef8edaae5113e1dcd14358c45c1616c6721c90e2a58b1cf7b21e",
+      "variant": "COFF"
+    },
+    "lib/libpsapi.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 27
+      },
+      "other_relocations": 3,
+      "size": 7044,
+      "source": "libpsapi.a.s",
+      "source_bytes": 4233,
+      "source_sha256": "908c10e49698a25b1087b0d13f1761a9b4067038e4c744c7f6948404893db641",
+      "variant": "COFF"
+    },
+    "lib/libshell32.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 4,
+        "import": 386
+      },
+      "other_relocations": 3,
+      "size": 89824,
+      "source": "libshell32.a.s",
+      "source_bytes": 43908,
+      "source_sha256": "1f25bb0141899f2a687a921dfaa951bb5fe23800283dd0b047e1730f979626a8",
+      "variant": "COFF"
+    },
+    "lib/libssl.a": {
+      "code_relocations": 23475,
+      "members": {
+        "code": 100,
+        "data": 1
+      },
+      "other_relocations": 11068,
+      "size": 1774558,
+      "source": "libssl.a.s",
+      "source_bytes": 8919527,
+      "source_sha256": "209d024f9153dd31018c6b44f1501d62cc5db36e86ce0300835bde6a8dda5a2b",
+      "variant": "COFF"
+    },
+    "lib/libsynchronization.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 17
+      },
+      "other_relocations": 3,
+      "size": 5702,
+      "source": "libsynchronization.a.s",
+      "source_bytes": 4494,
+      "source_sha256": "86bd7c9eb86ae6197c3357a798a7b3926956c0aecbe638fa9901e90b1ee95a79",
+      "variant": "COFF"
+    },
+    "lib/libunwind.a": {
+      "code_relocations": 561,
+      "members": {
+        "code": 6,
+        "data": 3
+      },
+      "other_relocations": 325,
+      "size": 94372,
+      "source": "libunwind.a.s",
+      "source_bytes": 341394,
+      "source_sha256": "ea94b9400c4c701377525875ed19c047fc1fbd6838e429363aa2f0d4637f33a8",
+      "variant": "COFF"
+    },
+    "lib/libuser32.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 981
+      },
+      "other_relocations": 3,
+      "size": 207984,
+      "source": "libuser32.a.s",
+      "source_bytes": 84664,
+      "source_sha256": "78e55cac1b9e15a8668879f480924c37699dbd4ff12624e047169dcc5331f9fb",
+      "variant": "COFF"
+    },
+    "lib/libuserenv.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 3,
+        "import": 75
+      },
+      "other_relocations": 3,
+      "size": 19538,
+      "source": "libuserenv.a.s",
+      "source_bytes": 8956,
+      "source_sha256": "ac7ef3f74e3d4508ab3559a54e8ec6eadab1a6b61ce371ffedabe0dbe01d4662",
+      "variant": "COFF"
+    },
+    "lib/libuuid.a": {
+      "code_relocations": 0,
+      "members": {
+        "data": 46
+      },
+      "other_relocations": 0,
+      "size": 1095510,
+      "source": "libuuid.a.s",
+      "source_bytes": 2054192,
+      "source_sha256": "b57d89ab4c7ff3014767df32afaafb2ca92e66927ac6adf16f9dd7c980ca721f",
+      "variant": "COFF"
+    },
+    "lib/libuv.a": {
+      "code_relocations": 4442,
+      "members": {
+        "code": 36,
+        "data": 1
+      },
+      "other_relocations": 3117,
+      "size": 569130,
+      "source": "libuv.a.s",
+      "source_bytes": 2451252,
+      "source_sha256": "2affb42497992e8a9e988ad10cc081c93e3434036a358b24f866d64e033119f6",
+      "variant": "COFF"
+    },
+    "lib/libws2_32.a": {
+      "code_relocations": 98,
+      "members": {
+        "code": 34,
+        "data": 4,
+        "import": 197
+      },
+      "other_relocations": 60,
+      "size": 82790,
+      "source": "libws2_32.a.s",
+      "source_bytes": 135649,
+      "source_sha256": "be6ef0df65e888b850c1924f368fff333517675df841bb57a1090fe3954abc4d",
+      "variant": "COFF"
+    }
+  },
+  "members_sha256": "2b50912506f7e05104044680d7cc885eba87ad869b78015cb7e1d485847787d1",
+  "schema": 2
+}

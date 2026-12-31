@@ -1,0 +1,26 @@
+用两个起始程序重建 Windows 上的 Lean、Lake 和 Elan
+
+在现代 Windows x64 上解压到较短的本地可写路径，解压后预留约 22 GB。
+先核对压缩包的外部 SHA-256。双击 Build.cmd。无需联网或另行安装编译器。
+每次运行会建立新的 Boot-数字-数字 文件夹，在 Build.log 记下进度和错误。
+下级目录中的旧版说明供追溯来源。请始终由顶层 Build.cmd 进入本包。
+
+Build.cmd --tools    用 45 份 .reloc64 组装两轮，每一轮链接 10 个程序。
+Build.cmd --check    继续核对输入，含 29 个链接库和三个启动对象的汇编。
+Build.cmd --batch    完整重建、编译与校验。成功返回 0，MATCH.txt 有五行 PASS。
+
+双击默认执行完整流程。Seeds 下的两个程序是 lean-reloc.exe 和 lean-link.exe。
+新组装的 lean-library.exe 在 Libraries 中还原 32 份依赖。LeanRebuild.exe
+会在内存中重新组装这些依赖供实际链接使用。核对结果后在 Lean 下的 Run 目录
+中找到 lean.exe、LakeMain.exe、Everything.exe，在 Elan 的 Run 目录中找到 elan.exe。
+
+归档内含 3,041 份有代码的普通对象、589 份数据对象和 10,371 份短导入对象。
+可在 MEMBERS.tsv 按成员查找 SHA-256、原始库内偏移及重定位数量。举例查看
+Inputs\Lean-Rebuild\Link-Sources\crt2.o.s 中的 .reloc64 和 .reloc 行。
+模块目录的 12,120 份汇编和 174 份运行时输入也使用 .reloc64。Elan 的 785 份
+输入来自 Rust。归档中的短导入用 .import 描述。其余节头、部分数据、符号表
+和字符串表仍含十六进制。固定布局来自参考工具链。
+
+用另一种证明写法编译相同命题后，公开模块、检查表、C 与 IR 应相同，私有和
+编辑器两个分片应变化。故意输入错误证明时应当出现类型错误。
+此包面向现代 Windows。Windows 7 x64 请使用单独的跨平台库自测包。

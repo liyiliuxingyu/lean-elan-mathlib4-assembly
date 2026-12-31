@@ -117,12 +117,16 @@ def link_inputs(meta):
     return dict(sorted(names.items()))
 
 
-def text_inputs(meta):
+def text_inputs(meta, *, typed=False):
     """Return source paths and the corresponding flattened output names in linker order."""
-    data = json.loads((HERE / "link-sources.json").read_bytes())
+    body = (HERE / ("link-reloc.json" if typed else "link-sources.json")).read_bytes()
+    if typed:
+        require(digest(body) == "6cf302aa48144ecc36c4ee96ff1f8743df2c25b2c574974e34e8804d3f311167",
+                "unexpected typed library profile")
+    data = json.loads(body)
     rows = data["inputs"]
     required = [k[5:] for k in link_inputs(meta) if k.startswith("Link/")]
-    require(data["schema"] == 1 and list(rows) == required and len(rows) == 32,
+    require(data["schema"] == (2 if typed else 1) and list(rows) == required and len(rows) == 32,
             "wrong assembly input order")
     src, obj, sizes = {}, {}, []
     for key, record in rows.items():
@@ -223,7 +227,9 @@ def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None
     return inventory
 
 
-def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=False, repack=None):
+def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=False, repack=None,
+             typed=False):
+    require(not typed or (from_text and repack is not None), "typed libraries require repack")
     inputs = controls(meta, native, from_text)
     if bootstrap:
         require(native and from_text, "bootstrap requires native linking and assembly inputs")
@@ -240,7 +246,7 @@ def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=Fals
         inputs["bin/lean-pack.exe"] = REPACK_PACKER
         inputs["Modules/ASSEMBLY.json"] = REPACK_CATALOG
     if from_text:
-        sources, binaries, sizes = text_inputs(meta)
+        sources, binaries, sizes = text_inputs(meta, typed=typed)
         inputs = {k: h for k, h in inputs.items() if k not in sources}
     libraries = {k: v for k, v in meta["products"].items() if "/" in k}
     programs = {v + ".exe": meta["products"][v + ".exe"] for v in GROUPS.values()}
@@ -289,7 +295,9 @@ def compile_driver(dest, native=False, from_text=False):
     build_driver(dest, EXE, generate(profile(), native, from_text), native=native, from_text=from_text)
 
 
-def build_driver(dest, exe, tables, *, native, from_text=False, elan=False, objects=None):
+def build_driver(dest, exe, tables, *, native, from_text=False, elan=False, objects=None,
+                 typed=False):
+    require(not typed or (native and from_text and not elan), "typed dependencies on the Lean driver")
     require(not elan or (native and not from_text and exe == "ElanRebuild.exe"), "driver profile")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         w = Path(tmp)
@@ -298,7 +306,7 @@ def build_driver(dest, exe, tables, *, native, from_text=False, elan=False, obje
         (w / "sha256.s").write_bytes(code.encode("utf-8"))
         units = [("hash", "sha256.s"), ("driver", HERE / "rebuild.s")]
         if from_text:
-            units.append(("inputs", HERE / "link-inputs.s"))
+            units.append(("inputs", HERE / ("link-typed.s" if typed else "link-inputs.s")))
         for key, source in units:
             opts = ["--defsym", "LEAN_COFF=1", "-I", HERE] if native and key == "driver" else []
             if from_text and key == "driver":

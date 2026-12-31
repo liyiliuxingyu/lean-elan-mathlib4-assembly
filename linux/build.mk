@@ -296,3 +296,13 @@ $(runtime)/reloc-inflate.o: elan/inflate.s | $(runtime)
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
 $(runtime)/lean-reloc-z: $(runtime)/reloc-z.o $(runtime)/reloc-inflate.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+
+.PHONY: library
+library: $(runtime)/lean-library
+$(runtime)/library.o: linux/lean-reloc.s $(reloc_parts) lean4/library-command.inc windows/link-inputs.s | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym RELOC_LIBRARY=1 -o "$@" "$<"
+$(runtime)/lean-library: $(runtime)/library.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+.PHONY: test-library
+test-library: library
+	python3 -B tests/libraries/check_library.py "$(runtime)/lean-library"

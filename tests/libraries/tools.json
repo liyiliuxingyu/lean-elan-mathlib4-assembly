@@ -1,0 +1,115 @@
+{
+  "Linux": {
+    "objects": {
+      "link-elf": {
+        "object": "b302a54bf31124360747a6f97bad94184b134be92dcbac4ec086231a51dca9e9",
+        "source": "b4f357fa47fc7eeb9c1120f169719d202e37361be99dee09c72dc6486be924d2"
+      },
+      "reloc": {
+        "object": "7b1c0dff401732b5a8fbabe34fc3806d134ebcab6d90efbfae0391b2b4571480",
+        "source": "3685e28a1c136375443efc9e030b606f911622671186ee85c9e102bde681d0d0"
+      },
+      "sha256": {
+        "object": "b65cc973e2cdae61786521c8897f01f46abeafd4360240fa28989fdca82c93fd",
+        "source": "5d0e463e3c4404635a01d315f7ea78c1d360e66b4303c656d3f5ece76ca8c813"
+      },
+      "library": {
+        "object": "0d156e2d4c402710bfe0ab5c0f5b59bdf7e2a2f6c76b7ee0c840f334697cac62",
+        "source": "d9f7dfd9fa22c91cdf803f2dacd54c25289c0fb64dacb18d4dba26f3ce972b25"
+      }
+    },
+    "programs": {
+      "lean-link-elf": {
+        "sha256": "c9dc5dfa305eafe41d53279bf5c776631ac7f945bd3360cc744a83683bc7504b",
+        "units": [
+          "link-elf",
+          "sha256"
+        ]
+      },
+      "lean-reloc": {
+        "sha256": "813c8e1c4cb750d62128a6867960ccddd15e628308025390cca44a7559e8ef1f",
+        "units": [
+          "reloc",
+          "sha256"
+        ]
+      },
+      "lean-library": {
+        "sha256": "248aab959441b866b5f81d044f3cdb53359683127ce0a4e96b12aec2d693ce92",
+        "units": [
+          "library",
+          "sha256"
+        ]
+      }
+    }
+  },
+  "Windows": {
+    "objects": {
+      "link": {
+        "object": "9ccd4ad4857682d534a087eac2ae414d91fe99eac02bb7d1bc6440f577e1242a",
+        "source": "a68975960915aa1fdd4a97c851367371b49ff5f06fc34a51169172937661002c"
+      },
+      "link-elf": {
+        "object": "dc11640642e803e7f99a65cd2aeaa09077719345b0c1418a7c5c1ef374f16823",
+        "source": "0bcfc379e32ee7c4e0a0885bd09cd7a5c85264a1751baa2f7e352a77564621b5"
+      },
+      "reloc": {
+        "object": "9dd11582c6ab69bc7a0c262371a93015ca4a52b5688d959913db54ab941aac1f",
+        "source": "0763e50db423d1f0c166ae6ebfa0eeea991245418062df67b552463af68fbcb0"
+      },
+      "sha256": {
+        "object": "662a1a3295b47f653d58bc15c28fe1f607cf89424e0731fb2530843ab5e25b9d",
+        "source": "06fe35b3a1ffe9856555c71304fab80fca6eb8376c4c5cbe7199e0783a79be19"
+      },
+      "system": {
+        "object": "6f3fb5bc9fc0fed96a92dd56ec58e8a5d643a21825afae7b1912fc863f4ed0e6",
+        "source": "a5994454c69450d903c2ad1532dfbf955720018ad99484e21bf0a026a9815448"
+      },
+      "verify": {
+        "object": "18ba20c291682bc982cf399bf415dd037e69ad8867c54173468e97aeabf1d703",
+        "source": "60107d54b9bf12ef2bc6c08208ae836f6797853e8d2cf15c2fcb741890c40c82"
+      },
+      "library": {
+        "object": "ad0dfdda9c167215fbf28cb586a17a231b689ab699b6bf253b970bce6d1c31b6",
+        "source": "f97af33fc8f2d80fffaea73260713c52847d85b5cc6d1dc965258edf1b48aa18"
+      }
+    },
+    "programs": {
+      "VerifyAssembly.exe": {
+        "sha256": "19217e4527ff67bbf9b86b725e095509a916d19fe5f80f49c1e41ec1d33eb969",
+        "units": [
+          "verify",
+          "sha256"
+        ]
+      },
+      "lean-link-elf.exe": {
+        "sha256": "ebf543412a2bfd5f8b541da94474c566288d99dff02e38dcf804925500e16f6c",
+        "units": [
+          "system",
+          "link-elf",
+          "sha256"
+        ]
+      },
+      "lean-link.exe": {
+        "sha256": "9f87b11c083f844dc89e8a5644c80dff1060505c0a0a1c629749165f2d134110",
+        "units": [
+          "link",
+          "sha256"
+        ]
+      },
+      "lean-reloc.exe": {
+        "sha256": "9acf49d6da7e40ca9631851bfbcadec983e7964ce12580e4a4f5e8459bc9b3fa",
+        "units": [
+          "reloc",
+          "sha256"
+        ]
+      },
+      "lean-library.exe": {
+        "sha256": "63d4a013f519bd498525a138649e56a9aaf58e817fae167c6f6d523af60396db",
+        "units": [
+          "library",
+          "sha256"
+        ]
+      }
+    }
+  }
+}

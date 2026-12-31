@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 149 阶段的[符号表汇编与自测](SYMBOL.md)使用 `make -C linux test-symbol`。完整样例包在可执行目录里运行 `sh Linux.sh`，检查两代 lean-symbol、24 份对象和两个实际调用结果。
+
 第 148 阶段增加[链接库组装与自测](../windows/LIBRARY.md)。运行 `make -C linux test-library` 生成 lean-library。独立包内以 `sh Linux.sh` 组装三个本机工具和 32 份 Windows AMD64 链接输入。
 
 第 147 阶段增加[含重定位记录的建库与压缩节检查](../tools/REPACK.md)。使用 `make -C linux -j2 test-repack test-reloc-z`。小包运行 `sh Linux.sh`。完整包运行 `sh Full.sh` 链接七个 Linux 程序。提供匹配的 musl 根目录后，运行 [Smoke.sh](../tests/repack/Smoke.sh) 检查新程序和证明。

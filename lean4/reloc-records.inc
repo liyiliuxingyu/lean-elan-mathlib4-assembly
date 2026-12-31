@@ -74,6 +74,10 @@ rt_elf:
     lea rdi,[rip+rt_fields]
     rep stosb
     mov r12,[rip+im_in]
+    .ifdef SYMBOL_TEXT
+    call .Lsy_index
+    xor eax,eax
+    .endif
     cmp dword ptr [rip+im_type],IM_ELF
     je .Lrt_elf
     # Mark each primary COFF symbol. Reject references to auxiliary slots.
@@ -216,6 +220,9 @@ rt_elf:
     lea rbp,[rip+rt_map]
     add rbp,rbx
     cmp byte ptr [rbp],2
+    .ifdef SYMBOL_TEXT
+    ja .Lsy_emit
+    .endif
     je .Lrt_count
     im_put rt_rel
     movzx eax,word ptr [rbp+1]

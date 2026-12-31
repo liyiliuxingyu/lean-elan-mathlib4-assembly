@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十八阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 149 阶段 · 符号表怎样改变调用目标
+
+[汇编和自测说明](linux/SYMBOL.md) · [验收记录](tests/symbols/results.json) · [对调符号的脚本](tools/symbol_demo.py)
+
+`lean-symbol` 在 x86-64 汇编中读写 COFF 和 ELF 的主符号、节辅助记录、弱引用与文件名。Windows 上逐个导出并回装 29,004 个普通目标文件，全部与原件逐字节一致。另一个检查器从二进制独立核对了 6,565,988 个主符号和 2,363,790 个辅助槽，并与先前的 .reloc64 清单对照指令和重定位。
+
+从 Mathlib.Data.Bool.Basic 提取的两段函数体保持不变。只交换两处符号名称偏移，链接后的调用目标就从三元异或变成了进位。Windows 和 Linux 分别执行了两种版本，八个输入的结果掩码均从 150 变成 232。解压本地 LeanAsm-Symbols-Full.zip，打开 Index.html 检查变化，或在 Windows 运行 Win7-Test.cmd，在 Linux 运行 sh Linux.sh。Windows 7 SP1 x64 仍待实机运行。
 
 ## 第 148 阶段 · Windows 链接库与启动对象
 

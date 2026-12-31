@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百四十八阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百四十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 149 阶段的复验
+
+1. 按[双平台说明](linux/SYMBOL.md)与[验收表](tests/symbols/results.json)核对 LeanAsm-Symbols-Full.zip。先运行 Win7-Test.cmd，再在 Linux x86-64 运行 sh Linux.sh。保留原有结果。Win7 SP1 x64 只有静态检查结果。
+2. 在 Index.html 里切换系统、符号定义和三个布尔输入。将新输出与 expected.json 核对，确认函数目标文件恰有两个字节变化，调用者和函数体未变，掩码为 150 和 232。
+3. 下一步保留 .typed64，另行表示文件头、节表、字符串表和非执行数据。以 29,004 个普通对象为基线继续跨系统逐项比较。10,371 个短导入成员沿用第 148 阶段专用指令。
 
 ## 第 148 阶段的复验
 

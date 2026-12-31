@@ -12,6 +12,13 @@
 .section .rodata
 .endif
 rt_help:
+.ifdef SYMBOL_TEXT
+    .ascii "Usage: lean-symbol dump INPUT.o NEW.s\n"
+    .ascii "       lean-symbol build INPUT.s NEW.o\n"
+    .ascii "       lean-symbol check INPUT.o INPUT.s\n"
+    .ascii "Trusted x86-64 COFF/ELF to .typed64 symbols, auxiliaries and relocations.\n"
+    .asciz "Byte-for-byte validation before creating a new output file.\n"
+.else
 .ifdef RELOC_LIBRARY
     .ascii "Usage: lean-library archive SIZE8 SHA256 INPUT.s NEW.a\n"
     .ascii "       lean-library dump INPUT.o NEW.s\n"
@@ -34,17 +41,27 @@ rt_help:
     .asciz "dump and build verify both directions before creating a file.\n"
 .endif
 .endif
+.endif
 rt_helpopt: .asciz "--help"
 rt_dumpopt: .asciz "dump"
 rt_buildopt:.asciz "build"
 rt_checkopt:.asciz "check"
+.ifdef SYMBOL_TEXT
+rt_ok:      .asciz "PASS - verified the complete object, symbols and relocations.\n"
+rt_fault:   .asciz "Unsupported object, symbol, auxiliary, relocation or instruction, or noncanonical source.\n"
+.else
 rt_ok:      .asciz "PASS - verified the complete object and its relocation listing.\n"
 rt_fault:   .asciz "Unsupported layout, instruction or relocation, or noncanonical source.\n"
+.endif
 rt_diff:    .asciz "Whole-file comparison failed.\n"
+.ifdef SYMBOL_TEXT
+rt_readerr: .asciz "Cannot read file or size exceeded (32 MiB object, 96 MiB listing).\n"
+.else
 .ifdef RELOC_LIBRARY
 rt_readerr: .asciz "Cannot read file or size exceeded (32 MiB object, 96 MiB listing, 128 MiB library).\n"
 .else
 rt_readerr: .asciz "Cannot read file or size exceeded (16 MiB object, 96 MiB listing).\n"
+.endif
 .endif
 rt_large:   .asciz "Unsupported size or insufficient memory.\n"
 rt_exists:  .asciz "Cannot write output. Supply a new name.\n"
@@ -64,6 +81,9 @@ lean_asm_error_line: .skip 4
 .equ PACK_FIXED,1                       # share the existing layout instance
 .include "lean4/image-build.inc"
 .include "lean4/reloc-records.inc"
+.ifdef SYMBOL_TEXT
+.include "lean4/symbol-records.inc"
+.endif
 .include "linux/pie-io.inc"
 .ifdef RELOC_LIBRARY
 .include "windows/link-inputs.s"

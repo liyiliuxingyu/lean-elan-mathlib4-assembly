@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>只改两个符号偏移会怎样 · LeanAsm 149</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;--muted:#4e6368;--teal:#006555;--dark:#133638;--paper:#f4f6f3;--line:#d7e0dc;--bright:#ffdb8f;--accent:#904410;background:var(--paper);color:#152e35}
+body{margin:0}
+header,main,footer{max-width:1140px;margin:auto;padding:0 clamp(14px,3.8vw,44px)}
+header{padding-top:27px}
+nav,.line,.controls,.seg,.buttons,.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav,.line,.controls{justify-content:space-between}
+nav{font:600 13px Consolas,monospace;letter-spacing:.06em;color:var(--teal)}
+nav b{background:var(--dark);padding:6px 10px;color:#fff}
+h1{margin:12px 0 5px;font-size:clamp(26px,4vw,39px);line-height:1.28}
+h2{font-size:19px;margin:0 0 9px}
+p{color:var(--muted);font-size:14px;margin:6px 0}
+strong{color:var(--dark)}
+button,a,file,input{font:inherit}
+button,.button{line-height:1.35;cursor:pointer;padding:9px 13px;border-radius:7px;border:1px solid #b9cdc6;color:#163c39;background:white;font-size:14px}
+button:hover,.button:hover{border-color:var(--teal);box-shadow:0 0 0 1px #00655550}
+button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
+:focus-visible{outline:3px solid #dc932a;outline-offset:2px}
+.controls{margin:18px 0 14px}
+.seg{gap:6px;background:#e5ebe8;border-radius:10px;padding:5px}
+.seg button{border:1px solid transparent;font-weight:600}
+.flow{padding:20px 24px;border-radius:15px;background:var(--dark);color:#e5f8ef;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:14px;overflow-wrap:anywhere}
+.flow span{display:block;font-size:13px;color:#c0d7d2}
+.flow strong{display:block;color:#fff;font:600 clamp(19px,2.2vw,25px)/1.4 Consolas,monospace;margin:4px 0}
+.flow .arrow{font-size:23px;color:#86c6b7}
+.flow strong.warm{color:var(--bright)}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:15px;margin:15px 0}
+section,details{border:1px solid var(--line);border-radius:13px;padding:clamp(13px,2.2vw,22px);background:white;min-width:0}
+section+section,details+details{margin-top:14px}
+.stack{min-width:0}
+small,.muted{color:var(--muted);font-size:13px}
+code,pre,.mono,td{font-family:Consolas,"Cascadia Mono",monospace;overflow-wrap:anywhere}
+pre{font-size:13px;line-height:1.62;background:#f2f6f4;border-radius:8px;padding:12px;white-space:pre-wrap;tab-size:3;margin:11px 0;color:#143e3c}
+code{font-size:14px}
+mark{background:#ffe1aa;color:#683204;font-weight:700;border-radius:3px}
+.idx{font-weight:700;font-size:12px;color:var(--teal);margin-right:.8em;vertical-align:2px}
+table{border-collapse:collapse;width:100%;font-size:14px;table-layout:fixed;text-align:center}
+th,td{padding:5px 1px;border-bottom:1px solid #edf0ee}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td{font-size:15px}
+th:last-child,td:last-child{background:#eff8f4;color:#075b49;font-weight:600}
+tr.selected td{background:#fff0d4;color:#633408}
+tr.selected td:last-child{background:#fbd28b;color:#4d2600}
+td button{display:block;width:100%;background:none;border:1px solid transparent;padding:3px 0;border-radius:4px;color:var(--teal);font-size:14px}
+td button[aria-pressed=true]{background:#78430e;border-color:#78430e}
+#changes th:first-child,#changes td:first-child{width:35%}
+#changes td{padding:9px 2px}
+#changes td:last-child{border-radius:3px}
+.badge{background:#e7f2eb;color:var(--teal);font-size:13px;padding:3px 8px;border-radius:6px}
+.result{margin:14px 0 6px;border-left:3px solid #14745f;padding:8px 12px;background:#f0f7f4;font-size:14px;color:#145647;overflow-wrap:anywhere}
+#choice{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 12px}
+#choice button{min-width:56px}
+summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--teal)}
+.buttons{margin:15px 0 6px;gap:7px}
+a{color:var(--teal);text-underline-offset:4px}
+a.button{text-decoration:none;font-size:13px}
+footer{padding-top:14px;padding-bottom:35px}
+input{max-width:100%;padding:6px 0;font-size:14px}
+#hashes{max-height:300px;overflow-y:auto}
+[role=status]{color:var(--teal);font-weight:600}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:9px;padding:15px 18px}.flow strong{margin:1px 0}.flow .arrow{display:none}.flow div+div{border-top:1px solid #35605c;padding-top:9px}.seg{gap:4px}.seg button{padding:8px 11px}.controls{gap:7px}.grid,section+section,details+details{margin-top:11px}header{padding-top:17px}pre{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+<nav><div><b>LeanAsm</b> &nbsp; 149 / x86-64</div>Mathlib.Data.Bool.Basic</nav>
+<h1>只改两个符号偏移会怎样？</h1>
+<p>切换符号名，观察同一条 <code>call</code> 怎样从求和位转向求进位。下列字节取自实际组装和链接的文件，两个平台各运行了 8 组布尔输入。</p>
+</header>
+<main>
+<div class="controls">
+<div class="seg" role="group" aria-label="目标平台"><button id="win">Windows · COFF</button><button id="lin">Linux · ELF</button></div>
+<div class="seg" role="group" aria-label="选择符号表"><button id="normal">原始符号表</button><button id="swap">交换符号名</button></div>
+</div>
+<div class="flow" aria-live="polite">
+<div><span>调用方保持不变</span><strong>call Bool.xor3</strong><span>E8 00 00 00 00</span></div>
+<span class="arrow" aria-hidden="true">→</span>
+<div><span>链接后实际调用</span><strong id="target" class="warm"></strong><span class="mono" id="call"></span></div>
+<span class="arrow" aria-hidden="true">→</span>
+<div><span>程序退出码 · 八组结果</span><strong id="mask"></strong><span class="mono" id="bits"></span></div>
+</div>
+<div class="grid">
+<div class="stack">
+<section>
+<div class="line"><h2><span class="idx">01</span>定义在哪个位置</h2><span class="badge" id="profile"></span></div>
+<p>两个函数体仍在原位。下表的每个偏移都指向字符串表中的名字。交换后，名字所对应的函数体就变了。</p>
+<table id="changes"><thead><tr><th>文件内位置</th><th>原始字节</th><th>当前字节</th></tr></thead><tbody></tbody></table>
+<pre id="rows"></pre>
+<p id="explain"></p>
+</section>
+<section>
+<h2><span class="idx">02</span>链接器把地址填到哪里</h2>
+<p>调用方 <code>Main.o</code> 中的原始指令和重定位表始终引用同一个符号。</p>
+<pre id="main"></pre>
+<p>链接后，处理器从下一条指令的位置加上四字节有符号位移，得到目标位置。这里两者位于相同映射区间，可直接对照文件偏移。</p>
+<pre id="formula"></pre>
+<p id="delta"></p>
+</section>
+</div>
+<div class="stack">
+<section>
+<h2><span class="idx">03</span>八组输入得到什么</h2>
+<p>切换任意一位，或点表中的行号。三位依次代表两个加数和低位传来的进位。</p>
+<div id="choice" role="group" aria-label="输入位"><button id="a"></button><button id="b"></button><button id="c"></button></div>
+<table id="truth"><thead><tr><th>编号</th><th>A</th><th>B</th><th>C</th><th>和位</th><th>进位</th><th>返回</th></tr></thead><tbody></tbody></table>
+<div id="result" role="status" class="result"></div>
+<p>第 0 行写入最低位，第 7 行写入最高位。把所有返回值按这个顺序放入一个字节，得到上方的退出码。</p>
+</section>
+<section>
+<h2><span class="idx">04</span>核对实际文件</h2>
+<p>从 <code>LeanAsm-Symbols</code> 目录或自测结果中选取 Main、Basic、Original 或 Swapped 的 <code>.o</code>、<code>.s</code> 或示例程序。浏览器只在本地计算 SHA-256。</p>
+<input id="verify" type="file" aria-label="选择要比对的文件">
+<p id="message" role="status"></p>
+</section>
+</div>
+</div>
+<details>
+<summary>查看两个函数的机器码和汇编源文件</summary>
+<p>函数体取自用 C 编译的 <code>Mathlib.Data.Bool.Basic</code> 目标文件。小实验保留其中两个函数的指令。下载的汇编使用 LeanAsm 的 <code>.typed64</code> 格式，可用包中重建的 <code>lean-symbol</code> 组装。</p>
+<pre id="functions"></pre><div id="exports" class="buttons"></div>
+<p>完整自测请解压 LeanAsm-Symbols.zip，Windows 双击 Win7-Test.cmd，Linux 运行 <code>sh Linux.sh</code>。使用和转发示例时请保留包中的许可证。</p>
+</details>
+<details>
+<summary>核对 SHA-256 和链接后的字节变化</summary>
+<p>两个字节的差异只发生在被调用方的目标文件中。最终程序中，两条取地址指令和一条调用指令的位移随之改变。Windows 的 PE 校验和也随之改变。</p>
+<pre id="hashes"></pre>
+</details>
+</main>
+<footer><p>本页离线展示固定版本的实验结果。交换符号只用于观察链接行为。用编译器生成汇编和从已有目标文件恢复汇编的步骤不同，后者还需要恢复符号、重定位、数据与布局。</p></footer>
+<script id="data" type="application/json">@@RECORD@@</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id),write=(id,s)=>$(id).textContent=s;
+const press=(id,value)=>$(id).setAttribute('aria-pressed',String(value));
+const hx=(x,n=2)=>x.toString(16).toUpperCase().padStart(n,'0'),at=x=>'0x'+hx(x,4);
+const groups=s=>s.toUpperCase().match(/../g).join(' '),linkUrls=[];
+let platform='Windows',version='Original',choice=3;
+function cell(tr,t){const el=document.createElement('td');el.textContent=t;tr.append(el);return el}
+function toggle(i){choice=i;truth()}
+function truth(){
+ const mask=data[platform].apps[version].mask;
+ const body=$('truth').tBodies[0];body.replaceChildren();
+ for(const [i,k] of ['a','b','c'].entries()){
+  const bit=choice>>(2-i)&1;
+  write(k,k.toUpperCase()+' = '+bit);press(k,!!bit);$(k).onclick=()=>toggle(choice^(4>>i));
+ }
+ for(let i=0;i<8;i++){
+  const tr=body.insertRow(),v=[i>>2,i>>1&1,i&1],sum=v[0]+v[1]+v[2];
+  const b=document.createElement('button');b.textContent=i;b.setAttribute('aria-label','选择第 '+i+' 行');
+  b.setAttribute('aria-pressed',String(i===choice));b.onclick=()=>{toggle(i);body.rows[i].querySelector('button').focus({preventScroll:true})};
+  cell(tr,'').append(b);
+  const result=mask>>i&1;
+  for(const n of [...v,sum%2,sum>>1,result])cell(tr,n);
+  if(i===choice){tr.className='selected';write('result',v.join(' + ')+' = '+sum+'，和位为 '+sum%2+'，进位为 '+(sum>>1)+'。当前返回 '+result+'。')}
+ }
+}
+function view(){
+ const win=platform==='Windows',flip=version==='Swapped';
+ press('win',win);press('lin',!win);press('swap',flip);press('normal',!flip);
+ const d=data[platform],app=d.apps[version];
+ write('target',flip?'Bool.carry · 进位':'Bool.xor3 · 和位');
+ write('call',groups(app.bytes));write('mask',app.mask+'  /  0x'+hx(app.mask));
+ write('bits',app.mask.toString(2).padStart(8,'0')+'  ·  bit 7 → 0');
+ write('profile',win?'.coffsym':'.elfsym');
+ const table=$('changes').tBodies[0];table.replaceChildren();
+ for(const [offset,first,other] of d.edits){
+  const tr=table.insertRow();
+  cell(tr,at(offset));cell(tr,hx(first));cell(tr,hx(flip?other:first));
+ }
+ const rows=$('rows');rows.replaceChildren();
+ const lines=d.listings[version].split('\n').filter(s=>s.includes('lp_mathlib_Bool_')&&s.includes('sym '));
+ lines.forEach((l,i)=>{
+  const token=l.split('\t# ')[0].split(' ')[win?7:2],name=l.split('\t# ')[1];
+  const mark=document.createElement('mark');mark.textContent=token;
+  rows.append('函数体 +'+at(i?38:0)+'  ',mark,'  '+name+(i?'':'\n'));
+ });
+ write('explain',(win?'COFF 用 @ 标明长名称的字节偏移。':'ELF 的 st_name 存放名称的字节偏移。')+'两处都是四字节小端数，只有最低字节不同。函数入口相距 38 字节。');
+ write('main',d.caller.join('\n'));
+ write('formula',at(app.call)+' + 5 + '+(app.target-app.call-5)+' = '+at(app.target)+'\n'+groups(app.bytes)+'   →   '+at(app.target));
+ write('delta','调用指令仍位于 '+at(app.call)+'。当前目标对应 '+(flip?'第二个':'第一个')+'函数体。');
+ write('functions',Object.values(d.functions).map(v=>v.symbol+'  ·  Basic.o '+at(v.offset)+'\n'+groups(v.code)).join('\n\n'));
+ for(const u of linkUrls)URL.revokeObjectURL(u);linkUrls.length=0;
+ const dest=$('exports');dest.replaceChildren();
+ for(const k of ['Main','Original','Swapped','Basic']){
+  const a=document.createElement('a'),v=URL.createObjectURL(new Blob([d.listings[k]],{type:'text/plain'}));
+  linkUrls.push(v);a.href=v;a.className='button';a.download=platform+'-'+k+'.s';a.textContent=k+'.s';dest.append(a);
+ }
+ const rowsHash=d.linked.map(([i,v,w])=>at(i)+'   '+hx(v)+' → '+hx(w)).join('\n');
+ write('hashes',rowsHash+'\n\n'+Object.entries(d.files).map(([k,v])=>k+'.o  '+v.object+'\n'+k+'.s  '+v.source).join('\n')+'\n'+Object.entries(d.apps).map(([k,v])=>k+'    '+v.exe).join('\n'));
+ truth();
+}
+$('win').onclick=()=>{platform='Windows';view()};$('lin').onclick=()=>{platform='Linux';view()};
+$('normal').onclick=()=>{version='Original';view()};$('swap').onclick=()=>{version='Swapped';view()};
+$('verify').onchange=async()=>{
+ const f=$('verify').files[0];if(!f)return;
+ if(f.size>1048576){write('message','文件超过 1 MiB，大小与本实验中的示例不符。');return}
+ try{
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),b=>hx(b).toLowerCase()).join('');
+  if(f!==$('verify').files[0])return;
+  let hit='';
+  for(const [os,d] of Object.entries(data)){
+   for(const [k,v] of Object.entries(d.files)){
+    if(hash===v.source)hit=os+' / '+k+'.s';
+    if(hash===v.object)hit=os+' / '+k+'.o';
+   }
+   for(const [k,v] of Object.entries(d.apps))if(hash===v.exe)hit=os+' / '+k+(os==='Windows'?'.exe':'');
+  }
+  write('message',hit?'完全匹配 '+hit:'与本实验的文件摘要均不相同。');
+ }catch(e){write('message','浏览器无法计算摘要。可展开下方的 SHA-256 表手动核对。')}
+};
+view();
+</script>
+</body>
+</html>

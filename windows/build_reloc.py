@@ -18,11 +18,12 @@ def gnu_link(folder, prefix, output, *units):
     audit.inspect(output.read_bytes())
 
 
-def build(folder, prefix, tools, compressed=False, library=False):
+def build(folder, prefix, tools, compressed=False, library=False, symbol=False):
     folder.mkdir(parents=True)
     units = {}
-    require(not (compressed and library), "select one object profile")
-    stem = "library" if library else "reloc-z" if compressed else "reloc"
+    require(sum((compressed, library, symbol)) <= 1, "select one object profile")
+    compressed = compressed or symbol
+    stem = "symbol" if symbol else "library" if library else "reloc-z" if compressed else "reloc"
     app = "lean-" + stem + ".exe"
     inputs = [(stem, ROOT/"linux/lean-reloc.s")]
     if compressed:
@@ -30,6 +31,8 @@ def build(folder, prefix, tools, compressed=False, library=False):
     inputs.append(("sha256", ROOT/"mathlib4/sha256.s"))
     for k, file in inputs:
         extra = ["--defsym", "RELOC_Z=1"] if compressed and k == stem else []
+        if symbol and k == stem:
+            extra += ["--defsym", "SYMBOL_TEXT=1"]
         if library and k == stem:
             extra = ["--defsym", "RELOC_LIBRARY=1"]
         if k in ("sha256", "inflate"):
@@ -80,5 +83,6 @@ if __name__ == "__main__":
     p.add_argument("--tools", type=Path, help="optional Stage 141 Windows seed folder")
     p.add_argument("--compressed", action="store_true", help="build lean-reloc-z with Elan inflate")
     p.add_argument("--library", action="store_true", help="build lean-library with COFF archives")
+    p.add_argument("--symbol", action="store_true", help="build lean-symbol with typed symbol records")
     a = p.parse_args()
-    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.compressed, a.library)
+    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.compressed, a.library, a.symbol)

@@ -4,10 +4,14 @@
 # Executable spans are derived from the actual section headers on both paths.
 # This is a reader for the pinned compiler outputs, not a general linker.
 .intel_syntax noprefix
+.ifdef SYMBOL_TEXT
+.equ IM_MAX,33554432
+.else
 .ifdef RELOC_LIBRARY
 .equ IM_MAX,33554432                 # includes the ICU data member
 .else
 .equ IM_MAX,16777216
+.endif
 .endif
 .equ IM_NSEC,32767
 .equ IM_COFF,1
@@ -502,6 +506,10 @@ im_used:    .skip IM_MAX
     mov [r15+IS_LENGTH],ecx
     jmp .Lim_elf_next
 .Lim_symtab:
+    .ifdef SYMBOL_TEXT
+    mov eax,[r13+44]
+    mov [rip+sy_local],eax
+    .endif
     cmp qword ptr [rip+im_sym],0
     jne .Lim_bad
     .ifdef SCALAR_ELF

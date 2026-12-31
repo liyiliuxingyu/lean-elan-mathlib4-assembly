@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 149 阶段的[符号回装工具](../linux/SYMBOL.md)用 `python -B windows/build_reloc.py --symbol --out symbol-win` 构建。完整样例包运行 [Win7-Test.cmd](../tests/symbols/Win7-Test.cmd)，从两个初始工具生成五个 Windows 程序和三个 Linux 程序，再链接四个调用示例。本机只执行 Windows 示例。
+
 第 148 阶段增加[链接库组装与自测](../windows/LIBRARY.md)。运行 `python -B windows/build_reloc.py --library --out library-win` 生成 lean-library.exe。在小包运行 Win7-Test.cmd。完整包执行 Build.cmd，复验两代工具及 204 个参考结果。
 
 第 147 阶段的[两程序自举](../tools/REPACK.md)从 lean-reloc.exe 和 lean-link.exe 生成 9 个工具，再生成 Lean、Lake 和 Elan。完整包在现代 Windows x64 上运行 Build.cmd。Windows 7 x64 可用单独的小包执行 [Win7-Test.cmd](../tests/repack/Win7-Test.cmd)。七个 Windows 工具通过静态兼容检查，仍需目标系统运行。另有 Full.cmd 在 Windows 上从汇编链接 Linux 程序。

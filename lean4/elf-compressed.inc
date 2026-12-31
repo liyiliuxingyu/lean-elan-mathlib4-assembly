@@ -58,7 +58,11 @@ elan_inflate_reserve:
     mov [r15],eax
     mov [r15+4],edx
     add rax,rdx
+    .ifdef SYMBOL_TEXT
+    cmp rax,IM_MAX+16777216
+    .else
     cmp rax,2*IM_MAX
+    .endif
     ja .Lim_bad
     mov [rip+rz_used],rax
     lea rdi,[rip+rt_fields]

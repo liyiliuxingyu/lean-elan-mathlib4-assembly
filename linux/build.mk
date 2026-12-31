@@ -306,3 +306,13 @@ $(runtime)/lean-library: $(runtime)/library.o $(runtime)/pack-sha256.o
 .PHONY: test-library
 test-library: library
 	python3 -B tests/libraries/check_library.py "$(runtime)/lean-library"
+
+.PHONY: symbol
+symbol: $(runtime)/lean-symbol
+$(runtime)/symbol.o: linux/lean-reloc.s $(reloc_parts) lean4/elf-compressed.inc lean4/symbol-records.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym RELOC_Z=1 --defsym SYMBOL_TEXT=1 -o "$@" "$<"
+$(runtime)/lean-symbol: $(runtime)/symbol.o $(runtime)/reloc-inflate.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+.PHONY: test-symbol
+test-symbol: symbol
+	python3 -B tests/symbols/check_symbols.py "$(runtime)/lean-symbol"

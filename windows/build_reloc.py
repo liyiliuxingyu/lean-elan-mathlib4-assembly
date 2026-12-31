@@ -18,24 +18,30 @@ def gnu_link(folder, prefix, output, *units):
     audit.inspect(output.read_bytes())
 
 
-def build(folder, prefix, tools):
+def build(folder, prefix, tools, compressed=False):
     folder.mkdir(parents=True)
     units = {}
-    inputs = [("reloc", ROOT/"linux/lean-reloc.s"), ("sha256", ROOT/"mathlib4/sha256.s")]
+    stem = "reloc-z" if compressed else "reloc"
+    app = "lean-" + stem + ".exe"
+    inputs = [(stem, ROOT/"linux/lean-reloc.s")]
+    if compressed:
+        inputs.append(("inflate", ROOT/"elan/inflate.s"))
+    inputs.append(("sha256", ROOT/"mathlib4/sha256.s"))
     for k, file in inputs:
-        if k == "sha256":
+        extra = ["--defsym", "RELOC_Z=1"] if compressed and k == stem else []
+        if k in ("sha256", "inflate"):
             text = ("\n".join(coff(file))+"\n").encode()
             file = folder/(k+".s")
             file.write_bytes(text)
         obj = folder/(k+".o")
-        run(prefix+"as", "--64", "--defsym", "WIN64=1", "-I", ROOT/"mathlib4",
+        run(prefix+"as", "--64", "--defsym", "WIN64=1", *extra, "-I", ROOT/"mathlib4",
             "-I", ROOT/"windows", "-I", ROOT, "-I", folder, "-o", obj, file, cwd=ROOT)
         units[k] = obj
-    programs = {"lean-reloc.exe": ["reloc", "sha256"]}
+    programs = {app: list(units)}
     for name, keys in programs.items():
         gnu_link(folder, prefix, folder/name, *(units[k] for k in keys))
     if not tools:
-        print("PASS lean-reloc.exe", digest(folder/"lean-reloc.exe"))
+        print("PASS", app, digest(folder/app))
         return
     reader = tools/"lean-object-elf.exe"
     assembler = tools/"lean-assemble-elf.exe"
@@ -69,5 +75,6 @@ if __name__ == "__main__":
     p.add_argument("--out", required=True, type=Path, help="new folder")
     p.add_argument("--prefix", default="")
     p.add_argument("--tools", type=Path, help="optional Stage 141 Windows seed folder")
+    p.add_argument("--compressed", action="store_true", help="build lean-reloc-z with Elan inflate")
     a = p.parse_args()
-    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None)
+    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.compressed)

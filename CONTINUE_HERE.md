@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百四十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百四十七阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 147 阶段的复验
+
+1. 先按[双平台说明](tools/REPACK.md)检查 Windows 小包与 Linux 小包，确认两个目录的 28 个模块、三个压缩节启动对象、两次导出的清单。完整 Windows 包核对两代工具、25 个 Lean 结果和 179 个 Elan 结果。两份程序使用了不同的证明项，公开模块、C、IR 与检查表一致，私有和编辑器分片发生变化。
+2. 完整 Linux 包从两个宿主重复生成七个程序，按[验收表](tests/repack/results.json)逐一校验。在有匹配动态库的环境中再用 Smoke.sh 检查 Lean、Lake 和 Everything。Windows 7 x64 仍待在独立目标系统运行。
+3. 下一步检查 [32 个 Windows 链接输入](windows/LINK-SOURCES.md)。把归档内的代码和数据对象也接入 .reloc64，保留短导入对象，检查大于普通上限的 ICU 单元。用原有 32 份输入和九个程序作完整对照，保留旧版工具和清单。
 
 ## 第 146 阶段的复验
 

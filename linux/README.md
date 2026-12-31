@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 147 阶段增加[含重定位记录的建库与压缩节检查](../tools/REPACK.md)。使用 `make -C linux -j2 test-repack test-reloc-z`。小包运行 `sh Linux.sh`。完整包运行 `sh Full.sh` 链接七个 Linux 程序。提供匹配的 musl 根目录后，运行 [Smoke.sh](../tests/repack/Smoke.sh) 检查新程序和证明。
+
 第 146 阶段增加[重定位表的汇编导出和回装](RELOC.md)。在仓库根目录运行 `make -C linux test-reloc`，生成 build/lean4/lean-reloc。独立包内运行 `sh Linux.sh`，重建工具与模块，核对两套调用方并执行 Linux 的求和位、进位程序。
 
 第 145 阶段增加[按名称提取函数](SLICE.md)，运行 `make -C linux test-slice` 构建并测试。离线包运行 `sh Linux.sh` 验证 18 个原始目标和五个 Linux 程序。可用 `sh From-C.sh` 另行检查 GNU GCC 与 as 生成的两种输出。

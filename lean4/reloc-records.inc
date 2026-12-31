@@ -5,6 +5,10 @@
 .balign 16
 rt_map:    .skip IM_MAX
 rt_fields: .skip IM_MAX
+.ifdef RELOC_Z
+    .skip IM_MAX
+.include "lean4/elf-compressed.inc"
+.endif
 .ifdef WIN64
 .section .rdata,"dr"
 .else
@@ -116,6 +120,9 @@ rt_elf:
     ret
 
 .Lrt_elf:
+    .ifdef RELOC_Z
+    call .Lrz_prepare
+    .endif
     mov r13,[rip+im_table]
     mov r14d,1
     mov ebx,24
@@ -138,6 +145,14 @@ rt_elf:
     je .Lim_bad
     mov r10d,[rax+24]
     mov r11d,[rax+32]
+    .ifdef RELOC_Z
+    lea rdx,[rip+rz_sections]
+    cmp dword ptr [rdx+r9*8],0
+    je 1f
+    mov r10d,[rdx+r9*8]
+    mov r11d,[rdx+r9*8+4]
+1:
+    .endif
     mov edi,[r13+24]
     call .Lrt_entries
     jmp .Lrt_elf_row

@@ -1,0 +1,30 @@
+用两个汇编程序重建 Lean、Lake 与 Elan
+
+在现代 Windows x64 上解压到短的本地可写路径，例如 G:\LeanAsm147。先从可信处核对压缩包的
+SHA-256。解压后建议再留 22 GB 空间，机器需有足够可用内存。无需安装 Lean、Python、编译器
+或访问网络。保留整个目录的结构，双击 Build.cmd。每次运行都会另建一个 Boot-数字-数字 文件夹。
+
+Build.cmd --tools 从 44 份目标文件汇编重建 9 个工具。再用新工具重复并比较两轮结果。
+Build.cmd --check 还会检查 Lean 和 Elan 输入，回装时不输出这些上游程序。
+Build.cmd --batch 执行完整流程并用退出状态报告结果，适合命令行。
+
+打开生成目录下的 Build.log 查看进展。完整流程结束时 MATCH.txt 应有四行 PASS。
+Windows 上的完整程序使用现代系统版本。Windows 7 x64 请使用独立的小型自测包。
+
+两个起始程序在 Seeds 目录。lean-reloc.exe 从 .reloc64 生成对象并重新导出供逐字节比较。
+lean-link.exe 按预期摘要链接。新生成的 VerifyAssembly.exe 对每个 .o 重算 SHA-256。
+两轮生成的 lean-pack.exe 都对应同版的 lean-repack.exe。目录中的旧版说明描述原始分发包，
+在这里请从顶层 Build.cmd 运行。运行时及 Elan 的 Reference 目录只保存转换前的清单。
+
+汇编源共 13,155 份。其中 44 份工具、12,120 个模块、174 份运行支持、785 份 Elan 输入使用
+.reloc64。余下 32 份 Windows 链接依赖为现有的 .library 文本。可以直接打开
+Inputs\Lean-Rebuild\Modules\src\Mathlib.Data.Bool.Basic.s 查看完整目标的指令和重定位。
+在 Boot-* 目录中，用实际运行结果替换 Run-XXX，即可重新导出模块库并核对。
+
+Second\bin\lean-pack.exe --export Lean\Run-XXX\Native Again
+Second\bin\lean-pack.exe --check Again
+fc.exe /b Again\ASSEMBLY.json Lean\Modules\ASSEMBLY.json
+
+完整自测会检查生成的 9 个 Lean 相关程序和 Elan 4.2.4，运行 Lean、Lake、Elan 版本测试。
+还会编译新的 Lean 示例，对照 C 与 IR，并拒绝错误证明。程序依赖固定版本的库和链接布局。
+汇编包复现这些已知输入，不能代替任意版本上游的手写编译器或证明内核。许可随输入附带。

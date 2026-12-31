@@ -1,13 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 # Convert this project's uncompressed, ordinary GNU archives back into
-# complete .image64 sources. Manifest the bytes just rendered. A fresh
+# complete fixed-layout sources. Manifest the bytes just rendered. A fresh
 # directory is never reused. ASSEMBLY.json is the last file to be created.
 .ifdef LEANASM_COFF
 .section .rdata,"dr"
 .else
 .section .rodata
 .endif
+.ifdef RELOC_TEXT
+fx_tag:      .ascii "{\n  \"format\": \"LeanAsm.reloc64.v1\",\n  \"native\": \""
+.else
 fx_tag:      .ascii "{\n  \"format\": \"LeanAsm.image64.v1\",\n  \"native\": \""
+.endif
 .equ FX_TAG_BYTES,.-fx_tag
 fx_begin:    .ascii "\",\n  \"files\": {\n"
 .equ FX_BEGIN_BYTES,.-fx_begin
@@ -15,7 +19,11 @@ fx_end:      .ascii "\n  }\n}\n"
 .equ FX_END_BYTES,.-fx_end
 fx_src:      .asciz "src"
 fx_bad:      .asciz "Invalid indexed archive or unexpected member order.\n"
+.ifdef RELOC_TEXT
+fx_success:  .asciz "Saved and reassembled all .reloc64 sources. Use --check to verify the archive index.\n"
+.else
 fx_success:  .asciz "Saved and reassembled all .image64 sources. Use --check to verify the archive index.\n"
+.endif
 fx_progress: .asciz " members disassembled and reassembled\n"
 fx_enough:   .asciz "Assembly catalog is full.\n"
 .bss
@@ -318,3 +326,8 @@ fx_bytes:    .skip 8
     lea rsi,[rip+fx_success]
     call .Lpk_say
     jmp .Lpk_done
+
+.ifdef RELOC_TEXT
+.include "lean4/reloc-records.inc"
+.include "lean4/pack-recheck.inc"
+.endif

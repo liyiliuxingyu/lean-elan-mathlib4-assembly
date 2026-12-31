@@ -45,8 +45,12 @@ def verify(exe, base, original, specs):
     expected = profile(target, spec)
     snapshot = table(src)
     check(not any(name.endswith((".o", ".a")) for name in snapshot))
-    # These two reports are for people. Discard them before rebuilding.
-    (src / "IMAGES.json").unlink()
+    # The fixed-layout and typed listings ship different inspection reports.
+    # Neither is an input to the packer. Only change the disposable copy.
+    if (src / "RELOCATIONS.tsv").exists():
+        (src / "RELOCATIONS.tsv").unlink()
+    else:
+        (src / "IMAGES.json").unlink()
     (src / "UNITS.tsv").unlink()
     files = table(src)
     dst = base / "输出 support"

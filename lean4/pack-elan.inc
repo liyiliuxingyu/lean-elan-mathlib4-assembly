@@ -9,9 +9,13 @@
 .section .rodata
 .endif
 ep_plan:       .asciz "ELAN.tsv"
+.ifdef RELOC_TEXT
+ep_standalone: .ascii "d0e99ca28c1a64d8f4cfd2877bf1d34d4236a6e8d14f75f61cdc3924c448e6a3"
+.else
 ep_full:       .ascii "334d23be1357d5f7bdf9e6ddbd2f611a79c6f555f92b5263a2a1db1bdae336a9"
 ep_standalone: .ascii "66ec5d40582091c03d4452db02e727be210d341194d30bd1f898bbd163c52cb5"
 ep_example:    .ascii "6538d3937862058f90001e39af1200b57905a7c5c1ad5890fe8fe3c7ff3f4bbf"
+.endif
 ep_images:     .asciz "Images/"
 ep_extra_dirs: .asciz "lib"           # also create 00-imports below
 ep_dirs:       .asciz "00-imports"
@@ -19,7 +23,11 @@ ep_dirs:       .asciz "00-imports"
 ep_match:      .asciz "MATCH: Elan plan, sources, COFF objects, library indexes and link.rsp verified.\n"
 ep_ld_match:   .asciz "MATCH: 785 sources, 169 libraries, eight objects and ld.rsp verified.\n"
 ep_written:    .asciz "Saved the verified Elan link inputs. No external program was run.\n"
+.ifdef RELOC_TEXT
+ep_error:      .asciz "Expected the pinned .reloc64 Elan 4.2.4 build plan.\n"
+.else
 ep_error:      .asciz "Expected the complete Elan 4.2.4 plan or the bundled archive example.\n"
+.endif
 
 .equ EP_PROJECT,71                     # G GNU, short names
 .equ EP_STD,67                         # C COFF, two directories
@@ -46,6 +54,12 @@ ep_long:       .skip EP_LONG
     mov r12,rax
     lea rdi,[rip+pk_table]
     mov rsi,r12
+.ifdef RELOC_TEXT
+    lea rdx,[rip+ep_standalone]
+    call .Lpk_hash
+    jne .Lep_bad
+    mov dword ptr [rip+ep_count],178
+.else
     lea rdx,[rip+ep_full]
     call .Lpk_hash
     mov dword ptr [rip+ep_count],167
@@ -62,6 +76,7 @@ ep_long:       .skip EP_LONG
     call .Lpk_hash
     jne .Lep_bad
     mov dword ptr [rip+ep_count],6
+.endif
 1:  lea rdi,[rip+pk_table]
     mov [rip+pk_next],rdi
     add rdi,r12

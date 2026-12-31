@@ -12,11 +12,19 @@
 .section .rodata
 .endif
 rt_help:
+.ifdef RELOC_Z
+    .ascii "Usage: lean-reloc-z dump INPUT.o NEW.s\n"
+    .ascii "       lean-reloc-z build INPUT.s NEW.o\n"
+    .ascii "       lean-reloc-z check INPUT.o INPUT.s\n"
+    .ascii "Trusted x86-64 COFF/ELF and zlib debug sections. Typed relocation tables in .reloc64.\n"
+    .asciz "dump and build verify both directions before creating a file.\n"
+.else
     .ascii "Usage: lean-reloc dump INPUT.o NEW.s\n"
     .ascii "       lean-reloc build INPUT.s NEW.o\n"
     .ascii "       lean-reloc check INPUT.o INPUT.s\n"
     .ascii "Trusted x86-64 COFF/ELF only. Typed relocation tables in .reloc64.\n"
     .asciz "dump and build verify both directions before creating a file.\n"
+.endif
 rt_helpopt: .asciz "--help"
 rt_dumpopt: .asciz "dump"
 rt_buildopt:.asciz "build"

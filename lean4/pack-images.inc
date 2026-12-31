@@ -353,7 +353,11 @@ rp_single:    .asciz "Saved libImages.a from checked object images.\n"
     lea rdi,[rip+pk_source]
     lea rdx,[rip+pk_object]
     mov ecx,PK_OBJECT
+.ifdef RELOC_TEXT
+    call .Lrp_exact
+.else
     call lean_asm_image_build
+.endif
     cmp rax,-2
     je .Lpk_full
     test rax,rax

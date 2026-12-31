@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 from struct import unpack_from
 import json
+import zlib
 
 COFF = {1: b"ADDR64", 2: b"ADDR32", 3: b"ADDR32NB", 4: b"REL32", 11: b"SECREL"}
 ELF = {1: b"ABS64", 2: b"PC32", 4: b"PLT32", 10: b"ABS32", 11: b"32S",
@@ -61,6 +62,24 @@ def elf_tables(data):
     stride, count, shstr = unpack_from("<HHH", data, 58)
     require(stride == 64 and base + count*stride <= len(data), "ELF sections")
     h = [unpack_from("<IIQQQQIIQQ", data, base+i*stride) for i in range(count)]
+    expanded = {}
+    total = 0
+    for i, s in enumerate(h):
+        if not s[2] & 0x800:
+            continue
+        require(s[1] == 1 and not s[2] & ~0x830 and s[5] >= 32 and s[4]+s[5] <= len(data),
+                "compressed ELF section")
+        kind, reserved, length, align = unpack_from("<IIQQ", data, s[4])
+        total += length
+        require(kind == 1 and not reserved and not align & (align-1) and
+                0 < length <= total <= 16 * 1024**2, "ELF compression header")
+        source = data[s[4]+24:s[4]+s[5]]
+        require(source[0] == 0x78 and not source[1] & 32, "unsupported zlib options")
+        decoder = zlib.decompressobj()
+        decoded = decoder.decompress(source, length+1)
+        require(decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail and
+                len(decoded) == length, "zlib length")
+        expanded[i] = length
     index, = [i for i, section in enumerate(h) if section[1] == 2]
     sym = h[index]
     require(sym[9] == 24 and sym[5] % 24 == 0, "ELF symbols")
@@ -84,7 +103,8 @@ def elf_tables(data):
             require(s[6] == index and s[9] == 24 and s[5] % 24 == 0, "ELF RELA")
             require(0 < s[7] < count and h[s[7]][1] != 8, "ELF target")
             owner = h[s[7]]
-            tables.append((s[4], s[7], s[5] // 24, owner[5], bool(owner[2] & 4), False))
+            size = expanded.get(s[7], owner[5])
+            tables.append((s[4], s[7], s[5] // 24, size, bool(owner[2] & 4), False))
     return names, tables
 
 

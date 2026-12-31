@@ -275,3 +275,24 @@ include lean4/cache-check.mk
 .PHONY: package
 package: all
 	sh linux/package.sh "$(output)"
+
+.PHONY: repack test-repack
+repack: $(runtime)/lean-repack
+test-repack: repack reloc
+	python3 -B tests/export/repack_check.py "$(runtime)/lean-repack" "$(runtime)/lean-reloc"
+$(runtime)/repack.o: linux/lean-pack.s $(fixed_parts) lean4/reloc-records.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym PACK_FIXED=1 --defsym RELOC_TEXT=1 -o "$@" "$<"
+$(runtime)/lean-repack: $(runtime)/repack.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+
+.PHONY: reloc-z test-reloc-z
+reloc-z: $(runtime)/lean-reloc-z
+test-reloc-z: reloc-z
+	python3 -B tests/reloc/check.py "$(runtime)/lean-reloc-z"
+	python3 -B tests/reloc/compressed.py "$(runtime)/lean-reloc-z"
+$(runtime)/reloc-z.o: linux/lean-reloc.s $(reloc_parts) lean4/elf-compressed.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym RELOC_Z=1 -o "$@" "$<"
+$(runtime)/reloc-inflate.o: elan/inflate.s | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-reloc-z: $(runtime)/reloc-z.o $(runtime)/reloc-inflate.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^

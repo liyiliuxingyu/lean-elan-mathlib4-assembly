@@ -21,12 +21,24 @@ pack_path:    .skip 65536
 .section .rdata,"dr"
 pack_help:
 .ifdef PACK_FIXED
+.ifdef RELOC_TEXT
+    .ascii "Usage: lean-repack.exe --export NATIVE NEW_SOURCES\n"
+    .ascii "       lean-repack.exe --check SOURCES\n"
+    .ascii "       lean-repack.exe SOURCES NEW_NATIVE\n"
+    .ascii "       lean-repack.exe --images RUNTIME_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-repack.exe --elan ELAN_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-repack.exe --check-images RUNTIME_IMAGES\n"
+    .ascii "       lean-repack.exe --check-elan ELAN_IMAGES\n"
+    .ascii "       lean-repack.exe --archive MEMBER_DIRECTORY NEW_DIRECTORY\n"
+    .asciz "Trusted .reloc64 module kits. The host and target can differ.\n"
+.else
     .ascii "Usage: lean-fixed.exe --export NATIVE NEW_SOURCES\n"
     .ascii "       lean-fixed.exe --check SOURCES\n"
     .ascii "       lean-fixed.exe SOURCES NEW_NATIVE\n"
     .ascii "       lean-fixed.exe --images RUNTIME_IMAGES NEW_DIRECTORY\n"
     .ascii "       lean-fixed.exe --elan ELAN_IMAGES NEW_DIRECTORY\n"
     .asciz "Trusted .image64 module kits. The host and target can differ.\n"
+.endif
 pack_export: .short 45,45,101,120,112,111,114,116,0
 .else
     .ascii "Usage: lean-pack.exe SOURCE_DIRECTORY NEW_DIRECTORY\n"

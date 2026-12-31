@@ -18,7 +18,7 @@ def contents(folder):
             for f in folder.rglob("*") if f.is_file()}
 
 
-def verify(exe, base, platform):
+def verify(exe, base, platform, typed=False):
     def library(count):
         files, lib = fixture(platform, count)
         return {"libLeanAsm.a": lib, "NATIVE.json": files["NATIVE.json"],
@@ -41,9 +41,10 @@ def verify(exe, base, platform):
         for i, symbol in enumerate([b"demo", b"demq"][:n]):
             raw = obj.sample().replace(b"demo", symbol)
             name = f"src/Demo.Unit{i}.s"
-            want[name] = reference(raw, coff).replace(b"demo", symbol)
+            want[name] = reference(raw, coff, typed).replace(b"demo", symbol)
             records[name] = digest(want[name])
-        catalog = dict(format="LeanAsm.image64.v1", native=digest(want["NATIVE.json"]), files=records)
+        tag = "LeanAsm.reloc64.v1" if typed else "LeanAsm.image64.v1"
+        catalog = dict(format=tag, native=digest(want["NATIVE.json"]), files=records)
         want["ASSEMBLY.json"] = (json.dumps(catalog, indent=2) + "\n").encode()
         check(snapshot == want, platform, n)
         report = expected(original["libLeanAsm.a"])
@@ -96,6 +97,16 @@ def verify(exe, base, platform):
     for changed in [raw[:-1], raw.replace(b"\tje\t", b"\tjne\t"), raw.replace(b".code ", b".data ")]:
         check(changed != raw)
         reject({key: changed, "ASSEMBLY.json": c.replace(digest(raw).encode(), digest(changed).encode())})
+    if typed:
+        # Same reconstructed binary, different text. Even a matching
+        # ASSEMBLY.json digest cannot authorize a noncanonical listing.
+        for changed in [raw.replace(b"\t# item\n", b"\t# name\n", 1),
+                        raw.replace(b"\t# fixup ", b"\t# other ", 1),
+                        raw.replace(b"\t# .text", b"\t# .data", 1),
+                        raw.replace(b"\t.reloc 0000000", b"\t.reloc 0000001", 1)]:
+            check(changed != raw)
+            reject({key: changed, "ASSEMBLY.json": c.replace(digest(raw).encode(), digest(changed).encode())})
+        reject({"ASSEMBLY.json": c.replace(b"reloc64", b"image64")})
     for field, value in [("schema", 2), ("members", 3), ("target", "other"), ("platform", "other"),
                          ("archive_sha256", "0" * 64)]:
         reject(altered(**{field: value}))

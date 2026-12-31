@@ -1,0 +1,199 @@
+{
+  "base": "c08fc7f80851e723616f073478f7e57d63071db0",
+  "checks": {
+    "changed_listing_rejected": true,
+    "compressed_accepted": 8,
+    "compressed_rejected": 26,
+    "elan_aliases": 7,
+    "linux_regression": true,
+    "portable_programs": 38,
+    "windows_existing_files_unchanged": 206,
+    "windows_regression": true
+  },
+  "hosts": {
+    "Linux": "x86_64 Linux QEMU TCG, no network or disks",
+    "Windows": "x86_64 Windows 10.0.26200.9168"
+  },
+  "linux_build": {
+    "bad_proof_rejected": true,
+    "executed": [
+      "lean",
+      "lake",
+      "everything"
+    ],
+    "fixed_layouts": 7,
+    "identical_C": true,
+    "invalid_argument_exit": 2,
+    "linked_on": [
+      "Windows",
+      "Linux"
+    ],
+    "loader": "musl",
+    "mathlib_examples": 264,
+    "programs": {
+      "everything": "ba246d6d5df92ea87b67cc4d34e9e3d464b4df1537a92be7f7f032bde814006b",
+      "lake": "f845cb2bffac886042ef990897f44aa8a4b30f188c01bfbfd8aec711beaea995",
+      "lean": "3b14c50dec18f23dcf0cc082376421468cee52bad0c7145ad7764ef559f419d3",
+      "leanc": "0139fdb7afb1a7d1fd456e552e8c400758f1af0b7205c26d61700c140512d32b",
+      "leanchecker": "3dca5d9f6793dd8be54b5b061fcf601939570f5594e72878a6b4bd58264840d8",
+      "leanexport": "75453994f16139acf4b518a60e2c6e67a91fa1019858ad495fd2ebaf9caa98a3",
+      "leanir": "5b6c451cf2a4296e86469099a753ac982e5db46337a4bb5272cbd885a048cf3d"
+    },
+    "shared_libraries": 10
+  },
+  "modules": {
+    "Linux": {
+      "archive": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c",
+      "archive_members": 12115,
+      "catalog": "8d280e2f18fd2dec888d174159709280e6e07c7dfc470fb23bf84daab3282c38",
+      "drivers": 5,
+      "exact_files": 22,
+      "hosts": [
+        "Windows",
+        "Linux"
+      ],
+      "listings_matching_single_dump": 12120
+    },
+    "Windows": {
+      "archive": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da",
+      "archive_members": 12115,
+      "catalog": "ba96b4883dfb5b635494f8c2fbc906f1beab9e6338689c42e7eae72366dfbf77",
+      "drivers": 5,
+      "exact_files": 22,
+      "hosts": [
+        "Windows",
+        "Linux"
+      ],
+      "listings_matching_single_dump": 12120
+    }
+  },
+  "packages": {
+    "LeanAsm-Repack-Linux-x64.zip": {
+      "bytes": 935637489,
+      "files": 12451,
+      "inventory": "f4b09975d503cef32161b4950a2aed1601f69d0adc43eb97b726b329a2a48719",
+      "listings": 12340,
+      "sha256": "16924ae10e311796243b8f43221498405e13174b0a91df5da0c4f63bb40fa1b4",
+      "unpacked": 6298538419
+    },
+    "LeanAsm-Repack-Test.zip": {
+      "bytes": 2413620,
+      "files": 97,
+      "inventory": "774f17638f9dc5e1ced333af5dbff15bcb982454b2b38342cab5dbfaf2cad902",
+      "listings": 48,
+      "sha256": "17a8a51774c12e4d833eacf27be13c96b85e72f37a89a93e6244ebbec35565f2",
+      "unpacked": 12568138
+    },
+    "LeanAsm-Repack-Windows-x64.zip": {
+      "bytes": 998650107,
+      "files": 14101,
+      "inventory": "37f66fe46a20c269fc66ccf4b43173252533bd02184e6e0e9691dc417acc4085",
+      "listings": 13155,
+      "sha256": "55f8f603b60f475547cb462329aea55b27dfe507e0d4e3550ab171a7b713b79e",
+      "unpacked": 5882280733
+    }
+  },
+  "sample": {
+    "code_fields": {
+      "Linux": 13273,
+      "Windows": 12838
+    },
+    "compressed_sections": 10,
+    "data_fields": {
+      "Linux": 62,
+      "Windows": 1102
+    },
+    "linux_linked": 5,
+    "local_viewer": "838afdb7d4fe2b3cd55d4203858181942c992d7aaeae001a5a14e0eb10292dca",
+    "regular_objects": 17,
+    "startup_code": 6,
+    "startup_objects": 3,
+    "startup_other": 75,
+    "viewer_objects": 28,
+    "windows_linked": 12
+  },
+  "support": {
+    "Elan": {
+      "count": 785,
+      "files": 1612,
+      "inventory": "127d2d40250f3a7a13f1be316c29a7ab9753ec4a8029f75e9251a05ca800127a",
+      "outputs_per_host": 178,
+      "plan": "d0e99ca28c1a64d8f4cfd2877bf1d34d4236a6e8d14f75f61cdc3924c448e6a3",
+      "table": "6010a2dde6be47aaa15748083912fcebd82d6985c70c2356cc2b4d6019525dab"
+    },
+    "Linux": {
+      "count": 172,
+      "files": 185,
+      "inventory": "a1798cca9cf180822adf50eed04118811d09a04d68497bf1fe395a7b185dae62",
+      "outputs_per_host": 12,
+      "table": "bffebef96f7288aac64b0d46ef685609b4f3627a86a3cf1721773c45b4fed113"
+    },
+    "Windows": {
+      "count": 174,
+      "files": 191,
+      "inventory": "91dedebfb7a249300fde8d20c9b83d958389b12414e3ae8b33e5e5967f9f1aa0",
+      "outputs_per_host": 18,
+      "table": "a9be8f18039d521480b468ba7873391a5dfbc434ff5e87dee8b3514d1916ac09"
+    }
+  },
+  "version": 147,
+  "windows7": {
+    "command": "Win7-Test.cmd",
+    "executed": false,
+    "pe_6_1_rebuilt": 7,
+    "system_dlls": 3,
+    "unique_imports": 55
+  },
+  "windows_bootstrap": {
+    "alternate_different": [
+      "private",
+      "server"
+    ],
+    "alternate_same": [
+      "public",
+      "C",
+      "IR",
+      "checker table"
+    ],
+    "bad_proof_rejected": true,
+    "elan": "cf8c1fdcc323a0b27360a2881a7da6809ab9fb2f6b6482ecfa22f5850e780fdc",
+    "elan_results": 179,
+    "invalid_argument_exit": 2,
+    "lean_results": 25,
+    "library_sources": 32,
+    "mathlib_examples": 264,
+    "programs": {
+      "Everything.exe": "c992d155caa4c0f1c6c8050b075641e76f0b958c44e66c575c62a37627df7478",
+      "LakeMain.exe": "a83bce917329d2e1e248363262bcc5f9d6aa4a11d27101bdb1b87b5b0f20fba5",
+      "LeanChecker.exe": "d97bc1de1a43ab1f0a2e1d61ffadf9937f79adc458ada5e5a4b3fe65782b8f86",
+      "LeanExport.exe": "25a08ef6da03a7d4ddd41b953381d6408935694d32a5100df49fcb6bfc5075e2",
+      "LeanIR.exe": "fbe23a64f575b904af801ca8774fd8ec4cf3e503e6c095999c93e6d0a07a71dc",
+      "Leanc.exe": "52811eca44352b3efca063b4dd3efa631c59baaae94d38a4309308563ca457cf",
+      "ReplayModules.exe": "3e0624d3f0ccb9f46ab0159f734db29f3d6c980c7f27f2dc892a5e0a9c0dc981",
+      "Solver.exe": "04c24b95dd04fc0ce157bac9efd77b2b56fbdbf764b1b8fcfc73fb8c6b72e111",
+      "lake.exe": "a83bce917329d2e1e248363262bcc5f9d6aa4a11d27101bdb1b87b5b0f20fba5",
+      "lean.exe": "501edfc2088ea7bcb02dcfe0a6f53d43367522cbda534612e3b1cb8414a7d849"
+    },
+    "proof_terms": 2,
+    "seeds": 2,
+    "tool_objects": 44,
+    "tool_passes": 2,
+    "tools": {
+      "ElanRebuild.exe": "da3837fade45a46683e259ab999ed93bd6f514ca0bb168985cba00ff37539f8f",
+      "LeanRebuild.exe": "5912f01c93625436618a814b8f5f04c6be7646fba6ff9733a9d6479ecc5d72a0",
+      "VerifyAssembly.exe": "19217e4527ff67bbf9b86b725e095509a916d19fe5f80f49c1e41ec1d33eb969",
+      "lean-assemble.exe": "e43dca3724048cd3d3b47ef2c3b76a1f07fad1bfd01f3b47556db31641ff9b8f",
+      "lean-link.exe": "9f87b11c083f844dc89e8a5644c80dff1060505c0a0a1c629749165f2d134110",
+      "lean-object.exe": "5e7f58e15afd0ed1625b411ea403b4dd6585c82fc5b4d9fff29ef890ad259532",
+      "lean-pack.exe": "4bef9fa4a2d1e782d72f2611070541c599d2c6929c774720b38c7343aea2760a",
+      "lean-reloc.exe": "9acf49d6da7e40ca9631851bfbcadec983e7964ce12580e4a4f5e8459bc9b3fa",
+      "lean-v5-check.exe": "a8b8f4e3d9b2be762e8b6a855cd78fcda2b359ec0b665207e459c5b0342c6fa7"
+    },
+    "typed": 13123,
+    "versions": {
+      "Elan": "elan 4.2.4",
+      "Lake": "Lake version 5.0.0-src (Lean version 4.39.0-nightly-2026-12-19)",
+      "Lean": "Lean (version 4.39.0-nightly-2026-12-19, x86_64-w64-windows-gnu, commit d633083e56e123dccdbeb6ca4e392fa47ad54e5a, Release)"
+    }
+  }
+}

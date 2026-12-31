@@ -4,7 +4,11 @@
 # The checkout, Python, LLVM and an ar program are not run by this code.
 # The private ABI uses System V register preservation on both platforms.
 .intel_syntax noprefix
+.ifdef RELOC_TEXT
+.equ PK_SOURCE,100663296
+.else
 .equ PK_SOURCE,33554432
+.endif
 .equ PK_OBJECT,16777216
 .equ PK_TABLE,8388608
 .equ PK_META,65536
@@ -249,7 +253,11 @@ pk_empty:       .byte 0
     lea rdx,[rip+pk_object]
     mov ecx,PK_OBJECT
 .ifdef PACK_FIXED
+.ifdef RELOC_TEXT
+    call .Lrp_exact
+.else
     call lean_asm_image_build
+.endif
 .else
 .ifdef LEANASM_COFF
     call lean_asm_coff_x64

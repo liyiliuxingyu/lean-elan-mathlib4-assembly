@@ -24,6 +24,9 @@ SOURCE_PACKER = "5246358595d90ec64340b7cd097edf5f7e214b2cb783b7bf87798e96da90e7c
 BOOT_PACKER = "b8215d568fd8edb87fa3dbce3ecb8dfb22ffdd7783725ab61c1bdd1a2cd9a01c"
 FIXED_PACKER = "3a869e9a5eca7a2af769792392ec1ba4f17764771d15ea8b1b6524f6403b0ad4"
 FIXED_CATALOG = "4b767e0c1c3c95a5bb47d2794bd728e6bbf2703d464d3747cbb4073cf9490103"
+REPACK_PACKER = "4bef9fa4a2d1e782d72f2611070541c599d2c6929c774720b38c7343aea2760a"
+REPACK_CATALOG = "ba96b4883dfb5b635494f8c2fbc906f1beab9e6338689c42e7eae72366dfbf77"
+REPACK_RUNTIME = "91dedebfb7a249300fde8d20c9b83d958389b12414e3ae8b33e5e5967f9f1aa0"
 LIST = "SHA256SUMS"
 ENTRY = ("Build-Lean.cmd", "README.txt", EXE)
 
@@ -220,7 +223,7 @@ def prepare(dest, modules, support, builder, exports, packer, *, layout_dir=None
     return inventory
 
 
-def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=False):
+def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=False, repack=None):
     inputs = controls(meta, native, from_text)
     if bootstrap:
         require(native and from_text, "bootstrap requires native linking and assembly inputs")
@@ -229,6 +232,13 @@ def generate(meta, native=False, from_text=False, *, bootstrap=False, fixed=Fals
         require(bootstrap, "fixed profile requires the assembly bootstrap")
         inputs["bin/lean-pack.exe"] = FIXED_PACKER
         inputs["Modules/ASSEMBLY.json"] = FIXED_CATALOG
+    if repack is not None:
+        require(bootstrap and not fixed and digest(inventory_bytes(repack)) == REPACK_RUNTIME,
+                "unexpected .reloc64 runtime inputs")
+        inputs = {k: h for k, h in inputs.items() if not k.startswith(RUNTIME + "/")}
+        inputs.update({RUNTIME + "/" + k: h for k, h in sorted(repack.items())})
+        inputs["bin/lean-pack.exe"] = REPACK_PACKER
+        inputs["Modules/ASSEMBLY.json"] = REPACK_CATALOG
     if from_text:
         sources, binaries, sizes = text_inputs(meta)
         inputs = {k: h for k, h in inputs.items() if k not in sources}

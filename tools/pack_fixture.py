@@ -65,7 +65,7 @@ def fixture(platform, count=2):
     return data, library
 
 
-def image_fixture(platform):
+def image_fixture(platform, typed=False):
     """Use deterministic image sources with independent GNU index bytes."""
     from image_fixture import reference
     if platform == "windows":
@@ -90,7 +90,7 @@ def image_fixture(platform):
             if expected.count(original) != 1:
                 raise ValueError("missing example object")
             expected = expected.replace(original, raw)
-        text = reference(raw, platform == "windows").replace(b"demo", symbol)
+        text = reference(raw, platform == "windows", typed).replace(b"demo", symbol)
         if i:
             text = text.replace(b"\tpxor\txmm0, xmm0", b"\tvpxor\txmm0, xmm0, xmm0")
         files[name + ".s"] = text

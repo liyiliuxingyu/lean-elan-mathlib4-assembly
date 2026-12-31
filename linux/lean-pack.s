@@ -17,12 +17,24 @@ pack_dest:   .skip 4
 .section .rodata
 pack_help:
 .ifdef PACK_FIXED
+.ifdef RELOC_TEXT
+    .ascii "Usage: lean-repack --export NATIVE NEW_SOURCES\n"
+    .ascii "       lean-repack --check SOURCES\n"
+    .ascii "       lean-repack SOURCES NEW_NATIVE\n"
+    .ascii "       lean-repack --images RUNTIME_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-repack --elan ELAN_IMAGES NEW_DIRECTORY\n"
+    .ascii "       lean-repack --check-images RUNTIME_IMAGES\n"
+    .ascii "       lean-repack --check-elan ELAN_IMAGES\n"
+    .ascii "       lean-repack --archive MEMBER_DIRECTORY NEW_DIRECTORY\n"
+    .asciz "Trusted .reloc64 module kits. The host and target can differ.\n"
+.else
     .ascii "Usage: lean-fixed --export NATIVE NEW_SOURCES\n"
     .ascii "       lean-fixed --check SOURCES\n"
     .ascii "       lean-fixed SOURCES NEW_NATIVE\n"
     .ascii "       lean-fixed --images RUNTIME_IMAGES NEW_DIRECTORY\n"
     .ascii "       lean-fixed --elan ELAN_IMAGES NEW_DIRECTORY\n"
     .asciz "Trusted .image64 module kits. The host and target can differ.\n"
+.endif
 pack_export: .asciz "--export"
 .else
     .ascii "Usage: lean-pack SOURCE_DIRECTORY NEW_DIRECTORY\n"

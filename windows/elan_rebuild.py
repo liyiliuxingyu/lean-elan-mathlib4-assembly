@@ -68,7 +68,10 @@ BOOT_TOOLS = {
 }
 
 
-def generate(files, *, bootstrap=False, fixed=False):
+REPACK_INPUTS = "127d2d40250f3a7a13f1be316c29a7ab9753ec4a8029f75e9251a05ca800127a"
+
+
+def generate(files, *, bootstrap=False, fixed=False, repack=None):
     validate(files)
     if bootstrap:
         # Verify the archived distribution first. Only the three reviewed
@@ -77,6 +80,13 @@ def generate(files, *, bootstrap=False, fixed=False):
     if fixed:
         require(bootstrap, "fixed profile requires the assembly bootstrap")
         files["bin/lean-pack.exe"] = FIXED_PACKER
+    if repack is not None:
+        from lean_rebuild import REPACK_PACKER
+        require(bootstrap and not fixed and digest(inventory_bytes(repack)) == REPACK_INPUTS,
+                "unexpected .reloc64 Elan inputs")
+        files = {k: h for k, h in files.items() if not k.startswith(IMAGES + "/")}
+        files.update({IMAGES + "/" + k: h for k, h in repack.items()})
+        files["bin/lean-pack.exe"] = REPACK_PACKER
     products_by_name = products()
     rows = [("sources", dict(sorted(files.items()))),
             ("options", {"Inputs/ld.rsp": products_by_name["Inputs/ld.rsp"]}),

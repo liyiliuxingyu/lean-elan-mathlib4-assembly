@@ -2,7 +2,7 @@
 """Independent expected fixed-layout text for the two existing Demo.o fixtures."""
 
 
-def reference(raw, coff):
+def reference(raw, coff, typed=False):
     start = 220 if coff else 64
     end = start + 27
     reg = "rcx" if coff else "rdi"
@@ -26,6 +26,21 @@ def reference(raw, coff):
         f"{start+26:08x}\tret",
         f"{end:08x}\t.endcode",
     ])
+    if typed:
+        source[0] = source[0].replace(".image64", ".reloc64")
+        if coff:
+            records = {8: "00000008 0000000c REL32\t# item",
+                       18: "00000012 0000000d REL32\t# worker"}
+            for pos in (247, 257):
+                source.append(f"{pos:08x}\t.reloc 00000004 " + records[raw[pos]])
+            end = 267
+        else:
+            data(end, 248)
+            source.extend([
+                "000000f8\t.reloc 00000003 00000008 00000004 fffffffffffffffc REX_GOTPCRELX\t# item",
+                "00000110\t.reloc 00000003 00000012 00000005 fffffffffffffffc PLT32\t# worker",
+            ])
+            end = 296
     data(end, len(raw))
     source.append(f"{len(raw):08x}\t.end")
     return ("\n".join(source) + "\n").encode("ascii")

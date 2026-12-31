@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十七阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 147 阶段 · 把重定位记录接到完整程序
+
+[重建步骤和验收说明](tools/REPACK.md)从同一个 Mathlib 调用出发，展示 .o 文件里的指令、符号和重定位表如何一同参与重新链接。Windows 和 Linux 宿主都已导出并重建两边各 12,120 个模块。运行时与 Elan 另有 1,131 个支持对象。[离线查询页生成器](tests/repack/viewer.py)可从两平台的 28 份样本还原全部 27,275 处引用。
+
+完整 Windows 包以两个程序为起点，重复生成 44 个工具对象与 9 个工具，随后重建 Lean、Lake、Elan。Linux 包在两端产生相同的七个 Linux 程序。在 Linux 上运行了新生成的 Lean、Lake 和 Everything。两套程序均通过新证明、错误证明和 264 个计算结果的检查。大包仍依赖固定版本和参考链接布局。小包支持 [Windows 7 x64 自测](tests/repack/README.txt)，当前只有现代 Windows 实测和兼容性静态检查。[完整结果](tests/repack/results.json)列出了实际运行范围。
 
 ## 第 146 阶段 · 一条调用如何变成两个不同的程序
 

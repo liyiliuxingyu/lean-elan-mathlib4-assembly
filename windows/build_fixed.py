@@ -18,12 +18,16 @@ def gnu_link(folder, prefix, output, *units):
     audit.inspect(output.read_bytes())
 
 
-def build(folder, prefix, tools):
+def build(folder, prefix, tools, repack=False):
+    unit = "repack" if repack else "fixed"
+    exe = "lean-" + unit + ".exe"
     folder.mkdir(parents=True)
     units = {}
-    inputs = [("fixed", ROOT/"windows/lean-pack.s"), ("sha256", ROOT/"mathlib4/sha256.s")]
+    inputs = [(unit, ROOT/"windows/lean-pack.s"), ("sha256", ROOT/"mathlib4/sha256.s")]
     for k, file in inputs:
-        extra = ["--defsym", "PACK_FIXED=1"] if k == "fixed" else []
+        extra = ["--defsym", "PACK_FIXED=1"] if k == unit else []
+        if k == unit and repack:
+            extra += ["--defsym", "RELOC_TEXT=1"]
         if file.parent.name != "windows":
             text = ("\n".join(coff(file))+"\n").encode()
             file = folder/(k+".s")
@@ -32,11 +36,11 @@ def build(folder, prefix, tools):
         run(prefix+"as", "--64", "--defsym", "WIN64=1", *extra, "-I", ROOT/"mathlib4",
             "-I", ROOT/"windows", "-I", ROOT, "-I", folder, "-o", obj, file, cwd=ROOT)
         units[k] = obj
-    programs = {"lean-fixed.exe": ["fixed", "sha256"]}
+    programs = {exe: [unit, "sha256"]}
     for name, keys in programs.items():
         gnu_link(folder, prefix, folder/name, *(units[k] for k in keys))
     if not tools:
-        print("PASS lean-fixed.exe", digest(folder/"lean-fixed.exe"))
+        print("PASS", exe, digest(folder/exe))
         return
     reader = tools/"lean-object-elf.exe"
     assembler = tools/"lean-assemble-elf.exe"
@@ -70,5 +74,6 @@ if __name__ == "__main__":
     p.add_argument("--out", required=True, type=Path, help="new folder")
     p.add_argument("--prefix", default="")
     p.add_argument("--tools", type=Path, help="optional Stage 141 Windows seed folder")
+    p.add_argument("--repack", action="store_true", help="build lean-repack for .reloc64 sources")
     a = p.parse_args()
-    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None)
+    build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.repack)

@@ -28,7 +28,7 @@ def run(*argv, fail=False):
     return r
 
 
-def check_images(exe, base):
+def check_images(exe, base, typed=False):
     from pack_fixture import image_fixture
     from image_fixture import reference
     import object_fixture
@@ -37,7 +37,7 @@ def check_images(exe, base):
     for platform in ("windows", "linux"):
         folder = base / (platform + " 新库")
         folder.mkdir()
-        files, expected_image = image_fixture(platform)
+        files, expected_image = image_fixture(platform, typed)
         for name, data in files.items():
             (folder / name).write_bytes(data)
         out = base / (platform + " 输出")
@@ -73,14 +73,14 @@ def check_images(exe, base):
         # The outer digest is correct. Mixing targets must still fail.
         original = object_fixture.sample() if platform == "windows" else elf_fixture.sample()
         other = elf_fixture.sample() if platform == "windows" else object_fixture.sample()
-        source.write_bytes(reference(other, platform != "windows"))
+        source.write_bytes(reference(other, platform != "windows", typed))
         table.write_bytes(rows.replace(digest(original).encode(), digest(other).encode()))
         reject()
 
         # Ensure that the index follows the reconstructed symbol, including
         # its name in the string table or inline COFF record.
         changed = original.replace(b"demo", b"diff")
-        source.write_bytes(reference(changed, platform == "windows").replace(b"demo", b"diff"))
+        source.write_bytes(reference(changed, platform == "windows", typed).replace(b"demo", b"diff"))
         table.write_bytes(rows.replace(digest(original).encode(), digest(changed).encode()))
         run(exe, "--archive", folder, missing)
         check((missing / "libImages.a").read_bytes() == expected_image.replace(b"demo", b"diff"))
@@ -92,7 +92,7 @@ def check_images(exe, base):
         else:
             broken = bytearray(changed)
             broken[104 + 3*24:104 + 3*24 + 4] = b"\xff" * 4
-        source.write_bytes(reference(broken, platform == "windows").replace(b"demo", b"diff"))
+        source.write_bytes(reference(broken, platform == "windows", typed).replace(b"demo", b"diff"))
         table.write_bytes(rows.replace(digest(original).encode(), digest(broken).encode()))
         reject()
         print(platform, "image archive: exact index, renamed symbol, mixed targets and invalid rows checked")

@@ -1,0 +1,284 @@
+{
+  "Example": {
+    "Example/Alternate.lean": "5f18b18489d112cceca0b45510411e216de8a11ebb71d724d6c35efae8a94506",
+    "Example/Init/Prelude.olean": "eb693d35e9a2cb27a735981f03890fef09620737faf7781a34653d6c16e560d0",
+    "Example/Init/Prelude.olean.private": "1c2a241e19a971d82af4788b34f0e2f428e46b9d17b8054132c5e0d4f1bbb41a",
+    "Example/Init/Prelude.olean.server": "bbe8f5ff5d46353c1d20d62d9824ba8a03e270d2ae6f6ac7991ee4bf3eee9c59",
+    "Example/Rebuilt.lean": "752d37125a81586f6376a5205209b8e0d366c6d68f29c01f7f49c225d0831310",
+    "Example/Wrong.lean": "5d957f3c32651a6854a78c4bfa8c594a6c96d2b20dd5bbb2e2fa10b5f0a042a2",
+    "Expected/Rebuilt.c": "5a8d7887ceaae7b8d71cc0095ce9ce2d50433ace9a526208cbbee8f471bb9791",
+    "Lean-LICENSE.txt": "8b28515ffffc5c0fe2807d8ae3735b00b324d9b7ce807dd63ff6ac8922fbce7e",
+    "Lean-LICENSES.txt": "0b3a608e1a0026e69d27a994a57717e2a31d0540104a86b4cdd1134f46f304aa"
+  },
+  "Shared": {
+    "lib/ld-musl-x86_64.so.1": "6600020aec4ea506e4310a4f48ce8a998e85885d90863bade0e7344dcb067552",
+    "usr/lib/libcrypto.so.3": "3bdcb7f589145be49a5fadfa042ba8302d31e8c2db52c2600e89fc1c17d87cbb",
+    "usr/lib/libgcc_s.so.1": "0cd532bd6739a5419c5a14e8897ad4e9de0df77c9f4e8e6ba202e369a8c8b4e5",
+    "usr/lib/libgmp.so.10.5.0": "41bafa9ccb9631f8393c943f71575e7bce7803cdcab356bea25a13e12436035d",
+    "usr/lib/libicudata.so.76.1": "3e424261784653e5ba25451d657644c04bd9e0de5b7006519252e58c01dabff6",
+    "usr/lib/libicui18n.so.76.1": "4360ef9296f9ab39b1e904d433fd7d78b39046181464239ab6a638a2f62f95a3",
+    "usr/lib/libicuuc.so.76.1": "bc56fbbaf9ad532d46706c81586089089c9ce964e9e7bd6a73de5e46c7618404",
+    "usr/lib/libssl.so.3": "e593f6994c7f8d9b94a1f2a84252083d7f1ba34f4f35f223d3f3d3170c9093f6",
+    "usr/lib/libstdc++.so.6.0.33": "5d72f927924ae6b0b27febbab7598e0684b3cce9b377ef93315be96e11812f3a",
+    "usr/lib/libuv.so.1.0.0": "cfa91b34877684c122255c835bb7d2818281086ae06c0677f97025c3980e59ba",
+    "usr/lib/libz.so.1.4": "fe2c7a1a9dda3d9286ec0971c8f5bdbdfd0fd6f5dcafd0c5bebbd27514e96b39"
+  },
+  "Startup": {
+    "Scrt1": {
+      "object": "3388454b3be2481629c1738929257a25462749df50f073067db08a5aa4ad1a86",
+      "source": "f55160d1da022bc122484f33d4a9cbca536635ff13201281400775b6056e44f3",
+      "stats": {
+        "code": 6,
+        "data": 41,
+        "object_bytes": 5088,
+        "objects": 1,
+        "record_bytes": 1128,
+        "source_bytes": 14147,
+        "tables": 8
+      }
+    },
+    "crti": {
+      "object": "2130fb19198c5bc7330032630dc76b934c4913c48c1da9cd4b0cea9e53300672",
+      "source": "670cae3f051b5c07b2432f21a081c0842780aff20f76ee53d27f27ec2b665b34",
+      "stats": {
+        "data": 17,
+        "object_bytes": 2784,
+        "objects": 1,
+        "record_bytes": 408,
+        "source_bytes": 7379,
+        "tables": 4
+      }
+    },
+    "crtn": {
+      "object": "54dd228dece37dd6683e119dac13a4b29bc1c7f35584ec1fe85f0f2bb7e35b86",
+      "source": "227fe0364e458b3c0438b59abc2048111471508ecc4fef7aced25b3fb6a854bd",
+      "stats": {
+        "data": 17,
+        "object_bytes": 2728,
+        "objects": 1,
+        "record_bytes": 408,
+        "source_bytes": 7257,
+        "tables": 4
+      }
+    }
+  },
+  "Tools": {
+    "Linux": {
+      "objects": {
+        "inflate": {
+          "code": 6,
+          "object": "cb9470ab515f9dab656dc735bc5f089ec83120550c1babb1e83e374784a23e47",
+          "other": 0,
+          "source": "56de32e5fa97345eb2330fc323f9303971c602f25a178aa81b2f820b579d591f"
+        },
+        "link-elf": {
+          "code": 254,
+          "object": "b302a54bf31124360747a6f97bad94184b134be92dcbac4ec086231a51dca9e9",
+          "other": 0,
+          "source": "b4f357fa47fc7eeb9c1120f169719d202e37361be99dee09c72dc6486be924d2"
+        },
+        "pie": {
+          "code": 93,
+          "object": "4e35c5ed7532699155f9dab2b6ee5e57555e03c782ee22d27e8dc558caa12b0c",
+          "other": 0,
+          "source": "b55bb10e9310c299afb7565cf3231695f63f471f400459552a6a5c59b67ade31"
+        },
+        "reloc": {
+          "code": 443,
+          "object": "7b1c0dff401732b5a8fbabe34fc3806d134ebcab6d90efbfae0391b2b4571480",
+          "other": 0,
+          "source": "3685e28a1c136375443efc9e030b606f911622671186ee85c9e102bde681d0d0"
+        },
+        "reloc-z": {
+          "code": 462,
+          "object": "908d81dbb516e1be5ca3bacdafc47eaa3aa7ee773ca55ad3f877a278ad75c88b",
+          "other": 0,
+          "source": "91a567a167bd165b3bafe2e72be43e1faae1af32ff0cbff2050935b5cc047a7c"
+        },
+        "repack": {
+          "code": 886,
+          "object": "7c62e2e680a435358690804c3e14117287e773048e3dfd7e2a3d761b6858d95e",
+          "other": 0,
+          "source": "c8e2bc435ad510d4715f7939f452c756029f8d0300d4c091ebf9f164a462aa9c"
+        },
+        "sha256": {
+          "code": 2,
+          "object": "b65cc973e2cdae61786521c8897f01f46abeafd4360240fa28989fdca82c93fd",
+          "other": 2,
+          "source": "5d0e463e3c4404635a01d315f7ea78c1d360e66b4303c656d3f5ece76ca8c813"
+        }
+      },
+      "programs": {
+        "lean-link-elf": {
+          "sha256": "c9dc5dfa305eafe41d53279bf5c776631ac7f945bd3360cc744a83683bc7504b",
+          "units": [
+            "link-elf",
+            "sha256"
+          ]
+        },
+        "lean-link-pie": {
+          "sha256": "f03072edf1d16361301b033340fc1cd7571fffc441abbdce4591020da0dc834d",
+          "units": [
+            "pie",
+            "sha256"
+          ]
+        },
+        "lean-reloc": {
+          "sha256": "813c8e1c4cb750d62128a6867960ccddd15e628308025390cca44a7559e8ef1f",
+          "units": [
+            "reloc",
+            "sha256"
+          ]
+        },
+        "lean-reloc-z": {
+          "sha256": "2d290fa7a0ae194b3a2ee75a6a53bee4cb078143f47ef1b27a4b737bec0a7ad8",
+          "units": [
+            "reloc-z",
+            "inflate",
+            "sha256"
+          ]
+        },
+        "lean-repack": {
+          "sha256": "b874a88ef0ff5da3a1c95f7f7cdb077773841147e01476b5bb64e61d03245552",
+          "units": [
+            "repack",
+            "sha256"
+          ]
+        }
+      }
+    },
+    "Windows": {
+      "objects": {
+        "inflate": {
+          "code": 6,
+          "object": "8c13a4700fb057a768f27982ce17e67bf11146fcd0243e1844b483b39b9e8ee5",
+          "other": 0,
+          "source": "69a94150c00ec74bf425a8a0591a81236df4311c2bdf457a6ca4cdf8c1358f10"
+        },
+        "link": {
+          "code": 204,
+          "object": "9ccd4ad4857682d534a087eac2ae414d91fe99eac02bb7d1bc6440f577e1242a",
+          "other": 0,
+          "source": "a68975960915aa1fdd4a97c851367371b49ff5f06fc34a51169172937661002c"
+        },
+        "link-elf": {
+          "code": 262,
+          "object": "dc11640642e803e7f99a65cd2aeaa09077719345b0c1418a7c5c1ef374f16823",
+          "other": 0,
+          "source": "0bcfc379e32ee7c4e0a0885bd09cd7a5c85264a1751baa2f7e352a77564621b5"
+        },
+        "pie": {
+          "code": 107,
+          "object": "08eebd6bd2714ebb35e62f5c8b9949d76bf22229c8d52fbe49de14eda3390441",
+          "other": 0,
+          "source": "1a5609a3cfd7d12585a05a89da042687216aad2f95cd883f5556ac338afa1cc8"
+        },
+        "reloc": {
+          "code": 449,
+          "object": "9dd11582c6ab69bc7a0c262371a93015ca4a52b5688d959913db54ab941aac1f",
+          "other": 0,
+          "source": "0763e50db423d1f0c166ae6ebfa0eeea991245418062df67b552463af68fbcb0"
+        },
+        "reloc-z": {
+          "code": 468,
+          "object": "6202446e6c097834c1bf0b3323b242bcb2deb65b7be30112d86776098f881160",
+          "other": 0,
+          "source": "67e39559a24903cf810e624cbcc7f3b215f9f4c51782ead1b5e676756b4d0702"
+        },
+        "repack": {
+          "code": 901,
+          "object": "ffae4d3e0856804e153f6a57332f3767c9de56b8dbf8997e259433a7db29a408",
+          "other": 0,
+          "source": "b3df395ae3b8e696407ed9e4180397e024bf754a73b3e23ee661d7de9367ea8b"
+        },
+        "sha256": {
+          "code": 2,
+          "object": "662a1a3295b47f653d58bc15c28fe1f607cf89424e0731fb2530843ab5e25b9d",
+          "other": 0,
+          "source": "06fe35b3a1ffe9856555c71304fab80fca6eb8376c4c5cbe7199e0783a79be19"
+        },
+        "system": {
+          "code": 248,
+          "object": "6f3fb5bc9fc0fed96a92dd56ec58e8a5d643a21825afae7b1912fc863f4ed0e6",
+          "other": 0,
+          "source": "a5994454c69450d903c2ad1532dfbf955720018ad99484e21bf0a026a9815448"
+        },
+        "verify": {
+          "code": 174,
+          "object": "18ba20c291682bc982cf399bf415dd037e69ad8867c54173468e97aeabf1d703",
+          "other": 87,
+          "source": "60107d54b9bf12ef2bc6c08208ae836f6797853e8d2cf15c2fcb741890c40c82"
+        }
+      },
+      "programs": {
+        "VerifyAssembly.exe": {
+          "sha256": "19217e4527ff67bbf9b86b725e095509a916d19fe5f80f49c1e41ec1d33eb969",
+          "units": [
+            "verify",
+            "sha256"
+          ]
+        },
+        "lean-link-elf.exe": {
+          "sha256": "ebf543412a2bfd5f8b541da94474c566288d99dff02e38dcf804925500e16f6c",
+          "units": [
+            "system",
+            "link-elf",
+            "sha256"
+          ]
+        },
+        "lean-link-pie.exe": {
+          "sha256": "4cb91d6c3f1be13f6dd1ea4a38889cb1f47b3a8e44dbcd1e702500c598970b23",
+          "units": [
+            "pie",
+            "sha256"
+          ]
+        },
+        "lean-link.exe": {
+          "sha256": "9f87b11c083f844dc89e8a5644c80dff1060505c0a0a1c629749165f2d134110",
+          "units": [
+            "link",
+            "sha256"
+          ]
+        },
+        "lean-reloc-z.exe": {
+          "sha256": "1da090229346618d63a14fb392b9bf7505044be9df75a17bf1f3e2ded8446977",
+          "units": [
+            "reloc-z",
+            "inflate",
+            "sha256"
+          ]
+        },
+        "lean-reloc.exe": {
+          "sha256": "9acf49d6da7e40ca9631851bfbcadec983e7964ce12580e4a4f5e8459bc9b3fa",
+          "units": [
+            "reloc",
+            "sha256"
+          ]
+        },
+        "lean-repack.exe": {
+          "sha256": "4bef9fa4a2d1e782d72f2611070541c599d2c6929c774720b38c7343aea2760a",
+          "units": [
+            "repack",
+            "sha256"
+          ]
+        }
+      }
+    }
+  },
+  "samples": {
+    "Windows": "11a26308ed11892cbd808e8774582d6ee7cb331e34fd96f29a92067ab568a2cb",
+    "Linux": "af1e7af7c95ead1667582dc8debe2fe0f39fa6b90e7341a01b57639b8da6851c"
+  },
+  "Programs": {
+    "libstdc++.so.6": "libstdc++.so.6.0.33",
+    "libgcc_s.so.1": "libgcc_s.so.1",
+    "libgmp.so.10": "libgmp.so.10.5.0",
+    "libuv.so.1": "libuv.so.1.0.0",
+    "libssl.so.3": "libssl.so.3",
+    "libcrypto.so.3": "libcrypto.so.3",
+    "libicui18n.so.76": "libicui18n.so.76.1",
+    "libicuuc.so.76": "libicuuc.so.76.1",
+    "libicudata.so.76": "libicudata.so.76.1",
+    "libz.so.1": "libz.so.1.4"
+  }
+}

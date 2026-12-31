@@ -1165,9 +1165,13 @@ lean_asm_encode_x64:
     jne .Lenc_bad
     stosb
     jmp .Lenc_data16
-1:  cmp edx,W+0x8b                  # mov r64, qword ptr fs:/gs:[...]
+1:  cmp edx,W+0x8b                  # MOV or ALU r64, qword ptr fs:/gs:[...]
+    je 2f
+    mov ecx,edx
+    and ecx,~0x38                   # keep the width and memory-source direction
+    cmp ecx,W+0x03
     jne .Lenc_bad
-    stosb
+2:  stosb
 .Lenc_data16:
     movzx ecx,byte ptr [rbp+E_DATA16]
     test ecx,ecx

@@ -25,7 +25,33 @@ static void roundtrip(const char *expected, const unsigned char *bytes, size_t s
 }
 
 #define CASE(text, bytes) roundtrip("\t" text, (const unsigned char *)(bytes), sizeof(bytes) - 1)
+static void segment_sources(void) {
+    static const char *const alu[] = {"add", "or", "adc", "sbb", "and", "sub", "xor", "cmp"};
+    static const char *const reg[] = {
+        "rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi",
+        "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"
+    };
+    for (unsigned s = 0; s < 2; ++s) {
+        for (unsigned op = 0; op < 8; ++op) {
+            for (unsigned r = 0; r < 16; ++r) {
+                /* Includes GCC's 64 48 2b 14 25 28 00 00 00 stack check. */
+                const unsigned char code[] = {
+                    0x64 + s, 0x48 + (r >> 3) * 4, 3 + op * 8, 4 + (r & 7) * 8,
+                    0x25, 40, 0, 0, 0
+                };
+                char line[80];
+                snprintf(line, sizeof line, "\t%s\t%s, qword ptr %cs:[40]", alu[op], reg[r], s ? 'g' : 'f');
+                roundtrip(line, code, sizeof code);
+            }
+        }
+    }
+}
+
 int main(void) {
+    segment_sources();
+    CASE("sub\trdx, qword ptr fs:[rbx + 40]", "\x64\x48\x2b\x53\x28");
+    CASE("cmp\tr10, qword ptr gs:[r9 - 8]", "\x65\x4d\x3b\x51\xf8");
+    CASE("xor\trax, qword ptr fs:[rip]", "\x64\x48\x33\x05\0\0\0\0");
     CASE("mov\trdx, qword ptr gs:[88]", "\x65\x48\x8b\x14\x25\x58\0\0\0");
     CASE("mov\trax, qword ptr fs:[0]", "\x64\x48\x8b\x04\x25\0\0\0\0");
     CASE("{disp32} mov\trax, qword ptr [rax]", "\x48\x8b\x80\0\0\0\0");
@@ -144,6 +170,9 @@ int main(void) {
         "rex64 ret", "rex64 inc rax", "rex64 jmp 0", "rex64 .nops 3",
         "data16 ret", "data16 data16 call 0", "data16 lea rdi, [rbx]",
         "data16 data16 rex64 jmp 0", "data16 data16 rex64 .nops 8",
+        "sub rdx, dword ptr fs:[40]", "sub edx, dword ptr fs:[40]",
+        "xor qword ptr fs:[40], rax", "add qword ptr gs:[40], 7",
+        "sub rdx, qword ptr ds:[40]", "sub rdx, qword ptr fs:gs:[40]",
         "mov rax, qword ptr ds:[0]", "mov eax, dword ptr gs:[0]",
         "fld\tst(8)", "fld\tst(-1)", "faddp\tst, st(0)", "fld tbyte ptr rax",
         "fnstcw dword ptr [rdi]", "fst tbyte ptr [rdi]", "fld word ptr [rsi]",
@@ -168,7 +197,16 @@ int main(void) {
         {0x66,0x0f,0x72,0xe8,0x08}, {0x0f,0x18,0xd9},
         {0x66,0x0f,0xd7,0x10}, {0x66,0x0f,0x17,0xca},
     };
+    const unsigned char unsupported[][5] = {
+        {0x64,0x48,0x2b,0xd2},       /* register operand without memory */
+        {0x65,0x48,0x29,0x10},       /* memory destination */
+        {0x64,0x48,0x31,0x10},       /* memory destination */
+        {0x64,0x2b,0x10},            /* 32-bit load */
+        {0x64,0x65,0x48,0x2b,0x10}, /* duplicate segment */
+    };
     char line[224];
+    for (size_t i = 0; i < sizeof unsupported / sizeof unsupported[0]; ++i)
+        CHECK(!lean_asm_render_x64(unsupported[i], sizeof unsupported[i], line, sizeof line));
     for (size_t i = 0; i < sizeof unknown / sizeof unknown[0]; ++i)
         CHECK(!lean_asm_render_x64(unknown[i], sizeof unknown[i], line, sizeof line));
     const unsigned char reserved[][7] = {

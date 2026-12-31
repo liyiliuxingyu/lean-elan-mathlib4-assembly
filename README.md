@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 145 阶段 · 从目标文件按名字取出一个函数
+
+[函数提取和两条汇编路径](linux/SLICE.md)用同一份 `Mathlib.Data.Bool.Basic` 比较 Clang 和 GCC。在 Windows 和 Linux 里各取五种 `Bool.xor3`，从完整 COFF 或 ELF 中找到起止位置，把恢复的指令装入已核对的调用模板。十个程序的 80 个结果与异或真值表相同。还核对了两种平台的 18 个完整目标文件，包含 GCC 生成的栈保护检查。
+
+Windows 小包运行 `Win7-Test.cmd`，Linux 运行 `sh Linux.sh`。可用 `Index.html` 选择输入位和编译选项，对照原位置与调用模板位置。GCC 对照脚本从已生成的 C 开始。完整目标文件和单个函数的适用范围不同，含重定位的函数仍要保留调用方、被调用方及数据。见[固定样本摘要](tests/slice/expected.json)及[复验记录](tests/slice/results.json)。
 
 ## 第 144 阶段 · 在两种系统上从汇编链接七个 Linux 程序
 

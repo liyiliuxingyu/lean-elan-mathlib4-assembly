@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三元异或的十种汇编 · LeanAsm</title>
+<style>
+:root{--ink:#142b38;--soft:#4e6672;--line:#cedbdc;--paper:#f5f7f4;--accent:#00685d;--blue:#225fa8;--orange:#934209;--night:#102e38}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:15px/1.6 "Microsoft YaHei UI",system-ui,sans-serif;color:var(--ink)}header{background:var(--night);color:white}main,.wrap{max-width:1190px;padding:0 28px;margin:auto}.wrap{padding-top:25px;padding-bottom:29px}.mark,.num,code,pre,kbd,.source,.bit,.tag,.asm strong{font-family:Consolas,"Liberation Mono",monospace}.mark{color:#9be0ce;font-size:13px;letter-spacing:2px;display:flex;align-items:center;gap:12px}.mark:before{content:"";border:2px solid #8ce2ca;border-top-width:5px;display:inline-block;width:16px;height:13px;transform:skew(-14deg)}.mark span{margin-left:auto;color:#d5e5ec;letter-spacing:1px}h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3vw,40px);line-height:1.35;margin:15px 0 9px;letter-spacing:-.6px}h1 code{color:#a3e6d4;font-weight:500}header p{color:#dce9e9;max-width:920px}button,a{font:inherit;cursor:pointer}a{color:var(--accent);text-underline-offset:3px}button{background:white;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 14px;line-height:1.35}button:hover{border-color:var(--accent);background:#ebf6f2}button:focus-visible,a:focus-visible{outline:3px solid #e8a660;outline-offset:2px}button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}button:disabled{opacity:.4;cursor:default}main{padding-top:22px;padding-bottom:44px}h2{font-size:20px;font-weight:650}h3{font-size:16px}.panel{background:white;border:1px solid var(--line);border-radius:12px;min-width:0;padding:20px 21px}.head,.rail,.foot,.steps,.flow,.controls,.links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.head{justify-content:space-between}.caption,small{font-size:13px;color:var(--soft)}.caption{margin:6px 0 12px}.pick{display:flex;gap:5px;flex-wrap:wrap}.pick button{font-weight:600}#os button{font-size:14px}.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}.chart{display:grid;gap:4px;margin:16px 0 8px}.plot{display:grid;grid-template-columns:95px 1fr 52px;align-items:center;gap:7px;padding:9px 8px;background:#fff;border:1px solid transparent;text-align:left}.plot .num{text-align:right;font-size:15px}.plot .source{font-size:14px}.plot .track{height:12px;background:#ecf0f1;border-radius:2px}.track span{display:block;height:100%;background:#75a3af;border-radius:2px}.plot[aria-pressed=true]{background:#ecf8f4;border-color:#7bb7a9;color:#005f54;font-weight:bold}.plot[aria-pressed=true] .track span{background:var(--accent)}.plot:first-child .track span{background:var(--blue)}.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;border-top:1px solid var(--line);padding-top:13px;margin-top:10px}.stats b{display:block;font-size:23px}.stats small{display:block}.stats div{min-width:0}.steps{margin:18px 0 13px}.bit{font-size:18px;font-weight:bold;padding:9px 16px}.result{background:#e8f6ee;border-radius:6px;padding:8px 15px;font-weight:bold;color:var(--accent)}.truth{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0 10px}.truth button{display:flex;flex-direction:column;padding:7px 0;align-items:center;gap:5px}.truth b{font-size:20px}.truth span{font-family:Consolas,monospace;font-size:13px}.call{background:#f4f7f8;padding:12px 14px;border-radius:7px;margin-top:16px;line-height:1.7;overflow-wrap:anywhere}.call b{color:var(--blue)}.codeview{margin-top:16px}.controls{justify-content:space-between;margin-top:16px}.rail{gap:7px}.tag{color:var(--accent);font-weight:bold;font-size:14px}.adr{margin:12px 0 6px;color:var(--soft);font-size:14px;overflow-wrap:anywhere}.asm{max-height:446px;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:7px;background:#fbfcfc}.asm table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;white-space:nowrap;font-family:Consolas,"Liberation Mono",monospace;text-align:left}.asm th{position:sticky;top:0;background:#e8eef0;color:#425c66;font:13px/2.5 "Microsoft YaHei UI",sans-serif;padding:1px 12px;z-index:1}.asm td{padding:4px 12px;border-top:1px solid #e4ebed}.asm td:nth-child(2),.asm td:nth-child(3){color:#416271}.asm td:first-child{width:70px;text-align:center}.asm td:nth-child(2){width:150px}.asm td:nth-child(3){width:240px}.asm td:nth-child(4){min-width:240px}.asm tr.path{background:#e8f6f0}.asm tr.current{background:#ffebc8;box-shadow:inset 4px 0 #ba570d}.asm .ins{color:#124a92;font-weight:bold}.asm .path td:nth-child(1){color:#00594a;font-weight:bold}.asm tr.path:hover{cursor:pointer;background:#dbedea}.asm tr.current:hover{background:#fce1b5}.foot{margin:12px 0 0;justify-content:space-between}.note{margin-top:16px}.links{margin-top:14px;gap:8px 20px}.links a{font-family:Consolas,monospace}details{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}summary{cursor:pointer;color:var(--accent);font-weight:bold}pre{overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px}.walk{min-height:45px;padding:10px 14px;color:#79390c;background:#fff1db;border-radius:7px;font-size:14px;margin-top:10px}.tip{margin:8px 0 0;color:var(--soft);font-size:14px}.test{display:flex;align-items:center;gap:10px}.test i{background:#13836b;width:8px;height:8px;display:inline-block;border-radius:50%}#broken{color:#922f0e;font-size:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.steps{gap:6px}.bit{padding:7px 10px}.result{padding:7px 10px}.panel{padding:16px}.wrap,main{padding-left:16px;padding-right:16px}.truth{gap:3px}}
+@media(max-width:780px){.grid{grid-template-columns:1fr;gap:12px}.wrap,main{padding-left:11px;padding-right:11px}.panel{padding:14px}.wrap{padding-top:17px;padding-bottom:20px}.mark{font-size:12px;letter-spacing:1px}.mark span{letter-spacing:0}.controls{gap:7px}.chart{margin-top:10px}.plot{padding:7px 6px}.asm td,.asm th{padding-left:8px;padding-right:8px}.asm td:nth-child(2){min-width:97px}.asm td:nth-child(3){min-width:124px}.asm td:nth-child(4){min-width:156px}.asm td:first-child{min-width:44px}.asm table{font-size:13px}.pick button,.rail button{font-size:13px;padding:7px 10px}.truth span{font-size:12px}h2{font-size:18px}.num{font-size:14px}.steps{gap:5px}.bit{font-size:16px}.walk{min-height:65px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="mark">LEANASM / 145<span>x86-64 · Mathlib</span></div>
+<h1>同一个 <code>Bool.xor3</code>，十种汇编</h1>
+<p>选一个平台和编译选项，切换三个输入，再沿着高亮指令看到返回值。每行机器码都来自对应的真实目标文件。</p>
+</div></header>
+<main>
+<noscript>请启用 JavaScript 查看指令。离线自测可以单独运行。</noscript>
+<div id="broken" role="alert"></div>
+<div class="grid"><section class="panel">
+<div class="head"><h2>函数有多长</h2><div id="os" class="pick"><button>Windows</button><button>Linux</button></div></div>
+<p id="mode" class="caption"></p>
+<div id="charts" class="chart"></div>
+<div class="stats">
+<div><small>函数字节</small><b class="num" id="length"></b></div>
+<div><small>汇编行数</small><b class="num" id="lines"></b></div>
+<div><small>整个 .o 字节</small><b class="num" id="size"></b></div>
+</div>
+</section>
+<section class="panel">
+<div class="head"><h2>三个位做异或</h2><span class="test caption"><i></i>两平台原生测试共 80 项</span></div>
+<p class="caption">三个输入里有奇数个 1 时返回 1。点任意输入位或下方一列试试。</p>
+<div class="steps" id="bits"><button class="bit"></button>⊕<button class="bit"></button>⊕<button class="bit"></button>＝<span class="num result" id="res"></span></div>
+<div id="truth" class="truth"></div>
+<small>上排是 x、y、c，下排是返回值。按 000 到 111 的顺序从最低位装入，得到 <code>0x96</code>，即退出码 150。</small>
+<div class="call"><strong id="abi"></strong><br><span id="args" class="num"></span><br><small id="bound"></small></div>
+</section></div>
+<section class="panel codeview">
+<div class="head"><h2 id="title"></h2><div class="pick" id="addr"><button>原文件偏移</button><button>调用模板偏移</button></div></div>
+<div class="adr" id="range"></div>
+<div class="controls"><div class="rail"><button id="first">回到开头</button><button id="prev">上一步</button><button id="next">下一步</button><span class="tag" id="progress"></span></div><span class="caption">浅绿为经过的指令，橙色为当前一步</span></div>
+<div class="walk" aria-live="polite" id="explain"></div>
+<div class="asm" id="listing" tabindex="0" aria-label="机器码与汇编指令，可横向滚动"><table>
+<thead><tr><th>步</th><th>文件偏移</th><th>机器码</th><th>Intel 汇编</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<div class="foot"><small>跳转操作数以字节为单位，从下一条指令开始计算。<code>.nops</code> 表示一段空操作。</small><span class="tag" id="checked"></span></div>
+<p class="tip">页面按这十段代码中的低字节运算和条件跳转推演路径。实际验证由自测程序在各自系统中完成。代码长度本身无法说明运行速度。</p>
+</section>
+<section class="panel note"><h2>从源码核对到目标文件</h2>
+<p class="tip">Lean 编译器生成 C。C 编译器可以输出汇编，也可以直接生成目标文件。这个项目还从目标文件恢复 Intel 汇编，保留节表、符号和重定位，再逐字节重组整份文件。上面的函数只占其中一小段。</p>
+<div class="links"><a href="Basic.lean">Basic.lean</a><a href="Basic.c">Basic.c</a><a id="compiler">Compiler.s</a><a id="direct">Direct.o</a><a id="restored">Recovered.s</a><a href="xor3.s">调用模板 xor3.s</a><a href="README.txt">离线自测说明</a><a href="Win7-Audit.txt">Win7 静态检查</a></div>
+<details><summary>核对当前样本的 SHA-256</summary><pre id="hashes"></pre></details>
+</section>
+</main>
+<script>
+"use strict";
+const bundle=/*INJECT*/null;
+const el=id=>document.getElementById(id);
+const txt=(id,value)=>{el(id).textContent=value};
+const hex=(n,w=8)=>n.toString(16).toUpperCase().padStart(w,'0');
+const binary=x=>x.toString(2).padStart(3,'0');
+const answer=n=>(n>>2)^(n>>1&1)^(n&1);
+const short=r=>r.level==='C'?'Clang':'GCC -O'+r.level;
+const key=r=>r.target+r.level;
+const sel=(id,index)=>Array.from(el(id).children).forEach((v,i)=>v.setAttribute('aria-pressed',i===index?'true':'false'));
+const ok=(b,msg)=>{if(!b)throw Error(msg)};
+function lines(r){
+  const a=bundle.rows[key(r)].map(line=>{
+    const p=line.split('\t');
+    return {pos:parseInt(p[0],16)-r.origin,op:p[1],args:p[2]||''};
+  });
+  a.forEach((v,i)=>{
+    v.end=i+1<a.length?a[i+1].pos:r.length;
+    const b=r.code.slice(v.pos*2,v.end*2);
+    ok(v.pos>=0&&v.pos<v.end&&b.length===2*(v.end-v.pos),'字节范围');
+    v.bytes=b.match(/../g).join(' ').toUpperCase();
+  });
+  ok(a[0].pos===0&&a.length===r.lines,'行数');
+  return a;
+}
+// These fixed listings use only byte-valued arguments and AL for the result.
+// Keep the low bytes and the zero flag, with RBP-relative slots as distinct keys.
+function trace(r,a,input){
+  const windows=r.target==='Windows', x=input>>2,y=input>>1&1,c=input&1;
+  const reg=windows?{cl:x,dl:y,r8b:c}:{dil:x,sil:y,dl:c};
+  const rename=s=>({eax:'al',ecx:'cl',edx:'dl',r8d:'r8b',edi:'dil',esi:'sil'})[s]||s;
+  const read=s=>{if(/^\d+$/.test(s))return Number(s);ok(rename(s) in reg,'未定义的输入 '+s);return reg[rename(s)]};
+  const label=s=>s.replace('byte ptr ','').toUpperCase();
+  const path=[];let pc=0,z=null;
+  for(let n=0;n<120;n++){
+    const v=a[pc];ok(v,'越过函数边界');
+    const op=v.op,[l,t]=v.args.split(', '),dest=rename(l);
+    const rec={pc,note:'',target:null},write=value=>{
+      reg[dest]=value&255;
+      rec.note=label(dest)+' ← '+reg[dest];
+    };
+    let next=pc+1;
+    if(op==='ret'){
+      rec.note='返回 AL = '+read('al');
+      path.push(rec);
+      return {path,value:reg.al};
+     }else if(op.startsWith('.nops ')){
+      rec.note='执行空操作，保留寄存器的值';
+    }else if(op==='push'||op==='pop'||l==='rbp'||l==='rsp'){
+      rec.note=op==='pop'||op==='add'?'恢复栈帧':'为局部变量准备栈帧';
+    }else if(op==='mov'||op==='movzx'){
+      write(read(t));
+    }else if(op==='xor'){
+      write(l===t?0:read(l)^read(t));z=reg[dest]===0;
+    }else if(op==='cmp'||op==='test'){
+      const i=read(l),j=read(t);
+      z=op==='cmp'?i===j:(i&j)===0;
+      rec.note=label(l)+(op==='cmp'?' 与 '+label(t)+(z?' 相等':' 不相等'):(z?' 为零':' 非零'))+'，ZF = '+Number(z);
+    }else if(op==='sete'||op==='cmove'){
+      ok(z!==null,'标志位');
+      if(op==='sete')write(Number(z));else if(z)write(read(t));else rec.note='ZF = 0，保留 '+label(dest)+' = '+read(l);
+    }else if(op==='je'||op==='jne'||op==='jmp'){
+      ok(op==='jmp'||z!==null,'条件分支');
+      const jump=op==='jmp'||(op==='je'?z:!z);
+      if(jump){
+        const target=v.end+Number(l);next=a.findIndex(s=>s.pos===target);ok(next>=0,'分支落点');
+        rec.target=target;
+      }
+      rec.note=(op==='jmp'?'':'ZF = '+Number(z)+'，')+(jump?'跳至 ':'顺序执行下一条');
+    }else throw Error('意外指令 '+op);
+    path.push(rec);pc=next;
+  }
+  throw Error('超出步数');
+}
+let platform='Windows',idx=3,input=5,rebased=false,step=0,current,rows,run;
+function button(parent,cls,handler,label){
+  const b=document.createElement('button');b.className=cls;b.onclick=handler;
+  b.setAttribute('aria-label',label);el(parent).appendChild(b);return b;
+}
+function position(i,scroll){
+  step=Math.max(0,Math.min(run.path.length-1,i));
+  const q=run.path[step],off=rebased?current.origin:current.offset;
+  const all=el('rows').children;
+  for(let j=0;j<all.length;j++)all[j].classList.toggle('current',q.pc===j);
+  const v=rows[q.pc];
+  txt('explain',v.op+' '+v.args+'　·　'+q.note+(q.target===null?'':'0x'+hex(q.target+off)));
+  txt('progress',(step+1)+' / '+run.path.length);
+  el('prev').disabled=el('first').disabled=step===0;
+  el('next').disabled=step===run.path.length-1;
+  const wrap=el('listing');
+  if(scroll){
+    const rect=all[q.pc].getBoundingClientRect(),view=wrap.getBoundingClientRect();
+    if(rect.top<view.top+37||rect.bottom>view.bottom)wrap.scrollTop+=rect.top-view.top-view.height/2;
+  }else wrap.scrollTop=0;
+}
+function draw(j=0){
+  const off=rebased?current.origin:current.offset;
+  txt('range',(rebased?'调用模板 Call.o':'原模块 Direct.o')+'　0x'+hex(off)+' 至 0x'+hex(off+current.length-1)+'　·　'+current.length+' 字节');
+  sel('addr',rebased?1:0);el('rows').textContent='';
+  rows.forEach((v,i)=>{
+    const tr=document.createElement('tr');
+    const n=run.path.findIndex(q=>q.pc===i);
+    if(n!==-1){tr.className='path';tr.onclick=()=>position(n,true)}
+    const cell=(s,cl)=>{const td=document.createElement('td');td.className=cl||'';td.textContent=s;tr.appendChild(td)};
+    cell(n>=0?String(n+1):'');cell(hex(off+v.pos));cell(v.bytes);cell(v.op+' '+v.args,'ins');
+    el('rows').appendChild(tr);
+  });
+  position(j,j>0);
+}
+function choose(n){
+  input=n;
+  const x=n>>2,y=n>>1&1,c=n&1;
+  const W=platform==='Windows';
+  run=trace(current,rows,n);ok(run.value===answer(n),'结果');
+  [x,y,c].forEach((value,i)=>{
+    const b=el('bits').children[i];
+    b.textContent='xyc'[i]+' '+value;b.setAttribute('aria-pressed',value?'true':'false');
+  });
+  sel('truth',n);txt('res',run.value);
+  txt('args',(W?'CL':'DIL')+'='+x+'   '+(W?'DL':'SIL')+'='+y+'   '+(W?'R8B':'DL')+'='+c+'   →   AL='+run.value);
+  draw();
+}
+function show(target,i){
+  platform=target;idx=i;
+  const W=target==='Windows',all=bundle.data.cases.filter(r=>r.target===target);
+  current=all[i];rows=lines(current);sel('os',W?0:1);
+  const obj=bundle.data.objects[target+'/Basic'+current.level];
+  el('charts').textContent='';
+  all.forEach((r,j)=>{
+    const b=button('charts','plot',()=>show(target,j),short(r)+' '+r.length+' 字节');
+    b.innerHTML='<span class="source">'+short(r)+'</span><span class="track"><span style="width:'+100*r.length/108+'%"></span></span><span class="num">'+r.length+' B</span>';
+  });
+  sel('charts',idx);txt('mode',(W?'COFF · MinGW GCC 16.2':'ELF · Alpine GCC 14.2')+'　选一行切换下方指令');
+  txt('length',current.length);txt('lines',rows.length);txt('size',obj.bytes.toLocaleString('en-US'));
+  txt('abi',W?'Windows x64 调用约定':'System V AMD64 调用约定');
+  txt('bound','取长依据为 '+(!W?'ELF 函数符号的 st_size':current.level==='C'?'独立的 COFF 函数节':'COFF 的 .pdata 起止记录'));
+  txt('title',target+' · '+short(current)+' 的指令路径');
+  const root='Objects/'+target+'/Basic'+current.level+'/';
+  for(const [id,k] of [['compiler','Compiler.s'],['direct','Direct.o'],['restored','Recovered.s']])el(id).href=root+k;
+  txt('hashes','Direct.o      '+obj.sha256+'\nCompiler.s    '+obj.compiler+'\nRecovered.s   '+obj.assembly+'\n函数机器码    '+current.sha+'\n调用目标文件  '+current.object+'\n测试程序      '+current.program);
+  choose(input);
+}
+function start(){
+  if(!bundle){txt('broken','这是页面模板。请打开离线包中的 Index.html 查看已核对的样本。');return}
+  let count=0;
+  for(const r of bundle.data.cases){
+    const a=lines(r);
+    for(let n=0;n<8;n++){ok(trace(r,a,n).value===answer(n),key(r));count++}
+  }
+  ok(count===80,'样本数');txt('checked','路径推演 80 / 80');
+  for(let i=0;i<8;i++)button('truth','',()=>choose(i),binary(i)+' 返回 '+answer(i)).innerHTML='<span>'+binary(i)+'</span><b>'+answer(i)+'</b>';
+  for(let i=0;i<3;i++)el('bits').children[i].onclick=()=>choose(input^(4>>i));
+  for(let i=0;i<2;i++){
+    el('os').children[i].onclick=()=>show(i?'Linux':'Windows',idx);
+    el('addr').children[i].onclick=()=>{rebased=i===1;draw(step)};
+  }
+  el('prev').onclick=()=>position(step-1,true);
+  el('next').onclick=()=>position(step+1,true);
+  el('first').onclick=()=>position(0,false);
+  show(platform,idx);
+}
+try{start()}catch(e){txt('broken','样本检查未通过。'+e.message)}
+</script>
+</body>
+</html>

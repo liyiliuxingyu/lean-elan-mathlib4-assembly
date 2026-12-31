@@ -179,6 +179,16 @@ $(runtime)/link-elf.o: linux/lean-link-elf.s $(elf_link_parts) | $(runtime)
 $(runtime)/lean-link-elf: $(runtime)/link-elf.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
 
+.PHONY: slice test-slice
+test-slice: $(runtime)/lean-slice
+	python3 -B tests/slice/check.py "$<"
+slice: $(runtime)/lean-slice
+slice_parts := lean4/function-range.inc lean4/image-layout.inc linux/pie-io.inc $(wildcard lean4/amd64-*.inc)
+$(runtime)/slice.o: linux/lean-slice.s $(slice_parts) | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-slice: $(runtime)/slice.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $<
+
 .PHONY: pie-link test-pie
 test-pie: pie-link fixed scalar-images
 	python3 -B tests/pie/check.py --linker "$(runtime)/lean-link-pie" \

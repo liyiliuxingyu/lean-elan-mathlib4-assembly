@@ -219,7 +219,11 @@ _start:
     mov r8,rdx
     mov r9,rsi
     mov esi,193                         # O_WRONLY | O_CREAT | O_EXCL
+    .ifdef PIE_TEXT_OUTPUT
+    mov edx,420                         # 0644 for assembly text
+    .else
     mov edx,493                         # 0755, subject to umask
+    .endif
     mov eax,2
     syscall
     test rax,rax

@@ -1,0 +1,116 @@
+{
+  "kit": {
+    "zip_sha256": "fbe33bac3616609c91940a70aed7f8963ef1d772a954aadf8770625afb12aff8",
+    "inventory": "63fa89ce06baa8b427084512a04fb7067f596fe999b9aad72e3e5fcd19d65f8b",
+    "viewer": "acc22cbe040ae7b465809edf8f6fadea3ce597dc886bebe9515ee5832b8b6ef0",
+    "files": 122,
+    "total_bytes": 2831230,
+    "zip_bytes": 723150
+  },
+  "decode": {
+    "Windows": {
+      "sections": 625062,
+      "instructions": 83353896,
+      "unique": 461072,
+      "canonical_nops": 13,
+      "truncations": 2663211
+    },
+    "Linux": {
+      "sections": 625062,
+      "instructions": 84051520,
+      "unique": 459274,
+      "canonical_nops": 13,
+      "truncations": 2641146
+    },
+    "solver": {
+      "sections": 2642,
+      "instructions": 293149,
+      "unique": 39997,
+      "canonical_nops": 13,
+      "truncations": 207523
+    },
+    "elf": {
+      "sections": 4511,
+      "instructions": 484505,
+      "unique": 51834,
+      "canonical_nops": 13,
+      "truncations": 276185
+    },
+    "lean": {
+      "sections": 3687,
+      "instructions": 221106,
+      "unique": 22760,
+      "canonical_nops": 13,
+      "truncations": 116132
+    },
+    "elan": {
+      "sections": 2449,
+      "instructions": 1589777,
+      "unique": 181143,
+      "canonical_nops": 13,
+      "truncations": 1035275
+    }
+  },
+  "versions": {
+    "lean": "4.39.0-nightly-2026-12-19",
+    "windows_gcc": "MSYS2 16.2.0 Rev7",
+    "windows_as": "2.47.20260726",
+    "linux_gcc": "Alpine 14.2.0",
+    "linux_as": "2.44"
+  },
+  "objects": {
+    "gcc": 16,
+    "clang": 2,
+    "code_rows": 6415,
+    "compared_on": [
+      "Windows",
+      "Linux"
+    ],
+    "verified": [
+      "Compiler.s",
+      "Direct.o",
+      "Recovered.s",
+      "Again.o"
+    ]
+  },
+  "functions": {
+    "symbol": "lp_mathlib_Bool_xor3",
+    "variants": 10,
+    "windows_inputs": 40,
+    "linux_inputs": 40,
+    "expected_mask": 150,
+    "viewer_steps": 994,
+    "viewer_branches_taken": 134,
+    "viewer_rows_nops": 8
+  },
+  "tests": {
+    "refused_per_host": 5,
+    "objects_corruptions_rejected_windows": 4,
+    "synthetic_successes": 6,
+    "synthetic_occupied": 3,
+    "synthetic_others": 36,
+    "old_code_instruction_rows": 169993953,
+    "rejected_truncations": 6939472,
+    "windows_standard_programs": 38,
+    "windows_aliases": 7,
+    "linux_elf_rebuild_generations": 2,
+    "linux_elf_objects": 177,
+    "linux_elf_libraries": 2,
+    "linux_elf_programs": 38,
+    "linux_elf_aliases": 7,
+    "linux_elf_math_cases": 133136,
+    "static_win7_packaged_tools": 6,
+    "static_win7_generated_programs": 6,
+    "win7_run": false,
+    "systems": [
+      "Windows 11 x64",
+      "offline QEMU x86-64 Linux"
+    ],
+    "viewer_widths": [
+      320,
+      390,
+      834,
+      1190
+    ]
+  }
+}

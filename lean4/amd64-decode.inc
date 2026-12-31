@@ -396,12 +396,16 @@ lean_asm_decode_x64:
     cmp byte ptr [r12],0xc0
     jae .Ldx_bad
     jmp 1f
-2:  # Segment-relative loads of the thread environment block.
+2:  # FS/GS loads and ALU r64, m64. GCC uses SUB for the stack guard.
     cmp dword ptr [rbp+DX_PFX],0
     jne .Ldx_bad
     cmp r13d,0x8b
+    je 3f
+    mov eax,r13d
+    and eax,~0x38                   # 03, 0b, 13, 1b, 23, 2b, 33 or 3b
+    cmp eax,0x03
     jne .Ldx_bad
-    cmp r14d,8
+3:  cmp r14d,8
     jne .Ldx_bad
     cmp byte ptr [r12],0xc0
     jae .Ldx_bad

@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 145 阶段增加[按名称提取函数](SLICE.md)，运行 `make -C linux test-slice` 构建并测试。离线包运行 `sh Linux.sh` 验证 18 个原始目标和五个 Linux 程序。可用 `sh From-C.sh` 另行检查 GNU GCC 与 as 生成的两种输出。
+
 第 144 阶段增加[固定布局的动态程序链接器](PIE.md)。运行 `make -C linux -j2 test-pie` 做基础检查，追加 `PIE_KIT=/path/to/LeanAsm-PIE` 验证真实样本。完整包中运行 `sh Full.sh` 可以重建全部 7 个程序。运行它们还需要 x86-64 musl 及相符的动态库。
 
 第 142 阶段增加[从源码和静态库双向重建](../tools/FIXED.md)。执行 `make -C linux -j2 test-fixed` 可生成 build/lean4/lean-fixed。双平台小包中运行 `sh Linux.sh` 测试 28 份真实汇编，完整 Linux 模块库运行 `sh Full.sh`。重建的 Native 和 Support 可交给[完整链接步骤](../tools/ASSEMBLY.md#linux-x86-64)。

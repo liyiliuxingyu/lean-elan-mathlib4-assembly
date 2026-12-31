@@ -1,0 +1,189 @@
+{
+  "actual_call_paths": {
+    "Linux": {
+      "builds": [
+        "Direct",
+        "Recovered"
+      ],
+      "constructors": [
+        1319,
+        1339
+      ],
+      "entries": [
+        35635,
+        35636,
+        35674,
+        35675
+      ],
+      "report_sha256": "4b3cc4fe4ff3d1fa03b962c5135b9c516a34ca7bc9bd67762216aec187cd9b25",
+      "trials_per_build": 4096
+    },
+    "Windows": {
+      "builds": [
+        "Control0",
+        "Control1",
+        "Direct",
+        "Recovered"
+      ],
+      "constructors": [
+        1319,
+        1339
+      ],
+      "entries": [
+        35635,
+        35636,
+        35674,
+        35675
+      ],
+      "report_sha256": "52e5427f2a16e3f6d786e7dce173c3c6695409d2275dd8db8917f262d0a622b8",
+      "trials_per_build": 4096
+    },
+    "WindowsWithLean": {
+      "builds": [
+        "Control0",
+        "Control1",
+        "Direct",
+        "Recovered"
+      ],
+      "constructors": [
+        1319,
+        1339
+      ],
+      "entries": [
+        35635,
+        35636,
+        35674,
+        35675
+      ],
+      "report_sha256": "4f4381eb2a60cbebf8624a5d37b5ee4767a3d999fc95d2a9d94649441f6619c8",
+      "trials_per_build": 4096
+    }
+  },
+  "arch": "x86-64",
+  "binaries": {
+    "linux": {
+      "bytes": 57912,
+      "name": "lean-c-mix",
+      "sha256": "8b34ab8b16e2bfe9f9d67135ca86bf04ef57adbb7fb657e9e5e80ad49fbb7d58"
+    },
+    "windows": {
+      "bytes": 54784,
+      "name": "lean-c-mix.exe",
+      "sha256": "98e2162a50e9db6ad26931ab9dfcef4b764a7e50524d5d41a0a7c89b308f071a"
+    }
+  },
+  "checks": {
+    "boundaries": "PASS 13 valid invocations and 230 negative cases",
+    "interactive": {
+      "assertions_per_viewport": 406,
+      "decoded_instructions": 5498719,
+      "relocations": 410682,
+      "verified_c_object_s_triples": 114500,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1270
+      ]
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 8,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 10
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 8
+  },
+  "corpus": {
+    "both_hosts_identical": true,
+    "counts": {
+      "batches": 112,
+      "coff_bytes": 45913352,
+      "coff_calls": 205341,
+      "coff_functions": 57250,
+      "coff_machine": 12733509,
+      "coff_text": 110355691,
+      "elf_bytes": 75148877,
+      "elf_calls": 205341,
+      "elf_functions": 57250,
+      "elf_machine": 13465732,
+      "elf_text": 118496878
+    },
+    "distinct_lowered": 285068,
+    "full_object_reassembly": true,
+    "index": {
+      "bytes": 24480276,
+      "name": "Mix.tsv",
+      "sha256": "c7d4d6a5f87b41fb94d53ba162825efb71b8fc3586eff54709dd2eb63ac61d5a"
+    },
+    "results": {
+      "bytes": 48749,
+      "name": "Results.json",
+      "sha256": "159da5e147f0f42a7f68b0f019d25f2e3c5366f27515647e9e2768262d36858b"
+    },
+    "total_definitions_examined": 517741
+  },
+  "kit": {
+    "bytes": 32408644,
+    "entries": 166,
+    "html_sha256": "bc429759a8563a384154df7152ef2fbe96f9e90b6a15947e37002a7cce7982a9",
+    "name": "LeanAsm-Mix.zip",
+    "sha256": "b1be792640588062ca2dfae9607655804535453fae990b341147d98deb89e627",
+    "unpacked_bytes": 99044690
+  },
+  "native": {
+    "arguments": "synthetic",
+    "blocks": 16,
+    "controlled_targets": true,
+    "functions": 57250,
+    "linux": [
+      "direct",
+      "GNU as"
+    ],
+    "trials_per_build": 458000,
+    "windows": [
+      "direct",
+      "GNU as",
+      "Clang",
+      "GCC"
+    ],
+    "windows_with_lean": [
+      "direct",
+      "GNU as",
+      "Clang",
+      "GCC"
+    ]
+  },
+  "program": "lean-c-mix",
+  "stage": 163,
+  "survey": {
+    "LeanSDK": 40996,
+    "Mathlib": 11169,
+    "Packages": 5085,
+    "ambiguous": 2,
+    "boxed_results": 16129,
+    "distinct_lowered": 285068,
+    "early_drops": 29933,
+    "examined": 517741,
+    "external_module": 530,
+    "grammar": 57252,
+    "modules": 2884,
+    "operand_conversions": 56113,
+    "post_drops": 118158,
+    "selected": 57250,
+    "stack_elf": 21488,
+    "stack_win": 30499,
+    "target_Make": 2,
+    "target_Mix": 9547,
+    "target_external": 47701,
+    "targets": 47901,
+    "unbox_16": 175,
+    "unbox_32": 801,
+    "unbox_64": 29132,
+    "unbox_8": 26005
+  }
+}

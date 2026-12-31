@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 162 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 163 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 163 阶段 · 整数拆箱与函数调用
+
+[操作与复验](tools/C-MIX.md) · [汇编入口](lean4/lean-c-mix.s) · [验收数据](tests/mix/results.json) · [离线包说明](tests/mix/kit/README.txt)
+
+`lean-c-mix` 支持混合对象与整数的单次调用。新增 57,250 个函数，含 11,169 个 Mathlib 函数。两个平台各验证 112 批 COFF 和 112 批 ELF。查看页能从拆箱和释放次序定位到对应指令及重定位。
+
+按固定语料去重，四个编译器累计直接处理 285,068 / 517,741 个 C 定义。新增函数全部通过受控目标测试。另有 4 条路径实际调用到上一阶段的构造器。仍需要外部实现的函数不计为可独立运行的程序。
 
 ## 第 162 阶段 · 构造 Lean 对象并通过闭包调用真实函数
 

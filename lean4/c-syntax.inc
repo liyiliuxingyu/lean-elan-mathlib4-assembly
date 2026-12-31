@@ -164,8 +164,15 @@
 
 .Lparse_c:
     kw export
+.ifdef MIXED_CALL
+    call .Ltype
+    cmp eax, 5
+    ja .Linvalid
+    mov [rip+result_type], eax
+.else
     kw obj
     punct 42                           # *
+.endif
     call .Lskip
     call .Lsymbol
     punct 40
@@ -173,11 +180,20 @@
     cmp byte ptr [rsi], 41
     je .Lbody
 .Lparam:
+.ifdef MIXED_CALL
+    call .Ltype
+    cmp eax, 5
+    ja .Linvalid
+    call .Ltyped_name
+    inc dword ptr [rip+nargs]
+    cmp dword ptr [rip+nargs], 32
+.else
     kw obj
     punct 42
     call .Ldeclare
     inc dword ptr [rip+nargs]
     cmp dword ptr [rip+nargs], ARG_MAXIMUM
+.endif
     ja .Linvalid
     call .Lskip
     cmp byte ptr [rsi], 44

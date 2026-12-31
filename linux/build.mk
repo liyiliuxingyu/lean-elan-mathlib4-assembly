@@ -186,6 +186,20 @@ make-fields: c-make fieldview elf-link
 	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-make" | cut -c1-64)" _start "$(runtime)/make-check/Linked" "$(runtime)/make-check/Again.o"
 	cmp "$(runtime)/lean-c-make" "$(runtime)/make-check/Linked"
 
+.PHONY: c-mix mix-fields
+c-mix: $(runtime)/lean-c-mix
+$(runtime)/mix.o: lean4/lean-c-mix.s lean4/mix-parse.inc lean4/mix-code.inc lean4/c-driver.inc lean4/c-syntax.inc lean4/call-instructions.inc lean4/call-object.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-c-mix: $(runtime)/mix.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+mix-fields: c-mix fieldview elf-link
+	mkdir "$(runtime)/mix-check"
+	$(runtime)/lean-fieldview dump "$(runtime)/mix.o" "$(runtime)/mix-check/Mix.s"
+	$(runtime)/lean-fieldview build "$(runtime)/mix-check/Mix.s" "$(runtime)/mix-check/Again.o"
+	cmp "$(runtime)/mix.o" "$(runtime)/mix-check/Again.o"
+	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-mix" | cut -c1-64)" _start "$(runtime)/mix-check/Linked" "$(runtime)/mix-check/Again.o"
+	cmp "$(runtime)/lean-c-mix" "$(runtime)/mix-check/Linked"
+
 .PHONY: c-extern
 c-extern: $(runtime)/lean-c-extern
 $(runtime)/c-extern.o: lean4/lean-c-extern.s lean4/c-extern-layout.inc | $(runtime)

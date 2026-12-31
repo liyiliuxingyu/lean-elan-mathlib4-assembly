@@ -158,7 +158,15 @@
     xor ecx, ecx
 1:  mov eax, [r12+rcx*4]
     stosd
+.ifdef MIXED_CALL
+    mov eax, 3
+    cmp ecx, [rip+ncold]
+    jne 3f
+    mov eax, 1
+3:
+.else
     mov eax, edx
+.endif
     stosd
     mov ax, 4                          # IMAGE_REL_AMD64_REL32
     stosw
@@ -212,7 +220,15 @@
     stosq
     mov eax, 4                          # R_X86_64_PLT32
     stosd
+.ifdef MIXED_CALL
+    mov eax, 3
+    cmp ecx, [rip+ncold]
+    jne 3f
+    mov eax, 2
+3:
+.else
     mov eax, edx
+.endif
     stosd
     mov rax, -4
     stosq

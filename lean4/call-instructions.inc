@@ -21,10 +21,22 @@
     .set inoff,inoff+8
 .endr
 .set inoff,\base
-.rept 64-\nregs
+.ifdef MIXED_CALL
+.set input_max,32
+.else
+.set input_max,64
+.endif
+.rept input_max-\nregs
     incoming \dest,%inoff
     .set inoff,inoff+8
 .endr
+.ifdef MIXED_CALL
+.set inoff,256
+.rept 32
+    incoming \dest,%inoff
+    .set inoff,inoff+8
+.endr
+.endif
 .noaltmacro
     .long 0
 .endm
@@ -58,6 +70,9 @@
 .Lsys6: incoming_table rax,6,576
 .Lwinsp:outgoing_table 32,60
 .Lsyssp:outgoing_table 0,58
+.ifdef MIXED_CALL
+.Lscratch:outgoing_table 256,32
+.endif
 .Ltables:
     .long .Lwin0-.Ltables,.Lwin1-.Ltables,.Lwin2-.Ltables,.Lwin3-.Ltables
     .long .Lwin4-.Ltables,0,0,0
@@ -255,6 +270,9 @@
     lea r8, [rip+.Lhead_ops]
     mov eax, [rip+target]
     call .Lemit_op
+.ifdef MIXED_CALL
+    call .Lemit_early
+.endif
     xor ebx, ebx
 .Larguments:
     cmp ebx, [rip+nout]
@@ -281,8 +299,15 @@
     lea rax, [rip+code+4]
     mov rdx, r12
     sub rdx, rax
+.ifdef MIXED_CALL
+    lea rax, [rip+fixups]
+    mov ecx, [rip+ncold]
+    mov [rax+rcx*4], edx
+    cmp dword ptr [rip+npost], 0
+.else
     mov [rip+fixups], edx
     cmp dword ptr [rip+ndrops], 0
+.endif
     je .Lepilogue
     lea r8, [rip+.Lspill]
     xor eax, eax
@@ -293,24 +318,49 @@
     lea rdx, [rip+drops]
     movzx ebp, byte ptr [rdx+rbx]
     mov eax, ebp
+.ifdef MIXED_CALL
+    and eax, 31
+    call .Lemit_op
+    call .Ldrop_set
+    mov eax, ebp
+    shr eax, 5
+.else
     and eax, 63
     call .Lemit_op
     call .Ldrop_set
     mov eax, ebp
     shr eax, 6
+.endif
     call .Lemit_op
     lea rax, [rip+code+4]
     mov rdx, r12
     sub rdx, rax
     lea rax, [rip+fixups+4]
+.ifdef MIXED_CALL
+    mov ecx, [rip+ncold]
+    add ecx, ebx
+    mov [rax+rcx*4], edx
+    inc ebx
+    cmp ebx, [rip+npost]
+.else
     mov [rax+rbx*4], edx
     inc ebx
     cmp ebx, [rip+ndrops]
+.endif
     jb .Lrelease
     lea r8, [rip+.Lreload]
     xor eax, eax
     call .Lemit_op
 .Lepilogue:
+.ifdef MIXED_CALL
+    mov eax, [rip+value_box]
+    test eax, eax
+    jz 3f
+    dec eax
+    lea r8, [rip+.Lto_object]
+    call .Lemit_op
+3:
+.endif
     lea r8, [rip+.Ldone_ops]
     xor eax, eax
     call .Lemit_op
@@ -408,6 +458,9 @@
     call .Lfind_op
     cmp eax, [rip+target]
     jne .Linvalid
+.ifdef MIXED_CALL
+    call .Lread_pre
+.endif
     xor ebx, ebx
 .Larg_in:
     call .Lload_set
@@ -449,18 +502,36 @@
     call .Lfind_op
     cmp eax, 1
     ja .Linvalid
+.ifdef MIXED_CALL
+    cmp ebx, 32
+    jae .Linvalid
+    shl eax, 5
+    or eax, ebx
+.else
     shl eax, 6
     or eax, ebx
+.endif
     call .Ladd_drop
     jmp .Ldrop_in
 .Lreload_in:
+.ifdef MIXED_CALL
+    cmp dword ptr [rip+npost], 0
+    je .Linvalid
+.else
     cmp dword ptr [rip+ndrops], 0
     je .Linvalid
+.endif
     lea r8, [rip+.Lreload]
     call .Lfind_op
     test eax, eax
     jne .Linvalid
 .Lend_in:
+.ifdef MIXED_CALL
+    lea r8, [rip+.Lto_object]
+    call .Lfind_op
+    inc eax
+    mov [rip+value_box], eax
+.endif
     lea r8, [rip+.Ldone_ops]
     call .Lfind_op
     test eax, eax

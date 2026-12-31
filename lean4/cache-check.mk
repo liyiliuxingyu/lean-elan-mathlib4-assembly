@@ -68,6 +68,23 @@ rules-stress: rules-check $(runtime)/lean-v5-rules-small $(runtime)/lean-v5-rule
 rules-fields: rules-check fieldview elf-link
 	python3 -B tools/share_fields.py --rules --ar "$(AR)" --ld "$(LD)" "$(runtime)" $(runtime)/cache-rules.o $(v5_reader) $(records_lib)
 
+$(runtime)/defaults-sha256.o: mathlib4/sha256.s | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/cache-defaults-small.o: defaults_flags := --defsym XC_MAX=1 --defsym XC_BUCKETS=1 --defsym DC_MAX=0
+$(runtime)/cache-defaults-collide.o: defaults_flags := --defsym XC_BUCKETS=1 --defsym DC_BUCKETS=1
+$(runtime)/cache-defaults.o $(runtime)/cache-defaults-small.o $(runtime)/cache-defaults-collide.o: $(records_sources) lean4/cache-eliminate.inc lean4/cache-shift.inc lean4/cache-default.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 --defsym SHARE_EXPR=1 --defsym STRUCTURE_CHECK=1 --defsym STRUCTURE_ELIM=1 --defsym STRUCTURE_DEFAULT=1 $(defaults_flags) -I mathlib4 -I lean4 -o "$@" "$<"
+$(runtime)/lean-v5-defaults: $(runtime)/cache-defaults.o $(v5_reader) $(runtime)/defaults-sha256.o $(records_lib)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
+$(runtime)/lean-v5-defaults-%: $(runtime)/cache-defaults-%.o $(v5_reader) $(runtime)/defaults-sha256.o $(records_lib)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
+
+.PHONY: defaults-check defaults-stress defaults-fields
+defaults-check: rules-check $(runtime)/lean-v5-defaults
+defaults-stress: defaults-check $(runtime)/lean-v5-defaults-small $(runtime)/lean-v5-defaults-collide
+defaults-fields: defaults-check fieldview elf-link
+	python3 -B tools/share_fields.py --defaults --ar "$(AR)" --ld "$(LD)" "$(runtime)" $(runtime)/cache-defaults.o $(v5_reader) $(runtime)/defaults-sha256.o $(records_lib)
+
 $(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-explain.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -I mathlib4 -I lean4 -o "$@" "$<"
 

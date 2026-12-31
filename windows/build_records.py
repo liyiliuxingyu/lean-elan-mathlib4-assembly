@@ -19,7 +19,7 @@ def write(file, contents):
         out.write(contents)
 
 
-def make(base, out, view=None, stress=False, prefix="", rules=False):
+def make(base, out, view=None, stress=False, prefix="", rules=False, defaults=False):
     base = base.resolve(strict=True)
     linker = base / "bin/lean-link.exe"
     baseline = base / "bin/lean-v5-check.exe"
@@ -48,7 +48,7 @@ def make(base, out, view=None, stress=False, prefix="", rules=False):
 
     def assemble(stem, *defs, source=cache):
         path = obj / (stem + ".o")
-        flags = [x for d in ["WIN64=1", *([] if source == core else ["CACHE_V5=1"]), *defs] for x in ("--defsym", d)]
+        flags = [x for d in ["WIN64=1", *([] if source != cache else ["CACHE_V5=1"]), *defs] for x in ("--defsym", d)]
         run(prefix + "as", "--64", "-I", build.ROOT / "mathlib4", "-I", build.WIN, "-I", build.ROOT,
             *flags, "-o", path, source)
         return path
@@ -72,8 +72,15 @@ def make(base, out, view=None, stress=False, prefix="", rules=False):
     ncore = names.index("lean4-core-check.o")
     equal(assemble("plain-core", source=core), old[ncore])
     extended = assemble("structure-core", "STRUCTURE_CHECK=1", source=core)
-    program = "lean-v5-rules" if rules else "lean-v5-records"
-    extra_defs = ["STRUCTURE_ELIM=1"] if rules else []
+    program = "lean-v5-defaults" if defaults else "lean-v5-rules" if rules else "lean-v5-records"
+    extra_defs = ["STRUCTURE_ELIM=1"] if rules or defaults else []
+    if defaults:
+        extra_defs.append("STRUCTURE_DEFAULT=1")
+        sha_source = obj / "sha.s"
+        write(sha_source, ("\n".join(build.coff(build.ROOT / "mathlib4/sha256.s")) + "\n").encode())
+        sha = assemble("sha", source=sha_source)
+        equal(sha, base / "obj/mathlib4-sha256.o")
+        old.append(sha)
     variants = [("", [])]
     if stress:
         variants += [("-small", ["XC_MAX=1", "XC_BUCKETS=1", "DC_MAX=0"]), ("-collide", ["XC_BUCKETS=1", "DC_BUCKETS=1"])]
@@ -111,5 +118,7 @@ if __name__ == "__main__":
     parser.add_argument("--prefix", default="")
     parser.add_argument("--view", type=Path, help="lean-fieldview.exe for a full object reassembly")
     parser.add_argument("--stress", action="store_true", help="also build the one-slot and one-bucket controls")
-    parser.add_argument("--rules", action="store_true", help="build the structure recursor checker")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--defaults", action="store_true", help="build the default annotation checker")
+    selection.add_argument("--rules", action="store_true", help="build the structure recursor checker")
     make(**vars(parser.parse_args()))

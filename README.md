@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 158 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 159 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 159 阶段 · 检查带默认策略的参数
+
+[实现和复验](tools/DEFAULTS.md) · [样例结果](tests/v5/defaults/fixture.json) · [离线图解](tests/v5/defaults/Index.html)
+
+检查器读取 autoParam 的类型和封闭语法，不运行默认策略。这个程序预先信任固定版本 Init.Prelude 中的 20 个数据构件，并对三份映像核对位置与 SHA-256。此假设独立于是否允许 propext。
+
+Default.lean 中的 21 条定理，上一版通过 2 条，本版通过 21 条。两种公理策略各复验 100 个变异样本。
 
 ## 第 158 阶段 · 用投影检查结构体消去规则
 

@@ -42,6 +42,15 @@
 .equ REQUIRE_IDENTITY,4           # check the body of a transparent parameter annotation
 .ifdef CACHE_V5
 .equ FRAME_SIZE,1184
+.ifdef STRUCTURE_DEFAULT
+.ifndef STRUCTURE_ELIM
+.error "default annotations require checked eliminators"
+.endif
+# Keep internal scalar queries distinct from all expression providers.
+.equ REQUIRE_AP_DOMAIN,32
+.equ REQUIRE_AP_VALUE,33
+.equ REQUIRE_AP_SYMBOL,34
+.endif
 .else
 .equ FRAME_SIZE,1152
 .endif
@@ -830,6 +839,12 @@ _start:
     mov rcx,[rsp+CALLEE_VIEW]
     resolution_store rbx,rdx,rcx
 .Lrecord_ready:
+.ifdef STRUCTURE_DEFAULT
+    mov r10,[rsp+REQUIRE_RECORD]
+    sub r10,REQUIRE_AP_DOMAIN
+    cmp r10,REQUIRE_AP_SYMBOL-REQUIRE_AP_DOMAIN
+    jbe .Lap_handler
+.endif
     mov rax,[rsp+RESULT_KIND]
 .ifdef CACHE_V5
     why_kind
@@ -1306,6 +1321,17 @@ _start:
     jmp .Lreturn
 .Lapp:
     validate 2,32
+.ifdef STRUCTURE_DEFAULT
+    mov rdi,rax
+    mov esi,[rsp+8]
+    call .Lap_probe
+    test edx,edx
+    jz .Lap_plain
+    test rax,rax
+    jz .Lfailure
+    jmp .Lreturn
+.Lap_plain:
+.endif
     decode 8,16
     decode 16,24
     mov rdi,[rsp+16]
@@ -1376,6 +1402,9 @@ _start:
 .ifdef STRUCTURE_ELIM
 .include "cache-eliminate.inc"
 .include "cache-shift.inc"
+.ifdef STRUCTURE_DEFAULT
+.include "cache-default.inc"
+.endif
 .endif
 .endif
 .include "cache-record.inc"
@@ -1393,6 +1422,11 @@ _start:
 .include "cache-variant.inc"
 .include "cache-nullary.inc"
 .include "cache-decision.inc"
+.ifdef STRUCTURE_DEFAULT
+.if (REQUIRE_AP_DOMAIN <= REQUIRE_ORDER) || (REQUIRE_AP_DOMAIN <= REQUIRE_CTOR)
+.error "overlapping scalar query codes"
+.endif
+.endif
 
 .macro message label,status,content
 \label:

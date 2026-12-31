@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 159 阶段运行 `make -C linux -j2 defaults-fields defaults-stress`，构建 [结构体检查器](../tools/DEFAULTS.md)。小包在 Linux x86-64 使用 `sh Linux.sh`，应看到 10 行 PASS。
+
 第 158 阶段运行 `make -C linux -j2 rules-fields rules-stress`，构建 [结构体检查器](../tools/ELIMINATION.md)。小包在 Linux x86-64 使用 `sh Linux.sh`，应看到 8 行 PASS。
 
 第 157 阶段运行 `make -C linux -j2 records-fields records-stress`，构建 [结构体检查器](../tools/STRUCTURE.md)。小包在 Linux x86-64 使用 `sh Linux.sh`，应看到 7 行 PASS。

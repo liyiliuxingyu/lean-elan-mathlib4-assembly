@@ -311,6 +311,28 @@
 .Ler_fields:
     er_binder 0x0703,ER_CTOR
     mov rbx,rdx
+.ifdef STRUCTURE_DEFAULT
+    # Lean omits autoParam around the domain in both the minor and
+    # the rule lambda. Only open a wrapper proved to be the identity
+    # on its declared sort with a checked closed syntax argument.
+    mov rdi,r14
+    mov rsi,rbx
+    mov edx,32
+    call mathlib_olean_object
+    test rax,rax
+    jz .Ler_unwrapped
+    cmp dword ptr [rax+4],0x05020020
+    jne .Ler_unwrapped
+    mov rdi,rax
+    mov esi,-1
+    call .Lap_probe
+    test edx,edx
+    jz .Ler_unwrapped
+    test rax,rax
+    jz .Ler_bad
+    mov rbx,rax
+.Ler_unwrapped:
+.endif
     er_binder 0x0703,ER_MINOR
     mov rsi,rdx
     mov rdi,rbx

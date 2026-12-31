@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>默认参数与汇编指令 · LeanAsm 159</title>
+<style>
+*{box-sizing:border-box}html{background:#f4f5f2;color:#142d33;font:16px/1.62 "Segoe UI","Microsoft YaHei",sans-serif}
+body{margin:0}body:before{background:#086964;display:block;height:4px;content:""}
+main{width:calc(100% - 60px);max-width:1140px;margin:0 auto;padding:26px 0 34px}
+code,.num,.stamp,.key,.byte,.file,pre,.mono,mark{font-family:Consolas,"SFMono-Regular","Courier New",monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0;background:none}
+button:focus-visible,summary:focus-visible{outline:3px solid #459ec5;outline-offset:3px}
+button:hover{background:#ecf6f3}p,h1,h2,h3,pre{margin:0}h1{font-size:clamp(25px,3vw,34px);letter-spacing:.025em;line-height:1.25}
+h2{font-size:18px;letter-spacing:.02em}h3{font-size:16px}
+.line,.top,.row,.state,.tabs,.actions,.heads,.stats,.legend,.cell{display:flex;align-items:center}
+.top,.row,.heads,.actions{justify-content:space-between;gap:10px}
+.top{margin:0 0 18px;align-items:flex-end}.top p,.small,.sub{font-size:14px;color:#50676b}
+.top p{margin-top:8px}.line{color:#05665e;gap:12px;font-weight:bold;letter-spacing:.09em;margin:0 0 10px;font-size:13px}
+.dot{display:inline-flex;align-items:center;gap:5px}.dot i{width:6px;border-radius:2px;height:14px;background:#0c8275;transform:skewX(-16deg)}
+.dot i:nth-child(2){height:21px}.dot i:nth-child(3){height:10px}
+.dim{color:#5a7177}.stamp{letter-spacing:.1em}.sep{color:#889c9e}
+.toggle{display:flex;gap:3px;border-radius:10px;padding:4px;background:#e3e9e6;flex:none;font-size:14px}
+.toggle button{padding:7px 18px;border-radius:7px;white-space:nowrap}.toggle button[aria-pressed=true]{color:#083e40;background:white;font-weight:650;box-shadow:0 1px 4px #0002}
+.tabs{gap:9px;margin-bottom:14px}.tabs button{border-radius:10px;border:1px solid #cddbd8;background:#fff;flex:1;display:flex;align-items:center;min-height:56px;gap:12px;text-align:left;padding:11px 18px;font-weight:650;font-size:16px}
+.tabs button:hover{border-color:#15756a}.tabs button[aria-pressed=true]{background:#0c5854;color:white;border-color:#0c5854}
+.tabs .num{font-size:14px;color:#32776d}.tabs [aria-pressed=true] .num{color:#9ee4c8}
+.card{border:1px solid #d6dfdb;background:#fff;border-radius:14px;overflow:hidden}
+.overview{padding:17px 23px;display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:28px}
+.overview>div:nth-child(2){border-left:1px solid #dbe3df;padding-left:28px}
+.state{gap:12px;font-weight:bold;flex-wrap:wrap}.state code{font-size:18px;overflow-wrap:anywhere}
+#verdict{display:inline-flex;border-radius:7px;color:#045448;background:#def3e7;padding:3px 12px;font-size:14px}
+#verdict.unsupported{color:#7c480c;background:#fff1cd}#verdict.rejected{color:#992e2a;background:#fbe5e0}
+#message{font-size:15px;margin-top:7px;color:#40595d;max-width:55em}
+.stats{justify-content:space-between;gap:10px;align-items:baseline}
+.stats b{font-size:26px;line-height:1.1}.stats span{font-size:14px;color:#4d6468}
+#pass{color:#006d5e}#skip{color:#99600a}#deny{color:#ac3430}
+.bar{display:flex;gap:4px;margin:11px 0 5px}.bar i{border-radius:2px;background:#198376;flex:1;height:12px}.bar .skip{background:#dfa235}.bar .deny{background:#ca4c38}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:14px;margin-top:14px}
+.panel{padding:17px 22px}.small{font-size:13px}.key{font-size:12px;letter-spacing:.08em;color:#577479;font-weight:bold;white-space:nowrap}
+.file,mark{overflow-wrap:anywhere;font-size:14px}
+.file{margin:10px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+mark{display:inline-block;background:#e8efed;color:#194b4c;padding:1px 7px;border-radius:4px}
+.cell{gap:8px;font-size:14px;letter-spacing:.04em;color:#657a7d}
+.bytes{margin-top:8px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;flex:1}
+.byte{padding:5px 0;background:#eef3f2;border:1px solid #e5ece9;border-radius:5px;text-align:center;font-weight:bold;color:#2b494e;font-size:16px}
+.byte.changed{color:#923527;background:#fff0df;border-color:#e7ae8e}
+.cell>span{margin-top:7px;min-width:45px}.cell.active>span{font-weight:bold;color:#0b6055}
+.cell.active .byte{border-bottom:3px solid #0c7868;padding-bottom:3px}
+.cell.active .changed{border-bottom-color:#b74b2d}
+.mini{font-size:14px;color:#405b60;margin:11px 0 0}
+.compare{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:5px;margin:14px 0 10px}
+.formula{border-radius:8px;border:1px solid #d6e2e0;padding:9px 12px;background:#f6f9f8;min-width:0}
+.formula.active{border-color:#258678;background:#edf8f2}.formula .mono{font-size:17px;font-weight:bold;display:block;color:#164649;overflow-wrap:anywhere;white-space:pre-wrap}
+#delta.active{background:#fff5ed;border-color:#cf734e}#delta.active .mono{color:#923527}
+#logic{font-size:15px;color:#344e54}
+.code{margin-top:14px;padding:15px 22px 17px}
+.legend{gap:12px;flex-wrap:wrap;margin-top:4px}
+#machine{font-size:14px;margin-top:10px;border-radius:8px;background:#102d33;overflow:hidden;color:#e0f0eb}
+.ins{display:grid;grid-template-columns:110px minmax(185px,.9fr) minmax(210px,1.12fr) minmax(245px,1.6fr);gap:12px;padding:7px 16px;text-align:left;width:100%;border-top:1px solid #29464a;overflow-wrap:anywhere;line-height:1.4}
+.ins.header{background:#203f44;color:#bed4d0;font-size:13px}.ins:not(.header):hover{background:#1c4948}
+.ins[aria-pressed=true]{background:#1a524c;box-shadow:inset 4px 0 #71dac3}
+.ins .binary{color:#f4d281}.ins .off{color:#a9cdc6}.ins .src{color:white}
+#instruction{padding-top:9px;color:#344e54;font-size:14px;overflow-wrap:anywhere}
+details{padding:12px 20px;margin-top:14px}summary{font-weight:600;cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f5;border-radius:6px;font-size:14px;padding:10px 13px;margin:11px 0 8px;tab-size:3}
+dl{margin:12px 0 3px;display:grid;grid-template-columns:160px 1fr;gap:7px;font-size:14px}dd{margin:0;overflow-wrap:anywhere}footer{margin:12px 2px 0;font-size:13px;color:#526b70}
+button#reset{border:1px solid #c8d6d3;background:#fff;padding:6px 12px;border-radius:8px;font-size:13px;color:#245457;white-space:nowrap}
+button#reset:hover{background:#eaf3ee}
+@media(max-width:970px){.ins{grid-template-columns:88px minmax(148px,.84fr) minmax(176px,1fr) minmax(185px,1fr);gap:8px;padding:8px 12px}.tabs button{padding:10px 11px;gap:7px}.overview{gap:16px}.overview>div:nth-child(2){padding-left:16px}.panel{padding:15px}.formula .mono{font-size:15px}.top{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:790px){main{width:calc(100% - 26px);padding-top:16px}.overview,.split{grid-template-columns:minmax(0,1fr);gap:11px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tabs button{min-height:44px;font-size:14px}.tabs .num{font-size:12px}.overview>div:nth-child(2){border:0;border-top:1px solid #dbe3df;padding:13px 0 0}.overview,.panel,.code,details{padding:14px}.stats b{font-size:21px}.ins.header{display:none}.ins{grid-template-columns:76px minmax(0,1fr);gap:3px 9px;padding:9px 11px}.ins .src,.ins .field{grid-column:1/-1}.ins .field{color:#afd2c8}.ins .src:before{content:"源代码  ";font-size:12px;color:#b1cec6}.ins .field:before{content:"导出行  ";font-size:12px;color:#b1cec6}.top{margin-bottom:12px}.mono,.state code{font-size:15px}.bar{gap:2px}dl{grid-template-columns:1fr;gap:3px}.heads{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:450px){.tabs button{padding:8px}.cell{gap:4px}.cell>span{min-width:32px;font-size:12px}.bytes{gap:2px}.byte{font-size:14px}.compare{grid-template-columns:minmax(0,1fr) 15px minmax(0,1fr);gap:3px}.formula{padding:7px}.formula .mono{font-size:14px}.stats span{font-size:13px}.top p{font-size:14px}}
+</style></head>
+<body>
+<main>
+<div class="line"><span class="dot" aria-hidden="true"><i></i><i></i><i></i></span>LeanAsm <span class="sep">/</span> <span class="stamp">159</span> <span class="sep">/</span> Windows x64</div>
+<div class="top">
+<div><h1>默认参数与汇编指令</h1><p>选一个检查环节，切换原件和改动件，查看同一批 21 条定理的实际结果。</p></div>
+<div role="group" aria-label="查看的样本" class="toggle" id="mode">
+<button aria-pressed="false">原件</button><button aria-pressed="true">改动件</button>
+</div></div>
+<nav aria-label="四种独立改动" class="tabs" id="cases">
+<button aria-pressed="true"><span class="num">01</span>参数定义</button>
+<button aria-pressed="false"><span class="num">02</span>语法数据</button>
+<button aria-pressed="false"><span class="num">03</span>类型层级</button>
+<button aria-pressed="false"><span class="num">04</span>字段证明</button>
+</nav>
+<section class="card overview" aria-live="polite" aria-atomic="true">
+<div><div class="state"><span id="verdict"></span><code id="theorem"></code></div><p id="message"></p></div>
+<div><div class="stats"><span>通过 <b id="pass"></b></span><span>暂不支持 <b id="skip"></b></span><span>内核拒绝 <b id="deny"></b></span></div>
+<div class="bar" id="bar" aria-hidden="true"></div><p class="small" id="overall"></p></div>
+</section>
+<div class="split">
+<section class="card panel">
+<div class="row"><h2>改动了哪些字节</h2><span class="key">LEAN · V5</span></div>
+<div class="file"><span id="filename"></span><mark id="address"></mark></div>
+<div class="cell" id="cell0"><span>原件</span><div class="bytes" id="bytes0"></div></div>
+<div class="cell" id="cell1"><span>改动</span><div class="bytes" id="bytes1"></div></div>
+<p class="mini" id="word"></p></section>
+<section class="card panel">
+<div class="row"><h2>这 8 字节的含义</h2><span id="unit" class="key"></span></div>
+<div class="compare"><div class="formula" id="base"><div class="small">原件</div><div class="mono" id="orig"></div></div><div aria-hidden="true" style="text-align:center">→</div><div class="formula" id="delta"><div class="small">改动件</div><div class="mono" id="mod"></div></div></div>
+<p id="logic"></p></section></div>
+<section class="card code">
+<div class="heads"><h2>同一条指令的三种表示</h2><span class="key">COFF · records.o · Windows/001.s</span></div>
+<div class="legend"><p class="small">点选一行查看用途。偏移相对于目标文件起点，采用十六进制。这里只列出相关指令。</p></div>
+<div id="machine"><div class="ins header"><span>文件偏移</span><span>机器码</span><span>手写汇编</span><span>从目标文件导出的字段汇编</span></div><div id="lines"></div></div>
+<p id="instruction" aria-live="polite"></p>
+</section>
+<details class="card"><summary>查看原始输出、受影响的定理与文件摘要</summary>
+<pre id="report"></pre>
+<p class="small">没有通过的定理</p><p class="file" id="affected"></p>
+<dl><dt>输入文件 SHA-256</dt><dd class="mono" id="inputHash"></dd>
+<dt>整份报告 SHA-256</dt><dd class="mono" id="reportHash"></dd>
+<dt>records.o SHA-256</dt><dd class="mono" id="objectHash"></dd></dl>
+</details>
+<footer><div class="actions"><span>本页使用保存的离线结果。要现场重建，在解压目录运行 <code>Win7-Test.cmd</code> 或 <code>sh Linux.sh</code>。</span><button id="reset">重置视图</button></div>
+<p>本检查器把固定版 Init.Prelude 的 20 个数据声明作为已知构件，不执行默认策略。严格模式未启用 propext。Windows 7 SP1 x64 的运行效果仍需目标机确认。</p></footer>
+</main>
+<noscript>请启用本地 JavaScript 查看对照，或直接查阅 Examples/Changes.tsv。</noscript>
+<script>
+(function(){
+"use strict";
+var d={"records":[{"name":"annotation-return-data","part":"Init/Tactics.olean","at":40088,"goal":"Default.proof","states":[{"hex":"03 00 00 00 00 00 00 00","goal":"checked\tDefault.proof","total":"module\t21\t21\t0\t0","changed":[],"report":"abc5d1303b2810f5599ed09d952a64460d38b5ad2754b337b1d67654ce92af8d","sha":"bb50f3d55bbef7cab8fd10db41a306b17e145c3c0ff38d8b035d5d366d6cf6f4"},{"hex":"01 00 00 00 00 00 00 00","goal":"unsupported\tDefault.proof\ttype\tdefault-domain\tautoParam","total":"module\t21\t2\t19\t0","changed":["Default.proof","Default.chain","Default.two","Default.Duo.same","Default.build","Default.keep","Default.term","Default.Chain.bc","Default.projection","Default.carrier","Default.Relation.fixed","Default.ByTerm.hx","Default.both","Default.remember","Default.Chain.ab","Default.elim","Default.apply","Default.reverse","Default.Gate.once"],"report":"8970f3bfbb7936dd1e5362beccac5a39b23d458426bf504de8b02f7e67aa5708","sha":"a6b1ee5690688cff1be2e3370825c1a6e27896dc86d294c790601501328d6769"}],"lines":[{"section":25459,"offset":25639,"hex":"48 83 78 08 03","source":"cmp qword ptr [rax+8],3","field":"cmp\tqword ptr [rax + 8], 3"},{"section":25464,"offset":25644,"hex":"0F 85 E5 C4 FF FF","source":"jne .Lref_fail","field":"{disp32} jne\t-15131"}]},{"name":"data-unbound","part":"Default.olean","at":87560,"goal":"Default.proof","states":[{"hex":"B0 55 1B 66 B6 79 00 00","goal":"checked\tDefault.proof","total":"module\t21\t21\t0\t0","changed":[],"report":"abc5d1303b2810f5599ed09d952a64460d38b5ad2754b337b1d67654ce92af8d","sha":"eef84a0ad9f96513892c0f2ff640784d595d9eea498bbb80ed7769d92ac4feff"},{"hex":"68 19 1A 66 B6 79 00 00","goal":"unsupported\tDefault.proof\ttype\tdefault-data\tDefault.phrase","total":"module\t21\t18\t3\t0","changed":["Default.proof","Default.keep","Default.carrier"],"report":"91a8d5b3542eb1930573ea4763753451d3f921bf8a14a1a9597736060462b65c","sha":"f40f3dd4a8194398fcf2c2bb2c80410cfc033513c0e8965ad2cc2eb2d9d9d8b1"}],"lines":[{"section":25781,"offset":25961,"hex":"81 78 04 20 00 02 04","source":"cmp dword ptr [rax+4],0x04020020","field":"cmp\tdword ptr [rax + 4], 67239968"},{"section":25788,"offset":25968,"hex":"74 26","source":"je .Lap_head","field":"je\t38"},{"section":25790,"offset":25970,"hex":"81 78 04 20 00 02 05","source":"cmp dword ptr [rax+4],0x05020020","field":"cmp\tdword ptr [rax + 4], 84017184"},{"section":25797,"offset":25977,"hex":"0F 85 21 03 00 00","source":"jne .Lap_invalid","field":"{disp32} jne\t801"}]},{"name":"type-universe","part":"Default.olean","at":35144,"goal":"Default.carrier","states":[{"hex":"60 1D 1A 66 B6 79 00 00","goal":"checked\tDefault.carrier","total":"module\t21\t21\t0\t0","changed":[],"report":"abc5d1303b2810f5599ed09d952a64460d38b5ad2754b337b1d67654ce92af8d","sha":"eef84a0ad9f96513892c0f2ff640784d595d9eea498bbb80ed7769d92ac4feff"},{"hex":"78 34 1A 66 B6 79 00 00","goal":"rejected\tDefault.carrier\ttype\tkernel\t-","total":"module\t21\t20\t0\t1","changed":["Default.carrier"],"report":"a2d6c75a36dae2c87866a702112a1d12b2c750a414c7d2cc3985ecf93feff93b","sha":"3bd2cd761306ca594f92e905e37658a3f33a6f787b29088bda30a3b48a82c50b"}],"lines":[{"section":27633,"offset":27813,"hex":"E8 00 00 00 00","source":"call lean_expr_mk_sort","field":"call\t0\t# fixup 00006ca6 REL32 lean_expr_mk_sort"},{"section":27664,"offset":27844,"hex":"E8 00 00 00 00","source":"call lean_expr_mk_lambda","field":"call\t0\t# fixup 00006cc5 REL32 lean_expr_mk_lambda"},{"section":27675,"offset":27855,"hex":"E8 00 00 00 00","source":"call lean_expr_mk_app","field":"call\t0\t# fixup 00006cd0 REL32 lean_expr_mk_app"}]},{"name":"proof-wrong-field","part":"Default.olean.private","at":5456,"goal":"Default.remember","states":[{"hex":"A0 19 1A 66 B6 79 00 00","goal":"checked\tDefault.remember","total":"module\t21\t21\t0\t0","changed":[],"report":"abc5d1303b2810f5599ed09d952a64460d38b5ad2754b337b1d67654ce92af8d","sha":"9031dc00f057b13154d629807a5563833fcb2b165543f1d274fae7589e48985b"},{"hex":"68 19 1A 66 B6 79 00 00","goal":"rejected\tDefault.remember\tproof\tkernel\t-","total":"module\t21\t20\t0\t1","changed":["Default.remember"],"report":"6e590c12997170521939f000b0ba20dea3511e37a401526e915771d37b49aed0","sha":"43f3f842a2189ff21b40a3b315ac563cd144870de6d9843262d4d33bf533ca56"}],"lines":[{"section":8553,"offset":8733,"hex":"48 89 C7","source":"mov rdi,rax","field":"mov\trdi, rax"},{"section":8556,"offset":8736,"hex":"4C 89 E6","source":"mov rsi,r12","field":"mov\trsi, r12"},{"section":8559,"offset":8739,"hex":"E8 4C FB FF FF","source":"call .Lcheck","field":"call\t-1204"},{"section":8564,"offset":8744,"hex":"89 C3","source":"mov ebx,eax","field":"mov\tebx, eax"},{"section":8566,"offset":8746,"hex":"83 F8 01","source":"cmp eax,1","field":"cmp\teax, 1"},{"section":8569,"offset":8749,"hex":"75 0A","source":"jne .Ldrop_proof","field":"jne\t10"}]}],"object":"7de2b56b2ec287aee27212591d902c44a60387005793ce716e548610af4e9f45","first":180},copy=[{"tag":"autoParam","a":"返回 A","b":"返回语法对象","note":"这里存放带标记的自然数。03 表示变量 #1，01 表示变量 #0。","why":"函数接收类型 A 和一份语法数据。#1 指向较早绑定的 A，#0 指向最近绑定的语法对象。后者不符合返回类型。","msg":["默认参数原样返回传入的类型，19 条依赖它的声明可以继续检查。","默认参数的定义不再返回传入的类型。19 条依赖它的声明停止，2 条无关定理仍通过。"],"asm":["比较函数体的变量编号。目标值 3 是带低位标记的 #1。","当编号不同，跳到处理引用失败的分支。导出行保留相对位移。"]},{"tag":"Lean.Syntax","a":"已封闭的语法树","b":"外部变量 #0","note":"这个槽存放表达式地址。颜色标出 8 字节地址中变化的 3 个字节。","why":"Default.phrase 是顶层定义，不能引用外部局部变量。替换后，表达式不再是受支持的语法树。检查器不会执行树中写下的策略。","msg":["这里的语法树包含汉字、希腊字母和四字节字符。字符串和节点都符合预期。","引用 Default.phrase 的 3 条声明都停在语法检查，其他 18 条仍能通过。"],"asm":["比较节点头，判断是否为含两个指针的 32 字节常量节点。","相等时进入常量处理，随后核对声明来源与参数。","再检查应用节点。十六进制与十进制显示的是同一个立即数。","两种节点都不匹配时停止读取。没有绑定者的变量也会走这条分支。"]},{"tag":"Sort","a":"第 u + 1 层","b":"第 0 层","note":"这里存放层级列表的地址。指针仍然有效，列表表示的层级变了。","why":"A 的声明是 Type u，也就是 Sort (u + 1)。改成第 0 层后，参数需要一个命题。程序保留带类型的函数应用，内核会发现这个差别。","msg":["参数的层级与声明一致，证明可以进入内核检查。","载入和语法检查都成功。Default.carrier 的声明类型不成立，内核在检查证明之前就拒绝了它。"],"asm":["构造声明所需的 Sort。call 后四个零字节是待链接器填写的相对位移。","创建恒等函数并保留输入的层级限制。REL32 标明链接时要填入相对位移。","将函数应用于传入的类型。导出行的重定位项记录了函数名。"]},{"tag":"Eq","a":"ab  ·  a = b","b":"bc  ·  b = c","note":"这里存放证明表达式的地址。只改第一个字节，指向的字段从 #1 变成 #0。","why":"Chain 中保存了 a = b 和 b = c 两个证明。定理要求前者。后者虽然也是一个等式证明，左右两端都与目标不同。","msg":["消去规则传入正确的字段，证明与要求的等式吻合。","结构体、语法和声明类型都有效。内核在检查 Default.remember 的证明时发现等式不匹配。"],"asm":["把还原的证明表达式作为第一个参数。这里使用项目内部调用约定。","把目标类型作为第二个参数。","进入 .Lcheck，验证证明是否具有指定的类型。这个局部调用已能在目标文件内确定偏移。","暂存内核返回的状态。","与成功状态 1 比较。","不成功时跳到释放证明对象的路径，再根据状态区分拒绝和未支持。"]}];
+var choice=0,mode=1,selected=0;
+function get(id){return document.getElementById(id)}
+function set(id,v){get(id).textContent=v}
+function el(tag,cl,t){var x=document.createElement(tag);x.className=cl;x.textContent=t;return x}
+function buttons(id){return get(id).querySelectorAll("button")}
+function press(id,n){var list=buttons(id);for(var i=0;i<list.length;i++)list[i].setAttribute("aria-pressed",i===n?"true":"false")}
+function hex(n){return ("00000000"+n.toString(16)).slice(-8)}
+function bytes(r,which){
+var key="bytes"+which,arr=r.states[which].hex.split(" "),base=r.states[0].hex.split(" ");
+set(key,"");
+for(var i=0;i<arr.length;i++){
+var x=el("span","byte"+(base[i]!==arr[i]?" changed":""),arr[i]);
+x.title=r.part+" +"+(r.at+i);get(key).appendChild(x)
+}
+get("cell"+which).className="cell"+(mode===which?" active":"")
+}
+function focusLine(n){
+selected=n;press("lines",n);
+var row=d.records[choice].lines[n];
+set("instruction",".text +0x"+row.section.toString(16)+"  ·  "+copy[choice].asm[n])
+}
+function redraw(){
+var r=d.records[choice],s=r.states[mode],c=copy[choice],v=s.goal.split("\t")[0],t=s.total.split("\t"),i;
+press("mode",mode);press("cases",choice);
+get("verdict").className=v;
+set("verdict",{checked:"通过",unsupported:"暂不支持",rejected:"内核拒绝"}[v]);
+set("theorem",r.goal);
+set("message",c.msg[mode]);
+set("pass",t[2]);set("skip",t[3]);set("deny",t[4]);
+set("bar","");
+for(i=0;i<+t[1];i++)get("bar").appendChild(el("i",i<+t[2]?"ok":i<+t[2]+ +t[3]?"skip":"deny",""));
+set("overall",mode?"和原件相比，"+s.changed.length+" 条结果不同。":"全部 21 条通过，其中 2 条无需处理默认参数。");
+set("filename",r.part);set("address","偏移 +"+r.at);
+bytes(r,0);bytes(r,1);
+set("word",c.note);set("logic",c.why);set("unit",c.tag);
+set("orig",c.a);set("mod",c.b);
+get("base").className="formula"+(!mode?" active":"");get("delta").className="formula"+(mode?" active":"");
+set("lines","");
+for(i=0;i<r.lines.length;i++)(function(k){
+var q=r.lines[k],b=el("button","ins mono","");
+b.appendChild(el("span","off",hex(q.offset)));
+b.appendChild(el("span","binary",q.hex));
+b.appendChild(el("span","src",q.source));
+b.appendChild(el("span","field",q.field.replace(/\t/g," ")));
+b.onclick=function(){focusLine(k)};get("lines").appendChild(b)
+})(i);
+focusLine(selected);
+set("report",s.goal+"\n"+s.total);
+set("affected",s.changed.join("、")||"无");set("inputHash",s.sha);
+set("reportHash",s.report);set("objectHash",d.object)
+}
+function bind(id,fn){var a=buttons(id);for(var i=0;i<a.length;i++)(function(n){a[n].onclick=function(){fn(n);redraw()}})(i)}
+bind("mode",function(i){mode=i});
+bind("cases",function(i){choice=i;selected=0});
+get("reset").onclick=function(){mode=1;choice=selected=0;document.querySelector("details").removeAttribute("open");redraw()};
+redraw();
+})();
+</script></body></html>

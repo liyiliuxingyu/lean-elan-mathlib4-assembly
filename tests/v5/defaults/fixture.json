@@ -1,0 +1,79 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "archive": {
+      "bytes": 135344,
+      "name": "liblean-asm-records.a",
+      "sha256": "9c28faeca69b79f27723718073e7f45c875ff598f7d4d319996d3e5c4161ca00"
+    },
+    "linux": {
+      "bytes": 101080,
+      "name": "Rebuilt",
+      "sha256": "9910725a2896695180fdc974c41810f7d5044e8fe0e707ad426b50ff7a9d18fe"
+    },
+    "linux_objects": 34,
+    "windows": {
+      "bytes": 115712,
+      "name": "lean-v5-defaults.exe",
+      "sha256": "4de3e7bbde8ff9f375bd1f564ec56c22f96555210e552e845f600a0f7748b7e7"
+    },
+    "windows_objects": 35
+  },
+  "checks": {
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 10,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 6
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 10
+  },
+  "fixture": {
+    "checked": 21,
+    "declarations": 21,
+    "file_sha256": "55755f0add5a524c236805617c0e29dc29419cd705b1975a1123191f291bfc4f",
+    "forms": [
+      "named",
+      "mapped",
+      "packed"
+    ],
+    "full_library_count_included": false,
+    "lean": "4.39.0-nightly-2026-12-19",
+    "mutations_per_policy": 100,
+    "name": "Default",
+    "oracle_axioms": [],
+    "oracle_lines": 41,
+    "policies": {
+      "--explain": {
+        "header": 3,
+        "rejected/kernel": 5,
+        "unsupported/default-data": 62,
+        "unsupported/default-domain": 27,
+        "unsupported/recursor": 3
+      },
+      "--with-propext": {
+        "header": 3,
+        "rejected/kernel": 5,
+        "unsupported/default-data": 62,
+        "unsupported/default-domain": 27,
+        "unsupported/recursor": 3
+      }
+    },
+    "previous": 2,
+    "trust": "20 pinned Init.Prelude data primitives. No inference of arbitrary definitions or execution of default tactics."
+  },
+  "kit": {
+    "bytes": 5801434,
+    "entries": 140,
+    "html_sha256": "7713b202e359215ee582d7eadf11a4b98e85bdd0a0a3439dee692c50dfd5a9aa",
+    "name": "LeanAsm-Proof-Defaults.zip",
+    "sha256": "167f12cee7b6a86f0adbc221d506f22cf020d9d389ee578f27ca47d1e53c1a5a",
+    "unpacked_bytes": 21892114
+  },
+  "policy": "Only results without propext under the explicitly pinned data primitive assumptions count as checked.",
+  "program": "lean-v5-defaults",
+  "stage": 159
+}

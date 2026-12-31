@@ -24,6 +24,9 @@
 
 # RDI = path to the first part. RSI = zero-initialized module entry.
 .Lmap_module:
+.ifdef STRUCTURE_DEFAULT
+    mov qword ptr [rip+.Lap_provider],0
+.endif
     push rbx
     push rbp
     push r12

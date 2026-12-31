@@ -34,7 +34,7 @@ sec_base:      .skip 8
 sym_base:      .skip 8
 range_count:   .skip 4
 ranges:        .skip 32*8
-.section .rdata,"dr"
+pe_rdata
 # Ranks define the output section order. Names following '$' are placed
 # after ordinary .rdata in ascending suffix order. Reject unknown sections.
 section_keys:
@@ -52,6 +52,9 @@ section_keys:
     .asciz ".pdata"
     .asciz ".xdata"
     .asciz ".bss"
+    .ifdef GUI_LINK
+    .asciz ".rsrc"
+    .endif
     .byte 0
 .balign 4
 section_flags:
@@ -60,6 +63,9 @@ section_flags:
     .long 0x40500040
     .endr
     .long 0x40300040,0x40300040,0xc0500080
+    .ifdef GUI_LINK
+    .long 0x40300040
+    .endif
 .text
 # r12 file base, r13 file length. At least 60 bytes are present.
 .Lread_coff:
@@ -423,7 +429,7 @@ section_flags:
 # Limited to the compact format of lean4/uint64-compiler.s in a named
 # group. Check all extents before addressing the name or the symbols.
 # The normal section, symbol, fixup and overlap checks still run.
-.section .rdata,"dr"
+pe_rdata
 .Lscalar_names:
     .ascii ".text\0\0\0.xdata\0\0.pdata\0\0"
 .Lscalar_unwind:

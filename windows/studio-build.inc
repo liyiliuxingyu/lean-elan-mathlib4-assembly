@@ -1,6 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # Executable and options are fixed here. Only the two file arguments vary.
 .section .rdata,"dr"
+.ifdef OBJECT_DESK
+st_switch_8:  .asciz "LeanFieldInspect.exe --assemble-native-only "
+st_switch_12: .asciz "LeanFieldInspect.exe --inspect "
+st_route_8:   .asciz ".field64 汇编 → 目标文件 → 机器码与指令"
+st_route_12:  .asciz "COFF 或 ELF → 字段汇编 → 重新组装 → 逐字节核对 → 机器码与指令"
+.else
 .ifdef FIELD_DRIVER
 st_switch_0:  .asciz "LeanFieldBuild.exe --via-object-only "
 st_switch_1:  .asciz "LeanFieldBuild.exe --via-object "
@@ -14,7 +20,11 @@ st_switch_8:  .asciz "LeanFieldBuild.exe --assemble-native-only "
 st_switch_9:  .asciz "LeanFieldBuild.exe --assemble-native "
 st_switch_10: .asciz "LeanFieldBuild.exe --assemble-only "
 st_switch_11: .asciz "LeanFieldBuild.exe --assemble "
+.ifdef GUI_DRIVER
+st_switch_12: .asciz "LeanFieldBuild.exe --inspect "
+.else
 st_switch_12: .asciz "LeanFieldBuild.exe --roundtrip "
+.endif
 st_route_0:   .asciz "Lean → C → Direct.obj → .field64 → Program.o     ·     核对目标文件"
 st_route_1:   .asciz "Lean → C → Direct.obj → .field64 → Program.o → Program.exe"
 st_route_2:   .asciz "Lean → C → Clang 汇编 → Program.o     ·     与直接编译的目标文件核对"
@@ -27,7 +37,11 @@ st_route_8:   .asciz ".field64 → lean-fieldview → Program.o     ·     无�
 st_route_9:   .asciz ".field64 → lean-fieldview → Program.o → Program.exe"
 st_route_10:  .asciz "Intel 汇编 → Clang 汇编器 → Program.o"
 st_route_11:  .asciz "Intel 汇编 → Clang 汇编器 → Program.o → Program.exe"
+.ifdef GUI_DRIVER
+st_route_12:  .asciz "COFF 或 ELF → .field64 → Program.o     ·     逐字节核对并生成机器码清单"
+.else
 st_route_12:  .asciz "COFF 或 ELF → .field64 → Program.o     ·     逐字节核对"
+.endif
 .else
 st_switch_0:  .asciz "LeanAsmBuild.exe --via-object-only "
 st_switch_1:  .asciz "LeanAsmBuild.exe --via-object "
@@ -56,11 +70,19 @@ st_route_10:  .asciz "Intel 汇编 → Clang 汇编器 → Program.o"
 st_route_11:  .asciz "Intel 汇编 → Clang 汇编器 → Program.o → Program.exe"
 st_route_12:  .asciz "AMD64 COFF → Program.s → Program.o     ·     仅核对，不链接"
 .endif
+.endif
 .balign 8
 st_steps:
+.ifdef OBJECT_DESK
+    .zero 8*16
+    .quad st_switch_8,st_route_8
+    .zero 3*16
+    .quad st_switch_12,st_route_12
+.else
 .irp i,0,1,2,3,4,5,6,7,8,9,10,11,12
     .quad st_switch_\i,st_route_\i
 .endr
+.endif
 st_digits: .ascii "0123456789ABCDEF"
 .text
 # Mode = 4 * source kind + 2 * Clang route + link. Object files have
@@ -71,6 +93,10 @@ st_digits: .ascii "0123456789ABCDEF"
     cmp eax,3
     ja .Lst_route_empty
     shl eax,2
+    .ifdef OBJECT_DESK
+    cmp eax,8
+    jb .Lst_route_empty
+    .else
     mov [rsp+32],eax
     cmp eax,12
     je 1f
@@ -85,7 +111,9 @@ st_digits: .ascii "0123456789ABCDEF"
     call IsDlgButtonChecked
     and eax,1
     or eax,[rsp+32]
-1:  mov [rip+st_mode],eax
+1:
+    .endif
+    mov [rip+st_mode],eax
     shl eax,4
     lea rdx,[rip+st_steps]
     mov r8,[rdx+rax+8]
@@ -100,6 +128,7 @@ st_digits: .ascii "0123456789ABCDEF"
     enable ST_PICK,1
     enable ST_SAMPLE,1
     enable ST_THEORY,1
+    .ifndef OBJECT_DESK
     xor eax,eax
     cmp dword ptr [rip+st_kind],3
     setb al
@@ -107,6 +136,7 @@ st_digits: .ascii "0123456789ABCDEF"
     enable ST_NATIVE,eax
     mov eax,[rsp+32]
     enable ST_LINK,eax
+    .endif
     xor eax,eax
     cmp dword ptr [rip+st_kind],4
     setb al
@@ -117,7 +147,9 @@ st_digits: .ascii "0123456789ABCDEF"
 .Lst_clear_output:
     sub rsp,40
     enable ST_LOG,0
+    .ifndef OBJECT_DESK
     enable ST_C,0
+    .endif
     enable ST_S,0
     enable ST_LIST,0
     enable ST_BROWSE,0
@@ -272,8 +304,10 @@ st_digits: .ascii "0123456789ABCDEF"
     jz .Lst_thread_error
     mov [rip+st_worker],rax
     enable ST_BUILD,0
+    .ifndef OBJECT_DESK
     enable ST_NATIVE,0
     enable ST_LINK,0
+    .endif
     enable ST_PICK,0
     enable ST_SAMPLE,0
     enable ST_THEORY,0
@@ -341,6 +375,11 @@ st_digits: .ascii "0123456789ABCDEF"
     jnz .Lst_smoke_ok
     # In --smoke exercise all three real read-only previews, including the
     # edit control, with the same Identity.lean that the example button uses.
+    .ifdef GUI_DRIVER
+    mov dword ptr [rsp+32],ST_S
+    cmp dword ptr [rip+st_kind],2
+    jae 1f
+    .endif
     mov dword ptr [rsp+32],ST_C
 1:  mov ecx,[rsp+32]
     call .Lst_preview
@@ -388,10 +427,14 @@ st_digits: .ascii "0123456789ABCDEF"
     jne 4f
     label ST_NOTE,st_checked
     jmp 5f
-4:  test byte ptr [rip+st_built],1
+4:
+    .ifndef OBJECT_DESK
+    test byte ptr [rip+st_built],1
     jz 6f
     label ST_NOTE,st_success_exe
     jmp 5f
-6:  label ST_NOTE,st_success
+6:
+    .endif
+    label ST_NOTE,st_success
 5:  add rsp,40
     ret

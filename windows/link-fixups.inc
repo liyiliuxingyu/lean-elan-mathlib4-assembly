@@ -63,8 +63,15 @@
     jne .Lrel_bad
     jmp .Lpatch32
 .Laddr32nb:
+    .ifdef GUI_LINK
+    cmp dword ptr [r14+S_RANK],14
+    je .Lresource_relative
+    .endif
     cmp dword ptr [r14+S_RANK],11
     jne .Lrel_bad
+    .ifdef GUI_LINK
+.Lresource_relative:
+    .endif
     cmp rax,MAX_IMAGE
     jae .Lrel_bad
 .Lpatch32:

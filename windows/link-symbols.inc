@@ -15,7 +15,11 @@ globals:       .skip MAX_GLOBALS*8
 nglobals:      .skip 4
 ndll:          .skip 4
 napi:          .skip 4
+.ifdef GUI_LINK
+dll_count:     .skip 28
+.else
 dll_count:     .skip 16
+.endif
 entry_symbol:  .skip 8
 
 .data
@@ -42,6 +46,9 @@ import_table:
     api 2,247,CreatePipe
     api 2,253,CreateProcessW
     api 2,264,CreateSymbolicLinkW
+    .ifdef GUI_LINK
+    api 2,266,CreateThread
+    .endif
     api 2,305,DeleteFileW
     api 2,330,DuplicateHandle
     api 2,385,ExitProcess
@@ -65,13 +72,25 @@ import_table:
     api 2,645,GetFullPathNameW
     api 2,653,GetLastError
     api 2,674,GetModuleFileNameW
+    .ifdef GUI_LINK
+    api 2,678,GetModuleHandleW
+    .endif
     api 2,773,GetStdHandle
+    .ifdef GUI_LINK
+    api 2,830,GetTickCount
+    .endif
     api 2,831,GetTickCount64
     api 2,863,GetWindowsDirectoryW
     api 2,1035,LocalFree
     api 2,1052,MapViewOfFile
     api 2,1062,MoveFileExW
+    .ifdef GUI_LINK
+    api 2,1068,MulDiv
+    .endif
     api 2,1069,MultiByteToWideChar
+    .ifdef GUI_LINK
+    api 2,1121,PeekNamedPipe
+    .endif
     api 2,1203,ReadConsoleW
     api 2,1206,ReadFile
     api 2,1228,ReleaseMutex
@@ -91,8 +110,55 @@ import_table:
     api 2,1595,WideCharToMultiByte
     api 2,1614,WriteConsoleW
     api 2,1615,WriteFile
+    .ifdef GUI_LINK
+    api 2,1651,lstrcmpiW
+    .endif
+    .ifdef GUI_LINK
+    api 2,1654,lstrcpyW
+    .endif
+    .ifdef GUI_LINK
+    api 2,1660,lstrlenW
+    .endif
     # SHELL32.dll
     api 3,10,CommandLineToArgvW
+    .ifdef GUI_LINK
+    api 3,31,DragAcceptFiles
+    api 3,32,DragFinish
+    api 3,36,DragQueryFileW
+    api 3,339,ShellExecuteW
+    # comdlg32.dll
+    api 4,10,GetOpenFileNameW
+    # GDI32.dll
+    api 5,68,CreateFontW
+    api 5,387,DeleteObject
+    api 5,636,GetDeviceCaps
+    # USER32.dll
+    api 6,64,CheckDlgButton
+    api 6,104,CreateDialogParamW
+    api 6,178,DestroyWindow
+    api 6,187,DispatchMessageW
+    api 6,237,EnableWindow
+    api 6,305,GetClientRect
+    api 6,320,GetDC
+    api 6,330,GetDlgItem
+    api 6,390,GetMessageW
+    api 6,487,GetWindowRect
+    api 6,493,GetWindowTextLengthW
+    api 6,547,IsDialogMessageW
+    api 6,548,IsDlgButtonChecked
+    api 6,578,KillTimer
+    api 6,618,MapWindowPoints
+    api 6,630,MessageBoxW
+    api 6,636,MoveWindow
+    api 6,666,PostQuitMessage
+    api 6,741,ReleaseDC
+    api 6,757,SendDlgItemMessageW
+    api 6,794,SetDlgItemTextW
+    api 6,849,SetTimer
+    api 6,884,ShowWindow
+    api 6,916,TranslateMessage
+    api 6,941,UpdateWindow
+    .endif
 import_end:
 .set API_COUNT,(import_end-import_table)/SYM_BYTES
 

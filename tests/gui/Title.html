@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>改个窗口标题，哪些字节会变？ · LeanAsm 154</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f36;--muted:#50636a;--green:#08705e;--mint:#c6f1e4;--line:#cad9d5;--paper:#f3f5ef;--accent:#ad3819;--warm:#ffe7db;--mono:Consolas,ui-monospace,monospace}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header,footer{width:min(1160px,94%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:17px 0;font-weight:650}
+header small{letter-spacing:1.2px;color:#486164}header b{color:var(--green);letter-spacing:.2px}
+h1,h2,p,ul{margin:0}h1{font-size:clamp(26px,3vw,38px);line-height:1.35;letter-spacing:-.5px}h2{font-size:19px;line-height:1.5}
+input,button{font:inherit;color:inherit;min-width:0}button{cursor:pointer;border:0;border-radius:7px}
+:focus-visible{outline:3px solid #e29c23;outline-offset:3px}code,.mono{font:500 .96em/1.45 var(--mono);overflow-wrap:anywhere}
+.intro{background:#12353a;border-radius:17px;color:white;display:grid;grid-template-columns:1.2fr 1fr;gap:25px;padding:28px 32px}
+.intro p{margin-top:11px;color:#d5e6e5;max-width:33em}.tag{font:600 13px var(--mono);color:#89e1c6;letter-spacing:1px;margin-bottom:12px}
+.entry{display:flex;flex-direction:column;gap:8px;justify-content:center}
+#title{display:block;width:100%;font-size:21px;font-weight:700;padding:10px 14px;border:1px solid #a3bebd;border-radius:8px;background:white;color:#183a3f}
+.entry label{font-size:14px;color:#d6ebe6}.buttons{display:flex;gap:7px;flex-wrap:wrap}
+.buttons button{padding:5px 12px;color:#dcf2ec;background:#275259;border:1px solid #598083;font-size:14px}
+.buttons button[aria-pressed=true]{background:var(--mint);color:#0d4d40;border-color:var(--mint);font-weight:bold}
+#status{margin:0;font-size:13px;min-height:22px;color:#ceede5}#status.bad{color:#ffd3be}
+section{background:#fff;border:1px solid var(--line);border-radius:15px;margin-top:16px;padding:21px 25px}
+.head,.method{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.head p,.sub,footer{color:var(--muted);font-size:14px}.head .signal{color:var(--green);font-weight:700}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:9px;background:#e5eeec;font-size:14px}
+.tabs button{background:transparent;padding:6px 11px}
+.tabs button[aria-pressed=true]{background:#fff;box-shadow:0 2px 3px #092f3412;color:#084e44;font-weight:700}
+#cells{margin:17px 0 12px;display:grid;gap:9px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.byte{border:1px solid var(--line);padding:10px 4px 12px;background:#f7faf9;color:#234146}
+.byte[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:#f0faf6}
+.byte:hover{border-color:#268773}.at{font:13px var(--mono);color:var(--muted);display:block}
+.pair{display:flex;justify-content:center;gap:8px;align-items:center;font-weight:700;font-size:20px;margin:6px 0}
+.arrow{font:14px var(--mono);color:#738587}.hex{font:15px/1.7 var(--mono);display:flex;gap:5px;justify-content:center}
+.hex span{min-width:2.25em;border-radius:4px;background:#e2eeeb}.hex.old{color:#496565;margin-bottom:4px}.hex .diff{color:var(--accent);background:var(--warm);font-weight:700}
+#details{font-size:14px;min-height:26px}.note{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;gap:10px;flex-wrap:wrap}.key{color:var(--accent);font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:15px}
+.fact{border-top:2px solid #a9c1bd;padding-top:13px}.fact em{font-style:normal;font-size:22px;font-weight:650;color:var(--green);display:block;margin:4px 0}
+.fact p{color:var(--muted);font-size:14px}.fact .badge{font:600 15px var(--mono);color:#34515a}
+#bar{display:flex;border-radius:5px;overflow:hidden;height:13px;margin:16px 0 8px;background:#cdddda}
+#bar span{min-width:4px;border-right:2px solid white}
+#bar .text{background:#08705e}#bar .resource{background:#d96239}#bar .header{background:#d5a64f}
+.legend{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span:before{content:"";display:inline-block;background:var(--c);width:10px;height:10px;border-radius:2px;margin-right:6px}
+details{margin-top:16px;font-size:14px;border-top:1px solid #d6e5e1;padding-top:12px}summary{cursor:pointer;font-weight:600}details p{margin-top:8px}
+footer{padding:17px 2px 28px}footer strong{color:var(--ink)}
+@media(max-width:900px){.intro{grid-template-columns:1fr;gap:15px;padding:22px}.intro p{max-width:none}.byte .hex{font-size:14px}}
+@media(max-width:720px){#cells{grid-template-columns:repeat(3,minmax(0,1fr))}.facts{grid-template-columns:1fr;gap:12px}.intro,section{padding:17px}.head{gap:8px}.tabs{font-size:13px}.tabs button{padding:6px 8px}.pair{margin:4px 0;font-size:18px}header small{font-size:11px}.byte{padding:8px 2px}.byte .hex{font-size:13px}.at{font-size:12px}main,header,footer{width:min(96%,680px)}}
+@media(max-width:410px){.intro,section{padding:13px}#cells{gap:6px}.tabs button{padding:5px 6px}header small{letter-spacing:0}.buttons button{padding:4px 8px}h1{font-size:23px}.byte .hex span{min-width:1.9em}}
+</style>
+</head>
+<body>
+<header><b>LeanAsm　/　154</b><small>WINDOWS　·　AMD64</small></header>
+<main>
+<div class="intro">
+ <div><div class="tag">01　/　RC → COFF → PE</div><h1>改个窗口标题，哪些字节会变？</h1>
+ <p>用同一份窗口汇编，只改资源文件里的六个字。选择下方任一格，查看这个字在目标文件和最终程序中的位置。</p></div>
+ <div class="entry">
+  <label for="title">修改标题中的六个字符</label>
+  <input id="title" value="我的汇编窗口" autocomplete="off" spellcheck="false" aria-describedby="status">
+  <div class="buttons" id="samples"><button>我的汇编窗口</button><button>汇编与机器图</button><button>Lean64</button><button>恢复原文</button></div>
+  <p id="status" role="status"></p>
+ </div>
+</div>
+<section>
+ <div class="head">
+  <div><h2>标题的 12 个字节</h2><p id="where"></p></div>
+  <div class="tabs" aria-label="文件偏移" role="group"><button id="exe">窗口程序 .exe</button><button id="obj">资源对象 .o</button></div>
+ </div>
+ <div id="cells" aria-label="原文和新标题的逐字比较"></div>
+ <div id="details" aria-live="polite"></div>
+ <div class="note"><span>上行是原文，下行是新标题。每个字按 UTF-16LE 存储，低字节在前。</span><span class="key">橙色表示有变化的字节</span></div>
+</section>
+<section>
+ <div class="head"><h2>程序里的变化</h2><p id="summary" class="signal" aria-live="polite"></p></div>
+ <div id="bar" aria-hidden="true"></div>
+ <div class="legend"><span style="--c:#d5a64f">文件头</span><span style="--c:#08705e">代码段</span><span style="--c:#d96239">资源段</span><span style="--c:#cdddda">其他内容</span><span>按文件长度绘制</span></div>
+ <div class="facts">
+  <div class="fact"><div class="badge">.text</div><em>0 字节改变</em><p>两次链接都使用同一份代码。代码段的 6,656 个文件字节完全相同，包含末尾对齐填充。</p></div>
+  <div class="fact"><div class="badge">.rsrc</div><em id="nRes"></em><p>标题起点距资源段开头 218 字节。字段长度固定，后面的控件与清单位置不变。</p></div>
+  <div class="fact"><div class="badge">PE　/　CheckSum</div><em id="nSum"></em><p id="sum"></p></div>
+ </div>
+ <details><summary>如何用自己的汇编工具复验</summary>
+  <p>在解压后的 LeanAsm-GUI-Rebuild 目录里，修改 <code>Custom.rc</code> 中的 CAPTION 行，保留标题的前后部分。双击 <code>Build-Custom.cmd</code>，或在 Linux 执行 <code>sh Linux.sh --custom</code>。查看新建目录的 <code>CustomDesk.exe</code>。Linux 版结果在它的 Windows 子目录。</p>
+  <p>仓库里的 <code>tests/gui/compare_title.py</code> 可独立核对两个程序、两个资源对象、校验和以及标题偏移。演示页只在浏览器里计算数字，不读取磁盘文件，不生成程序。</p>
+  <p>默认标题原版 SHA-256<br><code id="before"></code></p>
+  <p>“我的汇编窗口”样本 SHA-256<br><code id="after"></code></p>
+ </details>
+</section>
+</main>
+<footer><strong>适用范围</strong>　这组数据来自本项目 17,408 字节的 x64 小窗口。示例仅接受六个可直接写入资源脚本的单码元字符。改变长度、控件或编译选项时，其他位置也可能变化。</footer>
+<script>
+'use strict';
+const report={"source":"汇编与机器码","title":"我的汇编窗口","object":{"length":2350,"start":278,"changes":[278,279,280,281,282,283,284,285,286,287,288,289],"before":"35b98aa3e4eeadd849bddd3a5a0ecabaecba3c35a840b7bde41bfcd06be720d2","after":"cf2663ba3581aa9a2a99e8b96ffa182ace7d1fcd791c9e098bfc702c7d9da29d"},"image":{"length":17408,"start":14554,"changes":[216,217,14554,14555,14556,14557,14558,14559,14560,14561,14562,14563,14564,14565],"before":"eac197be44d768376a1b477a70a4748e2fd5cee6f61ecbdb2067be6fae40f987","after":"22ea9ca45bf1a895119036a79e1778b79a34c6fddf4fe66d154e4a3ec25614dd","sections":{".text":{"start":1024,"raw":6656,"rva":4096,"length":6560,"sha256":"a4bc70daf83c023958d07e86dad9e710256154dea316c565aed32d7ee1d5c7c2"},".rdata":{"start":7680,"raw":3584,"rva":12288,"length":3088},".bss":{"start":0,"raw":0,"rva":16384,"length":11547024},".idata":{"start":11264,"raw":3072,"rva":11567104,"length":2568},".rsrc":{"start":14336,"raw":2560,"rva":11571200,"length":2248},".reloc":{"start":16896,"raw":512,"rva":11575296,"length":32}},"checksum_at":216,"checksums":[52772,61826],"other":6932}};
+const $=id=>document.getElementById(id), image=report.image, initial=report.source;
+const hex=(x,n=4)=>x.toString(16).toUpperCase().padStart(n,'0');
+const offset=x=>'0x'+hex(x), bytes=c=>[c.charCodeAt(0)&255,c.charCodeAt(0)>>>8];
+let file='image',sel=0,title=report.title;
+const samples=[report.title,'汇编与机器图','Lean64',initial];
+const el=(tag,cls,s='')=>{let x=document.createElement(tag);x.className=cls;x.textContent=s;return x};
+for(let n=0;n<6;n++){
+ let b=el('button','byte');b.onclick=()=>{sel=n;highlight()};$('cells').append(b)
+}
+const cells=[...$('cells').children];
+function highlight(){
+ cells.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===sel)));
+ const ch=title[sel];
+ $('details').textContent='第 '+(sel+1)+' 个字符「'+ch+'」　U+'+hex(ch.charCodeAt(0))+'　·　.o 偏移 '+offset(report.object.start+sel*2)+'　·　.exe 偏移 '+offset(image.start+sel*2);
+}
+function render(){
+ const start=report[file].start;
+ $('exe').setAttribute('aria-pressed',String(file==='image'));
+ $('obj').setAttribute('aria-pressed',String(file==='object'));
+ $('where').textContent=(file==='image'?'LeanFieldDesk.exe':'object.o')+'　'+offset(start)+' – '+offset(start+11);
+ let res=0, total=image.other;
+ cells.forEach((b,i)=>{
+  const prev=initial[i],ch=title[i],a=bytes(prev),c=bytes(ch);
+  total+=ch.charCodeAt(0);
+  let pair=el('span','pair');pair.append(el('span','',prev),el('span','arrow','→'),el('span','',ch));
+  let o=el('span','hex old'),v=el('span','hex');
+  for(let j=0;j<2;j++){
+   let changed=a[j]!==c[j];res+=Number(changed);
+   o.append(el('span','',hex(a[j],2)));v.append(el('span',changed?'diff':'',hex(c[j],2)));
+  }
+  b.replaceChildren(el('span','at',offset(start+2*i)),pair,o,v);
+  b.setAttribute('aria-label','第 '+(i+1)+' 格，从 '+prev+' 到 '+ch+'，新字节 '+c.map(x=>hex(x,2)).join(' '));
+ });
+ while(total>65535)total=(total&65535)+(total>>>16);
+ const now=total+image.length,prev=image.checksums[0];
+ let diff=0;
+ for(let j=0;j<32;j+=8)if(((now^prev)>>>j)&255)diff++;
+ $('nRes').textContent=res+' 字节改变';
+ $('nSum').textContent=diff+' 字节改变';
+ $('sum').textContent='文件偏移 '+offset(image.checksum_at)+'。四字节校验和从 0x'+hex(prev,8)+' 变为 0x'+hex(now,8)+'。';
+ $('summary').textContent='共 '+(res+diff)+' 字节变化　/　17,408 字节';
+ [...$('samples').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(title===samples[i])));
+ highlight();
+}
+function apply(){
+ const s=$('title').value;
+ const good=s.length===6&&[...s].every(c=>c.length===1&&c.charCodeAt(0)>=33&&c.charCodeAt(0)!==127&&c!=='"'&&c.charCodeAt(0)!==92);
+ $('status').className=good?'':'bad';$('title').setAttribute('aria-invalid',String(!good));
+ if(!good){$('status').textContent='请用六个汉字、字母或数字。下方保留上次有效结果。';return}
+ title=s;
+ $('status').textContent=samples.includes(s)?'已用实际生成的文件核对。':'按当前等长标题预测。请重新构建后复核。';
+ render();
+}
+[...$('samples').children].forEach((b,i)=>b.onclick=()=>{$('title').value=samples[i];apply()});
+$('title').oninput=apply;
+$('exe').onclick=()=>{file='image';render()};
+$('obj').onclick=()=>{file='object';render()};
+$('before').textContent=image.before;$('after').textContent=image.after;
+for(let [len,k] of [[image.sections['.text'].start,'header'],...Object.entries(image.sections).filter(x=>x[1].raw).map(([n,m])=>[m.raw,n==='.text'?'text':n==='.rsrc'?'resource':''])]){
+ let x=el('span',k);x.style.flexGrow=len;$('bar').append(x);
+}
+apply();
+</script>
+</body>
+</html>

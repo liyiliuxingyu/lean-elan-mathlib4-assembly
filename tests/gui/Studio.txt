@@ -1,0 +1,42 @@
+LeanAsm 154 | Windows x64 离线编译、汇编与机器码
+=========================================================
+解压整个 ZIP64 包到可写的短路径，保留 LeanAsm 下的目录结构。
+无需预先安装 Lean、Elan、Python、LLVM 或联网。请预留约 17 GiB 空间。
+完整开发环境适用于现代 Windows x64。Windows 7 请先用单独的
+LeanAsm-GUI-Rebuild 包。其小窗口通过了 PE 6.1 静态审计，Windows 7 实机仍待复验。
+
+    Open.cmd      打开完整编译窗口，载入 ConditionDemo.lean
+    Open-Objects.cmd    打开目标文件窗口，可核对 Windows 和 Linux 示例
+    Test.cmd      依次编译两条路线，检查 8 组输出、越界拒绝和错误证明
+    Test.cmd --batch     适合命令行批处理，成功时返回 0
+
+进入 Lean-Builder 后可在 cmd 运行以下命令，每次给出新的输出目录。
+
+    LeanFieldBuild.exe examples\ConditionDemo.lean FromObject
+    LeanFieldBuild.exe --clang examples\ConditionDemo.lean FromIntel
+    LeanFieldInspect.exe FromObject\Program.o FromBytes
+    LeanFieldInspect.exe --compare FromObject\Program.o FromIntel\Program.o
+    LeanFieldBuild.exe --via-object-only examples\ConditionDemo.lean NoLink
+
+默认流程是 Lean 检查并生成 C，Clang 生成 COFF，手写汇编工具导出
+Program.s，再从中组装 Program.o，核对 Direct.obj 后链接 Program.exe。
+另一条路线先让 Clang 输出 Intel 语法文本。固定示例的两份汇编文本
+不同，得到的目标文件和可执行文件逐字节相同。别的源码不保证如此。
+Program.disasm.txt 可读出机器码和地址，重建以 Program.s 为准。
+.field64 是本项目的可重建格式，包括节、符号、重定位和原始字节。
+可读清单无法恢复原注释或 Lean 证明。不要把 .field64 交给普通的 as。
+
+只编译或执行受信任的输入。工具只自动运行随包固定校验的示例。
+Test.cmd 在 Lean-Builder\Compare-* 下保留输出与日志。每个例子都在
+新的子目录运行。离线模块数据、Clang 与链接器是必要的已有工具。
+ORIGIN.json 的 Run-* 统一表示生成时的随机临时目录。SDK.sha256
+记录基础环境，SHA256SUMS.txt 另含本版驱动、脚本、说明及固定示例。
+Lean-4.39\Offline-Test.cmd 与 Elan-4.2.4\Elan-Test.cmd 可分别验证。
+完整源码见 https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly
+
+
+两个窗口均支持直接拖入可信的 .o 或 .obj 文件，再点击主按钮。
+选择“汇编”或“字段汇编”查看 .field64，选择“反汇编”或“机器码与指令”核对原始字节。
+
+LeanAsm-GUI-Rebuild 下的自测程序可从汇编重建窗口和命令行工具。详细步骤见该目录的 README.txt。
+新包已装入本阶段完整窗口，不需要再复制程序。总校验清单记录初始状态，修改 Custom.rc 后该项会变化。

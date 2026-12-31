@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>LeanAsm 154 · 汇编工作台</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f36;--muted:#4e6668;--green:#096858;--mint:#c4f0dc;--line:#ccdcd7;--paper:#f3f5ef;--mono:Consolas,ui-monospace,monospace}
+body{margin:0;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+header,main,footer{width:min(1190px,94%);margin:auto}
+header,nav,.row{display:flex;gap:9px 17px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;padding:17px 0}
+.brand{letter-spacing:.3px;color:var(--green);font-size:18px;font-weight:bold}
+a{color:var(--green);text-underline-offset:3px;text-decoration-thickness:1px;overflow-wrap:anywhere}
+a:hover{color:#9c3715}
+code,kbd,.badge{font-family:var(--mono);font-size:.97em;overflow-wrap:anywhere}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.3}h2{font-size:22px;line-height:1.42}h3{font-size:16px}
+.hero{border-radius:17px;background:#12353a;color:white;display:grid;grid-template-columns:1fr 1.08fr;gap:30px;padding:27px}
+.tag{font:650 13px var(--mono);letter-spacing:1.4px;color:#91e7ce;margin-bottom:14px}
+.intro{align-self:center}.intro p{margin-top:12px;color:#e1efec}
+.actions{display:flex;flex-direction:column;gap:11px;margin-top:19px}
+.launch{display:block;padding:13px 17px;border-radius:11px;color:#133a34;background:var(--mint);text-decoration:none}
+.launch strong{display:flex;justify-content:space-between;align-items:center;font-size:17px;line-height:1.6}
+.launch strong:after{content:"↗";font-size:18px;margin-left:8px}
+.launch:hover{background:white;color:#0d493e}
+.launch.light{background:#244d52;border:1px solid #709696;color:white}
+.launch.light:hover{background:#2d6061}
+.launch span{display:block;font-size:13px;overflow-wrap:anywhere}
+.intro .hint{color:#bcd6d2;font-size:13px}
+figure{align-self:center;min-width:0;background:#245056;border-radius:12px;padding:12px}
+#shot{width:100%;height:auto;display:block;aspect-ratio:846/672;object-fit:contain;background:#245056;border-radius:6px}
+#views{display:flex;gap:5px;margin:0 0 9px;flex-wrap:wrap}
+button{border:0;cursor:pointer;font:inherit;font-size:14px;padding:5px 10px;border-radius:7px;color:#fff;background:#36656b}
+button[aria-pressed=true]{color:#12353a;background:white;font-weight:700}
+button:focus-visible,a:focus-visible{outline:3px solid #e39414;outline-offset:3px}
+figcaption{font-size:13px;color:#dbedeb;text-align:center;padding:7px 0 0}
+.panel,.feature{margin-top:15px;border-radius:15px;border:1px solid var(--line);padding:21px 24px;background:#fff}
+.feature{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.feature p,.note{font-size:14px;color:var(--muted);margin-top:4px}
+.cta{display:inline-block;background:#e1f3ea;color:#095748;text-decoration:none;border-radius:8px;padding:9px 15px;font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid .panel{min-width:0}
+.badge{font-size:13px;color:#526b6f}
+.line{display:flex;justify-content:space-between;align-items:baseline;gap:9px;flex-wrap:wrap;margin:8px 0 4px}
+.row{margin-top:11px}
+details{border-top:1px solid var(--line);margin-top:13px;padding-top:9px}summary{color:var(--green);cursor:pointer}
+details code{display:block;font-size:13px;user-select:all}
+.proof{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:14px}
+.proof div{border-top:2px solid #94c6b8;padding-top:12px;min-width:0}
+.proof p{font-size:14px;margin-top:6px;color:var(--muted)}
+.proof a{font-size:14px}
+footer{font-size:14px;color:var(--muted);padding:15px 0 28px}
+@media(max-width:960px){.hero{gap:18px;padding:19px;grid-template-columns:1fr 1fr}.hero button{font-size:13px;padding:5px}}
+@media(max-width:790px){.hero,.grid,.proof{grid-template-columns:1fr}.grid{gap:0}.intro,.panel,.feature,figure{min-width:0}.hero{padding:18px}.panel,.feature{padding:17px}.actions .launch{padding:11px 12px}.hero button{font-size:14px;padding:5px 9px}header,main,footer{width:94%}}
+@media(max-width:440px){.hero{padding:13px}.launch strong{font-size:16px}.hero button{font-size:13px;padding:4px 7px}.panel,.feature{padding:14px}figure{padding:8px}.row,header,nav{gap:6px 10px}h2{font-size:20px}}
+</style>
+</head>
+<body>
+<header><span class="brand">LeanAsm　/　154</span><nav><a href="00-查看汇编和机器码-153.html">查找模块</a><a href="outputs/Stage154/">交付目录</a><a href="00-最新入口-153.html">上一版</a></nav></header>
+<main>
+<div class="hero">
+ <div class="intro"><div class="tag">X64　/　WINDOWS + LINUX</div>
+  <h1>从目标文件读懂汇编</h1>
+  <p>选择一个 Mathlib 示例，核对每条指令的偏移和机器码。也可以从 Lean 源码开始，查看生成的 C、汇编和目标文件。</p>
+  <div class="actions">
+   <a class="launch" href="00-查看目标文件和机器码-154.cmd"><strong>打开目标文件查看器</strong><span>拖入 .o、.obj 或 .field64 汇编，逐字节检查</span></a>
+   <a class="launch light" href="00-打开Windows编译窗口-154.cmd"><strong>打开完整编译工作台</strong><span>现代 Windows x64　·　Lean、Elan、Mathlib 与 LLVM</span></a>
+  </div>
+  <p class="hint">如果浏览器限制启动脚本，请在此页所在文件夹双击同名入口。只处理可信文件。编译期间可能执行用户代码。</p>
+ </div>
+ <figure>
+  <div id="views" aria-label="切换本机截图" role="group"><button>机器码</button><button>字段汇编</button><button>Linux 示例</button><button>完整工作台</button></div>
+  <a id="orig" href="outputs/Stage154/Desk.png"><img id="shot" alt="实际运行的目标文件窗口" src="outputs/Stage154/Desk.png"></a>
+  <figcaption id="caption" aria-live="polite">本机截图，点击查看原图</figcaption>
+ </figure>
+</div>
+<div class="feature">
+ <div><h2>改个窗口标题，哪些字节会变？</h2><p>对比实测的两份窗口程序。点选六个汉字，查看资源对象和最终程序里的位置。</p></div>
+ <a class="cta" href="00-改标题会改变哪些字节-154.html">打开字节对照实验　→</a>
+</div>
+<div class="grid">
+ <section class="panel">
+  <h2>便携查看与重建</h2>
+  <div class="line"><a href="outputs/Stage154/LeanAsm-GUI-Rebuild.zip">LeanAsm-GUI-Rebuild.zip</a><span class="badge">580,022 B</span></div>
+  <p class="note">用随包种子程序重建汇编工具与小窗口。Windows 7 SP1 x64 已完成静态检查，尚未在该系统运行。Linux 在解压目录运行 <code>sh Linux.sh</code>。</p>
+  <div class="row"><a href="00-Windows7窗口自测-154.cmd">Windows 7 自测</a><a href="00-从汇编重建自定义窗口-154.cmd">重建自定义窗口</a><a href="Windows/GUI-154/LeanAsm-GUI-Rebuild/README.txt">使用说明</a></div>
+  <details><summary>核对 SHA-256</summary><code>297541af04b2a44b594c54548eb5c8c06629d8570c30b4491c3ade49c54d1479</code></details>
+ </section>
+ <section class="panel">
+  <h2>完整离线开发环境</h2>
+  <div class="line"><a href="outputs/Stage154/LeanAsm-Studio-154-x64.zip">LeanAsm-Studio-154-x64.zip</a><span class="badge">3,973,235,460 B</span></div>
+  <p class="note">完整解压到本地可写的短路径，预留约 17 GiB 空间。运行 <code>Open.cmd</code> 或 <code>Test.cmd</code>。已包含便携小包、两个窗口和 12,120 个模块。</p>
+  <div class="row"><a href="00-对照两种编译路线-154.cmd">实跑两种编译路线</a><a href="Windows/Studio-154/LeanAsm/README.txt">使用说明</a><a href="outputs/Stage154/Windows-SDK.txt">验收报告</a></div>
+  <details><summary>核对 SHA-256</summary><code>50ee99ad84c0d03390ea82697196142918e757f0a02a9acbcef20372b68ba04b</code></details>
+ </section>
+</div>
+<section class="panel">
+ <h2>按步骤复核</h2>
+ <div class="proof">
+  <div><h3>01　从 Lean 到目标文件</h3><p>对照先生成目标文件与先生成汇编的两条路线。固定示例的两个程序逐字节相同。</p><div class="row"><a href="outputs/Stage153/Example-Program.lean">Lean</a><a href="outputs/Stage153/Example-Program.c">C</a><a href="outputs/Stage153/Example-Intel.s">Intel 汇编</a></div></div>
+  <div><h3>02　从目标文件到指令</h3><p>用字段汇编重组目标文件，再查看指令清单。重组需要保留节、符号和重定位信息。</p><div class="row"><a href="outputs/Stage153/Example-Program.s">字段汇编</a><a href="outputs/Stage153/Example-Program.disasm.txt">机器码与指令</a></div></div>
+  <div><h3>03　从资源到窗口程序</h3><p>检查 6.1 小窗口及其配套工具，核对 Linux 原生工具交叉生成的 Windows 文件。</p><div class="row"><a href="outputs/Stage154/Win7-Static.txt">静态检查</a><a href="outputs/Stage154/Windows-Check.txt">本机自测</a><a href="outputs/Stage154/Linux-Check.txt">Linux 测试</a></div></div>
+ </div>
+</section>
+</main>
+<footer><a href="outputs/Stage154/SHA256SUMS.txt">交付校验清单</a>　·　<a href="outputs/Stage154/GUI-REBUILD.md">重建说明</a>　·　<a href="https://github.com/liyiliuxingyu/lean-elan-mathlib4-assembly/tree/stage154">GitHub 源码</a></footer>
+<script>
+const slides=[['Desk','Windows COFF，查看代码偏移、字节与指令'],['Field','字段汇编，保留目标文件的结构与原始数据'],['Linux','Linux ELF，在同一个窗口核对指令'],['Studio','完整编译工作台，打开 Windows 目标文件']];
+const buttons=[...document.querySelectorAll('#views button')],src='outputs/Stage154/';
+function view(i){
+ buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+ const [name,caption]=slides[i],p=src+name+'.png',shot=document.getElementById('shot');
+ shot.src=p;shot.alt=caption;document.getElementById('orig').href=p;
+ document.getElementById('caption').textContent=caption+'　·　点击查看原图';
+}
+buttons.forEach((b,i)=>b.onclick=()=>view(i));
+view(0);
+</script>
+</body>
+</html>

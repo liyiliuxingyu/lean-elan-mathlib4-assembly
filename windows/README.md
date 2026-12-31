@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 154 阶段提供[两个可重建的窗口](../tools/GUI-REBUILD.md)。小包运行 `Win7-Test.cmd`、`Build-Custom.cmd` 或 `Build-Modern.cmd`。完整包运行 `Open.cmd` 或 `Open-Objects.cmd`。使用 [build_gui.py](build_gui.py) 从汇编源码构建，`--reference` 可加做 GNU windres 和 ld 对照。Windows 7 SP1 x64 仅完成独立小包静态检查。
+
 第 153 阶段的[编译窗口与目标文件查看器](../tools/FIELD-VIEW.md)支持从 Lean、C、汇编和对象开始。完整包运行 `Open.cmd` 或 `Test.cmd --batch`。仅需查看时可以用 [Win7-Test.cmd](../tests/fieldview/Win7-Test.cmd) 所在的小包。用 `python -B windows/build_reloc.py --fieldview --out win-view` 构建新查看器。完整包面向现代 Windows。
 
 第 152 阶段用[字段汇编重建程序](../tools/FIELD-LINK.md)。在现代 Windows 解压完整包，运行 `Build.cmd --batch`。用 `python -B windows/build_fixed.py --fields --out win-pack` 和 `python -B windows/build_reloc.py --fieldlib --out win-lib` 分别构建模块和链接库工具。Windows 7 SP1 x64 请先运行独立小包的 Win7-Test.cmd。

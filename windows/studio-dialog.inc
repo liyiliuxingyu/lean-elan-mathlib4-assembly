@@ -59,6 +59,25 @@ win_start:
     jz .Lst_usage
     jmp .Lst_setup
 .Lst_test_args:
+.ifdef GUI_DRIVER
+    # Open the actual dialog off-screen, run the ordinary worker and require
+    # nonempty text in both the field and instruction previews.
+    cmp eax,4
+    jne .Lst_other_args
+    mov rcx,[rbx+8]
+    lea rdx,[rip+st_smoke_file]
+    call .Lst_option
+    jne .Lst_usage
+    mov dword ptr [rip+st_hidden],1
+    mov rcx,[rbx+24]
+    lea rdx,[rip+st_dest]
+    call .Lst_full
+    test eax,eax
+    jz .Lst_usage
+    mov rcx,[rbx+16]
+    jmp .Lst_prepared
+.Lst_other_args:
+.endif
 .ifdef STUDIO_TEST
     cmp eax,5
     jne .Lst_usage
@@ -208,17 +227,23 @@ win_start:
     je .Lst_sample
     cmp r8d,ST_THEORY
     je .Lst_theory
+    .ifndef OBJECT_DESK
     cmp r8d,ST_NATIVE
     je .Lst_options
     cmp r8d,ST_LINK
     je .Lst_options
+    .endif
     cmp r8d,ST_BUILD
     je .Lst_launch
     cmp r8d,ST_LOG
     je .Lst_show_log
     cmp r8d,ST_BROWSE
     je .Lst_show_folder
+    .ifdef OBJECT_DESK
+    cmp r8d,ST_S
+    .else
     cmp r8d,ST_C
+    .endif
     jb .Lst_default
     cmp r8d,ST_LIST
     ja .Lst_default
@@ -243,7 +268,9 @@ win_start:
     call .Lst_example
     test eax,eax
     jz .Lst_handled
+    .ifndef OBJECT_DESK
     check ST_LINK,1
+    .endif
     jmp .Lst_options
 .Lst_theory:
     lea rcx,[rip+st_identity]
@@ -371,7 +398,9 @@ win_start:
     mov r9d,ST_VIEW_LIMIT*2+1
     mov qword ptr [rsp+32],0
     call SendDlgItemMessageW
+    .ifndef OBJECT_DESK
     check ST_NATIVE,1
+    .endif
     call .Lst_clear_output
     call .Lst_unlock
     cmp dword ptr [rip+st_preselect],0

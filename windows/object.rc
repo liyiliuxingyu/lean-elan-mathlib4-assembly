@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: Apache-2.0
+#pragma code_page(65001)
+#include <windows.h>
+LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
+1 RT_MANIFEST "application.manifest"
+
+100 DIALOGEX 0, 0, 474, 296
+STYLE DS_CENTER | DS_SETFONT | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "LeanAsm   ·   汇编与机器码     /     x64"
+FONT 9, "Microsoft YaHei UI", 400, 0, 1
+BEGIN
+    LTEXT      "输入文件", -1, 12, 11, 54, 12
+    RTEXT      "支持 .o、.obj 和 .field64 格式的 .s 文件，可直接拖入", 117, 101, 11, 361, 12
+    EDITTEXT   101, 12, 27, 377, 17, ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON "选择文件…", 102, 394, 26, 68, 19
+    LTEXT      "随包示例", -1, 12, 54, 46, 13
+    PUSHBUTTON "Windows 目标文件", 103, 64, 50, 101, 19
+    PUSHBUTTON "Linux 目标文件", 104, 170, 50, 88, 19
+    RTEXT      "只处理可信文件。不会运行输入代码。", 118, 264, 54, 198, 14
+    GROUPBOX   "处理步骤", 119, 12, 74, 450, 35
+    LTEXT      "", 107, 23, 88, 425, 14, SS_NOPREFIX
+    DEFPUSHBUTTON "开始检查", 108, 12, 117, 76, 21
+    PUSHBUTTON "日志", 109, 106, 118, 44, 19
+    PUSHBUTTON "字段汇编", 111, 155, 118, 68, 19
+    PUSHBUTTON "机器码与指令", 112, 228, 118, 82, 19
+    PUSHBUTTON "打开输出目录", 113, 375, 118, 87, 19
+    EDITTEXT   114, 12, 144, 450, 104, ES_MULTILINE | ES_WANTRETURN | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | WS_HSCROLL | WS_VSCROLL
+    LTEXT      "", 115, 12, 254, 450, 14, SS_NOPREFIX
+    LTEXT      "输出", 120, 12, 273, 27, 13
+    EDITTEXT   116, 41, 270, 421, 16, ES_READONLY | ES_AUTOHSCROLL
+END

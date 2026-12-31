@@ -28,7 +28,14 @@
 .set MAX_RELOCS,  262144
 .set IMAGE_BASE,  0x140000000
 
-.section .rdata,"dr"
+.macro pe_rdata
+    .ifdef PE_HOST_LINUX
+    .section .rodata
+    .else
+    .section .rdata,"dr"
+    .endif
+.endm
+pe_rdata
 help_text:
     .ifdef SCALAR_LINK
     .ifdef LIBRARY_LINK
@@ -50,10 +57,17 @@ help_text:
     .ascii "       lean-link.exe --entry ENTRY NEW.exe IN1.o [IN2.o ...]\r\n"
     .endif
     .endif
+    .ifdef GUI_LINK
+    .ascii "       Prefix --gui61 or --gui62 for one project dialog and manifest.\r\n"
+    .endif
     .ascii "       Prefix --win62 for the Windows 8+ rebuild driver profile.\r\n"
     .ascii "       Use --group NAME input.o [...] --end to prefix a group of symbols.\r\n"
     .ascii "Links this project's trusted AMD64 COFF inputs. No existing file is replaced.\r\n"
     .asciz "Use 64 lowercase hexadecimal digits for the complete PE SHA-256.\r\n"
+    .ifdef GUI_LINK
+gui61_arg:  .short 45,45,103,117,105,54,49,0
+gui62_arg:  .short 45,45,103,117,105,54,50,0
+    .endif
 win62_arg:  .short 45,45,119,105,110,54,50,0
 expect_arg: .short 45,45,101,120,112,101,99,116,0
 entry_arg:  .short 45,45,101,110,116,114,121,0
@@ -73,6 +87,9 @@ limit_err:  .asciz "Linker capacity exceeded.\r\n"
 hash_err:   .asciz "MISMATCH: expected SHA-256 is invalid or the complete PE differs.\r\n"
 create_err: .asciz "Cannot create a new file. Existing outputs are kept.\r\n"
 write_err:  .asciz "Write failed. Discard the incomplete output.\r\n"
+    .ifdef GUI_LINK
+gui_done:    .asciz "Wrote AMD64 PE32+ Windows application.\r\n"
+    .endif
 done_text:  .asciz "Wrote AMD64 PE32+ console program.\r\n"
 match_text: .asciz "MATCH: linked PE32+ and verified its complete SHA-256.\r\n"
 
@@ -80,6 +97,9 @@ match_text: .asciz "MATCH: linked PE32+ and verified its complete SHA-256.\r\n"
 .balign 16
 argc:        .skip 4
 io_bytes:    .skip 4
+    .ifdef GUI_LINK
+gui_profile: .skip 4
+    .endif
 win62:       .skip 4
 .balign 8
 io_size:     .skip 8
@@ -92,11 +112,17 @@ prefix_name: .skip 16
 prefix_len:  .skip 4
 group_files: .skip 4
 hash_bytes:  .skip 32
+    .ifndef PE_HOST_LINUX
 inputs:      .skip MAX_INPUT
+    .endif
 output:      .skip MAX_OUTPUT
 patches:     .skip MAX_OUTPUT
 
 .text
+.ifdef PE_HOST_LINUX
+.include "linux/pe-host.inc"
+.Lpe_main:
+.else
 .globl win_start
 win_start:
     and rsp,-16
@@ -110,6 +136,7 @@ win_start:
     jz .Lusage
     mov r15,rax
     mov ebp,[rip+argc]
+.endif
     cmp ebp,2
     jb .Lusage
     mov rdi,[r15+8]
@@ -123,11 +150,33 @@ win_start:
     jmp .Lsuccess
 .Largs:
     mov rdi,[r15+8]
+    .ifdef GUI_LINK
+    lea rsi,[rip+gui61_arg]
+    mov ecx,8
+    repe cmpsw
+    jne .Lcheck_gui62
+    mov dword ptr [rip+gui_profile],1
+    jmp .Lskip_profile
+.Lcheck_gui62:
+    mov rdi,[r15+8]
+    lea rsi,[rip+gui62_arg]
+    mov ecx,8
+    repe cmpsw
+    jne .Lcheck_win62
+    mov dword ptr [rip+gui_profile],1
+    jmp .Lmodern
+.Lcheck_win62:
+    mov rdi,[r15+8]
+    .endif
     lea rsi,[rip+win62_arg]
     mov ecx,8
     repe cmpsw
     jne 1f
+    .ifdef GUI_LINK
+.Lmodern:
+    .endif
     mov dword ptr [rip+win62],1
+.Lskip_profile:
     add r15,8
     dec ebp
 1:  cmp ebp,5
@@ -190,6 +239,9 @@ win_start:
     repe cmpsw
     je .Lend_group
     inc dword ptr [rip+group_files]
+    .ifdef PE_HOST_LINUX
+    call .Lpe_load
+    .else
     mov rcx,[r15]
     mov edx,0x80000000             # GENERIC_READ, FILE_SHARE_READ
     mov r8d,1
@@ -235,6 +287,7 @@ win_start:
     jz .Lread_bad
     cmp r13d,[rip+io_bytes]
     jne .Lread_bad
+    .endif
     # Parser may use all registers except rsp. No recursion.
     push rbp
     push r15
@@ -293,6 +346,9 @@ win_start:
     cmp dword ptr [rip+prefix_len],0
     jne .Lusage
     call .Lsymbols
+    .ifdef GUI_LINK
+    call .Lcheck_resources
+    .endif
     call .Llayout
     call .Lpatch_all
     call .Lreloc_directory
@@ -325,6 +381,9 @@ win_start:
     cmp word ptr [rdi],0
     jne .Lhash_bad
 .Lwrite:
+    .ifdef PE_HOST_LINUX
+    call .Lpe_write
+    .else
     mov rcx,[rip+target]
     mov edx,0x40000000
     xor r8d,r8d
@@ -355,7 +414,14 @@ win_start:
     mov eax,[rip+io_bytes]
     cmp eax,[rip+file_bytes]
     jne .Lwrite_bad
+    .endif
     lea rsi,[rip+done_text]
+    .ifdef GUI_LINK
+    cmp dword ptr [rip+gui_profile],0
+    je .Lconsole_message
+    lea rsi,[rip+gui_done]
+.Lconsole_message:
+    .endif
     cmp qword ptr [rip+expected],0
     je .Lsuccess
     lea rsi,[rip+match_text]
@@ -388,6 +454,9 @@ failure .Lwrite_bad,write_err
     mov ecx,-12
     mov ebx,1
 .Lreport:
+    .ifdef PE_HOST_LINUX
+    jmp .Lpie_exit
+    .else
     call GetStdHandle
     mov rcx,rax
     mov rdx,rsi
@@ -401,8 +470,16 @@ failure .Lwrite_bad,write_err
     call WriteFile
     mov ecx,ebx
     call ExitProcess
+    .endif
 
 .include "windows/link-input.inc"
 .include "windows/link-symbols.inc"
 .include "windows/link-layout.inc"
+    .ifdef GUI_LINK
+.include "windows/link-resources.inc"
+    .endif
 .include "windows/link-fixups.inc"
+
+.ifdef PE_HOST_LINUX
+.section .note.GNU-stack,"",@progbits
+.endif

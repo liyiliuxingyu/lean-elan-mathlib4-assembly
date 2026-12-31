@@ -1,6 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Windows x64 front end for the offline Lean-Builder directory.
 # One explicit build at a time. No cmd.exe, no execution of output files.
+.ifdef OBJECT_DESK
+.ifndef GUI_DRIVER
+.error "OBJECT_DESK requires GUI_DRIVER"
+.endif
+.endif
+.ifdef GUI_DRIVER
+.ifndef FIELD_DRIVER
+.error "GUI_DRIVER requires FIELD_DRIVER"
+.endif
+.endif
 .equ WA_TIMEOUT_MS,5400000
 .include "runner.inc"
 .equ ST_VIEW_LIMIT,1048576
@@ -51,12 +61,42 @@ st_display:    .skip ST_VIEW_LIMIT*4+8
 
 .section .rdata,"dr"
 st_empty:      .asciz ""
+.ifdef OBJECT_DESK
+st_invalid:     .asciz "请选择 .o、.obj 或 .field64 格式的 .s 文件，路径需短于 260 个字符。"
+st_multiple:    .asciz "一次只能拖入一个文件。"
+st_initial:     .asciz "请选择示例，或将一个目标文件拖入窗口。"
+st_intro:       .asciz "从两个示例开始\r\n\r\n1. 选择 Windows 或 Linux 目标文件，点击“开始检查”。\r\n2. 选择“字段汇编”查看可重新组装的内容。\r\n3. 选择“机器码与指令”对照每条指令的偏移和字节。\r\n\r\n也可打开自己保存的 .field64 汇编，重新生成目标文件。"
+st_selected:    .asciz "正在预览汇编。点击“开始检查”可重新生成目标文件。"
+st_object_info: .asciz "点击主按钮后会在新目录中保存四份文件。\r\n\r\nDirect.obj                输入副本\r\nProgram.s                 .field64 字段汇编\r\nProgram.o                 重新组装的目标文件\r\nProgram.disasm.txt        偏移、机器码与指令\r\n\r\n日志中的 MATCH 表示两个目标文件逐字节一致。"
+st_object_note: .asciz "已选择目标文件。点击“开始检查”会核对每一个字节。"
+st_input_bad:   .asciz "无法读取输入文件。请检查路径和权限。"
+st_setup_bad:   .asciz "请完整解压应用到较短的本地路径。"
+st_start_bad:   .asciz "无法启动。请检查路径、写入权限和 LeanFieldInspect.exe。"
+st_inflight:    .asciz "正在检查。处理期间可以查看日志。"
+st_busy:        .asciz "检查尚未完成，完成后可以关闭窗口。"
+st_fail:        .asciz "检查失败。请查看日志，确认文件格式和所需工具。"
+st_timeout:     .asciz "已超出时间或日志上限。请查看日志。"
+st_success:     .asciz "已生成目标文件和机器码清单。可切换视图或打开输出目录。"
+st_checked:     .asciz "目标文件逐字节一致。选择“字段汇编”或“机器码与指令”查看结果。"
+st_no_view:     .asciz "无法读取所选文件，请检查输出目录。"
+st_view_note:   .asciz "只读预览。可在输出目录中另存文件。"
+st_truncated:   .asciz "只显示前 1 MiB。请打开输出目录查看完整文件。"
+st_long_log:    .asciz "日志较长，窗口只显示最后 1 MiB。"
+st_folder_bad:  .asciz "无法打开目录。可选中下方路径并复制。"
+st_default:     .asciz "目标文件 → 字段汇编 → 重新组装 → 逐字节核对 → 机器码与指令"
+st_probe:       .asciz "examples\\Windows.o"
+st_identity:    .asciz "examples\\Linux.o"
+.else
 st_invalid:    .asciz "请选择一个本机可读的 .lean、.c、.s、.o 或 .obj 文件，路径须少于 260 个字符。"
 st_multiple:   .asciz "一次只能拖入一个文件。"
 st_initial:    .asciz "选择文件或示例后再构建。结果另存至新目录，不会自动运行生成的程序。"
 st_intro:      .asciz "可以从 Lean 源码、生成的 C、汇编或目标文件开始。\r\n\r\n先试“有 main 的程序”，点击“开始构建”。\r\n构建完成后，在这里切换查看 C 源码、汇编和反汇编。\r\n\r\n若只有定理和定义，请取消勾选“链接 Program.exe”。"
 st_selected:   .asciz "正在预览输入文件。核对构建方式后，点击“开始构建”。"
+.ifdef GUI_DRIVER
+st_object_info: .asciz "点击主按钮后会在新目录中保存四份文件。\r\n\r\nDirect.obj                输入副本\r\nProgram.s                 .field64 字段汇编\r\nProgram.o                 重新组装的目标文件\r\nProgram.disasm.txt        偏移、机器码与指令\r\n\r\n日志中的 MATCH 表示两个目标文件逐字节一致。"
+.else
 st_object_info:.asciz "已选目标文件。点击“开始构建”会在新目录中保存三份文件。\r\n\r\nDirect.obj    输入副本\r\nProgram.s     从目标文件还原的汇编\r\nProgram.o     用手写汇编器重组的目标文件\r\n\r\n请在日志中确认 MATCH 和 OK。此步骤不链接，也不运行程序。"
+.endif
 .ifdef FIELD_DRIVER
 st_object_note: .asciz "支持本项目可还原的 x86-64 COFF 或 ELF 目标文件。"
 .else
@@ -76,7 +116,11 @@ st_timeout:    .asciz "已超出运行时间或日志上限，请查看已捕获
 st_success:    .asciz "构建完成。可以查看输出文件或打开目录。"
 st_success_exe:.asciz "已链接 Program.exe，未运行。可以在输出目录中查看。"
 .ifdef FIELD_DRIVER
+.ifdef GUI_DRIVER
+st_checked: .asciz "逐字节核对通过。选择“汇编”或“反汇编”查看字段和指令。"
+.else
 st_checked: .asciz "已还原并重新组装，全部字节一致。"
+.endif
 .else
 st_checked:    .asciz "目标文件已还原并重新组装。比较通过，仅忽略 COFF 时间戳。"
 .endif
@@ -103,6 +147,10 @@ st_default:    .asciz "Lean → C → Direct.obj → 汇编 → Program.o     ·
 .endif
 st_probe:      .asciz "examples\\Probe.lean"
 st_identity:   .asciz "examples\\Identity.lean"
+.endif
+.ifdef GUI_DRIVER
+st_smoke_file: .asciz "--smoke-file"
+.endif
 st_smoke:      .asciz "--smoke"
 .ifdef STUDIO_TEST
 st_exercise:   .asciz "--test"
@@ -110,8 +158,12 @@ st_inspect:    .asciz "--inspect"
 .endif
 # OPENFILENAMEW filter. Two strings followed by an extra zero word.
 st_filter:
+.ifdef OBJECT_DESK
+    .short 76,101,97,110,65,115,109,32,32,40,42,46,111,44,32,42,46,111,98,106,44,32,42,46,115,41,0,42,46,111,59,42,46,111,98,106,59,42,46,115,0,0
+.else
     .short 76,101,97,110,65,115,109,32,40,46,108,101,97,110,44,32,46,99,44,32,46,115,44,32,46,111,44,32,46,111,98,106,41,0
     .short 42,46,108,101,97,110,59,42,46,99,59,42,46,115,59,42,46,111,59,42,46,111,98,106,0,0
+.endif
 st_lean_ext:   .short 46,108,101,97,110,0
 st_c_ext:      .short 46,99,0
 st_s_ext:      .short 46,115,0
@@ -237,11 +289,30 @@ st_extensions: .quad st_lean_ext,st_c_ext,st_s_ext,st_o_ext,st_obj_ext
     cmp ebx,4
     jne 4f
     dec ebx
-4:  mov [rip+st_kind],ebx
+4:
+.ifdef GUI_DRIVER
+    # The object desk and --smoke-file never accept code that uses Lean or C.
+.ifndef OBJECT_DESK
+    cmp dword ptr [rip+st_hidden],1
+    jne .Lst_accept_kind
+.endif
+.ifdef OBJECT_DESK
+    cmp ebx,2
+    jb .Lst_select_bad
+.else
+    cmp dword ptr [rip+st_preselect],0
+    je .Lst_accept_kind
+    cmp ebx,2
+    jb .Lst_select_bad
+.Lst_accept_kind:
+.endif
+.endif
+    mov [rip+st_kind],ebx
     lea rdi,[rip+st_src]
     mov ecx,65
     rep movsq
     setpath ST_INPUT,st_src
+    .ifndef OBJECT_DESK
     check ST_NATIVE,1
     check ST_LINK,0
     label ST_NATIVE,st_chk_src
@@ -251,7 +322,9 @@ st_extensions: .quad st_lean_ext,st_c_ext,st_s_ext,st_o_ext,st_obj_ext
     label ST_NATIVE,st_chk_obj
     jmp 5f
 6:  label ST_NATIVE,st_chk_asm
-5:  call .Lst_clear_output
+5:
+    .endif
+    call .Lst_clear_output
     call .Lst_unlock
     call .Lst_route
     cmp ebx,3

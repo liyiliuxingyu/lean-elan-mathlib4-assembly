@@ -1,0 +1,91 @@
+{
+  "source": "汇编与机器码",
+  "title": "我的汇编窗口",
+  "object": {
+    "length": 2350,
+    "start": 278,
+    "changes": [
+      278,
+      279,
+      280,
+      281,
+      282,
+      283,
+      284,
+      285,
+      286,
+      287,
+      288,
+      289
+    ],
+    "before": "35b98aa3e4eeadd849bddd3a5a0ecabaecba3c35a840b7bde41bfcd06be720d2",
+    "after": "cf2663ba3581aa9a2a99e8b96ffa182ace7d1fcd791c9e098bfc702c7d9da29d"
+  },
+  "image": {
+    "length": 17408,
+    "start": 14554,
+    "changes": [
+      216,
+      217,
+      14554,
+      14555,
+      14556,
+      14557,
+      14558,
+      14559,
+      14560,
+      14561,
+      14562,
+      14563,
+      14564,
+      14565
+    ],
+    "before": "eac197be44d768376a1b477a70a4748e2fd5cee6f61ecbdb2067be6fae40f987",
+    "after": "22ea9ca45bf1a895119036a79e1778b79a34c6fddf4fe66d154e4a3ec25614dd",
+    "sections": {
+      ".text": {
+        "start": 1024,
+        "raw": 6656,
+        "rva": 4096,
+        "length": 6560,
+        "sha256": "a4bc70daf83c023958d07e86dad9e710256154dea316c565aed32d7ee1d5c7c2"
+      },
+      ".rdata": {
+        "start": 7680,
+        "raw": 3584,
+        "rva": 12288,
+        "length": 3088
+      },
+      ".bss": {
+        "start": 0,
+        "raw": 0,
+        "rva": 16384,
+        "length": 11547024
+      },
+      ".idata": {
+        "start": 11264,
+        "raw": 3072,
+        "rva": 11567104,
+        "length": 2568
+      },
+      ".rsrc": {
+        "start": 14336,
+        "raw": 2560,
+        "rva": 11571200,
+        "length": 2248
+      },
+      ".reloc": {
+        "start": 16896,
+        "raw": 512,
+        "rva": 11575296,
+        "length": 32
+      }
+    },
+    "checksum_at": 216,
+    "checksums": [
+      52772,
+      61826
+    ],
+    "other": 6932
+  }
+}

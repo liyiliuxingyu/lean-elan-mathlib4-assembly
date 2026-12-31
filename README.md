@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百五十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百五十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 154 阶段 · 从汇编重建两个 Windows 窗口
+
+[构建与复验](tools/GUI-REBUILD.md) · [窗口汇编](windows/studio.s) · [资源编译器](windows/lean-dialog.s) · [改标题实验](tests/gui/Title.html) · [验收记录](tests/gui/results.json)
+
+从一个 .o 开始，窗口可以把它导出为字段汇编、重组成 .o、比较所有字节，再按偏移查看机器码和指令。独立小包运行 `Ready\LeanFieldDesk.exe`，完整开发包运行 `Open.cmd`。用 `Build-Custom.cmd` 可以改标题并重新生成图形程序。样例中 17,408 字节的窗口改了 14 个字节，全部集中在资源和 PE 校验和。
+
+两个系统现在都能用手写 x86-64 汇编编译项目对话框和链接窗口。交叉生成的两个资源对象与 GNU windres 一致，两个窗口与 GNU ld 一致。小包在 Linux 重建的七个原版 Windows 程序也与本机版本逐字节相同。资源编译器只支持本项目的脚本子集。完整 Lean 代码生成仍使用官方工具链。Windows 7 SP1 x64 仅完成小包静态兼容检查，目标机请运行 `Win7-Test.cmd`。
 
 ## 第 153 阶段 · 从 Lean 到机器码
 

@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 154 阶段支持[交叉生成 Windows 窗口](../tools/GUI-REBUILD.md)。运行 `make -C linux -j2 test-gui-tools gui-fields`。独立包中执行 `sh Linux.sh --custom`，依次检查静态 ELF 工具、COFF 对象、资源和 PE 映像。Linux 核对文件，窗口在 Windows 上运行。
+
 第 153 阶段加入[指令清单与编译检查](../tools/FIELD-VIEW.md)。运行 `make -C linux -j2 test-fieldview` 检查查看器。用[补充自测](../tests/fieldview/compiler/README.txt)对七个重建程序、证明、分步生成的 C 和三份 ELF 对象进行复验。指定 `LEAN_CC` 指向 GCC。
 
 第 152 阶段用[字段汇编链接七个 Linux 程序](../tools/FIELD-LINK.md)。在仓库根目录运行 `make -C linux test-field-link`。解压完整包后运行 `sh Full.sh`，再将重建结果目录和匹配的 musl 根目录传给 Smoke.sh。另有 `sh Flip.sh` 可在单字节实验包里运行。

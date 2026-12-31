@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百五十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百五十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 154 阶段的复验
+
+1. 对照[验收记录](tests/gui/results.json)和[构建说明](tools/GUI-REBUILD.md)核对两个包。独立包运行 Win7-Test.cmd、Build-Modern.cmd、Build-Custom.cmd 和 sh Linux.sh --custom。完整包运行 Test.cmd、Elan 与 Lean 的离线自测。只用新输出目录。
+2. 检查两个窗口的 COFF 和 ELF 示例、拖放与指令预览。用 [compare_title.py](tests/gui/compare_title.py) 检查固定标题样例。Win7-Test.cmd 仍需在 Windows 7 SP1 x64 环境执行，完整开发包只面向现代 Windows。
+3. 下一步按[内核基线](tests/v5/PROPEXT.md)扩展表达式检查。分别统计严格通过、有条件通过和未支持，确保验证节点的共享不会跳过作用域、祖先、参数和内核检查。保留原验证器和既有报告。
 
 ## 第 153 阶段的复验
 

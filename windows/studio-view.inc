@@ -53,7 +53,11 @@ st_flat: .skip ST_VIEW_LIMIT*2+4
     test eax,16
     jz 2f
     enable ST_BROWSE,1
+    .ifdef OBJECT_DESK
+    mov ebx,ST_S
+    .else
     mov ebx,ST_C
+    .endif
 1:  mov ecx,ebx
     call .Lst_view_path
     enable ebx,eax

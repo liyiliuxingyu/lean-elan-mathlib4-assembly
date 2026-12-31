@@ -6,7 +6,7 @@
 .balign 8
 next_rva:      .skip 4
 section_size:  .skip 4
-.section .rdata,"dr"
+pe_rdata
 .balign 8
 pe_defaults:
     .short 0x5a4d,144,3,0,4,0,65535,0,184,0,0,0,64,0
@@ -60,19 +60,44 @@ output_kinds:
     .ascii ".reloc\0\0"
     .long 0x42000040
     .short 0,0
+.ifdef GUI_LINK
+    .ascii ".rsrc\0\0\0"
+    .long 0x40000040
+    .short 14,14
+# Thunks follow the command-line import library order. The descriptors
+# follow lexical DLL order while retaining the original three IDs.
+stub_order: .byte 2,6,5,3,4,1
+dll_order:  .byte 1,4,5,2,3,6
+.set DLL_TOTAL,6
+.else
 stub_order: .byte 2,3,1
+.endif
 dll_keys:
     .ascii "bcrypt.dll\0\0"
     .zero 4
     .ascii "KERNEL32.dll\0\0\0\0"
     .ascii "SHELL32.dll\0"
     .zero 4
+    .ifdef GUI_LINK
+    .asciz "comdlg32.dll"
+    .zero 3
+    .asciz "GDI32.dll"
+    .zero 6
+    .asciz "USER32.dll"
+    .zero 5
+    .endif
 .text
 .Llayout:
     lea rsi,[rip+pe_defaults]
     lea rdi,[rip+output]
     mov ecx,392
     rep movsb
+    .ifdef GUI_LINK
+    cmp dword ptr [rip+gui_profile],0
+    je .Lconsole_profile
+    mov word ptr [rip+output+152+68],2
+.Lconsole_profile:
+    .endif
     cmp dword ptr [rip+win62],0
     je .Llayout_start
     # Match GNU ld for the modern rebuild tools, including default stack
@@ -151,10 +176,21 @@ dll_keys:
     mov qword ptr [rdx+rax+16],-1
     add dword ptr [rip+section_size],32
 2:  call .Lcommit
+    .ifdef GUI_LINK
+    cmp r12d,8
+    je .Lall_placed
+    .endif
     inc r12d
     cmp r12d,6
     jb .Lkind
     call .Limports
+    .ifdef GUI_LINK
+    cmp dword ptr [rip+gui_profile],0
+    je .Lall_placed
+    mov r12d,8
+    jmp .Lkind
+.Lall_placed:
+    .endif
 
     # Every input section now has an RVA. Resolve the primary symbols
     # before processing any relocations, including forward references.
@@ -181,7 +217,11 @@ dll_keys:
     test ecx,ecx
     jz .Lcommit_done
     movzx eax,word ptr [rip+output+134]
+    .ifdef GUI_LINK
+    cmp eax,9
+    .else
     cmp eax,8
+    .endif
     jae .Llimit
     inc word ptr [rip+output+134]
     imul eax,eax,40
@@ -204,6 +244,13 @@ dll_keys:
     ja .Llimit
     mov [rip+next_rva],eax
     mov dword ptr [rip+section_size],0
+    .ifdef GUI_LINK
+    cmp r12d,8
+    jne .Lnormal_directory
+    mov [rip+output+280],edx
+    mov [rip+output+284],ecx
+.Lnormal_directory:
+    .endif
     cmp r12d,3
     jne 1f
     mov [rip+output+288],edx
@@ -245,7 +292,11 @@ dll_keys:
     test edx,15
     jnz .Lsect_bad
     add eax,edx
+    .ifdef GUI_LINK
+    cmp eax,MAX_OUTPUT-(API_COUNT+DLL_TOTAL)*8
+    .else
     cmp eax,MAX_OUTPUT-(API_COUNT+3)*8
+    .endif
     ja .Llimit
     lea rdi,[rip+output]
     mov ebx,[rip+file_bytes]
@@ -276,7 +327,11 @@ dll_keys:
     mov dword ptr [rdi+rdx],0x00841f0f
     add edx,8
 2:  inc r8d
+    .ifdef GUI_LINK
+    cmp r8d,DLL_TOTAL
+    .else
     cmp r8d,3
+    .endif
     jb .Lstub_dll
     mov [rip+section_size],edx
     ret
@@ -305,8 +360,16 @@ dll_keys:
     mov [rip+output+360],edx
     lea ebp,[rax+r11]
     xor r10d,r10d
+    .ifdef GUI_LINK
+    xor r8d,r8d
+    .else
     mov r14d,1
+    .endif
 .Ldescriptor:
+    .ifdef GUI_LINK
+    lea rsi,[rip+dll_order]
+    movzx r14d,byte ptr [rsi+r8]
+    .endif
     lea rsi,[rip+dll_count]
     cmp dword ptr [rsi+r14*4],0
     je .Lnext_dll
@@ -351,14 +414,28 @@ dll_keys:
     add ebx,8
     add r10d,20
 .Lnext_dll:
+    .ifdef GUI_LINK
+    inc r8d
+    cmp r8d,DLL_TOTAL
+    jb .Ldescriptor
+    .else
     inc r14d
     cmp r14d,3
     jbe .Ldescriptor
+    .endif
     add ebp,3
     and ebp,-4
     xor r10d,r10d
+    .ifdef GUI_LINK
+    xor r8d,r8d
+    .else
     mov r14d,1
+    .endif
 .Ldll_name:
+    .ifdef GUI_LINK
+    lea rsi,[rip+dll_order]
+    movzx r14d,byte ptr [rsi+r8]
+    .endif
     lea rsi,[rip+dll_count]
     mov ecx,[rsi+r14*4]
     test ecx,ecx
@@ -383,9 +460,15 @@ dll_keys:
     and ebp,-4
     add r10d,20
 .Lskip_dll:
+    .ifdef GUI_LINK
+    inc r8d
+    cmp r8d,DLL_TOTAL
+    jb .Ldll_name
+    .else
     inc r14d
     cmp r14d,3
     jbe .Ldll_name
+    .endif
     mov [rip+section_size],ebp
     mov r12d,6
     call .Lcommit

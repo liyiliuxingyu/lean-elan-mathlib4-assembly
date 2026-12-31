@@ -1,0 +1,126 @@
+{
+  "base": "d95aaa9614dd7693037bd8733c8813cb77cc4096",
+  "cross_platform": {
+    "Custom.o": "cf2663ba3581aa9a2a99e8b96ffa182ace7d1fcd791c9e098bfc702c7d9da29d",
+    "CustomDesk.exe": "22ea9ca45bf1a895119036a79e1778b79a34c6fddf4fe66d154e4a3ec25614dd",
+    "LeanFieldBuild.exe": "672bf9377acd87cbcd310417286b789d28cf8a85fb1bd053b41e0ddbdf5ef57c",
+    "LeanFieldDesk.exe": "eac197be44d768376a1b477a70a4748e2fd5cee6f61ecbdb2067be6fae40f987",
+    "LeanFieldInspect.exe": "2037b0d118171e7c850b1be6c1eadc7d67dc4895ea3997f9012b06d2b31591c9",
+    "LeanFieldStudio.exe": "17ede1eefdf560ef951ba8d6d3df0762e46ec217f2329260c79c332fa4d9ee17",
+    "lean-dialog": "6113cb138dd8ab193a6777d8194c467144f09a9808e28880aee30f2e8fbfe470",
+    "lean-dialog.exe": "823dde40399a878682b700c76fff1f6cc229977fb913edf89712ee52d765cae0",
+    "lean-fieldview": "eb8832c6471f73985fbd28da364e7e592df900e52175142f724a6425cb816c0e",
+    "lean-fieldview.exe": "68071624860eb38362e727f3afcd3db54f89fe0bde1d7bfab9d6b63f3cfd22df",
+    "lean-gui-link": "efd5dfeae50619f4af42b72bbfc4c1b63b8a1a756c51f47a5dd9f594ccbb1220",
+    "lean-gui-link.exe": "86c8dfc2a47e508092226f542ad6144504a4c35eccee10f4290c919cf5876ed1"
+  },
+  "example": {
+    "Program.c": "5d576fb7d3d1e7abbc714bc057f36a1fd8a4175533e26d44a5242cca32b5330b",
+    "Program.disasm.txt": "0b4e12592dba6341d1e3eacd590f3c6b7f0851962841f4a866d1661e2105d4a6",
+    "Program.exe": "90d88801a783e0aa7db79a81b1f7201206a503ececed2d83351f625af90ec859",
+    "Program.lean": "d3b2c03bc2e4bbca0fc6d0c3cb1450a615010a3974ce4fc835aa88ab94b88ea2",
+    "Program.o": "89a1ada1a29ac0d76a1c421f5af51c5b00a92cb970615e44a3b2ad51aa4e1842",
+    "Program.olean": "e62ea315a5afe66f36fe5c44c76f88d094ee050128c36f217f5435182db1f213",
+    "Program.s": "24f1a9835756026352281a9a362a022ff5e95226971b14195a4cf06a270331bf"
+  },
+  "packages": {
+    "LeanAsm-GUI-Rebuild.zip": {
+      "assembly": 16,
+      "bytes": 580022,
+      "files": 44,
+      "inventory": "b7af7605afbd11e861f7cd88d2782ff199adaae6645c2ec46abccf49992ce2d4",
+      "sha256": "297541af04b2a44b594c54548eb5c8c06629d8570c30b4491c3ade49c54d1479",
+      "unpacked": 2349194
+    },
+    "LeanAsm-Studio-154-x64.zip": {
+      "bytes": 3973235460,
+      "files": 74101,
+      "inventory": "c1156418316cf9e38a9d0a8db71421cbaf6c9666860b701bb04e52c18e759a04",
+      "olean": 12120,
+      "sha256": "50ee99ad84c0d03390ea82697196142918e757f0a02a9acbcef20372b68ba04b",
+      "unpacked": 12421576887
+    }
+  },
+  "pages": {
+    "start": "85abeb50501c29daaf395bf9daf71fee3c7857a5a9c5f8b8f635aec14d9be8c1",
+    "start_assertions_per_width": 20,
+    "title": "02d018d3873ac98784c987098e3772028b57e49d1ed00f68b76c92cce83ddae9",
+    "title_assertions_per_width": 68,
+    "title_examples": 5,
+    "widths": [
+      320,
+      390,
+      834,
+      1190,
+      1258
+    ]
+  },
+  "regression": {
+    "current_programs": 38,
+    "elan_aliases": 7,
+    "linux_build_and_test_targets_extra": 14,
+    "previous_windows_build_files_identical": 206,
+    "reference_tools": "GNU windres and ld",
+    "source": "stage153"
+  },
+  "resource_samples": {
+    "bad_manifest": 4,
+    "bad_object": 24,
+    "bad_script": 40,
+    "good": 7
+  },
+  "windows": {
+    "LeanFieldDesk": {
+      "assembly": "92e7279a70ef287fe69d30aa8b1e68155998684a493d0a4ff1b34f2750fb38cf",
+      "bytes": 17408,
+      "dlls": [
+        "GDI32.dll",
+        "KERNEL32.dll",
+        "SHELL32.dll",
+        "USER32.dll",
+        "comdlg32.dll"
+      ],
+      "imports": 62,
+      "os": [
+        6,
+        1
+      ],
+      "sha256": "eac197be44d768376a1b477a70a4748e2fd5cee6f61ecbdb2067be6fae40f987",
+      "subsystem": [
+        6,
+        1
+      ]
+    },
+    "LeanFieldStudio": {
+      "assembly": "ee870fecb95d7026b67d1a0c5234fbf961b6b84a730599ec40d5f716af6628a1",
+      "bytes": 18944,
+      "dlls": [
+        "GDI32.dll",
+        "KERNEL32.dll",
+        "SHELL32.dll",
+        "USER32.dll",
+        "comdlg32.dll"
+      ],
+      "imports": 64,
+      "os": [
+        6,
+        2
+      ],
+      "sha256": "17ede1eefdf560ef951ba8d6d3df0762e46ec217f2329260c79c332fa4d9ee17",
+      "subsystem": [
+        6,
+        2
+      ]
+    }
+  },
+  "windows7": {
+    "executed_on": "Windows x64 10.0.26200.9168",
+    "input_imports": 78,
+    "rebuilt_imports": 71,
+    "scope": "GUI-Rebuild and its Win7-Test outputs only",
+    "static_inputs": 6,
+    "static_rebuilt": 6,
+    "target": "Windows 7 SP1 x64",
+    "tested_on_windows7": false
+  }
+}

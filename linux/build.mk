@@ -361,3 +361,24 @@ $(runtime)/lean-fieldview: $(runtime)/fieldview.o $(runtime)/reloc-inflate.o $(r
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
 test-fieldview: fieldview
 	python3 -B tests/fieldview/check_view.py "$(runtime)/lean-fieldview"
+
+.PHONY: gui-tools
+gui-tools: $(runtime)/lean-dialog $(runtime)/lean-gui-link
+$(runtime)/dialog-tool.o: windows/lean-dialog.s windows/dialog-tree.inc windows/dialog-parse.inc linux/pie-io.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-dialog: $(runtime)/dialog-tool.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+$(runtime)/gui-link.o: windows/lean-link.s windows/link-input.inc windows/link-symbols.inc \
+        windows/link-layout.inc windows/link-fixups.inc windows/link-resources.inc windows/dialog-tree.inc \
+        linux/pe-host.inc linux/pie-io.inc | $(runtime)
+	$(AS) --64 --defsym FIELD_LINK=1 --defsym GUI_LINK=1 --defsym PE_HOST_LINUX=1 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-gui-link: $(runtime)/gui-link.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+
+.PHONY: test-gui-tools gui-fields
+test-gui-tools: gui-tools fieldview
+	python3 -B tests/gui/check_resources.py "$(runtime)/lean-dialog" "$(runtime)/lean-gui-link" "$(runtime)/lean-fieldview"
+gui-fields: gui-tools fieldview
+	mkdir "$(runtime)/gui-fields"
+	$(runtime)/lean-fieldview dump "$(runtime)/gui-link.o" "$(runtime)/gui-fields/gui-link.s"
+	$(runtime)/lean-fieldview dump "$(runtime)/dialog-tool.o" "$(runtime)/gui-fields/dialog-tool.s"

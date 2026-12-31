@@ -12,19 +12,31 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests/v5"
-SCRIPTS = FIX / "sharing"
 sys.path.insert(0, str(FIX))
-from sharing import Module, PARTS, inspect, require, source
+from sharing import Module, PARTS, require
 
 
 def digest(data):
     return sha256(data).hexdigest()
 
 
-def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, output):
+def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, output, record_mode=False):
     """Supply the extracted GUI kit plus its Linux.sh output in cross."""
+    if record_mode:
+        from structures import inspect, source
+        scripts, program, previous = "records", "lean-v5-records", "lean-v5-share"
+        fields, library = "records-fields", "liblean-asm-records.a"
+        fixture, archive = "Telescope", "LeanAsm-Proof-Records"
+        reference = base / (previous + ".exe")
+    else:
+        from sharing import inspect, source
+        scripts, program, previous = "sharing", "lean-v5-share", "lean-v5-check"
+        fields, library = "share-fields", "liblean-asm-standalone.a"
+        fixture, archive = "Sharing", "LeanAsm-Proof-Sharing"
+        reference = base / "bin" / (previous + ".exe")
+    templates = FIX / scripts
     records = {}
-    pins = json.loads((SCRIPTS/"pins.json").read_bytes())
+    pins = json.loads((templates/"pins.json").read_bytes())
 
     def add(name, data):
         require(name not in records and ".." not in name and not name.startswith("/"), name)
@@ -42,17 +54,17 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
         "Windows/lean-link.exe": gui/"Windows/lean-link.exe",
         "Windows/VerifyAssembly.exe": gui/"Windows/VerifyAssembly.exe",
         "Windows/lean-link-elf.exe": elf_linker,
-        "Windows/lean-v5-check.exe": base/"bin/lean-v5-check.exe",
+        "Windows/" + previous + ".exe": reference,
         "Linux/lean-fieldview": cross/"lean-fieldview",
         "Linux/lean-link-elf": gui/"Linux/lean-link-elf",
         "Linux/lean-gui-link": cross/"lean-gui-link",
-        "Linux/lean-v5-check": linux/"lean-v5-check",
+        "Linux/" + previous: linux/previous,
     }.items():
         file(dest, path)
     expected = {
-        "PE": digest((windows/"lean-v5-share.exe").read_bytes()),
-        "ELF-SHA": digest((linux/"share-fields/Rebuilt").read_bytes()),
-        "ARCHIVE": digest((linux/"share-fields/liblean-asm-standalone.a").read_bytes()),
+        "PE": digest((windows/(program + ".exe")).read_bytes()),
+        "ELF-SHA": digest((linux/fields/"Rebuilt").read_bytes()),
+        "ARCHIVE": digest((linux/fields/library).read_bytes()),
     }
 
     def objects(folder, platform, total):
@@ -71,11 +83,11 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
         return data
 
     win = objects(windows/"Windows", "Windows", 34)
-    lin = objects(linux/"share-fields", "Linux", 33)
-    for stem, path in [("Sharing", cases), ("ExtProof", extra)]:
+    lin = objects(linux/fields, "Linux", 33)
+    for stem, path in [(fixture, cases), ("ExtProof", extra)]:
         for suffix in (".lean", *PARTS):
             file("Examples/"+stem+suffix, path/(stem+suffix))
-    require(records["Examples/Sharing.lean"] == source(), "example")
+    require(records["Examples/"+fixture+".lean"] == source(), "example")
     for n in ["New.tsv", "Old.tsv", "Changes.tsv", "Graph.json", "Lean.txt"]:
         file("Examples/"+n, cases/n)
     for n in ["Conditional.tsv", "Strict.tsv"]:
@@ -86,29 +98,39 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
             file("Examples/"+item, extra/item)
             if name == "Prelude":
                 require((cases/item).read_bytes() == records["Examples/"+item], item)
-    add("Examples/Root.nul", b"Sharing\0")
-    add("Examples/Mapped.tsv", b"unit\t0\tSharing.olean\n"+records["Examples/New.tsv"])
+    add("Examples/Root.nul", fixture.encode() + b"\0")
+    add("Examples/Mapped.tsv", b"unit\t0\t"+fixture.encode()+b".olean\n"+records["Examples/New.tsv"])
     add("Examples/Notice.txt", b"lean-v5-check: conditional on propext\n")
 
-    # Copy a single, known bad binder reference for the assembly verifier only.
+    # Copy a single altered example for the assembly verifier only.
     # Never load this negative fixture into the official compiler.
-    image = Module(cases/"Sharing.olean")
+    image = Module(cases/(fixture+".olean"))
     graph, changes = inspect(image)
     require(graph == json.loads(records["Examples/Graph.json"]), "graph")
-    name, slot, new, issue, targets = changes[0]
-    require((name, issue, targets) == ("bad-right", "kernel", "doubled"), name)
-    path, before, start = image.where(slot, len(new))
-    require(path.name == "Sharing.olean.private" and start == graph[0]["second"][1], "edge")
+    if record_mode:
+        bad_id = "eta-last"
+        (name, slot, new, target), = [x for x in changes if x[0] == bad_id]
+        path, before, start = image.where(slot, len(new))
+        require(path.name == "Telescope.olean" and target == "Telescope.many", "projection")
+        require(new == (29).to_bytes(8, "little") and before[start:start+8] == (31).to_bytes(8, "little"),
+                "expected field 15 to 14")
+        delta, size = "Telescope.many", 29
+    else:
+        name, slot, new, issue, targets = changes[0]
+        require((name, issue, targets) == ("bad-right", "kernel", "doubled"), name)
+        path, before, start = image.where(slot, len(new))
+        require(path.name == "Sharing.olean.private" and start == graph[0]["second"][1], "edge")
+        delta, size = "Sharing.doubled", 5
     for suffix in PARTS:
-        key = "Sharing"+suffix
+        key = fixture+suffix
         b = records["Examples/"+key]
         if key == path.name:
             require(b == before and b[start:start+8] != new and len(new) == 8, name)
             b = b[:start]+new+b[start+8:]
         add("Invalid/"+key, b)
     good = records["Examples/New.tsv"]
-    bad = good.replace(b"checked\tSharing.doubled\n", b"rejected\tSharing.doubled\tproof\tkernel\t-\n")
-    bad = bad.replace(b"module\t5\t5\t0\t0\n", b"module\t5\t4\t0\t1\n")
+    bad = good.replace(f"checked\t{delta}\n".encode(), f"rejected\t{delta}\tproof\tkernel\t-\n".encode())
+    bad = bad.replace(f"module\t{size}\t{size}\t0\t0\n".encode(), f"module\t{size}\t{size-1}\t0\t1\n".encode())
     require(digest(bad).encode() in records["Examples/Changes.tsv"], "negative check")
     add("Invalid/Expected.tsv", bad)
 
@@ -135,7 +157,7 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
         for key, tag, group in [("DIRECT", "ELF", lin[:7]), ("MEMBERS", "ELF", lin[7:]),
                                 ("WIN-OBJECTS", "COFF", win)]:
             actions[key] = " ".join(path(tag, item) for item in group)
-        original = (SCRIPTS/name).read_text(encoding="ascii")
+        original = (templates/name).read_text(encoding="ascii")
         complete = re.sub(r"@([a-zA-Z0-9./-]+)@", lambda m: actions[m[1]], original)
         require(max(map(len, complete.splitlines())) < 3800, "command length")
         add(name, (complete.replace("\n", "\r\n") if windows else complete).encode("ascii"))
@@ -143,12 +165,12 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
     script("Win7-Test.cmd", True)
     script("Linux.sh", False)
     for name in ("README.txt", "Index.html"):
-        add(name, (SCRIPTS/name).read_text(encoding="utf-8").encode())
+        add(name, (templates/name).read_text(encoding="utf-8").encode())
     add("SHA256SUMS.txt", "".join(digest(records[k])+"  "+k+"\n" for k in sorted(records)).encode())
     require(len({name.casefold() for name in records}) == len(records), "duplicate")
     with zipfile.ZipFile(output, mode="x") as z:
         for k, data in sorted(records.items()):
-            f = zipfile.ZipInfo("LeanAsm-Proof-Sharing/"+k, (2026, 12, 31, 0, 0, 0))
+            f = zipfile.ZipInfo(archive+"/"+k, (2026, 12, 31, 0, 0, 0))
             executable = k.endswith((".exe", ".cmd", ".sh")) or (k.startswith("Linux/") and not k.endswith((".s", ".tsv")))
             f.create_system = 3
             f.external_attr = (0o100755 if executable else 0o100644) << 16
@@ -160,4 +182,5 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     for item in ("base", "windows", "linux", "gui", "elf_linker", "cross", "cases", "extra", "notices", "output"):
         cli.add_argument(item, type=Path)
+    cli.add_argument("--records", dest="record_mode", action="store_true")
     kit(**vars(cli.parse_args()))

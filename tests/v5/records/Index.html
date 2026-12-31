@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeanAsm · 第 157 阶段 · 结构体字段</title>
+<style>
+:root{color-scheme:light;--ink:#122c33;--green:#006952;--line:#d2dcd8;--paper:#f5f6f2;--soft:#e1f3e9;--dim:#536867;--warm:#a53a17;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.56 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header,footer{width:min(1140px,93%);margin:auto}
+header,.space,.name,.row,.caption,.title{display:flex;gap:12px;align-items:center;justify-content:space-between}
+header{padding:16px 0;border-bottom:1px solid #c8d7d1}
+.name{font-size:22px;font-weight:700;letter-spacing:-.04em}
+.name svg{width:35px;height:35px}
+.name small,.caption,code,.n,kbd,.words{font-family:var(--mono)}
+.name small{font-size:13px;letter-spacing:.06em;font-weight:400;color:#44615f}
+header>span{color:#2a544b;font-size:14px}
+h1,h2,h3,p{margin:0}
+.title{padding:24px 0 20px;align-items:end;flex-wrap:wrap}
+h1{font-size:clamp(29px,3.4vw,41px);line-height:1.27;letter-spacing:-.04em}
+p{color:var(--dim)}
+.title p{margin-top:6px}
+h2{font-size:20px}
+h3{font-size:17px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #dc884b;outline-offset:3px}
+.tag{border:1px solid #c7dfd1;border-radius:30px;font-weight:650;color:#135842;padding:6px 13px;background:#e8f4eb;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr 1.06fr;gap:16px}
+.panel{border:1px solid var(--line);background:#fff;border-radius:16px;padding:23px 25px}
+.choose{display:grid;gap:7px;margin:14px 0}
+.choose button{border-radius:9px;background:#f6f8f7;border:1px solid #e5ebe9;display:grid;grid-template-columns:29px 1fr auto;text-align:left;align-items:center;gap:9px;padding:10px 13px}
+.choose button:hover,.wide button:hover{border-color:#58a28b}
+.choose .n{font-size:14px;color:#42655e}
+.choose code{font-size:16px}
+.choose small{font:13px "Microsoft YaHei",sans-serif;color:#435d5b}
+.choose button[aria-pressed="true"],.wide button[aria-pressed="true"]{background:#dff5e9;border-color:#0e7758;color:#07533e;box-shadow:inset 3px 0 0 #0e7758}
+.s{font-size:14px}
+.info{line-height:1.73;min-height:60px}
+.panel h2+p{margin:7px 0}
+.info code{color:#07583e;font-size:16px}
+.bytes{background:#12383b;color:#fff;border:1px solid #0d3336}
+.bytes p,.bytes .caption{color:#c2dcd6}
+.caption{font-size:13px;flex-wrap:wrap;gap:5px 15px}
+.node{font:700 24px/1.45 var(--mono);margin:9px 0;color:#f8f9eb;overflow-wrap:anywhere}
+.words{display:grid;gap:3px;margin:11px 0 12px}
+.hex{display:grid;gap:1px;align-items:center;text-align:center;grid-template-columns:40px repeat(8,1fr) minmax(78px,1.85fr);padding:5px 3px;border-radius:7px;color:#ebfaf4;font-size:16px}
+.hex small{font:12px "Microsoft YaHei",sans-serif;color:#c2dbd8}
+.hex small:first-child{font-family:var(--mono)}
+.hex.hot{background:#b9f0cf;color:#093a2c}
+.hex.hot small{color:#134935}
+.hex strong{background:#0a7151;color:white;border-radius:4px}
+.meta{border-top:1px solid #426061;padding-top:12px;font-size:14px}
+.meta code{color:#a5f3c6;font-weight:700}
+.pair{margin-top:16px}
+.pair .space{flex-wrap:wrap}
+.mode{border:1px solid #ccd9d4;background:#f1f5f2;border-radius:10px;padding:3px;display:flex;gap:2px}
+.mode button{padding:7px 13px;border:none;border-radius:7px;font-size:14px;font-weight:650;background:transparent;color:#425e58}
+.mode button[aria-pressed="true"]{background:#075c4a;color:white}
+.mode #break[aria-pressed="true"]{background:#963511}
+.demo{display:grid;grid-template-columns:1.3fr .91fr;gap:25px;margin-top:15px;align-items:center}
+.wide{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:12px 0}
+.wide button{background:#f6f8f7;border:1px solid #dce4e2;border-radius:6px;padding:7px 1px;font:14px var(--mono)}
+#choiceLabel{font:14px/1.65 var(--mono);color:#395b55;overflow-wrap:anywhere}
+#panel[data-state="broken"] .wide button[aria-pressed="true"]{background:#ffede4;border-color:#bf4e21;color:#932a0d;box-shadow:inset 3px 0 0 #b74b20}
+.verdict{background:#e1f4e9;color:#145440;padding:16px 18px;border-radius:12px;display:grid;gap:6px}
+.verdict p{font-size:14px;color:inherit}
+.verdict code{overflow-wrap:anywhere}
+#panel[data-state="broken"] .verdict{background:#fff0e7;color:#8c3011}
+#why{font-weight:700;font-size:19px}
+footer{padding:18px 0 32px;font-size:13px;overflow-wrap:anywhere}
+details{color:#415e59;margin-top:10px}
+summary{cursor:pointer}
+details code{font-size:13px}
+@media(max-width:910px){.grid,.demo{grid-template-columns:1fr}.info{min-height:0}.panel{padding:19px 21px}.demo{gap:15px}.hex{font-size:17px}.title{padding:20px 0 15px}.node{font-size:22px}}
+@media(max-width:540px){.name small,header>span,.choose small{display:none}.panel{padding:16px}.choose button{grid-template-columns:21px 1fr}.wide{grid-template-columns:repeat(8,1fr)}.hex{font-size:clamp(12px,3.5vw,16px);grid-template-columns:24px repeat(8,1fr) 57px;padding:4px 1px}.hex small{font-size:11px}.mode button{padding:7px 10px;font-size:13px}.node{font-size:20px}.caption{font-size:12px}.choose code{font-size:15px}.demo{gap:11px}.tag{font-size:13px}.verdict{padding:12px}.verdict code{font-size:13px}.panel h2{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="name"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#08654e"/><path d="M11 10v7l7 7 7-7v-7M18 24v4" stroke="white" fill="none" stroke-width="2"/><g fill="#a1efc3"><circle cx="11" cy="10" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="18" cy="26" r="3"/></g></svg>LeanAsm <small>157　/　LEAN 4</small></div><span>Windows x64　·　Linux x86-64</span></header>
+<main>
+<div class="title"><div><h1>Lean 怎样取出一个字段？</h1><p>选中字段，查看 Lean 写入模块的 40 字节投影记录，再试试把最后一个字段换成它的邻居。</p></div><span class="tag">9 个结构体　·　29 条定理通过</span></div>
+<section class="grid">
+<article class="panel">
+<h2>从前面的字段确定类型</h2>
+<p class="s"><code>Family A B</code> 中，<code>A</code> 是一个类型，<code>B</code> 根据 <code>A</code> 的元素给出相应的类型。点选下面任一行。</p>
+<div class="choose" id="select">
+<button type="button" data-n="0" aria-pressed="false"><span class="n">0</span><code>a : A</code><small>选一个元素</small></button>
+<button type="button" data-n="1" aria-pressed="false"><span class="n">1</span><code>b : B a</code><small>类型取决于 a</small></button>
+<button type="button" data-n="2" aria-pressed="false"><span class="n">2</span><code>test : B a → Prop</code><small>判断条件</small></button>
+<button type="button" data-n="3" aria-pressed="true"><span class="n">3</span><code>ok : test b</code><small>条件成立的证明</small></button>
+</div>
+<div class="info" aria-live="polite"><code id="term">s.ok : s.test s.b</code><p class="s" id="desc"></p></div>
+</article>
+<article class="panel bytes">
+<div class="caption"><span id="file"></span><span id="offset"></span></div>
+<div class="space"><h2 class="node" id="key"></h2><div>40 B</div></div>
+<div class="words" id="record" aria-label="真实投影对象的十六进制内容"></div>
+<div class="meta"><code id="formula"></code><p id="explain"></p></div>
+</article>
+</section>
+<section class="panel pair" id="panel" data-state="correct">
+<div class="space"><h2>只换 1 个字节，结果会怎样？</h2>
+<div class="mode"><button id="fix" type="button" aria-pressed="true">原记录</button><button id="break" type="button" aria-pressed="false">把 1F 改成 1D</button></div></div>
+<div class="demo">
+<div><p class="s">结构体 <code>Wide</code> 有 16 个同类型的字段。定理 <code>many</code> 断言，按原序取出它们再组装，可以得到原来的值。点选序号可查看每个字段的编码。</p>
+<div class="wide" id="wide"></div>
+<div id="choiceLabel"></div></div>
+<div class="verdict" aria-live="polite"><strong id="why"></strong><code id="verdict"></code><p id="more"></p></div>
+</div>
+</section>
+</main>
+<footer>
+<p>来源为 Lean 4.39 工具链生成的 <code>Telescope.olean</code> 与分卷。文件偏移从 0 开始，用十进制表示。字节表左侧的相对偏移用十六进制表示。多字节数采用小端序。切换按钮展示两次实际检查的结果，不修改本地文件。</p>
+<details><summary>核对报告和示例</summary><p>解压离线包后，在 Windows 运行 <code>Win7-Test.cmd</code>，在 Linux 运行 <code>sh Linux.sh</code>。将本轮报告与下列 SHA-256 对照。</p>
+<p>原记录 <code id="good"></code></p><p>改动后 <code id="bad"></code></p><p>Windows 7 SP1 x64 仅做过静态检查，尚待实机验证。</p></details>
+</footer>
+<script>
+(function(){
+'use strict';
+var d={"nodes":[{"key":"Telescope.Family.a","part":"Telescope.olean","start":99880,"index":0,"addr":"0x9ede5dd8628","data":"00 00 00 00 28 00 03 0b 90 06 dc e5 ed 09 00 00 01 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 3f 22 73 74 01 10 00 00","ctx":3},{"key":"Telescope.Family.b","part":"Telescope.olean","start":43544,"index":1,"addr":"0x9ede5dcaa18","data":"00 00 00 00 28 00 03 0b 90 06 dc e5 ed 09 00 00 03 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 c5 19 21 f0 01 10 00 00","ctx":3},{"key":"Telescope.Family.test","part":"Telescope.olean","start":123816,"index":2,"addr":"0x9ede5dde3a8","data":"00 00 00 00 28 00 03 0b 90 06 dc e5 ed 09 00 00 05 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 38 4d 52 49 01 10 00 00","ctx":3},{"key":"Telescope.Family.ok","part":"Telescope.olean.private","start":6168,"index":3,"addr":"0x9ede5e01818","data":"00 00 00 00 28 00 03 0b 90 06 dc e5 ed 09 00 00 07 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 91 80 a9 46 01 10 00 00","ctx":3},{"key":"Telescope.Wide.f0","part":"Telescope.olean","start":124376,"index":0,"addr":"0x9ede5dde5d8","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 01 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 8e 97 8c 69 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f1","part":"Telescope.olean","start":27296,"index":1,"addr":"0x9ede5dc6aa0","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 03 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 5c 05 8e 2e 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f2","part":"Telescope.olean","start":96712,"index":2,"addr":"0x9ede5dd79c8","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 05 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 53 2d e7 2a 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f3","part":"Telescope.olean","start":146104,"index":3,"addr":"0x9ede5de3ab8","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 07 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 cd dc be 0a 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f4","part":"Telescope.olean","start":145384,"index":4,"addr":"0x9ede5de37e8","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 09 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 cc 2c 17 a3 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f5","part":"Telescope.olean","start":145128,"index":5,"addr":"0x9ede5de36e8","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 0b 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 4e f1 46 7b 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f6","part":"Telescope.olean","start":9664,"index":6,"addr":"0x9ede5dc25c0","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 0d 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 1d 52 fd 1e 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f7","part":"Telescope.olean","start":48688,"index":7,"addr":"0x9ede5dcbe30","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 0f 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 d6 29 46 47 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f8","part":"Telescope.olean","start":16112,"index":8,"addr":"0x9ede5dc3ef0","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 11 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 35 e6 7b eb 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f9","part":"Telescope.olean","start":114584,"index":9,"addr":"0x9ede5ddbf98","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 13 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 89 62 7f eb 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f10","part":"Telescope.olean","start":83872,"index":10,"addr":"0x9ede5dd47a0","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 15 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 4d 9d 8d 5c 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f11","part":"Telescope.olean","start":108656,"index":11,"addr":"0x9ede5dda870","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 17 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 15 70 18 cf 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f12","part":"Telescope.olean","start":113520,"index":12,"addr":"0x9ede5ddbb70","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 19 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 33 5d 0c 89 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f13","part":"Telescope.olean","start":40520,"index":13,"addr":"0x9ede5dc9e48","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 1b 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 b0 0d 72 e0 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f14","part":"Telescope.olean","start":90248,"index":14,"addr":"0x9ede5dd6088","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 1d 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 07 14 dc 1d 01 10 00 00","ctx":2},{"key":"Telescope.Wide.f15","part":"Telescope.olean","start":78112,"index":15,"addr":"0x9ede5dd3120","data":"00 00 00 00 28 00 03 0b a8 01 dc e5 ed 09 00 00 1f 00 00 00 00 00 00 00 f0 24 dc e5 ed 09 00 00 da 48 9c 1b 01 10 00 00","ctx":2}],"good":"f352eed94b18c5bfbb552469297d36981f5c8fa7d70d2b188fd5d8013b2ae9d0","bad":["--explain","eta-last","Telescope.many","kernel","Telescope.olean","78128","1f00000000000000","1d00000000000000","fb49e6349168394cdde8c22b8ea950d352ebb10d460322fdb9274e2a9542c48d"]},nodes=d.nodes,labels=['对象头','类型名','字段序号','被取的值','缓存数据'];
+var terms=['s.a : A','s.b : B s.a','s.test : B s.a → Prop','s.ok : s.test s.b'];
+var notes=['取第一个字段只用到类型参数 A。','把前一项代入 B，得到这个字段的完整类型。','这个判断接收与 s.b 类型相同的值，返回一个命题。','检查器把 test 和 b 都换成同一对象 s 的投影，然后核对这条证明。'];
+function el(id){return document.getElementById(id)}
+function hex(n){return ('0'+n.toString(16)).slice(-2).toUpperCase()}
+function press(x,on){x.setAttribute('aria-pressed',String(on))}
+function active(p,i){var list=el(p).getElementsByTagName('button');for(var j=0;j<list.length;j++)press(list[j],j===i)}
+function show(i){
+var item=nodes[i],bytes=item.data.toUpperCase().split(' '),html='';
+active('select',i);
+el('term').textContent=terms[i];el('desc').textContent=notes[i];el('file').textContent=item.part;
+el('offset').textContent='偏移 '+item.start+' B';el('key').textContent=item.key;
+for(var row=0;row<5;row++){html+='<div class="hex'+(row===2?' hot':'')+'"><small>+'+hex(row*8)+'</small>';
+for(var col=0;col<8;col++){var tag=row===2&&col===0?'strong':'span';html+='<'+tag+'>'+bytes[8*row+col]+'</'+tag+'>'}
+html+='<small>'+labels[row]+'</small></div>'}
+el('record').innerHTML=html;
+el('formula').textContent='2 × '+i+' + 1 = '+(i*2+1)+'　→　0x'+bytes[16];
+el('explain').textContent='偏移 '+(item.start+16)+' 处保存带标记的自然数。右移一位得到从零开始的字段序号 '+i+'。';
+}
+var picks=el('select').getElementsByTagName('button');function bind(b,i,fn){b.onclick=function(){fn(i)}}
+for(var i=0;i<4;i++)bind(picks[i],i,show);
+var pos=15,broken=false;
+function describe(){
+var b=nodes[pos+4];
+active('wide',pos);
+var raw=b.data.split(' ')[16].toUpperCase();
+el('choiceLabel').textContent='Wide.f'+pos+'　·　偏移 '+(b.start+16)+'　·　'+(broken&&pos===15?'1F → 1D':raw)+' 00 00 00 00 00 00 00';
+}
+function change(value){
+broken=value;pos=15;describe();
+el('panel').setAttribute('data-state',broken?'broken':'correct');
+press(el('fix'),!broken);press(el('break'),broken);
+el('why').textContent=broken?'28 条通过，1 条证明被拒绝':'29 条全部严格通过';
+el('verdict').textContent=broken?'rejected  Telescope.many  proof  kernel':'checked  Telescope.many';
+el('more').textContent=broken?'最后一次取到了第 14 号字段。它与第 15 号字段同类型，却未必有相同的值。':'序号 15 读到原对象的最后一个字段，重建值与原值逐字段一致。';
+}
+for(var j=0;j<16;j++){
+var button=document.createElement('button');button.type='button';button.textContent=j;button.setAttribute('aria-label','查看 Wide.f'+j);
+bind(button,j,function(i){pos=i;describe()});el('wide').appendChild(button)}
+el('fix').onclick=function(){change(false)};el('break').onclick=function(){change(true)};
+el('good').textContent=d.good;el('bad').textContent=d.bad[8];
+show(3);change(false);
+})();
+</script>
+</body></html>

@@ -5,7 +5,7 @@ test: test-core-static test-core-levels test-core-keys
 test-upstream: test-expr-construct-oracle test-core-oracle
 
 $(runtime)/core-check-test.o: lean4/core-cache-test.inc lean4/core-open-test.inc
-$(runtime)/core-check.o $(runtime)/core-key-test.o: lean4/core-cache.inc lean4/core-open.inc lean4/core-whnf.inc lean4/core-record.inc lean4/core-unit.inc lean4/core-product.inc lean4/core-indexed.inc lean4/core-branch.inc lean4/core-peano.inc lean4/core-variant.inc lean4/core-witness.inc lean4/core-level.inc lean4/record-layout.inc
+$(runtime)/core-check.o $(runtime)/core-key-test.o $(runtime)/records-core.o: lean4/core-cache.inc lean4/core-open.inc lean4/core-whnf.inc lean4/core-record.inc lean4/core-unit.inc lean4/core-product.inc lean4/core-indexed.inc lean4/core-branch.inc lean4/core-peano.inc lean4/core-variant.inc lean4/core-witness.inc lean4/core-level.inc lean4/record-layout.inc
 
 $(runtime)/core-key-test.o: lean4/core-check.s
 

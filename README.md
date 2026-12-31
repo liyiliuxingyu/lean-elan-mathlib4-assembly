@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百五十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 157 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 157 阶段 · 检查结构体的依赖字段和投影
+
+[实现和复验](tools/STRUCTURE.md) · [样例结果](tests/v5/records/fixture.json) · [离线图解](tests/v5/records/Index.html)
+
+手写汇编现在可以沿着先前的字段检查后续字段的类型。全库严格模式核对了 12,120 个模块中的 585,804 条声明。第 155 阶段有 15,163 条通过，本次有 23,825 条通过，增加 8,662 条。通过项全部与官方结果一致，561,979 条仍不支持，拒绝 0 条。
+
+Telescope.lean 中的 29 条定理，上一版通过 1 条，本版通过 29 条。两种公理策略各复验 72 个变异样本。
 
 ## 第 156 阶段 · 在 Windows 和 Linux 从汇编重建上游 Elan
 

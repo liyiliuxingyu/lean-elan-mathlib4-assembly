@@ -1,0 +1,89 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "archive": {
+      "bytes": 135344,
+      "name": "liblean-asm-records.a",
+      "sha256": "9c28faeca69b79f27723718073e7f45c875ff598f7d4d319996d3e5c4161ca00"
+    },
+    "linux": {
+      "bytes": 92136,
+      "name": "Rebuilt",
+      "sha256": "ead6e7c1c17c38885ab5841c558b9a1b8311348cdfd638db8ad79de8d8e1ed05"
+    },
+    "linux_objects": 33,
+    "windows": {
+      "bytes": 105472,
+      "name": "lean-v5-records.exe",
+      "sha256": "44ca9b6075596a5b38f6567eaa7738b9d0682d2304a7fc9dc3fdcf882e79e9ee"
+    },
+    "windows_objects": 34
+  },
+  "checks": {
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 7,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 6
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 7
+  },
+  "fixture": {
+    "checked": 29,
+    "declarations": 29,
+    "file_sha256": "3e4a1749b587a5a3b3184284c380054fe797e770ab96ec4372b5852dd9b806f3",
+    "forms": [
+      "named",
+      "mapped",
+      "packed"
+    ],
+    "full_library_count_included": false,
+    "lean": "4.39.0-nightly-2026-12-19",
+    "mutations_per_policy": 72,
+    "name": "Telescope",
+    "oracle_axioms": [],
+    "oracle_lines": 29,
+    "policies": {
+      "--explain": {
+        "expression": 2,
+        "expression-limit": 2,
+        "header": 4,
+        "inductive": 52,
+        "kernel": 12
+      },
+      "--with-propext": {
+        "expression": 2,
+        "expression-limit": 2,
+        "header": 4,
+        "inductive": 52,
+        "kernel": 12
+      }
+    },
+    "previous": 1
+  },
+  "kit": {
+    "bytes": 4815046,
+    "entries": 127,
+    "html_sha256": "993640bb3d1e06d0613cec9c3fa7eddaf8c48cdbe9e8fb05a57154ab013902a3",
+    "name": "LeanAsm-Proof-Records.zip",
+    "sha256": "532611158855fce77292bbc2150daa985df02a4eb14c04f548ad1aeafde36087",
+    "unpacked_bytes": 17706492
+  },
+  "program": "lean-v5-records",
+  "stage": 157,
+  "strict_only": {
+    "baseline": 15163,
+    "checked": 23825,
+    "declarations": 585804,
+    "gain": 8662,
+    "modules": 12120,
+    "official_agreements": 23825,
+    "official_sha256": "5ec9840dfbd243c864585b5c1fceedea0c1794922a528710bdc491e3e447ef71",
+    "rejected": 0,
+    "strict_sha256": "3e9233219b1fbeea97697aecfa67c62045f141adae719da1b4c64a85a4560243",
+    "unsupported": 561979
+  }
+}

@@ -142,6 +142,9 @@
     dec r9
     jmp .Lrecord_cached
 .Lrecord_new:
+.ifdef STRUCTURE_CHECK
+    st_reserved r8,.Lschema_bad
+.endif
     cmp qword ptr [rip+.Lrecords],REC_LIMIT
     jae .Lschema_bad
     mov [r13+REC_NAME],r8

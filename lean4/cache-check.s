@@ -5,6 +5,9 @@
 .intel_syntax noprefix
 .include "olean_layout.inc"
 .include "lean4/record-layout.inc"
+.ifdef STRUCTURE_CHECK
+.include "lean4/structure-layout.inc"
+.endif
 .bss
 .balign 8
 .equ MAX_EXPLICIT,32
@@ -48,6 +51,17 @@
 .endif
 .equ MAX_ENV,512
 .Lrecords: .skip 8+REC_LIMIT*REC_BYTES
+.ifdef STRUCTURE_CHECK
+.ifndef SHARE_EXPR
+.error "structure checks require expression sharing"
+.endif
+.ifndef CACHE_V5
+.error "structure checks require v5"
+.endif
+.Lst_count: .skip 8
+.Lst_items: .skip ST_CAP*ST_SIZE
+.Lst_busy: .skip 8
+.endif
 .Lbranches: .skip 8+BR_LIMIT*BR_BYTES
 .ifdef CACHE_V5
 .Llit_cache: .skip 8*16               # origin view and validated Nat per slot
@@ -189,6 +203,10 @@ _start:
     call .Lcx_prepare
 .endif
 .Lverify_one:
+.ifdef STRUCTURE_CHECK
+    mov byte ptr [rip+.Ldc_local],0
+.Ldc_attempt:
+.endif
 .ifdef CACHE_V5
     mov qword ptr [rip+.Lpx_symbol],0
 .endif
@@ -213,6 +231,10 @@ _start:
     mov rdi,rax
     call lean_dec
 .Lcleanup:
+.ifdef STRUCTURE_CHECK
+    call .Ldc_clear
+    call .Lst_reset
+.endif
     lea r12,[rip+.Lenv]
 .Lpop:
     mov rax,[rip+.Lnenv]
@@ -231,6 +253,32 @@ _start:
     call asm_live_objects
     test rax,rax
     jnz .Linternal
+.ifdef STRUCTURE_CHECK
+    # A completed declaration may change the order of the numbered
+    # globals. That affects cache hits inside the bounded kernel. On an
+    # inconclusive kernel budget only, retry once using parent-local
+    # sharing. Neither rejection nor a missing rule triggers this path.
+    # All owned objects have been released, including the first witness
+    # of propext. Keep only the root's original olean reader result.
+    cmp ebx,1
+    jne .Ldc_finished
+    lea rax,[rip+.Lwhy_visits]
+    cmp [rbp+WHY_REASON],rax
+    jne .Ldc_finished
+    cmp byte ptr [rip+.Ldc_local],0
+    jne .Ldc_finished
+    mov byte ptr [rip+.Ldc_local],1
+    movdqu xmm0,[rbp]
+    movdqu xmm1,[rbp+16]
+    lea rdi,[rip+.Lrecords]
+    mov ecx,(.Lscans-.Lrecords)/8
+    xor eax,eax
+    rep stosq
+    movdqu [rbp],xmm0
+    movdqu [rbp+16],xmm1
+    jmp .Ldc_attempt
+.Ldc_finished:
+.endif
 .ifdef CACHE_V5
     cmp byte ptr [rip+.Lcb_mode],0
     jne .Lcb_result
@@ -874,6 +922,11 @@ _start:
     call .Llc_probe
     test rax,rax
     jnz .Lpublish_checked
+.ifdef STRUCTURE_CHECK
+    call .Ldc_probe
+    test rax,rax
+    jnz .Lpublish_checked
+.endif
     cmp qword ptr [rbp+NARGS],0
     je .Ldo_rigid
     call .Lrigid_probe
@@ -899,6 +952,9 @@ _start:
 .Lpublish:
 .ifdef CACHE_V5
     call .Llc_save
+.ifdef STRUCTURE_CHECK
+    call .Ldc_save
+.endif
 .Lpublish_checked:
 .endif
     cmp qword ptr [rbp+RESULT_KIND],1
@@ -929,6 +985,10 @@ _start:
     call .Lindexed_symbol
     test rax,rax
     jnz .Lref_borrowed
+.ifdef STRUCTURE_CHECK
+    cmp qword ptr [rbp+RESULT_KIND],7
+    jb .Lref_structure
+.endif
     cmp qword ptr [rbp+RESULT_KIND],7
     jne .Lref_fail
     cmp qword ptr [rbp+NARGS],1
@@ -939,9 +999,20 @@ _start:
     call .Lbranch_symbol
     test rax,rax
     jnz .Lref_borrowed
+.ifdef STRUCTURE_CHECK
+    cmp qword ptr [rbp+REQUIRE_RECORD],1
+    jne .Lref_structure
+.else
     cmp qword ptr [rbp+REQUIRE_RECORD],1
     jne .Lref_fail
+.endif
     call .Lss_projection_key
+.ifdef STRUCTURE_CHECK
+    test rax,rax
+    jnz .Lref_borrowed
+.Lref_structure:
+    call .Lst_symbol
+.endif
 .Lref_borrowed:
     test rax,rax
     jz .Lref_fail
@@ -1285,6 +1356,10 @@ _start:
 .include "cache-propext.inc"
 .endif
 .include "cache-values.inc"
+.ifdef STRUCTURE_CHECK
+.include "cache-structure.inc"
+.include "cache-declarations.inc"
+.endif
 .include "cache-record.inc"
 .include "cache-indexed.inc"
 .include "cache-branch.inc"

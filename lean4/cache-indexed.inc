@@ -597,6 +597,10 @@
     dec rbx
     jmp .Lix_find
 .Lix_new:
+.ifdef STRUCTURE_CHECK
+    mov rcx,[r13+XI_PARENT]
+    st_reserved rcx,.Lix_bad
+.endif
     cmp qword ptr [rip+.Lfamilies],IX_LIMIT
     jae .Lix_bad
     mov [r12+IX_VIEW],r14

@@ -5,6 +5,9 @@
 # (the current check's borrowed constant table and entry count).
 .intel_syntax noprefix
 .include "lean4/record-layout.inc"
+.ifdef STRUCTURE_CHECK
+.include "lean4/structure-layout.inc"
+.endif
 .text
 
 .ifndef CACHE_CHECK_VISITS
@@ -667,6 +670,14 @@ asm_core_check_numbered:
     call .Lproduct_eta
     test eax,eax
     jnz .Leq_release
+.ifdef STRUCTURE_CHECK
+    mov rdi,[rsp]
+    mov rsi,[rsp+8]
+    mov rdx,[rsp+24]
+    call .Lst_eta
+    test eax,eax
+    jnz .Leq_release
+.endif
     # Proof irrelevance requires a proof of *one and the same* proposition.
     # Do not equate arbitrary terms from Type, or propositions themselves.
     mov rdi,[rsp]
@@ -1129,6 +1140,9 @@ asm_core_check_numbered:
 .include "lean4/core-level.inc"
 .include "lean4/core-unit.inc"
 .include "lean4/core-record.inc"
+.ifdef STRUCTURE_CHECK
+.include "lean4/core-structure.inc"
+.endif
 .include "lean4/core-product.inc"
 .include "lean4/core-indexed.inc"
 .section .note.GNU-stack,"",@progbits

@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第一百五十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 157 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 157 阶段的复验
+
+按[构建说明](tools/STRUCTURE.md)重建 `lean-v5-records`，保留旧版 `lean-v5-share` 作对照。Telescope.lean 中的 29 条定理，上一版通过 1 条，本版通过 29 条。两种公理策略各复验 72 个变异样本。离线包在 Windows 和 Linux 各应有 7 行 PASS，另核对 [fixture.json](tests/v5/records/fixture.json) 中的摘要。
 
 ## 第 156 阶段的复验
 

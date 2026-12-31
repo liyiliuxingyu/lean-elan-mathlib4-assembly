@@ -59,7 +59,11 @@
     mov [rsp],rdi
     call .Ldescriptor
     test rax,rax
+.ifdef STRUCTURE_CHECK
+    jz .Lst_project
+.else
     jz .Lproj_infer_done
+.endif
     mov [rsp+8],rax
     cmp qword ptr [rax+REC_POLY],0
     jne .Lproj_poly
@@ -303,7 +307,11 @@
     mov [rsp],rdi
     call .Ldescriptor
     test rax,rax
+.ifdef STRUCTURE_CHECK
+    jz .Lst_reduce
+.else
     jz .Lproj_reduce_done
+.endif
     mov [rsp+8],rax
     mov [rsp+16],rdx
     mov rdi,[rdi+24]

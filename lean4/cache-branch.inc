@@ -282,6 +282,9 @@
     dec r8
     jmp .Lbr_find
 .Lbr_new:
+.ifdef STRUCTURE_CHECK
+    st_reserved rcx,.Lix_bad
+.endif
     cmp qword ptr [rip+.Lbranches],BR_LIMIT
     jae .Lix_bad
     mov [r12+BR_VIEW],r14

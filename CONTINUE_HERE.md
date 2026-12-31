@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百四十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百四十四阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 144 阶段的复验
+
+1. 按[固定布局链接](linux/PIE.md)重建两个宿主工具。小包复验同一符号的直接地址和 GOT 槽、线程变量、11 条重定位及 8 次三元异或，保留拒绝测试。Windows 7 x64 在目标系统上运行 Win7-Test.cmd。
+2. 使用独立目录运行两端的 Full，核对所有模块、运行支持和 7 个成品的[摘要](tests/pie/results.json)。布局由 LLVM 开发对照产生，保留非执行部分和绑定。运行成品要另备 musl、共享库、模块产物和外部 C 编译器，按 [SDK 脚本](tests/pie/sdk.sh)复测。
+3. 下一步复验 GNU GCC 经 leanc 生成的目标。先覆盖默认设置下编译的 Rebuilt.c 中 FS 段寄存器相对的 SUB，再扩展至 Windows 和 Linux 两个平台的 Mathlib.Data.Bool.Basic。保留原始编译参数、栈保护指令和完整的目标文件比对。继续减少固定链接对参考数据的依赖。
 
 ## 第 143 阶段的复验
 

@@ -1,0 +1,9 @@
+LeanAsm · 从汇编重建 7 个 Linux x86-64 程序
+
+先阅读 README.txt。完整包也支持仅运行小样本。完整测试建议使用现代 x64 主机，在短路径下预留至少 20 GB 空间和 8 GB 可用内存。每次运行都会新建输出目录。请先从独立提供的清单核对压缩包。
+
+Windows x64 运行 Full.cmd 或 Full.cmd --batch。Linux x86-64 解压并保留权限后运行 sh Full.sh。如果 ZIP 在别的平台解压，先执行 chmod +x Linux/*。脚本首先重建工具并复验 Bool.xor3。之后 lean-fixed 从 12,120 个模块和 172 个运行支持对象的汇编重新生成 4 份静态库及独立目标文件。再回装 musl 的三个启动对象，按 Profiles/Targets.txt 顺序链接。报告位于新目录的 Report.txt，成品保存在 bin 下。输出文件名为 lean、lake、leanir、leanchecker、leanexport、leanc 和 everything。
+
+这是按固定布局重建 ELF 程序的套件。Profiles 中的 .layout 保留非执行字节、符号绑定和节位置，重定位信息来自重建的 ELF 对象。链接器先核对每份输入，最后再校验每个成品。开发时用 LLVM 生成布局，包内重建阶段不需要 LLVM。Windows 端可交叉生成 Linux 程序，Windows 7 兼容检查仅针对小包。
+
+运行输出需要 x86-64 musl 及相符的动态库。此处没有附带解释器、动态库、Lean 模块数据库或 C 编译器。请在具有对应依赖的 Linux 上使用 readelf -d 查看所需库。Lean 工程仍要设置 LEAN_PATH 或提供匹配的 lib/lean。在 leanc 上显式设置 LEAN_CC 为本机 C 编译器路径，例如 /usr/bin/gcc，并把 LEAN_SYSROOT 指向匹配的 Lean 安装。详细测试方法见源码 linux/PIE.md。运行时和系统依赖的来源由项目的 linux/alpine-packages.tsv 和包内的许可证说明记录。

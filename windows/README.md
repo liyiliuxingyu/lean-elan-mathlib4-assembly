@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 144 阶段增加[Linux 动态程序的交叉链接](../linux/PIE.md)。`python -B windows/build_pie.py --out pie-win` 编译 lean-link-pie.exe。小包运行 `Win7-Test.cmd`，7 个 PE 已做 Windows 7 x64 静态检查，需在目标系统上另行自测。现代 Windows 的 `Full.cmd` 从汇编重建库和 7 个 Linux 程序。成品需要相应的 Linux 环境执行。
+
 第 143 阶段更新[两套离线包](DISTRIBUTION.md)。便携版运行 `Win7-Test.cmd`，包含 29 组测试。现代 Windows 完整版运行 `Test-All.cmd`，包含 50 组测试。从 `Start.html` 可比较两份汇编、跟踪三元异或的执行、查看声明和公理引用。完整版还可重建全库依赖图。Windows 7 x64 仅对便携组件完成了静态检查，实机需另行自测。
 
 [独立校验器](VERIFY.md)新增 `--modules` 与 `--libraries`，识别 .olean、私有记录、服务器记录、.a 和 .lib。在单文件大小有限的介质上传输完整版，使用 [transfer.py](transfer.py) 和分卷中的 `Join.cmd`。

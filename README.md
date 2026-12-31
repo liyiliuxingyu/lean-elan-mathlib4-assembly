@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十四阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 144 阶段 · 在两种系统上从汇编链接七个 Linux 程序
+
+[固定布局链接器](linux/PIE.md)从 ELF 目标和静态库取出代码，处理 6 种代码重定位，生成 PLT 跳板。在 Windows 和 Linux 上重建了 lean、lake、leanir、leanchecker、leanexport、leanc 和 everything。七份成品与 LLVM 参考输出分别逐字节相同。实际执行覆盖证明导出和回放、生成 IR 和 C、264 组 Mathlib 结果以及预期拒绝。
+
+源码构建可运行 `make -C linux test-pie` 或 `python -B windows/build_pie.py --out pie-win`。已有[小包](tests/pie/README.txt)可重建三元异或示例。[完整包](tests/pie/FULL.txt)从 12,120 个模块和运行支持重新建库并链接。包内重建无需 LLVM。生成新布局仍依赖参考链接，布局保留符号绑定和非执行区字节。Windows 7 x64 只做小包静态检查，提供实机自测。详见[核对数据](tests/pie/results.json)。
 
 ## 第 143 阶段 · Windows 离线包与从 Lean 到机器码的对照
 

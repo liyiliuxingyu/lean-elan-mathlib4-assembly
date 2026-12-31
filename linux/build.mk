@@ -179,6 +179,18 @@ $(runtime)/link-elf.o: linux/lean-link-elf.s $(elf_link_parts) | $(runtime)
 $(runtime)/lean-link-elf: $(runtime)/link-elf.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
 
+.PHONY: pie-link test-pie
+test-pie: pie-link fixed scalar-images
+	python3 -B tests/pie/check.py --linker "$(runtime)/lean-link-pie" \
+		--assembler "$(runtime)/lean-assemble-scalar" --builder "$(runtime)/lean-fixed" \
+		$(if $(PIE_KIT),--kit "$(PIE_KIT)",)
+pie-link: $(runtime)/lean-link-pie
+pie_parts := $(addprefix linux/pie-,input.inc io.inc rela.inc)
+$(runtime)/link-pie.o: linux/lean-link-pie.s $(pie_parts) | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-link-pie: $(runtime)/link-pie.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+
 .PHONY: edges
 edges: $(runtime)/lean-edges
 edges_inputs := $(addprefix lean4/edges-,imports.inc direct.inc collect.inc write.inc)

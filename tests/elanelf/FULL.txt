@@ -1,0 +1,35 @@
+LeanAsm 156 | 从 929 份字段汇编重建 Linux 版 Elan 4.2.4
+
+先核对 ZIP 的 SHA-256。整包解压在本地可写短路径，建议预留 3 GiB。
+Windows x64 双击 Full.cmd，或在命令提示符运行 Full.cmd --batch。
+Linux x86-64 运行 sh Linux.sh。若解压工具未保留权限，先运行 chmod +x Linux/lean-*。
+只运行可信文件。不要中途移走工作盘。每轮新建 Elan- 目录，保留本轮产物和诊断。
+成功时退出码为 0，Report.txt 有五行 PASS。最后的 elan 文件是 Linux ELF。
+Windows 可以生成和验证它。运行它需要兼容的 Linux musl 加载器和动态库。
+
+检查内容
+  1. 从 COFF 与 ELF 各五份 .s 重建两平台的六个工具，链接时验证工具完整摘要。
+  2. 从 Assembly 下的 929 份 .s 重组目标文件，重新导出汇编并逐字节比较。
+     同时核对全部目标文件摘要和 Listings 下的指令字节清单。
+  3. 根据 Headers 中的 164 份 .elfar64 重建归档，核对完整摘要并准备八份直接输入。
+  4. 确认交换成员顺序和覆盖已有文件都会被拒绝。
+  5. 从 172 份已核定输入和 Layout/Elan.emap 链接，核对整份 ELF 的 SHA-256。
+     4cb8ba6c87a7a55a1a5bac82484a1602cf0a6071612ddf3f06621a7381551c71
+
+对照方法
+  Objects.tsv 的 ID 对应 Assembly/编号.s、Listings/编号.txt 和本轮 Objects/编号.o。
+  例如 A054 是 libelan 的 .rlib，在 Headers/A054.s 中可看成员及符号顺序。
+  Inputs/A054 是可直接核验的归档。每个输入的原名和摘要在 Layout/Plan.json。
+  Layout/Sections.tsv 列出每个输入片段在最终 ELF 中的文件偏移和虚拟地址。
+  Layout/Link.json 记录重定位与跳板统计。固定布局保留 GNU 选节、符号地址和部分
+  非执行元数据，省去成品的全部执行区、主要数据区、GOT 与动态重定位表内容。
+  生成新布局仍需要 GNU 参考链接。一般 Rust 工程和任意修改过的输入不在此范围。
+
+执行环境
+  重建阶段不调用 Cargo、Rust、GCC 或 GNU ld，无需 Python 和联网。
+  已验证的 Linux 运行环境使用 Alpine 3.23 x86-64 的 musl、libcurl、libzstd、
+  libgcc_s 和它们的依赖。可以在单独目录内设置独立的 ELAN_HOME，运行
+  ./elan --version 和 ./elan dump-state --no-net。重建脚本本身不调用成品。
+  完整包用于现代 Windows x64 和 Linux x86-64。Windows 7 请先用小包做自测。
+
+本包只用于固定版本的本地复验。许可与来源见 Notices.txt。

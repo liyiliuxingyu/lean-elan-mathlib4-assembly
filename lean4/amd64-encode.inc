@@ -157,6 +157,10 @@ lean_asm_encode_x64:
     # Explicit string lines for implicit pointers must match in full.
     mov r9,r13
     sub r9,r12
+    .ifdef ELAN_TEXT
+    cmp byte ptr [r12],120          # XCHG accumulator short form
+    je .Lenc_literal
+    .endif
     cmp byte ptr [r12],102          # x87 stack and implicit forms
     je .Lenc_literal
     cmp r9,3
@@ -1165,7 +1169,18 @@ lean_asm_encode_x64:
     jne .Lenc_bad
     stosb
     jmp .Lenc_data16
-1:  cmp edx,W+0x8b                  # MOV or ALU r64, qword ptr fs:/gs:[...]
+1:
+    .ifdef ELAN_TEXT
+    cmp edx,W+0x89
+    je 2f
+    cmp edx,0x80
+    jne 3f
+    cmp byte ptr [rbx+23],7
+    jne .Lenc_bad
+    jmp 2f
+3:
+    .endif
+    cmp edx,W+0x8b                  # MOV or ALU r64, qword ptr fs:/gs:[...]
     je 2f
     mov ecx,edx
     and ecx,~0x38                   # keep the width and memory-source direction

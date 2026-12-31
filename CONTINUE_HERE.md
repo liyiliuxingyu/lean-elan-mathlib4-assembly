@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百五十五阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百五十六阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 156 阶段的复验
+
+1. 参照[构建说明](tools/ELAN-ELF.md)，分别运行 `make -C linux -j2 test-elan-elf` 和 [Windows 构建程序](windows/build_elan_elf.py)。用两个离线包核对[验收数据](tests/elanelf/results.json)，每端每包应有五行 PASS。完整包生成的 ELF 必须与 GNU 链接结果逐字节一致。保留原输入和旧报告，每次使用新的输出目录。
+2. 手写链接器使用核定的 Elan 4.2.4 布局。改动上游版本、归档或重定位时，先独立核对新旧对象、执行区和动态表，再更新布局摘要。复验 Elan 的离线选择、类型错误、证明替换和 264 项 Mathlib 结果。Windows 7 实机测试、在线安装和通用链接仍待单独验收。
+3. 下一步从[共享证明检查器](tools/SHARING.md)的真实未支持记录扩展归纳声明。按结构检查类型、构造器及允许使用的投影或消去规则，分开报告严格、有条件和未支持。继续保留原检查器和既有的 27,950 条通过记录。
 
 ## 第 155 阶段的复验
 

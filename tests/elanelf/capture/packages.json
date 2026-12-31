@@ -1,0 +1,292 @@
+{
+  "bash": {
+    "file": "bash-5.3.3-r1.apk",
+    "sha256": "c52a2b6997567830d573160c2c0cad665473320f08862133aaf4c1e96864fc48",
+    "size": 480971
+  },
+  "binutils": {
+    "file": "binutils-2.45.1-r0.apk",
+    "sha256": "aa14316996719d126cd1c3edee159a7f477c788ed0c1e6228ddb4df9cdc391dc",
+    "size": 3229588
+  },
+  "brotli": {
+    "file": "brotli-1.2.1-r0.apk",
+    "sha256": "7ff8678063d3e21aa3b2f32df8381f206cbf9492a3d87440790f6e09620ee404",
+    "size": 12836
+  },
+  "brotli-dev": {
+    "file": "brotli-dev-1.2.1-r0.apk",
+    "sha256": "df8530ec94006901c1bdf92925806427e57af8403edbe55952671c7cc341bda8",
+    "size": 14476
+  },
+  "brotli-libs": {
+    "file": "brotli-libs-1.2.1-r0.apk",
+    "sha256": "cf3dc08928958bb42fe71c07a179ca33adb9e2c341daa29d88777061956d84f5",
+    "size": 429434
+  },
+  "c-ares": {
+    "file": "c-ares-1.34.9-r0.apk",
+    "sha256": "90a5da68630b32cddbd5e5fd68f0f244f065f812f97fded3252800dbe6c6c85c",
+    "size": 113079
+  },
+  "c-ares-dev": {
+    "file": "c-ares-dev-1.34.9-r0.apk",
+    "sha256": "73c876444da41d6690a161f685f2e8c3b80443b3945718102a814f2aee27ab49",
+    "size": 1044262
+  },
+  "ca-certificates-bundle": {
+    "file": "ca-certificates-bundle-20261020-r0.apk",
+    "sha256": "a4c5de1bf37652cd98cbe71aec209512ae0508a964961957a6c9650f795e46c4",
+    "size": 107116
+  },
+  "cargo": {
+    "file": "cargo-1.91.1-r2.apk",
+    "sha256": "6317982dcdc7f0ac11e4e42b94f2ae702d30a71a7020899d5c12e1d495a754bb",
+    "size": 9862564
+  },
+  "curl-dev": {
+    "file": "curl-dev-8.23.0-r0.apk",
+    "sha256": "095ec0a6132118e09239e9b495a4b98f36c674358757a6ab12767cadddc8cb68",
+    "size": 67374
+  },
+  "g++": {
+    "file": "g++-15.2.0-r2.apk",
+    "sha256": "2519885a63d85f3b6c8771464ec0bf6d44def11b93b5ad987ffc4a1e14cd51df",
+    "size": 18449916
+  },
+  "gcc": {
+    "file": "gcc-15.2.0-r2.apk",
+    "sha256": "039886b6ad6e36a040a18db0ffa898f8ad1d0fc69eadd49d3c77270eafdc5e7e",
+    "size": 62741450
+  },
+  "gmp": {
+    "file": "gmp-6.3.0-r4.apk",
+    "sha256": "5aa4a73a11126f2bc757ef1fee1eddb70105bd38f2659ae93aae1fafa02a0359",
+    "size": 220080
+  },
+  "isl26": {
+    "file": "isl26-0.26-r1.apk",
+    "sha256": "ad583e51f55f16d83db85f0a8279ddfd15b3909f7158afff25d93c72b018a2a1",
+    "size": 915994
+  },
+  "jansson": {
+    "file": "jansson-2.14.1-r0.apk",
+    "sha256": "6dc100ea8b420ed1adabe13553325620afd9fbcae9b62de5b63c9bae0b7c2e91",
+    "size": 48775
+  },
+  "libatomic": {
+    "file": "libatomic-15.2.0-r2.apk",
+    "sha256": "81fe3f7d9935ba883bc84f4622b2738a4e9a646d0ae7c1f944fd4b799bc768f2",
+    "size": 10240
+  },
+  "libbz2": {
+    "file": "libbz2-1.0.8-r6.apk",
+    "sha256": "9995840a76ac97ec006259391b7a81b73b73c5cf2f462bf12bb2250afbf665b9",
+    "size": 35471
+  },
+  "libcrypto3": {
+    "file": "libcrypto3-3.5.10-r0.apk",
+    "sha256": "e36330f81a5177dcb9d77d14ea8a19563269a45d5bf7e8f8b6f4d54d4a51f86f",
+    "size": 1981270
+  },
+  "libcurl": {
+    "file": "libcurl-8.23.0-r0.apk",
+    "sha256": "d35e08ce3bafbcaf1a68512ac31483bd93e795ad5e8d8bfd76ada3106d81b569",
+    "size": 364575
+  },
+  "libffi": {
+    "file": "libffi-3.8.3-r0.apk",
+    "sha256": "c988223d8d3c998f9e2e802f589dc4ee88f1f3288c4681780bfd4ae9175fe1c1",
+    "size": 22836
+  },
+  "libgcc": {
+    "file": "libgcc-15.2.0-r2.apk",
+    "sha256": "4279d14cbf43311312d3a7d43619f4c15ede2e46d5608ba421ed157ded57c700",
+    "size": 80358
+  },
+  "libgomp": {
+    "file": "libgomp-15.2.0-r2.apk",
+    "sha256": "7eda0581da0d10365e9ebd62f9b4e3a973cd2b791d6a174d2f7a1150c2753d64",
+    "size": 153736
+  },
+  "libidn2": {
+    "file": "libidn2-2.3.8-r0.apk",
+    "sha256": "526275e11e449b99e5264e0ba32625fa12a78c426de61378f8b5cc0af5fc7014",
+    "size": 104625
+  },
+  "libidn2-dev": {
+    "file": "libidn2-dev-2.3.8-r0.apk",
+    "sha256": "8e21d1d2d2261c1960779a3b1c0c42ce4cd6f1fa7cb68c0e2f9dde2a740a5eca",
+    "size": 6122
+  },
+  "libncursesw": {
+    "file": "libncursesw-6.5_p20251123-r0.apk",
+    "sha256": "233f20a6d64d87afbc4b03ad3e7508f5d56af747508c395ba7a6c5f1033b15f0",
+    "size": 158748
+  },
+  "libpsl": {
+    "file": "libpsl-0.21.5-r3.apk",
+    "sha256": "86ada309d460ea8768b340cbf83c7234a1564f8fea9c370fb19f028a2a165891",
+    "size": 54695
+  },
+  "libpsl-dev": {
+    "file": "libpsl-dev-0.21.5-r3.apk",
+    "sha256": "4b18c4184af6a9222ba8500fea76c534e073e0cc234b34f3ccd9cfda5f947df8",
+    "size": 4127
+  },
+  "libpsl-utils": {
+    "file": "libpsl-utils-0.21.5-r3.apk",
+    "sha256": "85045a133ff11622f6b07c4f1925164fcf2ae7c5ab823b24b004fe5eb1ad751c",
+    "size": 13147
+  },
+  "libssl3": {
+    "file": "libssl3-3.5.10-r0.apk",
+    "sha256": "789b9a61675f4c0318818a892b3d5764837d3e9d72683cd86b92d392385c4fa3",
+    "size": 383417
+  },
+  "libstdc++": {
+    "file": "libstdc++-15.2.0-r2.apk",
+    "sha256": "d4be2967a06d78b499f5e136323f4ebe51ad367b381933b3369539499c4f5752",
+    "size": 961296
+  },
+  "libstdc++-dev": {
+    "file": "libstdc++-dev-15.2.0-r2.apk",
+    "sha256": "dee79044d2efdc6229896971fc86fd481c554eb0c3cd3ad337bf3d6356c08b49",
+    "size": 4144993
+  },
+  "libunistring": {
+    "file": "libunistring-1.4.1-r0.apk",
+    "sha256": "eca5eb66c8ac64cca7160fb766b15e885f75d18c15d0919d0adee987a53b9473",
+    "size": 743482
+  },
+  "libxml2": {
+    "file": "libxml2-2.13.9-r2.apk",
+    "sha256": "53cd72242e178e4887431abaf6c04f21307f406d578781f290f691569e8c7f0a",
+    "size": 495897
+  },
+  "linux-headers": {
+    "file": "linux-headers-6.16.12-r0.apk",
+    "sha256": "fc83eea0ee6c438b6ca5fd5ee67a64728a6f23580584b19c522fcbff550af80b",
+    "size": 1706807
+  },
+  "llvm21-libs": {
+    "file": "llvm21-libs-21.1.2-r1.apk",
+    "sha256": "a77fe85f4deb73621739a04918badeeee85b1b6e4963186a9bdacde4a46e7db8",
+    "size": 64546232
+  },
+  "make": {
+    "file": "make-4.4.1-r3.apk",
+    "sha256": "db47019dc9ebbfec1c0224efb8c30b3e26f22728b6f433b492af57da622787d5",
+    "size": 116298
+  },
+  "mpc1": {
+    "file": "mpc1-1.3.1-r1.apk",
+    "sha256": "114dcb18a4e5c7739fdab19414e156295c2783d56cdd226bcee4b5afc6a88c76",
+    "size": 48552
+  },
+  "mpfr4": {
+    "file": "mpfr4-4.2.2-r0.apk",
+    "sha256": "4361c9084ae95e3987cee87fed35bbaca10c75907eb1900365707196d250bdc8",
+    "size": 313349
+  },
+  "musl": {
+    "file": "musl-1.2.5-r25.apk",
+    "sha256": "adfba4e6a8026180c4acbdb154eb1b03b85249e8daf65737d4678bb5cacb0a00",
+    "size": 414118
+  },
+  "musl-dev": {
+    "file": "musl-dev-1.2.5-r25.apk",
+    "sha256": "44226ddad722e6a86941d78107c997396894ed48a3cdb8f34e56dfaaab95b52d",
+    "size": 3419207
+  },
+  "ncurses-terminfo-base": {
+    "file": "ncurses-terminfo-base-6.5_p20251123-r0.apk",
+    "sha256": "9392f4d87fd9446c7c35dd1a29abe8e3566174e03bd75c848028e46829403f1f",
+    "size": 21855
+  },
+  "nghttp2-dev": {
+    "file": "nghttp2-dev-1.69.0-r0.apk",
+    "sha256": "24f3eb259cedcf1022f2b1312460d708df4e1c23f41315a96cc06cd496fa30ab",
+    "size": 42800
+  },
+  "nghttp2-libs": {
+    "file": "nghttp2-libs-1.69.0-r0.apk",
+    "sha256": "e52a5325b8720449ed4f123a33202794361b6b164c127abdb4b3c057467e7a41",
+    "size": 63226
+  },
+  "openssl-dev": {
+    "file": "openssl-dev-3.5.10-r0.apk",
+    "sha256": "ad2e54646ab989797d787f2fc768fc41d1dddb6c54127b55be0085fae5d4971d",
+    "size": 366037
+  },
+  "perl": {
+    "file": "perl-5.42.2-r0.apk",
+    "sha256": "aed631849b8ccf66751452977ab7c64e1088143961a6bccc8cff3f37da5084fc",
+    "size": 10168998
+  },
+  "pkgconf": {
+    "file": "pkgconf-2.5.1-r0.apk",
+    "sha256": "01244a680c1db46539f7e6160ba56476a18f53aefb86cc18354c8d283b6dda71",
+    "size": 53899
+  },
+  "readline": {
+    "file": "readline-8.3.1-r0.apk",
+    "sha256": "6d29b98eafff4aebaed4e61fca8329fbf7b26489a29fefc1d4462610d687303b",
+    "size": 127218
+  },
+  "rust": {
+    "file": "rust-1.91.1-r2.apk",
+    "sha256": "bea6c3ee2b7355c87c70d24046af8489efba8e6b67c3e943a658c0b00b978ce4",
+    "size": 78129674
+  },
+  "scudo-malloc": {
+    "file": "scudo-malloc-21.1.2-r0.apk",
+    "sha256": "d8ed722d1b0a20293e7cb7e5c81f2f2623eb3c32dd115544fc9685c3857b6321",
+    "size": 54539
+  },
+  "sqlite-libs": {
+    "file": "sqlite-libs-3.54.1-r2.apk",
+    "sha256": "f13eb186d7b29cbc1f86278657137120acaab7c72bf872b6b0e40db9517a16e1",
+    "size": 892008
+  },
+  "xz": {
+    "file": "xz-5.8.5-r0.apk",
+    "sha256": "1cd9019f853aee3c32519a74fa463dac0b5ce5e794b9a63866af8b4633f9a8c5",
+    "size": 64592
+  },
+  "xz-dev": {
+    "file": "xz-dev-5.8.5-r0.apk",
+    "sha256": "ac44f522fd466ccccd708710a48a0b3aab4cc4b1032404bd5cccdf4c266f5716",
+    "size": 56629
+  },
+  "xz-libs": {
+    "file": "xz-libs-5.8.5-r0.apk",
+    "sha256": "c3787b5f5704a95f5915731013eaf295683b3d0673d15e6252f6c1470d17431a",
+    "size": 120381
+  },
+  "zlib": {
+    "file": "zlib-1.4-r0.apk",
+    "sha256": "22ff5ae6b704ac1786d6565dcb3f5dde489e44a5038297a565382b76f656ee08",
+    "size": 56762
+  },
+  "zlib-dev": {
+    "file": "zlib-dev-1.4-r0.apk",
+    "sha256": "4531555c57b1208f0eaa8ef2eefcd2f53afc928d0794cce1c4989adfecf5198d",
+    "size": 34785
+  },
+  "zstd": {
+    "file": "zstd-1.6.0-r1.apk",
+    "sha256": "6e448afc904dd86c440b260ee295329b66cc168c2d27fb461304a79764f0c5e8",
+    "size": 134189
+  },
+  "zstd-dev": {
+    "file": "zstd-dev-1.6.0-r1.apk",
+    "sha256": "14732974e0090b51fedb8c6b6bcda40fe5fd644a6350b0a0b36f2fcf9241edaa",
+    "size": 56954
+  },
+  "zstd-libs": {
+    "file": "zstd-libs-1.6.0-r1.apk",
+    "sha256": "6b4ba996d4d41a361bd7d1fd2cd0fedd2436d3cec5fc944d7b489ad7f5621960",
+    "size": 346649
+  }
+}

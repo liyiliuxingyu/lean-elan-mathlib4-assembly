@@ -24,7 +24,20 @@
     jne 4f
     movzx ecx,byte ptr [rbp+E_REG+2]
     jmp .Lenc_reg_bits
-4:  cmp eax,XA_BLEND
+4:
+    .ifdef ELAN_TEXT
+    cmp eax,XA_FMA4
+    jne 6f
+    mov dl,[rbp+E_REG+2]
+    shl dl,4
+    mov [rbp+E_IMM],dl
+    mov dword ptr [rbp+E_IMMN],1
+    mov r8d,3
+    movzx ecx,byte ptr [rbp+E_REG]
+    jmp .Lenc_reg_bits
+6:
+    .endif
+    cmp eax,XA_BLEND
     jne 5f
     mov dl,[rbp+E_REG+3]
     shl dl,4

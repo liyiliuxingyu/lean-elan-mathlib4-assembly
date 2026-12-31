@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 156 阶段运行 `make -C linux -j2 test-elan-elf`。使用[汇编链接器](lean-link-elan.s)从 172 份输入生成上游 Linux Elan 4.2.4，核对 81,848 条输入重定位。完整包运行 `sh Linux.sh`。布局依赖和运行环境见[构建说明](../tools/ELAN-ELF.md)。
+
 第 155 阶段使用 `make -C linux -j2 share-fields share-stress` 构建[共享证明检查器](../tools/SHARING.md)，验证 33 份 ELF 字段汇编和静态库。独立离线包运行 `sh Linux.sh`，同时核对 Windows 版本的文件摘要。
 
 第 154 阶段支持[交叉生成 Windows 窗口](../tools/GUI-REBUILD.md)。运行 `make -C linux -j2 test-gui-tools gui-fields`。独立包中执行 `sh Linux.sh --custom`，依次检查静态 ELF 工具、COFF 对象、资源和 PE 映像。Linux 核对文件，窗口在 Windows 上运行。

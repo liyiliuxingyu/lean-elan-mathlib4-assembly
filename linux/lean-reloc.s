@@ -4,7 +4,11 @@
 .equ SCALAR_ELF,1
 .equ PIE_TEXT_OUTPUT,1
 .equ RELOC_TEXT,1
+.ifdef ELAN_TEXT
+.equ RT_LIMIT,167772160                 # 160 MiB for a Rust metadata listing
+.else
 .equ RT_LIMIT,100663296                 # 96 MiB of text
+.endif
 .ifdef WIN64
 .equ LEANASM_COFF,1
 .section .rdata,"dr"
@@ -24,6 +28,16 @@ rt_help:
     .asciz "Trusted AMD64 COFF/ELF .field64 including section payloads and padding.\n"
 .else
 .ifdef FIELD_VIEW
+    .ifdef ELAN_TEXT
+    .ascii "Elan ELF profile. 64 MiB object, 160 MiB text.\n"
+    .ascii "Usage: lean-elan-view list INPUT.o NEW.txt\n"
+    .ascii "       lean-elan-view list-all OBJECTS NEW-VIEWS\n"
+    .ascii "       lean-elan-view dump INPUT.o NEW.s\n"
+    .ascii "       lean-elan-view build INPUT.s NEW.o\n"
+    .ascii "       lean-elan-view check INPUT.o INPUT.s\n"
+    .ascii "       lean-elan-view dump-all OBJECTS NEW-TEXT\n"
+    .ascii "       lean-elan-view build-all TEXT NEW-OBJECTS\n"
+    .else
     .ascii "Usage: lean-fieldview list INPUT.o NEW.txt\n"
     .ascii "       lean-fieldview list-all OBJECTS NEW-VIEWS\n"
     .ascii "       lean-fieldview dump INPUT.o NEW.s\n"
@@ -31,6 +45,7 @@ rt_help:
     .ascii "       lean-fieldview check INPUT.o INPUT.s\n"
     .ascii "       lean-fieldview dump-all OBJECTS NEW-TEXT\n"
     .ascii "       lean-fieldview build-all TEXT NEW-OBJECTS\n"
+    .endif
     .asciz "Trusted AMD64 COFF/ELF .field64 including section payloads and padding.\n"
 .else
     .ascii "Usage: lean-fields dump INPUT.o NEW.s\n"
@@ -108,7 +123,11 @@ rt_diff:    .asciz "Whole-file comparison failed.\n"
 .ifdef RELOC_LIBRARY
 rt_readerr: .asciz "Cannot read file (32 MiB object, 96 MiB listing, 128 MiB library, 192 MiB batch).\n"
 .else
+.ifdef ELAN_TEXT
+rt_readerr: .asciz "Cannot read file (64 MiB per object, 160 MiB per listing, 192 MiB per batch).\n"
+.else
 rt_readerr: .asciz "Cannot read file (32 MiB per object, 96 MiB per listing, 192 MiB per batch).\n"
+.endif
 .endif
 .else
 .ifdef SYMBOL_TEXT
@@ -151,6 +170,9 @@ lean_asm_error_line: .skip 4
 .endif
 .ifdef FIELD_VIEW
 .include "lean4/field-view.inc"
+.ifdef ELAN_TEXT
+.include "lean4/amd64-elan.inc"
+.endif
 .endif
 .include "linux/pie-io.inc"
 .ifdef RELOC_LIBRARY

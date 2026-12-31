@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elan 链接观察器 · LeanAsm 156</title>
+<style>
+:root{color-scheme:light;--ink:#172d38;--muted:#516a74;--line:#d3dedf;--green:#056954;--pale:#dff4e9;--paper:#f3f5f3;--code:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+main,header,footer{width:min(1160px,94%);margin:auto}
+header,footer,.row,.mast,.group,.edge,.split,.bytehead,.nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:80px;border-bottom:1px solid #cfdbd8}
+.logo{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:750;letter-spacing:-.5px}
+.logo svg{height:34px;width:34px}
+.logo span{padding-left:12px;border-left:1px solid #bac7c4;color:var(--muted);font-size:14px;font-weight:500;letter-spacing:0}
+code,.mono,.num,.tab,.byte{font-family:var(--code);font-variant-numeric:tabular-nums}
+code,.mono,.filename,a{overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}
+button,a,select{cursor:pointer}
+button{border-radius:8px;background:#fff;border:1px solid #c8d4d5;padding:8px 14px;font-weight:600}
+button:hover:not([disabled]){background:#ebf4f2;border-color:#76a498}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #db8e3a;outline-offset:3px}
+a{color:var(--green);text-underline-offset:4px}
+.nav a{font-size:14px;text-decoration:none;font-weight:600}
+.nav a:last-child{padding:7px 13px;border:1px solid #b3cec3;border-radius:8px;background:#fcfffb}
+.mast{margin:32px 0 24px;align-items:flex-end}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,3.55vw,43px);line-height:1.23;letter-spacing:-1.3px}
+h2{font-size:21px;line-height:1.5}
+h3{font-size:16px}
+.mast p,.summary{color:var(--muted);margin-top:9px}
+.mast .mono{font-size:13px;color:#425d61;flex:none;text-align:right}
+.path{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 24px;gap:14px;margin-bottom:22px}
+.node{flex:1}
+.num{font-size:24px;font-weight:650;line-height:1.3;letter-spacing:-.8px}
+.node small{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.arrow{font:24px var(--code);color:#88a499;padding-right:3%}
+.node:last-child .num{color:var(--green)}
+.grid{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:18px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:22px 24px}
+.label{font-size:13px;font-weight:650;color:var(--green);letter-spacing:.03em}
+.edge{flex-wrap:wrap}
+.case{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 20px}
+.tab{font-size:14px;padding:7px 13px}
+.tab[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.mark{font:13px var(--code);border-radius:5px;padding:6px 9px;background:#eff3f6;color:#395762}
+.bytehead{font-size:14px;color:#47616d}
+.bytehead a{font-size:13px}
+.asm{font:600 16px/1.5 var(--code);margin:5px 0 10px;overflow-wrap:anywhere}
+.bytes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.byte{font-size:20px;font-weight:600;background:#f0f3f5;border:1px solid #e3e9ed;border-radius:8px;padding:8px 0;text-align:center}
+.byte.diff{background:var(--pale);border-color:#95d0b7;color:#07553e}
+.byte.op{color:#8a431c;background:#ffefd9;border-color:#eebd8c}
+.byte.faded{color:#77868c;background:#fcfdfe;border-style:dashed;border-color:#b5c3c7}
+.byte.blank{visibility:hidden}
+.between{position:relative;margin:12px 0 14px;color:var(--green);font-size:13px}
+.between:before{content:"";display:block;position:absolute;top:50%;left:0;right:0;height:1px;background:#e2e8e8}
+.between span{position:relative;background:white;padding-right:10px}
+.note{background:#f6f8f6;border-radius:9px;color:#405963;font-size:14px;padding:11px 14px;margin-top:17px;min-height:66px}
+.dark{background:#142f38;color:#fff;border-color:#142f38}
+.dark .label{color:#93e5c3}
+.dark h2{margin-top:4px}
+.equation{background:#0e252e;border-radius:10px;margin:17px 0;padding:14px 16px}
+.equation .row{margin:5px 0;color:#c2dadb;font-size:14px}
+.equation code{font-size:17px;color:white;text-align:right}
+.equation .result{padding-top:11px;margin-top:11px;border-top:1px solid #37515b;color:#b4eccc}
+.equation .result code{font-size:21px;color:#98f4c2}
+.endian{font:600 23px/1.5 var(--code);letter-spacing:.07em;margin:4px 0 6px}
+.dark p{color:#c8d6da;font-size:14px}
+.dark .split{margin-top:17px;padding-top:16px;border-top:1px solid #386069;flex-wrap:wrap}
+.dark button{border-color:#6899a0;background:#264a55;color:white;font-size:14px}
+.dark button:hover:not([disabled]){background:#385e68}
+.dark button[aria-pressed=true]{background:#ffc994;border-color:#ffc994;color:#4a2c17}
+#flag{font-size:13px;min-height:21px;margin-top:8px;color:#b5edcf}
+#flag.sim{color:#ffd29f}
+.inventory{margin:24px auto}
+.group{justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:18px 0}
+.group input,.group select{background:#fafcfb;border:1px solid #bccdca;border-radius:8px;height:41px;padding:7px 13px}
+.group input{flex:1;min-width:min(100%,290px)}
+.group select{min-width:156px}
+#totals{font-size:14px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;font-size:14px}
+thead{background:#edf3f2;color:#3f585f}
+th,td{padding:12px;border-bottom:1px solid #e2eae9}
+th:nth-child(1){width:8%}
+th:nth-child(3),th:nth-child(4),th:nth-child(5){width:12%}
+th:nth-child(6){width:16%}
+td .mono,.filename{display:block;font-size:13px;color:#254b56;line-height:1.45}
+.filename{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:12px;margin-top:2px}
+td:nth-child(3),td:nth-child(4){font-family:var(--code)}
+.state{display:inline-block;background:#eef2f4;color:#48626a;border-radius:5px;padding:3px 8px;font-size:12px}
+.state.hit{color:#086143;background:#e4f6eb}
+.links{display:flex;gap:12px;flex-wrap:wrap}
+.pages{margin-top:17px;font-size:14px}
+.pages .row{gap:8px}
+#empty{padding:27px 0;text-align:center}
+aside{padding:2px 1px 23px;color:var(--muted);font-size:14px}
+aside a{margin-right:18px}
+footer{border-top:1px solid var(--line);color:#51606b;padding:20px 0 30px;font-size:13px}
+footer .mono{flex:1;text-align:right}
+@media(max-width:1000px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.card{padding:19px}.path{gap:9px;padding:15px 18px}.num{font-size:22px}.arrow{padding-right:1%}.mast .mono{display:none}.bytes{gap:5px}.tab{font-size:13px;padding:7px 10px}th,td{padding:10px 7px}th:nth-child(6){width:18%}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.mast{margin:23px 0 19px}.path{display:grid;grid-template-columns:1fr 1fr;gap:17px}.arrow{display:none}.logo span{display:none}.nav{gap:8px}.case{gap:6px}.nav a{font-size:13px}.nav a:last-child{padding:6px 9px}.dark .split{justify-content:flex-start}.note{min-height:0}header{height:65px}footer{align-items:flex-start;flex-direction:column}footer .mono{text-align:left}}
+@media(max-width:680px){thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;border-top:1px solid #dbe5e5;padding:14px 0}td{display:block;border:none;padding:0}td:nth-child(2){grid-row:2;grid-column:1/-1}td:nth-child(5){grid-row:1;grid-column:2;text-align:right}td:nth-child(6){grid-column:1/-1;margin-top:4px}.filename{white-space:normal}.links{gap:20px}td:nth-child(3):before{content:"指令条目 " }td:nth-child(4):before{content:"重定位 "}.group{gap:8px}.group input{min-width:100%}.group select{flex:1}.inventory{margin:18px 0}.pages{flex-wrap:wrap}.logo{font-size:18px;gap:7px}.logo svg{width:28px}.nav a:first-child{display:none}.card{padding:16px}.byte{font-size:17px}.bytes{gap:4px}.asm{font-size:14px}h2{font-size:19px}.mast p{font-size:14px}.equation{padding:13px}.mark{font-size:12px}.path{padding:14px;gap:13px}.num{font-size:21px}.node small{font-size:12px}.tab{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#076951"/><path d="M11 10v17h16M16 14l5 5-5 5M23 14l5 5-5 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg> LeanAsm<span>156　链接观察器</span></div>
+<nav class="nav"><a href="#guide">重建说明</a><a href="#catalog">查找目标文件 ↓</a></nav>
+</header>
+<main>
+<div class="mast">
+<div><h1>链接器改了哪些字节？</h1><p>从实际目标文件中选一条指令，对照 Linux 版 Elan 里的机器码。</p></div>
+<div class="mono">ELAN 4.2.4<br>x86-64 · MUSL · PIE</div>
+</div>
+<section class="path" aria-label="从汇编到可执行文件">
+<div class="node"><div class="num">929</div><small>份目标文件汇编</small></div><div class="arrow">→</div>
+<div class="node"><div class="num">164 + 8</div><small>份静态库和直接输入</small></div><div class="arrow">→</div>
+<div class="node"><div class="num">81,848</div><small>条输入重定位</small></div><div class="arrow">→</div>
+<div class="node"><div class="num">5,416,952 B</div><small>与原始 ELF 逐字节一致</small></div>
+</section>
+<div class="grid">
+<section class="card">
+<div class="edge"><h2>同一条指令，链接前后</h2><span class="mark" id="kind"></span></div>
+<div class="case" id="tabs" role="group" aria-label="选择符号"></div>
+<div class="bytehead"><span id="origin"></span><a id="listing">查看清单 ↗</a></div>
+<div class="asm" id="asm0"></div>
+<div class="bytes" id="before"></div>
+<div class="between"><span id="change"></span></div>
+<div class="bytehead"><span id="resultLabel"></span><span class="mono" id="addr"></span></div>
+<div class="asm" id="asm1"></div>
+<div class="bytes" id="after"></div>
+<div class="note" id="note"></div>
+</section>
+<section class="card dark">
+<div class="label">32 位相对位移</div>
+<h2 id="focus"></h2>
+<div class="equation">
+<div class="row"><span id="targetLabel"></span><code id="target"></code></div>
+<div class="row"><span>− 下一条指令地址</span><code id="next"></code></div>
+<div class="row result"><span>相对位移</span><code id="distance"></code></div>
+</div>
+<div class="label">小端序，从低字节开始写入</div>
+<div class="endian" id="little"></div>
+<p id="signed"></p>
+<div class="split"><button id="simulate" aria-pressed="false">模拟目标后移 16 字节</button><button id="reset" disabled>复原</button></div>
+<div id="flag" aria-live="polite"></div>
+</section>
+</div>
+<section class="inventory card" id="catalog">
+<div class="edge"><h2>查看 929 个目标文件</h2><span id="totals" aria-live="polite"></span></div>
+<p class="summary">109 个文件贡献了最终片段。其余文件仍参与了归档和内容核验。指令条目包含对齐填充。</p>
+<div class="group">
+<input id="search" type="search" placeholder="输入编号、库名、成员名或摘要" aria-label="搜索目标文件" spellcheck="false" maxlength="200">
+<select id="filter" aria-label="筛选范围"><option value="all">所有文件</option><option value="live">进入成品</option><option value="elan">Elan 三个库</option><option value="meta">Rust 元数据</option><option value="gcc">GCC 运行库</option></select>
+<button id="clear">清空</button>
+</div>
+<table><thead><tr><th>编号</th><th>输入与成员</th><th>指令条目</th><th>重定位</th><th>片段</th><th>本地文件</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="empty" hidden>没有符合条件的文件。请清空搜索或切换筛选范围。</div>
+<div class="row pages"><span id="range"></span><div class="row"><button id="prev">上一页</button><button id="nextpage">下一页</button></div></div>
+</section>
+<aside id="guide"><p>在 Windows 运行完整包中的 Full.cmd，Linux 运行 sh Linux.sh。固定布局保存选节、地址和部分非执行元数据。模拟只改变本页上的计算，不会改动文件。</p><p><a id="instructions">重建方法</a><a id="sections">25,357 条片段记录</a><a id="index">目标文件目录</a></p></aside>
+</main>
+<footer><strong>ELAN　/　SHA-256</strong><span class="mono">4cb8ba6c87a7a55a1a5bac82484a1602cf0a6071612ddf3f06621a7381551c71</span></footer>
+<script>
+'use strict'
+const cases=@CASES@
+const objects=@OBJECTS@
+const prefix=@PREFIX@
+const $=id=>document.getElementById(id)
+const set=(id,v)=>$(id).textContent=v
+const hex=(v,n=0)=>v.toString(16).toUpperCase().padStart(n,'0')
+const address=v=>'0x'+hex(v,8)
+const signedHex=v=>(v<0?'−':'')+'0x'+hex(Math.abs(v))
+const bytes=a=>a.map(b=>hex(b,2)).join(' ')
+const fmt=n=>n.toLocaleString('en-US')
+const notes=[
+['直接定位 main','函数地址','链接器已经知道 main 在程序中的地址。它把读取内存的 MOV 改为计算地址的 LEA。橙色标出了操作码，绿色标出了位移。'],
+['通过 GOT 调用 memcpy','GOT 槽地址','memcpy 由外部库提供。指令先找到全局偏移表中的槽，再从槽里取得函数地址。这里算出的是槽的位置。'],
+['跳转到启动函数的跳板','PLT 跳板地址','跳板位于这条指令之前，位移为负。机器码用 32 位补码保存这个值。动态加载器负责绑定实际的启动函数。'],
+['取出动态段的地址','动态段地址','这里保留原来的 LEA 指令，只写入到 _DYNAMIC 的距离。加载基址变化时，两个地址会一起移动，距离保持不变。']
+]
+let current=0,simulation=false,page=0
+function draw(id,list,original,post){
+  const dest=$(id)
+  dest.replaceChildren()
+  for(let i=0;i<7;i++){
+    let item=document.createElement('span')
+    const tail=i>=list.length-4
+    item.className='byte '+(i>=list.length?'blank':tail?(post?'diff':'faded'):list[i]!==original[i]?'op':'')
+    if(i<list.length)item.textContent=hex(list[i],2)
+    dest.append(item)
+  }
+}
+function refresh(){
+  const v=cases[current],opt=notes[current],target=v.target+(simulation?16:0)
+  const next=v.address+v.size,d=target-next,tail=[d&255,d>>>8&255,d>>>16&255,d>>>24&255]
+  const out=v.linked.slice(0,-4).concat(tail)
+  for(let i=0;i<cases.length;i++)$('tabs').children[i].setAttribute('aria-pressed',String(current===i))
+  set('kind',v.kind)
+  set('origin',v.id+'.o　+ 0x'+hex(v.pos,4))
+  $('listing').href=prefix+'Listings/'+v.id+'.txt'
+  set('asm0',v.before)
+  set('asm1',v.after.replace(' + disp32',(d<0?' - ':' + ')+'0x'+hex(Math.abs(d))).replace('rel32',address(target)))
+  draw('before',v.raw,v.linked,false)
+  draw('after',out,v.raw,true)
+  set('change',current===0?'↓　改写操作码，填入四字节位移':'↓　填入四字节位移')
+  set('addr',address(v.address))
+  set('resultLabel',simulation?'模拟机器码':'成品中的机器码')
+  set('note',opt[2])
+  set('focus',opt[0])
+  set('targetLabel',opt[1])
+  set('target',address(target))
+  set('next',address(next))
+  set('distance',signedHex(d))
+  set('little',bytes(tail))
+  set('signed',(d<0?'向前 ':'向后 ')+fmt(Math.abs(d))+' 字节，从下一条指令开始计算。')
+  set('flag',simulation?'模拟中，目标地址增加了 0x10':'已核对原始目标文件和重建的 ELF')
+  $('flag').classList.toggle('sim',simulation)
+  $('simulate').setAttribute('aria-pressed',String(simulation))
+  $('reset').disabled=!simulation
+}
+for(const [i,v] of cases.entries()){
+  const b=document.createElement('button')
+  b.className='tab'
+  b.textContent=v.name
+  b.onclick=()=>{current=i;simulation=false;refresh()}
+  $('tabs').append(b)
+}
+$('simulate').onclick=()=>{simulation=!simulation;refresh()}
+$('reset').onclick=()=>{simulation=false;refresh()}
+function render(){
+  const query=$('search').value.trim().toLowerCase()
+  const f=$('filter').value
+  const found=objects.filter(v=>(f==='all'||(f==='live'&&v[9])||(f==='elan'&&['A054','A056','A110'].includes(v[1]))||(f==='meta'&&v[3]==='lib.rmeta')||(f==='gcc'&&v[1]==='L173'))&&[v[0],v[1],v[2],v[3],v[8]].some(s=>s.toLowerCase().includes(query)))
+  const start=page*12
+  const rows=$('rows')
+  rows.replaceChildren()
+  for(const v of found.slice(start,start+12)){
+    let r=rows.insertRow()
+    r.insertCell().textContent=v[0]
+    let desc=r.insertCell()
+    for(const [text,c] of [[v[1]+' · '+v[2],'mono'],[v[3],'filename']]){
+      let span=document.createElement('span')
+      span.textContent=text
+      span.title=text
+      span.className=c
+      desc.append(span)
+    }
+    r.insertCell().textContent=fmt(v[6])
+    r.insertCell().textContent=fmt(v[7])
+    let chip=document.createElement('span')
+    chip.textContent=v[9]?'已取用':'未取用'
+    chip.className=v[9]?'state hit':'state'
+    r.insertCell().append(chip)
+    let links=document.createElement('div')
+    links.className='links'
+    r.insertCell().append(links)
+    for(const [text,file] of [['汇编','Assembly/'+v[0]+'.s'],['清单','Listings/'+v[0]+'.txt']]){
+      let a=document.createElement('a')
+      a.textContent=text
+      a.href=prefix+file
+      a.title=file+(text==='汇编'?' · '+fmt(v[5])+' B':'')
+      a.setAttribute('aria-label',v[0]+' '+text)
+      links.append(a)
+    }
+  }
+  set('totals',fmt(found.length)+' / 929 个文件')
+  set('range',found.length?'第 '+(start+1)+'–'+Math.min(start+12,found.length)+' 个':'0 个文件')
+  $('prev').disabled=page===0
+  $('nextpage').disabled=start+12>=found.length
+  $('empty').hidden=found.length>0
+}
+$('search').oninput=$('filter').onchange=()=>{page=0;render()}
+$('clear').onclick=()=>{$('search').value='';$('filter').value='all';page=0;render()}
+$('prev').onclick=()=>{page--;render()}
+$('nextpage').onclick=()=>{page++;render()}
+$('instructions').href=prefix+'README.txt'
+$('sections').href=prefix+'Layout/Sections.tsv'
+$('index').href=prefix+'Objects.tsv'
+refresh()
+render()
+</script>
+</body>
+</html>

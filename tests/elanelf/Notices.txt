@@ -1,0 +1,29 @@
+Sources and scope of the local verification kit
+
+LeanAsm scripts and native tools are covered by LICENSE. The object listings include material
+derived from upstream projects with their own terms. The complete inventory is intentionally
+broader than the subset of crates used in the final Linux link. See LICENSES/Origins.tsv for
+upstream texts with their Git blob IDs. See LICENSES/Crates.tsv for the Cargo.lock inventory,
+declared terms, archive digests and corresponding local records in LICENSES/Crates.
+
+Elan 4.2.4
+https://github.com/leanprover/elan/tree/227caca133724d5516bee25c2aeb3e609478f2d8
+The Cargo.lock file in this tree pins 268 registry archives including build tools and
+other-platform packages. Each numbered notice includes the registry URL. Six archives have
+no separate notice captured by the filename scan. Their records preserve the declaration.
+The root Apache 2.0 text is included. Review source distributions before any redistribution.
+
+The source distribution for each numbered crate can be obtained from
+https://static.crates.io/crates/NAME/NAME-VERSION.crate with NAME, VERSION and the SHA-256
+from Crates.tsv. The local archive conversions retain object contents unmodified.
+
+Rust 1.91.1
+https://github.com/rust-lang/rust/tree/1.91.1
+GNU compiler runtime 15.2.0 including the GCC Runtime Library Exception
+https://github.com/gcc-mirror/gcc/tree/releases/gcc-15.2.0
+musl startup code 1.2.5
+https://musl.libc.org/
+Binary toolchain and library inputs were taken from Alpine v3.23 main x86_64.
+https://dl-cdn.alpinelinux.org/alpine/v3.23/main/x86_64/
+No system dynamic libraries, Rust compiler, prebuilt input archives or prebuilt Elan
+executable are shipped in the assembly verification kits.

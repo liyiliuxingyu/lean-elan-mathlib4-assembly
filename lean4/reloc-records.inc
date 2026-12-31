@@ -42,6 +42,11 @@ rt_elf:
     rt_kind 20,4,TLSLD
     rt_kind 21,4,DTPOFF32
     rt_kind 23,4,TPOFF32
+    .ifdef ELAN_TEXT
+    rt_kind 9,4,GOTPCREL
+    rt_kind 22,4,GOTTPOFF
+    rt_kind 41,4,GOTPCRELX
+    .endif
     rt_kind 42,4,REX_GOTPCRELX
     .byte 0
 

@@ -44,8 +44,14 @@ tb_close: .asciz "\""
     sub eax,4
     jmp .Ltb_mark
 .Ltb_elf:
-    # Fixed ELF identification bytes, System V ABI, no OS-specific padding.
+    # System V and (only for Elan) GNU, with no OS-specific padding.
     mov rax,0x00010102464c457f
+    .ifdef ELAN_TEXT
+    cmp byte ptr [r12+7],3
+    jne 1f
+    mov rax,0x03010102464c457f
+1:
+    .endif
     cmp [r12],rax
     jne .Lim_bad
     cmp qword ptr [r12+8],0
@@ -222,10 +228,19 @@ tb_close: .asciz "\""
 
 # Populate the constant ELF identification and fixed structure sizes.
 .Ltb_init_row:
+    .ifdef ELAN_TEXT
+    lea rax,[rip+tb_elfgnu_row]
+    cmp r11,rax
+    jne 2f
+    mov rax,0x03010102464c457f
+    jmp .Ltb_store_ident
+2:
+    .endif
     lea rax,[rip+tb_elf_row]
     cmp r11,rax
     jne 1f
     mov rax,0x00010102464c457f
+.Ltb_store_ident:
     mov [r14],rax
     mov dword ptr [r14+52],64
     mov dword ptr [r14+56],0x00400000

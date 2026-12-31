@@ -29,6 +29,11 @@ im_rel32:   .asciz " REL32 "
 im_secrel:  .asciz " SECREL "
 im_pc32:    .asciz " PC32 "
 im_plt32:   .asciz " PLT32 "
+.ifdef ELAN_TEXT
+im_gg:      .asciz " GOTPCREL "
+im_gt:      .asciz " GOTTPOFF "
+im_gx:      .asciz " GOTPCRELX "
+.endif
 im_gotp:    .asciz " REX_GOTPCRELX "
 im_tlsgd:   .asciz " TLSGD "
 im_tlsld:   .asciz " TLSLD "
@@ -164,7 +169,11 @@ lean_asm_image_dump:
     sub esi,ebx
     lea rdx,[rip+im_line]
     mov ecx,224
+    .ifdef ELAN_TEXT
+    call .Lxe_render
+    .else
     call lean_asm_render_x64
+    .endif
     test eax,eax
     jz .Lim_bad
     add ebx,eax
@@ -195,6 +204,17 @@ lean_asm_image_dump:
     lea rsi,[rip+im_secrel]
     jmp .Lim_designator
 .Lim_elfnote:
+    .ifdef ELAN_TEXT
+    lea rsi,[rip+im_gg]
+    cmp ecx,9
+    je .Lim_designator
+    lea rsi,[rip+im_gt]
+    cmp ecx,22
+    je .Lim_designator
+    lea rsi,[rip+im_gx]
+    cmp ecx,41
+    je .Lim_designator
+    .endif
     .ifdef SCALAR_ELF
     lea rsi,[rip+im_32s]
     cmp ecx,11

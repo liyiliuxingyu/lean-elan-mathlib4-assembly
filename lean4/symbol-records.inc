@@ -70,6 +70,10 @@ tb_elf_row:
     sy_row .elf64,64,IM_ELF,SY_WORD,16,SY_WORD,18,SY_LONG,20,SY_QUAD,40,SY_LONG,48,SY_WORD,60,SY_WORD,62
     sy_row .elfsec,64,IM_ELF,SY_INDEX,0,SY_LONG,0,SY_LONG,4,SY_QUAD,8,SY_QUAD,24,SY_QUAD,32,SY_LONG,40,SY_LONG,44,SY_QUAD,48,SY_QUAD,56
     .ifdef PAYLOAD_TEXT
+    .ifdef ELAN_TEXT
+tb_elfgnu_row:
+    sy_row .elfgnu,64,IM_ELF,SY_WORD,16,SY_WORD,18,SY_LONG,20,SY_QUAD,40,SY_LONG,48,SY_WORD,60,SY_WORD,62
+    .endif
     .include "lean4/payload-rows.inc"
     .endif
     .endif
@@ -259,6 +263,14 @@ sy_del:    .asciz "\\x7f"
 3:  ret
 
 .Lsy_elf:
+    .ifdef ELAN_TEXT
+    test rsi,rsi
+    jnz 1f
+    test r9d,r9d
+    jnz .Lim_bad
+    ret
+1:
+    .endif
     test r9d,r9d
     jz .Lim_bad
     cmp [rip+sy_local],r9d
@@ -308,6 +320,15 @@ sy_del:    .asciz "\\x7f"
     .ifdef TABLE_TEXT
     cmp eax,TB_STR
     je .Ltb_strings
+    .ifdef ELAN_TEXT
+    cmp eax,TB_ELF
+    jne 1f
+    cmp byte ptr [r12+7],3
+    jne 1f
+    lea rbp,[rip+tb_elfgnu_row]
+    jmp .Lsy_print
+1:
+    .endif
     sub eax,SY_COFF
     cmp eax,TB_ESEC-SY_COFF
     ja .Lim_bad

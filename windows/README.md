@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 156 阶段使用 [build_elan_elf.py](build_elan_elf.py) 构建三个 PE 工具，可在 Windows 上从汇编生成 Linux 版 Elan 4.2.4。[完整包](../tools/ELAN-ELF.md)双击 Full.cmd。Windows 7 SP1 x64 先使用小包的 Win7-Test.cmd 复验。七个相关 PE 已做静态检查，实际运行结果来自现代 Windows。
+
 第 155 阶段用 [build_shared.py](build_shared.py) 生成独立的共享证明检查器。按[说明](../tools/SHARING.md)从 34 个 COFF 对象和 33 个 ELF 对象同时重建两个程序。解压小包后双击 Win7-Test.cmd。Windows 7 SP1 x64 已检查 PE 和导入表，仍需目标系统运行。
 
 第 154 阶段提供[两个可重建的窗口](../tools/GUI-REBUILD.md)。小包运行 `Win7-Test.cmd`、`Build-Custom.cmd` 或 `Build-Modern.cmd`。完整包运行 `Open.cmd` 或 `Open-Objects.cmd`。使用 [build_gui.py](build_gui.py) 从汇编源码构建，`--reference` 可加做 GNU windres 和 ld 对照。Windows 7 SP1 x64 仅完成独立小包静态检查。

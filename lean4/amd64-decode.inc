@@ -41,6 +41,9 @@ dx_table set,seto,setno,setb,setae,sete,setne,setbe,seta,sets,setns,setp,setnp,s
 .Ldx_m_\n: .asciz "\n"
     .endr
 .endm
+.ifdef ELAN_TEXT
+dx_names cmpltpd,cmpnless,cmpnlesd
+.endif
 dx_names ret,int3,lock,cdqe,cwde,cbw,cqo,cdq,cwd,push,pop,mov,movabs,movsxd,xchg,lea,test,imul,call,jmp,nop
 dx_names movzx,movsx,bt,bts,tzcnt,movups,movupd,movaps,movapd,movsd,movss,movlps,movlpd,movlhps
 dx_names movq,movd,movdqa,movdqu,ucomisd,ucomiss,pinsrw,shufps,shufpd,pshufd,pshuflw,pshufhw
@@ -177,6 +180,10 @@ lean_asm_decode_x64:
     xor r15d,r15d                    # REX byte, zero if absent
     mov r14d,4                       # default width in bytes
     movzx eax,word ptr [rbp]
+    .ifdef ELAN_TEXT
+    cmp ax,0x9248
+    je .Ldx_literal
+    .endif
     cmp ax,0xf266
     je .Ldx_literal
     cmp ax,0xf366
@@ -399,6 +406,20 @@ lean_asm_decode_x64:
 2:  # FS/GS loads and ALU r64, m64. GCC uses SUB for the stack guard.
     cmp dword ptr [rbp+DX_PFX],0
     jne .Ldx_bad
+    .ifdef ELAN_TEXT
+    cmp r13d,0x89                   # store through segment register
+    je 3f
+    cmp r13d,0x80                   # cmp byte ptr fs:[...], imm8
+    jne 4f
+    movzx eax,byte ptr [r12]
+    cmp al,0xc0
+    jae .Ldx_bad
+    and eax,0x38
+    cmp eax,0x38
+    jne .Ldx_bad
+    jmp 1f
+4:
+    .endif
     cmp r13d,0x8b
     je 3f
     mov eax,r13d
@@ -1252,6 +1273,11 @@ lean_asm_decode_x64:
     jmp .Ldx_bad
 1:  cmp eax,4
     je .Ldx_pair
+    .ifdef ELAN_TEXT
+    dx_name cmpltpd
+    cmp eax,1
+    je .Ldx_pair
+    .endif
     dx_name cmplepd
     cmp eax,2
     je .Ldx_pair
@@ -1263,6 +1289,16 @@ lean_asm_decode_x64:
     je .Ldx_pair
     jmp .Ldx_bad
 .Ldx_cmp_scalar:
+    .ifdef ELAN_TEXT
+    cmp eax,6
+    jne 7f
+    dx_name cmpnless
+    cmp edx,3
+    je .Ldx_pair
+    dx_name cmpnlesd
+    jmp .Ldx_pair
+7:
+    .endif
     cmp eax,5
     jne 1f
     dx_name cmpnltss

@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+case " $* " in
+  *" -o /target/release/deps/elan_init"*|*" -o /target/release/deps/elan-init"*)
+    test ! -e /out/capture
+    mkdir /out/capture
+    printf '%s\n' "$PWD" >/out/capture/Cwd
+    printf '%s\0' "$@" >/out/capture/Args
+    i=0
+    for f in "$@"; do
+      if [ -f "$f" ];then
+        cp -L "$f" "/out/capture/$i"
+        printf '%s\t%s\n' "$i" "$f" >>/out/capture/Paths
+      fi
+      i=$((i+1))
+    done
+    /usr/bin/ld -Map=/out/capture/Map --trace "$@" >/out/capture/Trace
+    mkdir /out/capture/Chosen
+    j=0
+    while IFS= read -r f;do
+      if test -f "$f";then
+        case "$f" in
+          *.o|*.rlib) ;;
+          *) cp -L "$f" "/out/capture/Chosen/$j";printf '%s\t%s\n' "$j" "$f" >>/out/capture/Extra;;
+        esac
+      fi
+      j=$((j+1))
+    done </out/capture/Trace
+    exit 0
+    ;;
+esac
+exec /usr/bin/ld "$@"

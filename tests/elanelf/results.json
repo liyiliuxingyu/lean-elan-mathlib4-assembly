@@ -1,0 +1,267 @@
+{
+  "archives": {
+    "bytes": 235485250,
+    "direct": 8,
+    "gnu_replay_files": 178,
+    "layout_input_files": 172,
+    "libgcc": 1,
+    "members": 922,
+    "plan_sha256": "03169917198ba00e0edbb1241a40f5924048eb510588fa866d2a454f26fa4ab1",
+    "rlib": 163,
+    "slots_sha256": "240c421f001c1ee3dfc34fd55603efd043674d1a00ac0385ab234238cc26daf1",
+    "symbols": 9161
+  },
+  "base": "1bb191abc287e7f1558d872e92edaeb02d3d3b88",
+  "checks": {
+    "browser_checks_per_width": 1910,
+    "elf_and_ar_negative_tests": 32,
+    "field_view_tests": 12,
+    "gnu_replay": true,
+    "interactive_widths": [
+      320,
+      390,
+      834,
+      1190,
+      1258
+    ],
+    "kit_pass_rows": 5,
+    "layouts_from_original_and_replay_identical": true,
+    "link_negative_tests": 7,
+    "linux_guest": "6.12.123-0-virt x86_64, no host disks or network",
+    "linux_native": true,
+    "old_windows_files_unchanged": 206,
+    "tools_bootstrapped_by_both_hosts": 6,
+    "win7_x64": {
+      "binaries": 7,
+      "execution": false,
+      "imports": 55,
+      "pe_os": "6.1",
+      "subsystem": "6.1",
+      "system_dlls": 3
+    },
+    "windows_host": "10.0.26200.9168 x64",
+    "windows_native": true
+  },
+  "kits": {
+    "LeanAsm-Elan-Full.zip": {
+      "assembly": 1103,
+      "bytes": 156477432,
+      "files": 2336,
+      "inventory": "debe851c6ebcbc97655163e0d95127519af2e25211e6eb914ea01e3741c12115",
+      "report_sha256_lf": "fde3a6c7ecf8dcbf311e277f3c85f9f88367e6ae03588caf85fc4be1a017c854",
+      "sha256": "18859c39cd05ad00108b4bde7457ebafe5f04bd366902a76d0c4d37b0bb2f6d9",
+      "unpacked": 603083201
+    },
+    "LeanAsm-Elan-Test.zip": {
+      "assembly": 27,
+      "bytes": 5417453,
+      "files": 339,
+      "inventory": "5a8cd8bfeabfbc8a344268fca9947320a597e774f1a7f552af6fb935e889dc74",
+      "report_sha256_lf": "51769c20ad457d1ee6e3368417f36d885d281993e1a929064c5fafa3a44dd265",
+      "sha256": "2310635a28f64e81bdfac6947c9980e0c5eaf84ac0826cb7ea30ab001f30d6f5",
+      "unpacked": 25479219
+    }
+  },
+  "link": {
+    "counts": {
+      "ambiguous": 585,
+      "code_rela": 53335,
+      "data_rela": 28513,
+      "dyn_relocs": 19239,
+      "dynamic_relative": 19069,
+      "exec_bytes": 2888348,
+      "exec_sections": 5248,
+      "glob_dat": 167,
+      "got_slots": 1545,
+      "image": 5416952,
+      "input_code": 2848398,
+      "inputs": 172,
+      "layout": 2418684,
+      "metadata": 1000328,
+      "nop_bytes": 39886,
+      "nops": 4822,
+      "objects": 109,
+      "pieces": 25357,
+      "plt": 64,
+      "plt_slots": 3,
+      "relaxed_mov": 1616,
+      "reloc_1": 17691,
+      "reloc_19": 55,
+      "reloc_2": 26880,
+      "reloc_20": 15,
+      "reloc_21": 28,
+      "reloc_22": 2,
+      "reloc_4": 10995,
+      "reloc_41": 3,
+      "reloc_42": 5,
+      "reloc_9": 26174,
+      "relocs": 81848,
+      "tls": 216
+    },
+    "image_sha256": "4cb8ba6c87a7a55a1a5bac82484a1602cf0a6071612ddf3f06621a7381551c71",
+    "layout_sha256": "6be09aa5470e02b396bc21190f02b5d12632839944267457a5311b572bdf7737",
+    "metadata": [
+      [
+        0,
+        7552
+      ],
+      [
+        469288,
+        1752
+      ],
+      [
+        471043,
+        13
+      ],
+      [
+        3359401,
+        3415
+      ],
+      [
+        3999216,
+        311536
+      ],
+      [
+        4390076,
+        364
+      ],
+      [
+        4726120,
+        544
+      ],
+      [
+        4741800,
+        675152
+      ]
+    ],
+    "rebuilt": {
+      ".data": 2728,
+      ".data.rel.ro": 335624,
+      ".fini": 3,
+      ".fini_array": 8,
+      ".gcc_except_table": 79324,
+      ".got": 12408,
+      ".init": 3,
+      ".init_array": 16,
+      ".plt": 64,
+      ".rela.dyn": 461664,
+      ".rela.plt": 72,
+      ".rodata": 636400,
+      ".tdata": 32,
+      ".text": 2888278
+    }
+  },
+  "objects": {
+    "amounts": {
+      "assembly_bytes": 535081146,
+      "disassembly_rows": 1309683,
+      "listing_bytes": 57026857,
+      "lock": 1091,
+      "object_bytes": 235413808,
+      "padded_tls": 864,
+      "relocations": 169311,
+      "symbols": 69550
+    },
+    "boundaries": "GNU objdump -d -z -w -M intel, x86-64, all executable input sections",
+    "classes": {
+      "entry": 8,
+      "gcc": 297,
+      "meta": 163,
+      "rs": 461
+    },
+    "distinct": 929,
+    "executable_byte_escape_rows": 0,
+    "listing": {
+      "bytes": 5473547,
+      "directives": 14911,
+      "fixups": 101552,
+      "instructions": 1294772,
+      "sections": 13171
+    },
+    "old_profile": {
+      "failed": 390,
+      "pass": 539
+    },
+    "summary_sha256": "ad176bfe7731a7b2420b2c133f0126deab9d27ccae56ce2cd742dd25700fe1a6"
+  },
+  "proxies": {
+    "absent": [
+      "leanmake",
+      "leanpkg"
+    ],
+    "active": [
+      "lean",
+      "lake",
+      "leanchecker",
+      "leanc"
+    ],
+    "artifacts": {
+      "Direct.o": "6d11ebb19e4ff7baa9c8773598c64c3fe838a353f3bd9639e54efdb87e171898",
+      "Listing.txt": "b87787f34ccdb8343a791b2dbea933b60b70ebb47069d28be2e0dbe604952f51",
+      "Native.o": "6d11ebb19e4ff7baa9c8773598c64c3fe838a353f3bd9639e54efdb87e171898",
+      "Native.s": "24877a00f3f30a835ca1dab47a4324cba2786a9afb190b701cf76690d83d9043",
+      "Proofs.jsonl": "6c7f5bf064e205bcf0f48cd8d4af9aecf1eced6adb221bf882cffcdf4e65040c",
+      "Rebuilt.c": "5a8d7887ceaae7b8d71cc0095ce9ce2d50433ace9a526208cbbee8f471bb9791",
+      "Rebuilt.s": "ab969083164f14fa09d3b915fecb49107334bd6d2a6f09ca00fc0cb0f4309c25",
+      "Restored.o": "6d11ebb19e4ff7baa9c8773598c64c3fe838a353f3bd9639e54efdb87e171898"
+    },
+    "bad_arguments_exit": 2,
+    "compiler": "GCC 14.2.0",
+    "direct_C_and_delayed_IR_equal": true,
+    "lake": "Lake version 5.0.0-src (Lean version 4.39.0-nightly-2026-12-19)",
+    "lean": "Lean (version 4.39.0-nightly-2026-12-19, x86_64-unknown-linux-musl, commit d633083e56e123dccdbeb6ca4e392fa47ad54e5a, Release)",
+    "mathlib_cases": 264,
+    "mathlib_sha256": "91d5bd9311088c3e02a53c9facea2c304b8c237abd38fc3f5b1510ba668d9bc8",
+    "original_and_equivalent_proof_match": true,
+    "selection": [
+      "default",
+      "+asm439",
+      "elan run asm439"
+    ],
+    "type_mismatch_rejected": true,
+    "valid": true,
+    "via_elan_run": [
+      "lean",
+      "everything",
+      "leanir",
+      "leanexport"
+    ],
+    "wrong_replacement_rejected": true
+  },
+  "stage": 156,
+  "tools": {
+    "Linux": {
+      "lean-elan-view": "8d8743a8b885d3c66f895e73aa79aab9d386e45d7c46cc11964caa84a24f05bb",
+      "lean-elfar": "249326cdecbb62237cdfa25a077319eec29958b5b007d7dadd452e2326f2d486",
+      "lean-link-elan": "65ad28bac892d3f569898e1ceb989da0574b8ab4b9f37556a23d34244f7509a0"
+    },
+    "Windows": {
+      "lean-elan-view.exe": "4ee3a7aa63eae52cbd04309b90491073ca3fb216eeba71afc3623d3eb06e4844",
+      "lean-elfar.exe": "58ace51f94303ee6d7094582020207c0f157da9b12d8ee82425a6834d4be22ba",
+      "lean-link-elan.exe": "f0078a9c30b1af683083a3393e0a0bcc8580df7689efe0d5bc248d952945ef5c"
+    }
+  },
+  "upstream": {
+    "alpine": "3.23 main x86_64",
+    "apks": 58,
+    "cargo_lock": "71451435e876df6c742d7c92133b5df44e7344d1774ff7b45b009a2d19dff51a",
+    "commit": "227caca133724d5516bee25c2aeb3e609478f2d8",
+    "crate_archives": 268,
+    "dynamic": [
+      "libzstd.so.1",
+      "libcurl.so.4",
+      "libgcc_s.so.1",
+      "libc.musl-x86_64.so.1"
+    ],
+    "files": 68,
+    "gcc": "15.2.0",
+    "gnu_ld": "2.45.1",
+    "network": "offline build after preparation",
+    "profile": "release, no LTO, opt-level=2, 1 codegen unit, dynamic musl",
+    "project": "leanprover/elan",
+    "rustc": "1.91.1",
+    "target": "x86_64-alpine-linux-musl",
+    "tree": "cf9003cae82cb3e492a9addfdf82d6049e4e437c",
+    "version": "4.2.4"
+  }
+}

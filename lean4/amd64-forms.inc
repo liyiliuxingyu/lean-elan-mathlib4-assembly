@@ -376,6 +376,8 @@ enc_scalar ss,PF3,4
         enc_row \name,\r,\b,X,\code,XA_ZERO
     .elseif \mode==XA_BLEND
         enc_row \name,\r,\v,\b,\code,XA_BLEND,0,0,\r
+    .elseif \mode==XA_FMA4
+        enc_row \name,\r,\v,\r,\code,XA_FMA4,0,0,\b
     .else
         .error "unsupported extended x64 form"
     .endif
@@ -393,6 +395,11 @@ enc_scalar ss,PF3,4
 .purgem xa_row
 enc_row vzeroall,0,0,0,XAV+XAL+XA0+0x77
 enc_row vzeroupper,0,0,0,XAV+XA0+0x77
+.ifdef ELAN_TEXT
+enc_vec cmpltpd,P66+0xc2,16,LIT1
+enc_vec cmpnless,PF3+0xc2,4,38
+enc_vec cmpnlesd,PF2+0xc2,8,38
+.endif
 enc_vec cmplesd,PF2+0xc2,8,34
 enc_vec cmpltss,PF3+0xc2,4,LIT1
 enc_vec cmpneqss,PF3+0xc2,4,LIT4

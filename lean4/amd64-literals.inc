@@ -12,6 +12,9 @@
 2:
 .endm
 .Lx64_literals:
+    .ifdef ELAN_TEXT
+    x64_literal 2,0x9248,"xchg\trdx, rax"
+    .endif
     # Fixed implicit operands in the assembly tools. GNU as emits 66
     # before F2/F3 for these word forms. Match the entire byte sequence.
     x64_literal 1,0xc9,"leave"

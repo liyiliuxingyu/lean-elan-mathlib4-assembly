@@ -20,6 +20,9 @@
 .equ XA_MASK_STORE,11              # rm, vvvv, reg
 .equ XA_SHIFT,12                   # vvvv, rm, imm8, with /digit
 .equ XA_ZERO,13                    # reg, rm, implicit xmm0
+.ifdef ELAN_TEXT
+.equ XA_FMA4,15                    # reg, vvvv, register in imm8, rm
+.endif
 .equ XA_BLEND,14                   # reg, vvvv, rm, register in imm8
 .equ XA_K,25
 .equ XA_MM,26
@@ -33,6 +36,16 @@
 # xa name, opcode, order, reg width, direct rm width, memory width,
 #    vvvv width, immediate byte count, group selector
 # A zero rm or memory width disallows that kind of operand. XMM is 16.
+.ifdef ELAN_TEXT
+xa psrlw,   XA0+XA66+0xd1
+xa psllw,   XA0+XA66+0xf1
+xa comiss,  XA0+0x2f, XA_LOAD,16,16,4
+xa vpextrd, XAV+XA3A+XA66+0x16, XA_STORE,16,4,4,0,1
+xa vfmadd213sd,XAV+XA38+XA66+XAW+0xa9,XA_MID,16,16,8,16
+xa vfmadd213ss,XAV+XA38+XA66+0xa9,XA_MID,16,16,4,16
+xa vfmaddsd,XAV+XA3A+XA66+XAW+0x6b,XA_FMA4,16,16,0,16
+xa vfmaddss,XAV+XA3A+XA66+XAW+0x6a,XA_FMA4,16,16,0,16
+.endif
 xa addps,   XA0+0x58
 xa mulps,   XA0+0x59
 xa subps,   XA0+0x5c

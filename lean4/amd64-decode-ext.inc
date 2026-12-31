@@ -296,6 +296,21 @@ dx_table zmm,zmm0,zmm1,zmm2,zmm3,zmm4,zmm5,zmm6,zmm7,zmm8,zmm9,zmm10,zmm11,zmm12
     je .Ldx_xmm_zero
     call .Ldx_v_field
     dx_put comma
+    .ifdef ELAN_TEXT
+    cmp r10d,XA_FMA4
+    jne 1f
+    movzx eax,byte ptr [r12]
+    inc r12
+    test al,15
+    jnz .Ldx_bad
+    shr eax,4
+    mov ecx,16
+    call .Ldx_register
+    dx_put comma
+    call .Ldx_rm_field
+    jmp .Ldx_done
+1:
+    .endif
     call .Ldx_rm_field
     cmp r10d,XA_BLEND
     jne .Ldx_imm_tail

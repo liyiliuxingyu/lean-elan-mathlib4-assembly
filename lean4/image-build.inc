@@ -341,7 +341,11 @@ lean_asm_image_build:
     mov rdi,rbx
     lea rdx,[rip+im_encoded]
     lea rcx,[rip+im_reference]
+    .ifdef ELAN_TEXT
+    call .Lxe_encode
+    .else
     call lean_asm_encode_x64
+    .endif
     test eax,eax
     jz .Lim_bad
     cmp dword ptr [rip+im_reference+8],0

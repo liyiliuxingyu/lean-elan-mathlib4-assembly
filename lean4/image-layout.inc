@@ -4,6 +4,9 @@
 # Executable spans are derived from the actual section headers on both paths.
 # This is a reader for the pinned compiler outputs, not a general linker.
 .intel_syntax noprefix
+.ifdef ELAN_TEXT
+.equ IM_MAX,67108864                 # Rust core lib.rmeta is over 56 MiB
+.else
 .ifdef SYMBOL_TEXT
 .equ IM_MAX,33554432
 .else
@@ -11,6 +14,7 @@
 .equ IM_MAX,33554432                 # includes the ICU data member
 .else
 .equ IM_MAX,16777216
+.endif
 .endif
 .endif
 .equ IM_NSEC,32767
@@ -574,7 +578,38 @@ im_used:    .skip IM_MAX
     cmp r14d,[rip+im_nsec]
     jb .Lim_elf_loop
     cmp qword ptr [rip+im_sym],0
+    .ifdef ELAN_TEXT
+    jne .Lim_validate_rels
+    # Empty libgcc compilation units can have no SHT_SYMTAB. Never
+    # carry symbol counts over from a previous object in a batch.
+    cmp dword ptr [rip+im_count],0
+    jne .Lim_bad
+    mov dword ptr [rip+im_nsym],0
+    mov dword ptr [rip+sy_local],0
+    mov rdi,[rip+im_table]
+    mov ecx,[rip+im_nsec]
+.Lim_inert:
+    mov eax,[rdi+4]
+    cmp eax,4                       # RELA
     je .Lim_bad
+    cmp eax,17                      # GROUP
+    je .Lim_bad
+    cmp dword ptr [rdi+40],0
+    jne .Lim_bad
+    cmp eax,1                       # PROGBITS
+    je 1f
+    cmp eax,8                       # NOBITS
+    jne 2f
+1:  test byte ptr [rdi+8],2
+    jz 2f
+    cmp qword ptr [rdi+32],0
+    jne .Lim_bad
+2:  add rdi,64
+    dec ecx
+    jnz .Lim_inert
+    .else
+    je .Lim_bad
+    .endif
     jmp .Lim_validate_rels
 .Lim_rows:
     cmp qword ptr [r13+56],24
@@ -754,6 +789,14 @@ im_sort elf,24
     cmp ecx,11                      # R_X86_64_32S
     je 2f
     cmp ecx,23                      # R_X86_64_TPOFF32
+    je 2f
+    .endif
+    .ifdef ELAN_TEXT
+    cmp ecx,9                       # R_X86_64_GOTPCREL
+    je 2f
+    cmp ecx,22                      # R_X86_64_GOTTPOFF
+    je 2f
+    cmp ecx,41                      # R_X86_64_GOTPCRELX
     je 2f
     .endif
     cmp ecx,42

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百五十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百五十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 156 阶段 · 在 Windows 和 Linux 从汇编重建上游 Elan
+
+[构建与复验](tools/ELAN-ELF.md) · [结果与摘要](tests/elanelf/results.json) · [Windows 构建程序](windows/build_elan_elf.py) · [Linux 最终链接器](linux/lean-link-elan.s)
+
+以 Rust 版 Elan 4.2.4 的 Linux x86-64 构建为基准。两平台都从 929 份字段汇编重建目标文件和 164 份归档，用项目的汇编链接器生成相同的 5,416,952 字节 ELF。覆盖 81,848 条输入重定位和 19,239 条动态重定位。核定布局包含选节、符号地址和部分非执行元数据。重新生成布局需要 GNU 参考链接。
+
+本地小包运行 `Win7-Test.cmd` 或 `sh Linux.sh`，完整包运行 `Full.cmd` 或 `sh Linux.sh`。每轮核对两平台的六个工具和五行 PASS。最后的 Linux 成品需要 musl 和匹配的动态库。借助离线 Elan 选择本地工具链后，直接编译 C、先产生 GNU 汇编、从目标文件再导出字段汇编三条路线得到相同的 ELF 目标文件。Windows 7 SP1 x64 保留静态检查与自测，尚待目标机验证。
 
 ## 第 155 阶段 · 用汇编检查共享子证明
 

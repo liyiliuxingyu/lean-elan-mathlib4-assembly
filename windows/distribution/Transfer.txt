@@ -1,0 +1,17 @@
+LeanAsm Windows x64 完整离线版  ·  第 143 阶段分卷
+
+用于单个文件大小受限的移动介质。三份 part 文件要放在一起，不能单独解压。
+合并目标须能容纳一个 4,898,552,996 字节的文件，完整解压和自测建议预留 45 GB。
+建议使用短路径，把合并后的文件放在 NTFS 或 exFAT 分区。
+
+1. 如果当前目录所在磁盘可存 5 GB 的单个文件，双击 Join.cmd。
+2. 如果需要换磁盘，在分卷目录打开命令提示符，指定已有的目标目录。例如
+   Join.cmd "D:\Lean"
+3. 在新建的 Joined-数字-数字 目录里查看 Verify.txt。只有脚本显示 PASS 才使用 ZIP。
+4. 将 ZIP 解压到可写的短路径，打开 LeanAsm\Start.html。完整本机自测请运行 Test-All.cmd。
+
+完整 ZIP 的 SHA-256 为
+1bf3449f51ef83a83e1b3cc3a8adfe8c20defb6f0863853c39b52dd0b18b6a1a
+
+这是现代 Windows x64 完整版。Windows 7 x64 使用另一个 140,780,385 字节的便携包，
+文件名为 LeanAsm-Win7-x64.zip。需在目标系统上运行 Win7-Test.cmd。

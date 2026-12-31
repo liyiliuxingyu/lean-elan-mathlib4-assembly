@@ -18,7 +18,7 @@ from rebuild_sdk import require, digest
 
 def check_catalog(catalog):
     table = records(catalog)
-    require(".zero 72" in table and "archives:" in table and "manifests:" in table,
+    require(".zero 80" in table and "archives:" in table and "manifests:" in table,
             "missing catalog guard")
     for field, value in (("sha256", "0" * 63), ("bytes", True), ("label", "x\n.byte 0"),
                          ("archive", "../test"), ("extra", 2)):
@@ -52,6 +52,19 @@ def fixture(root):
              "code/ignored.c.txt": b"not C",
              "code/sourceXlean": b"no dot",
              "code/q.olean": b"not a .lean source",
+             "模块/公开.OLean.SeRver": b"server",
+             "模块/证明.OLEAN.PRIVATE": b"proof",
+             "模块/bad.olean.private.txt": b"extra suffix",
+             "模块/bad.oleanXserver": b"missing dot",
+             "模块/bad.olean.privateX": b"wrong length",
+             "模块/badXolean": b"wrong punctuation",
+             "模块/.olean": b"no stem",
+             "库/Core.A": b"archive",
+             "库/二号.LiB": b"library",
+             "库/problem.lib.txt": b"not a library",
+             "库/otherXlib": b"missing dot",
+             "库/other.a.a.txt": b"invalid suffix",
+             "库/.a": b"no stem",
              "code/Member.cpp": b"not C",
              "z": b"short",
              "Bin/aXexe": b"no dot"}
@@ -65,7 +78,7 @@ def fixture(root):
     meta = dict(schema=1, packages=[dict(label="Test", archive="Test.zip",
                 sha256=digest(sample), bytes=len(sample), folder="LeanAsm", paired=True,
                 manifest="SHA256SUMS.txt", files=len(names), sources=2, programs=2, objects=2,
-                lean_files=2, c_files=2,
+                lean_files=2, c_files=2, module_files=3, libraries=2,
                 list_sha256=digest(body), list_bytes=len(body))])
     return body, names, sample, meta
 
@@ -87,8 +100,8 @@ def fixtures(work):
     manifest, data, example, catalog = fixture(root)
     exe = work / PROGRAM
     check_catalog(catalog)
-    for key in ("programs", "objects", "lean_files", "c_files"):
-        for count in (-1, 0, True, 15, 2**24, 2**31, "two"):
+    for key in ("programs", "objects", "lean_files", "c_files", "module_files", "libraries"):
+        for count in (-1, 0, True, len(data), 2**24, 2**31, "two"):
             bad = deepcopy(catalog)
             bad["packages"][0][key] = count
             try:
@@ -114,7 +127,7 @@ def fixtures(work):
     check("--bad", root, code=2)
     check("--objects", archive, code=2)
     check("--objects", standalone, code=1, marker=b"no object selection")
-    for opt in ("--lean", "--c"):
+    for opt in ("--lean", "--c", "--modules", "--libraries"):
         check(opt, archive, code=2)
         check(opt, standalone, code=1, marker=b"selection")
     check("--sources", archive, code=2)
@@ -133,10 +146,35 @@ def fixtures(work):
     print("Checked archive identity, CLI and eleven hash lengths", flush=True)
     check(standalone, marker=b"listed files verified: 1")
     check("--sources", standalone, marker=b"assembly sources verified: 1")
-    check(root, marker=b"listed files verified: 22")
+    check(root, marker=f"listed files verified: {len(data)}".encode())
     check("--sources", root, marker=b"assembly sources verified: 2")
     check("--programs", root, marker=b"EXE and DLL files verified: 2")
     check("--objects", root, marker=b"object files verified: 2")
+    for opt, other, title, paths in (
+            ("--modules", "--libraries", "module", ["code/q.olean", "模块/公开.OLean.SeRver", "模块/证明.OLEAN.PRIVATE"]),
+            ("--libraries", "--modules", "library", ["库/Core.A", "库/二号.LiB"])):
+        check(opt, root, marker=f"{title} files verified: {len(paths)}\r\n".encode())
+        for name in paths:
+            path = root / name
+            saved = root / "saved"
+            path.rename(saved)
+            check(opt, root, code=1, marker=name.encode())
+            saved.rename(path)
+            path.write_bytes(b"changed")
+            check(opt, root, code=1, marker=name.encode())
+            check(other, root, marker=b"files verified")
+            check("--lean", root, marker=b"Lean files verified: 2")
+            check(root, code=1, marker=name.encode())
+            path.write_bytes(data[name])
+    for name in ("模块/bad.olean.private.txt", "模块/bad.oleanXserver", "模块/bad.olean.privateX",
+                 "模块/badXolean", "模块/.olean", "库/problem.lib.txt", "库/otherXlib", "库/other.a.a.txt", "库/.a"):
+        path = root / name
+        path.write_bytes(b"changed")
+        check("--modules", root, marker=b"module files verified: 3")
+        check("--libraries", root, marker=b"library files verified: 2")
+        check(root, code=1, marker=name.encode())
+        path.write_bytes(data[name])
+    print("PASS - compiled module and library modes, private and server suffixes, missing and altered files")
     for opt, other, label, paths in (("--lean", "--c", b"Lean", ["code/普通.LeAn", "code/two.lean"]),
                                      ("--c", "--lean", b"C", ["code/一.C", "code/two.c"])):
         check(opt, root, marker=label+b" files verified: 2")
@@ -199,7 +237,7 @@ def fixtures(work):
     check(root, code=1, marker=b"Extra.txt")
     check("--sources", root, marker=b"assembly sources verified: 2")
     extra.write_bytes(b"")
-    check(root, marker=b"listed files verified: 22")
+    check(root, marker=f"listed files verified: {len(data)}".encode())
     index = root / "SHA256SUMS.txt"
     index.write_bytes(manifest[:66] + b"../" + manifest[69:])
     check(root, code=1, marker=b"unrecognized manifest")
@@ -244,7 +282,8 @@ def release(exe, inputs, work):
                         marker=f'object files verified: {item["objects"]}\r\n'.encode())
             else:
                 command(exe, work, "--objects", path, code=1, marker=b"no object selection")
-            for key, opt, title in (("lean_files", "--lean", "Lean"), ("c_files", "--c", "C")):
+            for key, opt, title in (("lean_files", "--lean", "Lean"), ("c_files", "--c", "C"),
+                                    ("module_files", "--modules", "module"), ("libraries", "--libraries", "library")):
                 if key in item:
                     command(exe, work, opt, path, marker=f"{title} files verified: {item[key]}\r\n".encode())
                 else:

@@ -1,29 +1,37 @@
 LeanAsm · Windows 文件校验器
-第 137 阶段  |  x64  |  只读
+第 143 阶段  |  x64  |  只读
 
 把一个可信来源的发布 ZIP 或解压目录拖到 VerifyAssembly.exe 上。也可在命令提示符中执行以下命令。路径应指向清单所在目录，若位置不同请替换。
 
-  VerifyAssembly.exe --batch "D:\Full-137\LeanAsm"
-  VerifyAssembly.exe --batch --programs "D:\Win7-137\LeanAsm"
-  VerifyAssembly.exe --batch --objects "D:\Win7-137\LeanAsm"
-  VerifyAssembly.exe --batch --sources "D:\Full-137\LeanAsm"
-  VerifyAssembly.exe --batch --lean "D:\Win7-137\LeanAsm"
-  VerifyAssembly.exe --batch --c "D:\Full-137\LeanAsm"
+  VerifyAssembly.exe --batch "D:\Full-143\LeanAsm"
+  VerifyAssembly.exe --batch --programs "D:\Win7-143\LeanAsm"
+  VerifyAssembly.exe --batch --objects "D:\Win7-143\LeanAsm"
+  VerifyAssembly.exe --batch --sources "D:\Full-143\LeanAsm"
+  VerifyAssembly.exe --batch --lean "D:\Win7-143\LeanAsm"
+  VerifyAssembly.exe --batch --c "D:\Full-143\LeanAsm"
+  VerifyAssembly.exe --batch --modules "D:\Full-143\LeanAsm"
+  VerifyAssembly.exe --batch --libraries "D:\Full-143\LeanAsm"
   VerifyAssembly.exe --batch LeanAsm-Windows-Complete-x64.zip
 
 默认检查程序内置的清单以及其中的每一份文件。--programs 只检查清单列出的 EXE 和 DLL，--objects 只查 .o 和 .obj，--sources 只查汇编文件。
---lean 只查 .lean，--c 只查 .c。两种新模式忽略扩展名大小写，不会把 .olean、.cpp 或 .c.txt 算入。额外文件（例如自测生成的工作目录）不参与检查。输入文件不会运行或修改。校验器本身应来自可信来源。
+--lean 只查 .lean，--c 只查 .c。这两种模式忽略扩展名大小写，不会把 .olean、.cpp 或 .c.txt 算入。额外文件（例如自测生成的工作目录）不参与检查。输入文件不会运行或修改。校验器本身应来自可信来源。
 
-第 137 阶段完整版有 90,447 份清单记录，其中 13,968 份汇编、98 份目标文件、165 个 EXE 和 DLL。
-便携版有 2,250 份清单记录，其中 806 份汇编、87 份目标文件、134 个 EXE 和 DLL。两版的顶层清单都单独核对。
-两者分别包含 242 和 219 份 .lean，124 和 120 份 .c。这是文件数，包含多个目录的相同样本。
+--modules 只读取 .olean、.olean.private 和 .olean.server。--libraries 核对 .a 与 .lib。
+两项都匹配完整后缀，忽略 ASCII 字母大小写。模块文件数与 Lean 模块数含义不同，
+同一个 Lean 模块可以有三份记录。这里核对文件内容，证明复核需运行项目的内核检查。
+便携版有 260 份模块记录和 1 个库，完整版有 36,619 份模块记录和 38 个库。
+未登记选中类型的目录会返回 1。参数错误返回 2，通过返回 0。
+
+第 143 阶段完整版有 91,268 份清单记录，其中 14,219 份汇编、118 份目标文件、191 个 EXE 和 DLL。
+便携版有 3,070 份清单记录，其中 1,057 份汇编、107 份目标文件、160 个 EXE 和 DLL。两版的顶层清单都单独核对。
+两者分别包含 254 和 231 份 .lean，133 和 129 份 .c。这是文件数，包含多个目录的相同样本。
 还可单独检查 LeanAsm-216 里的 96 份 Lean 文件、97 份 C（含对照程序）、430 份汇编和 11 个程序。
 也可单独检查 LeanAsm-Pairs 和 LeanAsm-Signs 子目录，--objects 分别核对 16 和 4 份目标文件。
 不含目标文件或未登记目标数量的目录会拒绝 --objects。用默认模式可以检查全部登记文件。
 第 119 和 123 阶段的两套包及第 120 至 122 阶段的三个练习仍支持 --programs 和 --sources。其他记录见 verify-packages.json。
 
-重新组装校验器时，请指定可信的第 137 阶段 Windows 便携版或完整版目录，其中已有三个汇编工具。
+重新组装校验器时，请指定可信的第 143 阶段 Windows 便携版或完整版目录，其中已有三个汇编工具。
 
-  Rebuild.cmd "D:\Win7-137\LeanAsm"
+  Rebuild.cmd "D:\Win7-143\LeanAsm"
 
-脚本会先运行随包校验器，再调用三个工具从 verify.s 和 hash.s 重建校验器。验证两个目标文件、完整程序、程序检查报告、目标文件、汇编、Lean 和 C 检查报告。每次产生新的 Check- 工作目录。程序的清单记录编入机器码，无需联网。文件完整性检查与系统兼容性检查各自独立。Windows 7 x64 仍需在目标系统自测。
+脚本会先运行随包校验器，再调用三个工具从 verify.s 和 hash.s 重建校验器。验证两个目标文件、完整程序、程序检查报告、目标文件、汇编、Lean、C、编译后模块和库的检查报告。每次产生新的 Check- 工作目录。程序的清单记录编入机器码，无需联网。文件完整性检查与系统兼容性检查各自独立。Windows 7 x64 仍需在目标系统自测。

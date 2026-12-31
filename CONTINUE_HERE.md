@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百四十二阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百四十三阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 143 阶段的复验
+
+1. 先看[Windows 离线包说明](windows/DISTRIBUTION.md)和[独立校验器](windows/VERIFY.md)。核对两份顶层清单与 ZIP，便携包运行 `Win7-Test.cmd --batch`，完整版运行 `Test-All.cmd --batch`。完整版包含便携测试，合计 50 组。Windows 7 x64 仍待目标机验证。
+2. 复验 `Bool-Test.cmd` 和 `Bool-Compile.cmd`。两种平台的调用程序都要从实际恢复的指令重建，Windows 返回掩码 150，Linux 在 Windows 本机做哈希对照。保留内核历史样例与第 138 阶段桌面程序的区别。可用独立校验器单独核对编译后模块和库。
+3. 后续可把 7 个 Linux 上游动态程序纳入汇编链接。继续用独立的 LLVM 输出与 Linux 上的实际运行结果验证，说明固定布局所需的元数据以及仍依赖外部工具的步骤。
 
 ## 第 142 阶段的复验
 

@@ -143,25 +143,52 @@ ADDITIONS_137 = {
 }
 
 
+INDEX_143_PORTABLE = "0e2180acf47c460df3c8399539002b327cccc5ea42f0fd6b716f1362346af1a9"
+INDEX_143_FULL = "d05b192154672048ebe45080bdec6347cde821281f41b417460ce74b60c902a1"
+INDEX_143 = {INDEX_143_PORTABLE, INDEX_143_FULL}
+BOOT_INDEX_143 = "0cee085ae9ff073f4aca307b2502c4058608663cb98df2304de944d052ee75f8"
+UPDATES_143 = {
+    "LeanAsm-Windows-x64/": (294, "40ae1901c73b9c1c70b57fdc2ec60bab58d879bb1a283f81d7913eeb49daa2d7"),
+    "LeanAsm-Assembly-Build/": (175, "19831bdc806d914ca242ee696db4e343fa20f3c883532b6a26dfc285cd92dfc2"),
+    "LeanAsm-Propext/": (154, "822bd29e80cd22ea8eb89a0611868e2797b04367ffac9595efbde5020b689c55"),
+    "LeanAsm-Axioms/": (216, "def5f52c038af3a541fa0a2d0b1c368a7e3a3b6b3bd6fbe71378458ef917a356"),
+    "LeanAsm-Edges/": (97, "c865b8f3d5b10da884d80c59fc2362547eba62ccba815002e332308fb95f027f"),
+    "LeanAsm-ELF-Build/": (214, "570d5ae080155803bad39e4c0ac857af5106d16891329e3ee75bef19179b1b13"),
+    "LeanAsm-Fixed/": (86, "b2204bf28737600695defd27422a4cc9db4b7a72aad2e64fc6e38ad219d90cd5"),
+    "LeanAsm-Xor3/": (44, "d0e8795c76325fb79de16595a432070da6a47b94e0c2fa5032591a8a598121a5"),
+    "Bool/": (8, "dad1c3aeb50666df1b2119a859540a08daab6aee021b8a073047337d05f529dc"),
+}
+PORTABLE_TEST_143 = "1dc8de0e7fe54825fb642842d08a1d6e05bf9fddb3dde4eef1df3fc1211cfd6f"
+COMPILER_TEST_143 = "f6ad3bb244489284f22a0a54ff5b58ad26f6d319db02e6950c220cf5be6b9020"
+
+
 def c_inventory(files, required=False):
     """Recognize each fixed landing page and avoid silently falling back to three examples."""
     extra = any(k.startswith(("LeanAsm-Pairs/", "LeanAsm-Signs/")) for k in files)
     modern = extra or "CONGRUENCE.tsv" in files
     index = files.get("Start.html")
     added = any(k.startswith(tuple(ADDITIONS_137)) for k in files)
-    require(not added or index in INDEX_137, "Stage 137 components require their own index")
+    current = index in INDEX_143
+    recent = current or index in INDEX_137
+    new_dirs = tuple(UPDATES_143.keys() - COMPANIONS.keys())
+    if "Bool-Test.cmd" in files or "Bool-Compile.cmd" in files or any(k.startswith(new_dirs) for k in files):
+        require(current, "Stage 143 components require their own index")
+    if current:
+        require(files.get("Bool-Test.cmd") == PORTABLE_TEST_143, "changed portable Bool test")
+    require(not added or recent, "missing or incorrect distribution index")
     if not required and not modern and index is None and not any(k.startswith(tuple(C_KITS)) for k in files):
         return
-    if modern or index in INDEX_128 or index in INDEX_137:
-        require((index in INDEX_128 or index in INDEX_137) and files.get("CONGRUENCE.tsv") ==
+    if modern or index in INDEX_128 or recent:
+        require((index in INDEX_128 or recent) and files.get("CONGRUENCE.tsv") ==
                 "b6df409a1006be20f5f1f0dfded69db7931ae17b8859018a4fa004fae6a4e421", "missing or changed distribution index")
-        for prefix, (size, pin) in COMPANIONS.items():
+        companions = {**COMPANIONS, **UPDATES_143} if current else COMPANIONS
+        for prefix, (size, pin) in companions.items():
             subset = {k[len(prefix):]: h for k, h in files.items() if k.startswith(prefix)}
             text = "".join(f"{v}  {k}\n" for k, v in sorted(subset.items())).encode()
             require(len(subset) == size and hashlib.sha256(text).hexdigest() == pin,
                     "mismatched Windows component " + prefix)
         kits = {**C_KITS, **EXTENDED_KITS}
-        if index in INDEX_137:
+        if recent:
             kits.update(ADDITIONS_137)
     else:
         require(index in INDEX_123, "missing or changed Stage 123 index")
@@ -177,12 +204,17 @@ def c_inventory(files, required=False):
 def bootstrap_inventory(files):
     """Keep the three-seed experiment intact, including the non-executable inputs."""
     local = {k[len(BOOTSTRAP):]: h for k, h in files.items() if k.startswith(BOOTSTRAP)}
+    index = files.get("Start.html")
+    if index in INDEX_143:
+        require(index == INDEX_143_FULL and files.get("Bool-Compile.cmd") == COMPILER_TEST_143 and local,
+                "missing test, bootstrap or incorrect full index")
     if not local:
         require("Test-Bootstrap.cmd" not in files, "bootstrap inputs missing")
         return
     expected = local.pop(LIST, None)
     body = "".join(f"{v}  {k}\n" for k, v in sorted(local.items())).encode()
-    require(hashlib.sha256(body).hexdigest() == expected == BOOT_INDEX,
+    pin = BOOT_INDEX_143 if index == INDEX_143_FULL else BOOT_INDEX
+    require(hashlib.sha256(body).hexdigest() == expected == pin,
             "unexpected bootstrap manifest")
     require(len(local) == 14094 and sum(k.endswith(".s") for k in local) == 13153 and
             {k for k in local if k.lower().endswith(".exe")} ==

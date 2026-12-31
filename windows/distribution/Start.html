@@ -41,14 +41,14 @@ footer{margin-top:20px;color:var(--dim)}
 @media(max-width:650px){main{width:92%}.hero,.cards,.run{grid-template-columns:1fr}.hero,.card,section{padding:16px}.hero{gap:18px}.bits{font-size:14px;gap:0 5px}.bits span:nth-child(3n+2){font-size:16px}header{font-size:12px;gap:8px}.hero a{width:100%;text-align:center}.run{gap:18px}summary{font-size:15px}}
 </style></head>
 <body><main>
-<header><strong>LeanAsm</strong><span>Windows x64 &nbsp; / &nbsp; <span class="full">完整离线版</span><span class="portable">汇编便携版</span> &nbsp; / &nbsp; 137</span></header>
+<header><strong>LeanAsm</strong><span>Windows x64 &nbsp; / &nbsp; <span class="full">完整离线版</span><span class="portable">汇编便携版</span> &nbsp; / &nbsp; 143</span></header>
 <section class="hero">
-<div><h1>让一个函数跑起来</h1><p>给三元异或输入 1、0、1。看同一份 C 在 Windows 与 Linux 上怎样传参、跳转并返回 0。也可以从 212 个可计算函数中选择另一个，换一组整数试算。</p>
-<a href="LeanAsm-216/Index.html#100">单步查看两端的汇编 →</a></div>
+<div><h1>从 Lean 到 36 字节</h1><p>给 Mathlib 的 Bool.xor3 输入 1、0、1。沿着 Lean 源码、生成的 C 和目标文件，找到这 16 条指令。换一组输入，看两端的寄存器怎样变化。</p>
+<a href="LeanAsm-Xor3/Index.html">单步运行三元异或 →</a></div>
 <div class="bits" aria-label="三元异或输入一、零、一，Windows 和 Linux 都返回零">
 <span>输入</span><span>1 0 1</span><span>3</span>
-<span>Win64</span><span>70 步</span><span>0</span>
-<span>Linux</span><span>58 步</span><span>0</span>
+<span>Win64</span><span>36 B</span><span>0</span>
+<span>Linux</span><span>36 B</span><span>0</span>
 </div>
 </section>
 <h2>沿着程序看源码和指令</h2>
@@ -56,6 +56,18 @@ footer{margin-top:20px;color:var(--dim)}
 <article class="card"><span class="num">01 / 目标文件</span><h3>一条指令占几个字节</h3><p>在 7 个模块、624 对公开标签中搜索。对照 C、编译器汇编、目标文件字节和恢复的汇编。</p><a href="LeanAsm-Functions/Index.html">查找函数和机器码 →</a></article>
 <article class="card"><span class="num">02 / 字符</span><h3>检查 Mathlib 字符表</h3><p>输入一段文本，查看每个字符的码点和分类。附带的汇编工具可读取本地 UTF-8 文件。</p><a href="LeanAsm-MathChars/Inspect.html">检查字符 →</a></article>
 <article class="card"><span class="num">03 / 命令行</span><h3>一次执行一批函数</h3><p>用编号或原 C 导出名运行 212 个函数。另有 1 项依赖文件系统，3 项没有合法输入。</p><a href="LeanAsm-216/README.txt">查看命令和边界 →</a></article>
+</div>
+<h2>同一个函数，两条汇编路线</h2>
+<div class="cards">
+<article class="card"><span class="num">01 / 编译与恢复</span><h3>从目标文件取出 16 条指令</h3><p>Clang 可以直接输出 .s。项目的汇编工具还能从 .o 还原出带有节表和重定位信息的 .s。两份文本不同，在同一平台重新组装的整个 .o 逐字节一致。</p><a href="LeanAsm-Xor3/Windows/Compiler.s">编译器输出</a> · <a href="LeanAsm-Xor3/Windows/Recovered.s">从 .o 恢复</a></article>
+<article class="card"><span class="num">02 / 手写编译器</span><h3>比较相同输入的两次计算</h3><p>手写的汇编编译器直接读取生成的 C。打开编号 100，再输入 1、0、1。指令数和立即数的位置可以不同，返回值同为 0。</p><a href="LeanAsm-216/Index.html#100">在 212 个函数中切换 →</a></article>
+<article class="card"><span class="num">03 / 链接</span><h3>把模块装入静态库</h3><p>在 Windows 上重建两种格式的库和索引，也能生成可在 x86-64 Linux 上运行的静态程序。附有两套对照样例。</p><a href="LeanAsm-Fixed/README.txt">静态库</a> · <a href="LeanAsm-ELF-Build/README.txt">Linux 程序</a></article>
+</div>
+<h2>一条定理用了哪些前提</h2>
+<div class="cards">
+<article class="card"><span class="num">01 / 证明</span><h3>改变证明，机器码会变吗</h3><p>对照两种证明的私有记录、原始 C 和机器码。区分严格通过和需要命题外延公理的情况。</p><a href="LeanAsm-Propext/Index.html">比较证明 →</a></article>
+<article class="card"><span class="num">02 / 公理</span><h3>追到一条公理</h3><p>沿声明的引用关系查看最短路径。路径说明用了哪个前提，证明是否成立还需要内核检查。</p><a href="LeanAsm-Axioms/Index.html">查看依赖路径 →</a></article>
+<article class="card"><span class="num">03 / 模块</span><h3>查看声明直接引用的名称</h3><p>从 Lean 的 .olean 记录中读取类型与证明体。可按声明定位关系，完整离线版还能从 12,120 个模块重新生成依赖图。</p><a href="LeanAsm-Edges/Index.html">查找直接引用 →</a></article>
 </div>
 <h2>更多例子</h2>
 <div class="cards">
@@ -73,9 +85,14 @@ footer{margin-top:20px;color:var(--dim)}
 <code>LeanAsm-216\Windows\Lean216.exe 100 1 0 1</code>
 <p>返回 0。把中间的 0 改成 1，再运行一次，应返回 1。查找其他布尔函数可把参数换成 --list Bool。</p>
 </div>
-<div class="portable"><h3>便携自测 · 23 组</h3><p>在文件夹中双击</p><code>Win7-Test.cmd</code><p>每次建立独立的 Check- 目录。保留 Report.txt。Windows 7 x64 仅作静态兼容检查，需在目标机上运行本自测。</p></div>
-<div class="full"><h3>完整自测 · 42 组</h3><p>在文件夹中双击</p><code>Test-All.cmd</code><p>先运行 23 组便携自测，再验证本地 Lean、Lake、Elan，从 96 份 Lean 源码重建合并程序，核对变号定理和两端的目标文件。详见 Full- 和 Check- 目录中的 Report.txt。</p></div>
+<div class="portable"><h3>便携自测 · 29 组</h3><p>在文件夹中双击</p><code>Win7-Test.cmd</code><p>每次建立独立的 Check- 目录。保留 Report.txt。Windows 7 x64 仅作静态兼容检查，需在目标机上运行本自测。</p></div>
+<div class="full"><h3>完整自测 · 50 组</h3><p>在文件夹中双击</p><code>Test-All.cmd</code><p>先运行 29 组便携自测，再验证 Lean、Lake、Elan，重建全库依赖图，重编译两端的目标文件。详见 Full- 和 Check- 目录中的 Report.txt。</p></div>
 </section>
+<details>
+<summary>从两个平台的目标文件重新提取并运行三元异或</summary>
+<p>在解压目录双击 Bool-Test.cmd。脚本先重组两个完整模块，再将每个函数的 16 条指令放入本平台的调用程序。Windows 运行 8 种输入，低位到高位的答案应为 0、1、1、0、1、0、0、1。十进制返回值为 150。Linux 程序会在本机生成并比对哈希。</p>
+<p class="full">双击 Bool-Compile.cmd，从附带的 Lean 源码重建 C，再比较直接编译、由编译器汇编组装和从目标文件恢复的结果。</p>
+</details>
 <details>
 <summary>把一个实际的 C 函数变成 .s、.o 和 .exe</summary>
 <p>从一个新的输出目录开始。在 LeanAsm 根目录的命令提示符中运行以下命令。已存在 MyTest 时请换用新目录名。输入取自配套的 Lean 4.39 生成文件。</p>

@@ -19,7 +19,7 @@ VerifyAssembly.exe --batch --programs "%kit%" >"%work%\Programs.txt" || goto don
 type "%work%\Programs.txt"
 VerifyAssembly.exe --batch --objects "%kit%" >"%work%\Objects-Input.txt" || goto done
 type "%work%\Objects-Input.txt"
-for %%M in (lean c sources) do (
+for %%M in (lean c sources modules libraries) do (
   VerifyAssembly.exe --batch --%%M "%kit%" >"%work%\%%M-Input.txt" || goto done
   type "%work%\%%M-Input.txt"
 )
@@ -36,13 +36,13 @@ if not defined pin goto done
 fc.exe /b "%work%\VerifyAssembly.exe" VerifyAssembly.exe >nul || goto done
 "%work%\VerifyAssembly.exe" --batch --programs "%kit%" >"%work%\Again.txt" || goto done
 "%work%\VerifyAssembly.exe" --batch --objects "%kit%" >"%work%\Objects-Output.txt" || goto done
-for %%M in (lean c sources) do (
+for %%M in (lean c sources modules libraries) do (
   "%work%\VerifyAssembly.exe" --batch --%%M "%kit%" >"%work%\%%M-Output.txt" || goto done
   fc.exe /b "%work%\%%M-Input.txt" "%work%\%%M-Output.txt" >nul || goto done
 )
 fc.exe /b "%work%\Objects-Input.txt" "%work%\Objects-Output.txt" >nul || goto done
 fc.exe /b "%work%\Programs.txt" "%work%\Again.txt" >nul || goto done
-echo PASS - two COFF objects, identical verifier and matching program, object, assembly, Lean and C reports.>"%work%\Report.txt"
+echo PASS - two COFF objects, identical verifier and matching program, object, assembly, Lean, C, module and library reports.>"%work%\Report.txt"
 type "%work%\Report.txt"
 set "rc=0"
 :done

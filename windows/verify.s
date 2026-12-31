@@ -16,6 +16,8 @@ usage:
     .ascii "  VerifyAssembly.exe [--batch] --objects KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --lean KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --c KIT-DIRECTORY\r\n"
+    .ascii "  VerifyAssembly.exe [--batch] --modules KIT-DIRECTORY\r\n"
+    .ascii "  VerifyAssembly.exe [--batch] --libraries KIT-DIRECTORY\r\n"
     .ascii "  VerifyAssembly.exe [--batch] --sum FILE\r\n"
     .ascii "A directory must contain a supported release manifest.\r\n"
     .asciz "Extra files are ignored. Nothing is run, extracted or changed.\r\n"
@@ -25,6 +27,23 @@ opt_programs: .asciz "--programs"
 opt_objects:  .asciz "--objects"
 opt_lean:     .asciz "--lean"
 opt_c:        .asciz "--c"
+opt_modules:  .asciz "--modules"
+opt_libs:     .asciz "--libraries"
+# Length-prefixed suffixes for the two new filters.
+module_ext:
+    .byte 6
+    .ascii ".olean"
+    .byte 13
+    .ascii ".olean.server"
+    .byte 14
+    .ascii ".olean.private"
+    .byte 0
+library_ext:
+    .byte 2
+    .ascii ".a"
+    .byte 4
+    .ascii ".lib"
+    .byte 0
 opt_sum:      .asciz "--sum"
 opt_help:     .asciz "--help"
 manifest_txt: .asciz "SHA256SUMS.txt"
@@ -42,6 +61,10 @@ ok_programs:  .asciz "PASS - EXE and DLL files verified: "
 ok_objects:   .asciz "PASS - object files verified: "
 ok_lean:      .asciz "PASS - Lean files verified: "
 ok_c:         .asciz "PASS - C files verified: "
+ok_modules:   .asciz "PASS - module files verified: "
+ok_libs:      .asciz "PASS - library files verified: "
+no_modules:   .asciz "FAIL - no module selection in this catalog entry.\r\n"
+no_libs:      .asciz "FAIL - no library selection in this catalog entry.\r\n"
 no_lean:      .asciz "FAIL - no Lean selection in this catalog entry.\r\n"
 no_c:         .asciz "FAIL - no C selection in this catalog entry.\r\n"
 no_objects:   .asciz "FAIL - no object selection in this catalog entry.\r\n"
@@ -116,7 +139,7 @@ win_start:
     dec ebx
     jle .Lusage
 .Lmode:
-    xor r15d,r15d                        # 0 full, 1 sources, 2 sum, 3 PE, 5 objects, 7 Lean, 9 C
+    xor r15d,r15d                        # 0 full, 1 sources, 2 sum, 3 PE, 5 objects, 7 Lean, 9 C, 11 modules, 13 libraries
     cmp ebx,1
     jne .Loptions
     mov rcx,[r12]
@@ -153,6 +176,16 @@ win_start:
     lea rdx,[rip+opt_c]
     call .Lequal
     mov r15d,9
+    je 1f
+    mov rcx,[r12]
+    lea rdx,[rip+opt_modules]
+    call .Lequal
+    mov r15d,11
+    je 1f
+    mov rcx,[r12]
+    lea rdx,[rip+opt_libs]
+    call .Lequal
+    mov r15d,13
     je 1f
     mov rcx,[r12]
     lea rdx,[rip+opt_sum]
@@ -261,7 +294,17 @@ win_start:
     mov eax,[rip+listing]
     cmp al,[r14+28]
     jne .Llist_error
-    cmp r15d,7
+    cmp r15d,11
+    jne 6f
+    cmp dword ptr [r14+72],0
+    je .Lno_modules
+    jmp 1f
+6:  cmp r15d,13
+    jne 7f
+    cmp dword ptr [r14+76],0
+    je .Lno_libs
+    jmp 1f
+7:  cmp r15d,7
     jne 4f
     cmp dword ptr [r14+64],0
     je .Lno_lean
@@ -360,6 +403,10 @@ win_start:
     je .Lconvert
     jmp .Lcontinue
 .Lother:
+    cmp r15d,11
+    je .Lmodule_file
+    cmp r15d,13
+    je .Llibrary_file
     cmp r15d,7
     je .Llean_file
     cmp r15d,9
@@ -381,6 +428,39 @@ win_start:
     cmp eax,0x6c6c642e                    # .dll
     je .Lconvert
     jmp .Lcontinue
+.Llibrary_file:
+    lea rsi,[rip+library_ext]
+    jmp .Lsuffix
+.Lmodule_file:
+    lea rsi,[rip+module_ext]
+.Lsuffix:
+    # Compare a complete suffix before the LF. Fold ASCII letters only.
+    # A file must have at least one basename character before its extension.
+    movzx ecx,byte ptr [rsi]
+    inc rsi
+    test ecx,ecx
+    jz .Lcontinue
+    cmp dword ptr [rip+line_size],ecx
+    jbe .Lskip_suffix
+    lea rdi,[rbp-1]
+    sub rdi,rcx
+    cmp byte ptr [rdi-1],'/'
+    je .Lskip_suffix
+.Lsuffix_char:
+    mov al,[rdi]
+    cmp byte ptr [rsi],'.'
+    je 1f
+    or al,32
+1:  cmp al,[rsi]
+    jne .Lskip_suffix
+    inc rdi
+    inc rsi
+    dec ecx
+    jnz .Lsuffix_char
+    jmp .Lconvert
+.Lskip_suffix:
+    add rsi,rcx
+    jmp .Lsuffix
 .Llean_file:
     # RBP points past LF. Check the line length and a literal period.
     cmp dword ptr [rip+line_size],6
@@ -454,7 +534,23 @@ win_start:
     call .Lcount
     jmp .Lsuccess
 .Lend_sources:
-    cmp r15d,7
+    cmp r15d,11
+    jne 5f
+    mov ecx,[r14+72]
+    cmp ecx,[rip+count]
+    jne .Llist_error
+    say ok_modules
+    call .Lcount
+    jmp .Lsuccess
+5:  cmp r15d,13
+    jne 6f
+    mov ecx,[r14+76]
+    cmp ecx,[rip+count]
+    jne .Llist_error
+    say ok_libs
+    call .Lcount
+    jmp .Lsuccess
+6:  cmp r15d,7
     jne 3f
     mov ecx,[r14+64]
     cmp ecx,[rip+count]
@@ -647,7 +743,7 @@ win_start:
     mov ecx,4
     repe cmpsq
     je 4f
-2:  add r14,72
+2:  add r14,80
     jmp 1b
 3:  xor r14d,r14d
 4:  ret
@@ -712,6 +808,12 @@ win_start:
     jmp .Lfinish
 .Linput_error:
     say wrong_input
+    jmp .Lfail
+.Lno_modules:
+    say no_modules
+    jmp .Lfail
+.Lno_libs:
+    say no_libs
     jmp .Lfail
 .Lno_lean:
     say no_lean

@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 BASE = ("Stage112/LeanAsm-Win7-x64.zip", "bc7480536ae6965048985e611a534477d302a4d94d8d878f47a93ed63218ed9e")
 COMPLETE = ("Stage112/LeanAsm-Windows-Complete-x64.zip", "92359120cfa03bf91321f5de5678bc6bdcce691e134d0b6e0d9e21e81b70145b")
 NAT = ("Stage114/Nat-Routes.zip", "171b3d1ae8766221dc6b58731874d1467a6be9cea0619e3459098882f748e565")
-BOOT = ("Stage118/LeanAsm-Bootstrap.zip", "2d8b5dbbee7f0ad1dc933b99324cf8819269f11d8bd04f6c769931c0f64d9b35")
+BOOT = ("Stage142/LeanAsm-Fixed-Build.zip", "9614f8cea4beb5e832008c36c40718285cf19e80d0b6c3f26e9692b5873ccc6b")
 KITS = {
     "LeanAsm-Cast": (129, "57e353a6f294f126b38bf50bd3794f8bd3fcf902d71f0c54e70eb338a8a6b917"),
     "LeanAsm-Ctz": (130, "5dc11adc7e0f34d4cd8237ee29b263b6f1b126184fcdcb2de4b4cdc489c2f24b"),
@@ -35,11 +35,17 @@ KITS = {
     "LeanAsm-From-C": (120, "8e52e31d76370e5c22923ea4cccb3c7417a57e4bf5f054beda52da897ad33dbc"),
     "LeanAsm-Mathlib-C": (121, "d3fa24b4a498d6fe335aa77b88861f551501d788693431e4b0b7b4e99770f9ff"),
     "LeanAsm-Add8": (122, "fa9a1afdd6507abf9044e4f04f79447683cc27455a919beddf9b986be3830489"),
-    "LeanAsm-Windows-x64": (125, "82ab03572f23d191147e684693e1bcabe266a43abaecad421d09c51599879f6c"),
+    "LeanAsm-Windows-x64": (138, "1cda7baa9866489eec0055c4de9d772ae5393aa7bd55522817aca18a3dd65788"),
     "LeanModule-Windows-x64": (125, "ac3079e6432c4ab483b98b81efdb725b4acac149db2cd0a78d2bf805829bf833"),
     "LeanAsm-Kernel": (125, "047658751579445c9c88e493a2f121d265325d825d063775a5b3ff1cdeb917d3"),
     "LeanAsm-Theorems": (125, "ad0698f64f1312dd1c3b7eed128fcd53e342cb72d28cb5286964866186b1427f"),
-    "LeanAsm-Assembly-Build": (128, "21d202114a071613dfdaa42f976bc41ae543ba44a78ea387a9ff35943b6451cd"),
+    "LeanAsm-Assembly-Build": (138, "a6c9f7ec9c1396c7460e95c3fdbe4e78cf71f90e7e080275c0f0d554c9c957da"),
+    "LeanAsm-Propext": (138, "bc417bfcdd4a18f435feb498fba3183c1c950453ff6db934d737cecbbed433c6"),
+    "LeanAsm-Axioms": (139, "e69d60b74f7ef829a4601eba7e22503e8331a44e415c7bfa9031ff70ce9afacd"),
+    "LeanAsm-Edges": (140, "b638aff62f70d1db6ec9c8575b58210dc272331b0b5b3fe229c30b7c3b1e7dc6"),
+    "LeanAsm-ELF-Build": (141, "5424bfdec15f1127d6b737291c4b83c97d348be81e4e2c6c31939c6602007d1b"),
+    "LeanAsm-Fixed": (142, "28db3d5e63008fc79a82cc334701ffc84933a29a9ff7455364a7f41fccb87df9"),
+    "LeanAsm-Xor3": (142, "0a5b3a9661966efb0f047dd369a1e6bdb9a44d2b9668d636227ef883b67233c8"),
 }
 MAP = {
     "Module-Map.html": "cad9385624c01de5fd8d8a40a06470a4cb3acb38a1a974833e31153c96119077",
@@ -98,6 +104,41 @@ def module_map(root, files):
         add(files, name, data)
 
 
+def bool_probe(files):
+    """The batch test fills the empty instruction range from a fresh module image."""
+    for system, start, dest in (("Windows", 1631, 220), ("Linux", 208, 144)):
+        source = "LeanAsm-Xor3/" + system + "/"
+        raw = files[source + "Module.o"]
+        code = files[source + "xor3.bin"]
+        require(len(code) == 36 and raw[start:start + 36] == code, "wrong function span")
+        for name in ("Direct.o", "ViaText.o", "Again.o"):
+            require(files[source + name] == raw, "inconsistent module object")
+        recovered = files[source + "Recovered.s"]
+        require(recovered == files[f"LeanAsm-Fixed/Sample/{system}/src/Mathlib.Data.Bool.Basic.s"],
+                "inconsistent recovered module")
+        lines = recovered.decode("ascii").splitlines()
+        at, = [i for i, row in enumerate(lines) if row.startswith(f"{start:08x}\t.code ")
+               and row.endswith("lp_mathlib_Bool_xor3")]
+        probe = (HERE / "distribution" / f"Probe-{system}.s").read_text("ascii").splitlines(keepends=True)
+        first, = [i for i, row in enumerate(probe) if row.startswith(f"{dest:08x}\ttest\t")]
+        require(lines[at + 17] == f"{start + 36:08x}\t.endcode" and
+                probe[first + 16].startswith(f"{dest + 36:08x}\t"), "invalid xor3 size")
+        mapping = []
+        for i in range(16):
+            original, ins = lines[at + 1 + i].split("\t", 1)
+            target, copy = probe[first + i].rstrip("\n").split("\t", 1)
+            require(ins == copy and int(original, 16) - start == int(target, 16) - dest,
+                    "mismatch in extracted instruction")
+            mapping.append(original + "\t" + target + "\n")
+        add(files, f"Bool/{system}.tsv", "".join(mapping).encode())
+        add(files, f"Bool/{system}-Start.inc", "".join(probe[:first]).encode())
+        add(files, f"Bool/{system}-End.inc", "".join(probe[first + 16:]).encode())
+    inputs = "".join(f"100 {n >> 2} {(n >> 1) & 1} {n & 1}\n" for n in range(8))
+    add(files, "Bool/Inputs.txt", inputs.encode())
+    add(files, "Bool/Expected.txt", "".join(f"{n.bit_count() & 1}\n" for n in range(8)).encode())
+    add(files, "Bool-Test.cmd", local("Bool-Test.cmd"))
+
+
 def portable(root, full):
     with zipfile.ZipFile(checked(root, BASE)) as z:
         old = {name: z.read(e) for e, name in members(z, c.FOLDER)}
@@ -114,10 +155,10 @@ def portable(root, full):
             for e, key in members(z, name + "/"):
                 add(files, name + "/" + key, z.read(e))
     checker = files[c.PORTABLE + "bin/lean-v5-check.exe"]
-    require(checker == files["LeanAsm-Kernel/Windows/lean-v5-check.exe"], "proof checker mismatch")
+    require(checker == files["LeanAsm-Propext/Windows/lean-v5-check.exe"], "proof checker mismatch")
     require(files["LeanAsm-Theorems/lean-module.exe"] == files["LeanModule-Windows-x64/lean-module.exe"],
             "module reader mismatch")
-    require(files["LeanAsm-Examples/bin/lean-v5-check.exe"] == checker and
+    require(files["LeanAsm-Examples/bin/lean-v5-check.exe"] == files["LeanAsm-Kernel/Windows/lean-v5-check.exe"] and
             files["LeanAsm-Examples/bin/lean-v5-check"] == files["LeanAsm-Kernel/Linux/lean-v5-check"],
             "different checkers in the proof samples")
     update_example(files, "LeanAsm-Window/", "LeanAsm-Window/Windows/lean.exe",
@@ -130,6 +171,7 @@ def portable(root, full):
             shared += 1
     require(shared == 30, "missing desktop reference programs")
     module_map(root, files)
+    bool_probe(files)
     page = (HERE / "distribution" / "Start.html").read_text("utf-8")
     add(files, "Start.html", page.replace("@@MODE@@", "full" if full else "portable").encode())
     c.c_inventory({k: digest(v) for k, v in files.items()}, required=True)
@@ -140,7 +182,7 @@ def portable(root, full):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(data)
         report = audit.audit(Path(d))
-    require(report.count("\nPASS\t") == 134, "expected 134 portable programs")
+    require(report.count("\nPASS\t") == 160, "expected 160 portable programs")
     if full:
         report = report.replace("in this folder", "in the portable components")
     add(files, "Win7-PE.txt", report.replace("\n", "\r\n").encode())
@@ -151,7 +193,7 @@ def portable(root, full):
 
 def extras(root, files):
     add(files, "Portable.txt", local("Portable.txt"))
-    for k in ("Test-All.cmd", "Test-Bootstrap.cmd"):
+    for k in ("Test-All.cmd", "Test-Bootstrap.cmd", "Bool-Compile.cmd"):
         add(files, k, local(k))
     for k in ("Compare.cmd", "RebuiltChanged.lean", "target.h"):
         text = (HERE / "proof-code" / k).read_text("utf-8")
@@ -191,7 +233,7 @@ def full_components(root, build, files):
         for key, checksum in config["files"].items():
             require(build.sums.get(c.BUILDER + key) == checksum, "stale builder member " + key)
     with zipfile.ZipFile(checked(root, BOOT)) as z:
-        for info, key in members(z, c.BOOTSTRAP):
+        for info, key in members(z, "LeanAsm-Fixed-Build/"):
             with z.open(info) as src:
                 build.add(c.BOOTSTRAP + key, src)
     c.bootstrap_inventory(build.sums)
@@ -226,7 +268,7 @@ def package(root, full, output, reserve_mib=0):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, required=True, help="parent of Stage112 through Stage128 releases")
+    parser.add_argument("--inputs", type=Path, required=True, help="parent of Stage112 through Stage142 releases")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--full", action="store_true", help="include Lean 4.39, complete SDK and bootstrap")
     parser.add_argument("--reserve-mib", type=int, default=0)

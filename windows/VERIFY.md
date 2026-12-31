@@ -8,20 +8,24 @@
 
 ```powershell
 .\VerifyAssembly.exe --batch .\LeanAsm-Windows-Complete-x64.zip
-.\VerifyAssembly.exe --batch '.\完整版 137\LeanAsm'
-.\VerifyAssembly.exe --batch --programs '.\完整版 137\LeanAsm'
-.\VerifyAssembly.exe --batch --objects '.\完整版 137\LeanAsm'
-.\VerifyAssembly.exe --batch --sources '.\完整版 137\LeanAsm'
-.\VerifyAssembly.exe --batch --lean '.\完整版 137\LeanAsm'
-.\VerifyAssembly.exe --batch --c '.\完整版 137\LeanAsm'
+.\VerifyAssembly.exe --batch '.\完整版 143\LeanAsm'
+.\VerifyAssembly.exe --batch --programs '.\完整版 143\LeanAsm'
+.\VerifyAssembly.exe --batch --objects '.\完整版 143\LeanAsm'
+.\VerifyAssembly.exe --batch --sources '.\完整版 143\LeanAsm'
+.\VerifyAssembly.exe --batch --lean '.\完整版 143\LeanAsm'
+.\VerifyAssembly.exe --batch --c '.\完整版 143\LeanAsm'
+.\VerifyAssembly.exe --batch --modules '.\完整版 143\LeanAsm'
+.\VerifyAssembly.exe --batch --libraries '.\完整版 143\LeanAsm'
 ```
 
 - **压缩包**按实际长度和整个文件的 SHA-256 识别，文件名可变。与内置记录相同会显示 `PASS - archive matches`。从同一套源码重新打包时，如果压缩设置、工具或输入版本有变化，也可能得到不同的哈希。
 - **目录**要指向含校验清单的那一层。程序先核对清单本身的长度与哈希，再检查其中列出的文件。每 4,096 个文件报告一次进度。测试生成的 `Run-*` 等额外文件不在检查范围内。检查失败时可按输出的相对路径定位文件。
 - **只看程序**时加 `--programs`，校验清单和其中列出的全部 `.exe`、`.dll`，适用于下表中登记了程序数量的目录。
-- **只看目标文件**时加 `--objects`，按扩展名核对 .o 和 .obj，忽略英文字母大小写。可核对 137 便携版 87 个、完整版 98 个、独立 Pairs 包 16 个或 Signs 包 4 个。其他目录缺少固定目标数量时返回 1。每次只读指定类型的文件，完整核对仍需默认模式。
+- **只看目标文件**时加 `--objects`，按扩展名核对 .o 和 .obj，忽略英文字母大小写。可核对 143 便携版 107 个、完整版 118 个、独立 Pairs 包 16 个或 Signs 包 4 个。其他目录缺少固定目标数量时返回 1。每次只读指定类型的文件，完整核对仍需默认模式。
 - **只看汇编文件**时加 `--sources`，检查清单和 `.s`。第 91 阶段仅检查 Lean 和 Elan 的重建目录。快速检查都不覆盖其他资源，完整验收仍需默认目录检查。
-- **只看 Lean 或 C** 时用 `--lean` 或 `--c`。按文件名末尾完整扩展名判断，忽略 ASCII 大小写。单独核对源码时不会打开其他类型的输入。第 137 阶段便携版为 219 份 Lean 和 120 份 C，完整版为 242 份 Lean 和 124 份 C。独立 LeanAsm-216 为 96 份 Lean 和 97 份 C，含一个 C 对照程序。这是清单里对应的文件数，包含多个目录中的相同文件。未登记相应数量时返回 1。两套 Functions 对照网页和函数索引只支持默认的整目录模式。
+- **只看 Lean 或 C** 时用 `--lean` 或 `--c`。按文件名末尾完整扩展名判断，忽略 ASCII 大小写。单独核对源码时不会打开其他类型的输入。第 143 阶段便携版为 231 份 Lean 和 129 份 C，完整版为 254 份 Lean 和 133 份 C。独立 LeanAsm-216 为 96 份 Lean 和 97 份 C，含一个 C 对照程序。这是清单里对应的文件数，包含多个目录中的相同文件。未登记相应数量时返回 1。两套 Functions 对照网页和函数索引只支持默认的整目录模式。
+- **编译后的模块**用 `--modules`。检查 .olean、.olean.private、.olean.server，包括私有证明所在的记录。便携版对应 260 份文件，完整版为 36,619 份。文件数包含多种记录和示例中的副本。文件一致性和内核证明检查各自独立。
+- **静态库和导入库**用 `--libraries`。核对 .a 与 .lib，便携版 1 份，完整版 38 份。两种新模式都检查完整后缀，忽略 ASCII 大小写。缺少文件、内容被改动、未登记所选类型均返回 1。向这两个模式传入压缩包会返回 2。
 - **仅计算哈希**时用 `.\VerifyAssembly.exe --batch --sum 路径`。这个选项接受其他普通文件，结果应与独立来源的 SHA-256 对照。成功计算哈希不代表发布版本匹配。
 
 `--batch` 省去回车等待。正常通过返回 0，文件缺失、内容不符、未知版本或读取失败返回 1，参数错误返回 2。PowerShell 可查看 `$LASTEXITCODE`。遇到磁盘断开或程序异常退出，应重新检查。使用稳定的本地路径和可信的输入目录，检查期间请勿编辑或移动文件。
@@ -58,12 +62,23 @@
 | LeanAsm-Functions 133 | `LeanAsm-Functions` | `SHA256SUMS.txt` | 12,135 | 0 | — |
 | Win7 137 | `LeanAsm` | `SHA256SUMS.txt` | 2,250 | 806 | 134 |
 | Complete 137 | `LeanAsm` | `SHA256SUMS.txt` | 90,447 | 13,968 | 165 |
+| LeanAsm-Assembly-Build 138 | `LeanAsm-Assembly-Build` | `SHA256SUMS.txt` | 174 | 157 | 3 |
+| LeanAsm-Propext 138 | `LeanAsm-Propext` | `SHA256SUMS.txt` | 153 | 10 | 4 |
+| LeanAsm-Axioms 139 | `LeanAsm-Axioms` | `SHA256SUMS.txt` | 215 | 6 | 5 |
+| LeanAsm-Edges 140 | `LeanAsm-Edges` | `SHA256SUMS.txt` | 96 | 14 | 6 |
+| LeanAsm-ELF-Build 141 | `LeanAsm-ELF-Build` | `SHA256SUMS.txt` | 213 | 184 | 5 |
+| LeanAsm-Fixed-Build 142 | `LeanAsm-Fixed-Build` | `SHA256SUMS.txt` | 14,094 | 13,153 | 3 |
+| LeanAsm-Fixed-Linux 142 | `LeanAsm-Fixed-Linux` | `SHA256SUMS.txt` | 12,407 | 12,324 | 6 |
+| LeanAsm-Fixed 142 | `LeanAsm-Fixed` | `SHA256SUMS.txt` | 85 | 32 | 6 |
+| LeanAsm-Xor3 142 | `LeanAsm-Xor3` | `SHA256SUMS.txt` | 43 | 5 | — |
+| Win7 143 | `LeanAsm` | `SHA256SUMS.txt` | 3,070 | 1,057 | 160 |
+| Complete 143 | `LeanAsm` | `SHA256SUMS.txt` | 91,268 | 14,219 | 191 |
 
 记录总数不含对应的顶层清单。未包含汇编的目录在 `--sources` 模式下返回 1。短横线表示清单未登记这种选择方式。给程序传入未解压的 ZIP 时使用默认模式。使用内置的已知哈希检查内容一致性，校验器本身需要来自可信渠道。Windows 7 x64 仍待实机复验。
 
 ## 离线重建校验器
 
-解压独立的 `Verify-Assembly.zip`。在 `Verify-Assembly` 目录运行 `Rebuild.cmd "D:\Win7-137\LeanAsm"`，参数可换成可信的第 137 阶段完整版目录。脚本先检查程序清单，再借用包内的三个汇编工具，把两份可重组的汇编恢复成 AMD64 COFF，并与两份输入往返比对。接着重新链接，逐字节比较两个校验器，再对比它们的五种分类检查报告。
+解压独立的 `Verify-Assembly.zip`。在 `Verify-Assembly` 目录运行 `Rebuild.cmd "D:\Win7-143\LeanAsm"`，参数可换成可信的第 143 阶段完整版目录。脚本先检查程序清单，再借用包内的三个汇编工具，把两份可重组的汇编恢复成 AMD64 COFF，并与两份输入往返比对。接着重新链接，逐字节比较两个校验器，再对比它们的七种分类检查报告。
 
 ## 在开发副本中构建和复验
 
@@ -79,12 +94,12 @@ python -B tests/export/verify_check.py --exe ..\VerifyAssembly.exe `
   ..\Stage91\LeanAsm-Windows-Complete-x64.zip
 ```
 
-[测试程序](../tests/export/verify_check.py)单独编译小型测试清单，检查两种清单文件名、中文路径、空文件、哈希块边界、.o 与 .obj 的选择和损坏测试、读取方式切换、源文件变动、大小写混合的 .lean 和 .c 后缀、.olean 和 .cpp 等非目标文件以及清单内容和名称错误。正式版只使用发布清单中的记录。更新清单之前，应独立复核发布 ZIP 及其内部记录。复验第 137 阶段整合包还需执行[本机自测](DISTRIBUTION.md)。
+[测试程序](../tests/export/verify_check.py)单独编译小型测试清单，检查两种清单文件名、中文路径、空文件、哈希块边界、.o 与 .obj 的选择和损坏测试、读取方式切换、源文件变动、大小写混合的 .lean 和 .c 后缀、模块和库的复合扩展名、错误后缀和缺失文件以及清单内容和名称错误。正式版只使用发布清单中的记录。更新清单之前，应独立复核发布 ZIP 及其内部记录。复验第 143 阶段整合包还需执行[本机自测](DISTRIBUTION.md)。
 
 在开发副本里复现双路线构建时，先准备三个手写汇编工具。下列命令把两份对象的汇编、校验值和第二次生成的程序保存在新目录。GNU 和项目工具的同一版本输出必须一致。
 
 ```powershell
-$kit = 'D:\Win7-137\LeanAsm'
+$kit = 'D:\Win7-143\LeanAsm'
 python -B windows/verify_build.py --out out\gnu\VerifyAssembly.exe `
   --tools "$kit\LeanAsm-Assembly-Build\bin" --native out\verifier
 Copy-Item windows\distribution\Verify-Rebuild.cmd out\verifier\Rebuild.cmd

@@ -1,5 +1,9 @@
 # LeanAsm · Windows x64
 
+第 143 阶段更新[两套离线包](DISTRIBUTION.md)。便携版运行 `Win7-Test.cmd`，包含 29 组测试。现代 Windows 完整版运行 `Test-All.cmd`，包含 50 组测试。从 `Start.html` 可比较两份汇编、跟踪三元异或的执行、查看声明和公理引用。完整版还可重建全库依赖图。Windows 7 x64 仅对便携组件完成了静态检查，实机需另行自测。
+
+[独立校验器](VERIFY.md)新增 `--modules` 与 `--libraries`，识别 .olean、私有记录、服务器记录、.a 和 .lib。在单文件大小有限的介质上传输完整版，使用 [transfer.py](transfer.py) 和分卷中的 `Join.cmd`。
+
 第 142 阶段增加[完整静态库的汇编导出和重建](../tools/FIXED.md)。用 `python -B windows/build_fixed.py --out out-fixed` 编译。lean-fixed.exe 可在本机转换 Windows 和 Linux 目标。双平台小包的 Win7-Test.cmd 会从汇编重建两个工具并执行测试。6 个 PE 通过 Windows 7 x64 静态检查，实机待测。现代 Windows x64 上另有[完整重建包](Bootstrap-Fixed.txt)，双击 Build.cmd 生成 Lean、Lake 和 Elan。
 
 第 141 阶段增加[从 Windows 重建 Linux 程序](../linux/ELF-LINK.md)。运行 `python -B windows/build_elf_link.py --out out-win`。在独立包里双击 Win7-Test.cmd，两轮各构建 7 个 COFF 对象、5 个 Windows 程序和 224 个 Linux 文件。5 个 PE 通过 Windows 7 x64 静态检查，实机待测。

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十二阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十三阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,19 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 143 阶段 · Windows 离线包与从 Lean 到机器码的对照
+
+在解压后的 `LeanAsm` 文件夹打开 `Start.html`。[Windows 离线包说明](windows/DISTRIBUTION.md)列出了命令、离线输入和复现条件。两版共享的自测只使用随包程序与 Windows 系统命令。
+
+| 版本 | 运行 | 清单与顶层校验文件 | 在本机检查 |
+| --- | --- | ---: | --- |
+| Windows x64 便携版 | `Win7-Test.cmd` | 3,071 | 29 组 |
+| 现代 Windows x64 完整版 | `Test-All.cmd` | 91,269 | 50 组，含上面 29 组 |
+
+`Bool-Test.cmd` 读取真实的 Mathlib COFF 和 ELF 模块，从新恢复的汇编分别取出 16 条指令，重建两个调用程序。在 Windows 上实际运行三元异或，八种输入的结果组成 `0x96`。完整版的 `Bool-Compile.cmd` 先从 Lean 重编译。比较同一平台的直接目标、编译器输出的汇编重新组装的目标、从目标文件恢复汇编再组装的目标，三份文件逐字节一致。Lean 生成的 C 保留计算，复查证明仍需保留源文件和编译后的模块记录。
+
+[独立汇编校验器](windows/VERIFY.md)可以分开查程序、目标文件、汇编、Lean、C、编译后模块与库。完整版另附三份转存分卷的生成与合并脚本。Windows 7 x64 兼容范围仅涵盖便携版的静态检查，160 个 EXE 与 DLL 通过，实机结果待验证。
 
 ## 第 142 阶段 · 从完整静态库导出汇编并重建 Lean、Lake 和 Elan
 

@@ -2,13 +2,42 @@ LeanAsm  /  Windows x64  /  汇编便携版
 =====================================
 
 把整个 LeanAsm 文件夹解压到可写的短路径。这里所有测试都能脱机运行。
-双击 Win7-Test.cmd。程序会显示系统版本，依次执行二十三组测试。
-最后出现 PASS - 23 portable checks on this computer. 表示这台电脑通过。
+双击 Win7-Test.cmd。程序会显示系统版本，依次执行二十九组测试。
+最后出现 PASS - 29 portable checks on this computer. 表示这台电脑通过。
 每次重新运行都会新建 Check-数字-数字 文件夹。完整日志保存在其中的 Report.txt。
 如果中途中断，请查看末尾那组测试的输出，并保留日志以便排查。
 
 在 Windows 7 x64 上先运行这个自测。Win7-PE.txt 记录了打包时的静态检查。
 Windows 7 实机结果需在目标设备确认。Windows 7 32 位无法运行本包。
+
+从一个 36 字节的函数开始
+--------------------------
+
+打开 Start.html，单步查看 Mathlib.Data.Bool.Basic 中的 Bool.xor3。
+原始 Lean、生成的 C、目标文件、编译器汇编与恢复汇编保存在 LeanAsm-Xor3。
+同一平台上的两份汇编文本格式不同，分别组装所得的整个目标文件字节一致。
+Windows 使用 COFF，Linux 使用 ELF，两端的寄存器约定不同。
+
+  Bool-Test.cmd                   恢复两端整个模块，提取函数，重建两个调用程序
+  LeanAsm-Fixed\Win7-Test.cmd     从汇编重建两个平台的小型静态库，核对索引
+  LeanAsm-ELF-Build\Win7-Test.cmd 在 Windows 上链接 Linux 静态程序和库
+
+Bool-Test.cmd 运行 Windows 原生函数，八种输入的结果合并成十进制 150。
+另用手写编译器的程序逐行对照。Linux 端在 Windows 上执行链接与文件哈希核对。
+输出在新建的 Bool-数字-数字 文件夹内。请勿单独运行其中的程序来判断测试通过与否，
+返回值 150 是这项实验自己的约定。命令行加上 --batch 可跳过结束时的暂停。
+
+证明、前提和引用
+----------------
+
+  LeanAsm-Propext\Index.html   两份证明生成同样的 C，公理依赖仍有区别
+  LeanAsm-Axioms\Index.html    从定理查找到公理的引用路径
+  LeanAsm-Edges\Index.html     在声明中查看直接引用的常量
+
+桌面版默认严格检查。显式使用 --with-propext 时，依赖命题外延公理的证明
+会单列并返回状态码 4。全库 585,804 条记录中，15,077 条严格通过，12,591 条依赖
+该公理，余下 558,136 条超出当前检查范围。引用关系本身无法证明定理正确。
+LeanAsm-Examples 和 LeanAsm-Kernel 保留旧版检查器，供复现第 125 阶段样例。
 
 从第 136 阶段的合并程序开始
 -------------------------------

@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 162 阶段使用 [build_make.py](build_make.py) 构建 `lean-c-make.exe`，可以为 Windows 和 Linux 生成目标文件。[离线包](../tools/C-MAKE.md)运行 Pick.cmd 选择函数，运行 Win7-Test.cmd 做兼容性自测。
+
 第 161 阶段使用 [build_call.py](build_call.py) 构建 `lean-c-call.exe`，可以为 Windows 和 Linux 生成目标文件。[离线包](../tools/C-CALL.md)运行 Pick.cmd 选择函数，运行 Win7-Test.cmd 做兼容性自测。
 
 第 160 阶段使用 [build_leaf.py](build_leaf.py) 构建 `lean-c-leaf.exe`，可以为 Windows 和 Linux 生成目标文件。[离线包](../tools/C-LEAF.md)运行 Pick.cmd 选择函数，运行 Win7-Test.cmd 做兼容性自测。

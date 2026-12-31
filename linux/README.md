@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 162 阶段运行 `make -C linux -j2 make-fields`，构建 [双目标编译器](../tools/C-MAKE.md)。可执行文件是 `build/lean4/lean-c-make`，离线包运行 `sh Linux.sh`。
+
 第 161 阶段运行 `make -C linux -j2 call-fields`，构建 [双目标编译器](../tools/C-CALL.md)。可执行文件是 `build/lean4/lean-c-call`，离线包运行 `sh Linux.sh`。
 
 第 160 阶段运行 `make -C linux -j2 leaf-fields`，构建 [双目标编译器](../tools/C-LEAF.md)。可执行文件是 `build/lean4/lean-c-leaf`，离线包运行 `sh Linux.sh`。

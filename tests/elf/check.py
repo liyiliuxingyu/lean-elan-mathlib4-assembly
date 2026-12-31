@@ -69,6 +69,17 @@ def generate(root):
         s += f".bss; .balign 16; .skip {n}\n"
         elf(name, obj(name, s))
 
+    # When aligning the next section consumes the final bytes of a
+    # page, a separate extra page changes every reference to .bss.
+    for tail,align,bss,data in itertools.product((0,1,8,15,16,17,24,31,32,33,48,64,127),(16,32),(8,16,24,104,4080,4096,4200),(0,1)):
+        name = f"boundary-{tail}-{align}-{bss}-{data}"
+        s = preamble+"lea r10,[rip+at_boundary]\n"+stop
+        s += f".section .rodata; .skip {12288-tail}\n"
+        if data:
+            s += f".data; .balign {align}; .long 1\n"
+        s += f".bss; .balign {align}; at_boundary: .skip {bss}\n"
+        elf(name,obj(name,s))
+
     # The directory contains a backwards dependency and a duplicate
     # definition in a member that must never be loaded.
     start = obj("main", preamble+"call alpha; sub eax,42; mov edi,eax; mov eax,60; syscall")

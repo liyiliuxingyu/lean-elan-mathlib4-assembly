@@ -1,0 +1,179 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "linux": {
+      "bytes": 25008,
+      "name": "lean-c-make",
+      "sha256": "be3936cd594cc89fff09b53824fb41246739b790f6da25079e2aa1d3e13ba5b9"
+    },
+    "windows": {
+      "bytes": 22016,
+      "name": "lean-c-make.exe",
+      "sha256": "b3c4278396cab710e4c335c2bfdb3ba98b9fcea6ac4469bbcfcd8e6d92851879"
+    }
+  },
+  "checks": {
+    "boundaries": "PASS 13 valid invocations and 233 negative cases",
+    "gnu_layout": {
+      "invalid_per_host": 31,
+      "linux": 460,
+      "windows": 460
+    },
+    "interactive": {
+      "assertions_per_viewport": 343,
+      "decoded_instructions": 396028,
+      "verified_c_object_s_triples": 21516,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1270
+      ]
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 8,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 14
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 8
+  },
+  "corpus": {
+    "both_hosts_identical": true,
+    "counts": {
+      "batches": 22,
+      "coff_bytes": 5778795,
+      "coff_functions": 10758,
+      "coff_machine": 1157720,
+      "coff_relocations": 21516,
+      "coff_text": 10017086,
+      "elf_bytes": 11009653,
+      "elf_functions": 10758,
+      "elf_machine": 1329848,
+      "elf_relocations": 21516,
+      "elf_text": 11047487
+    },
+    "distinct_lowered": 227818,
+    "full_object_reassembly": true,
+    "index": {
+      "bytes": 2827092,
+      "name": "Make.tsv",
+      "sha256": "a5b82bf5601767e1efaedc7dd76d9debbb93999e5da01ce42b9f1ef146beb718"
+    },
+    "results": {
+      "bytes": 9872,
+      "name": "Results.json",
+      "sha256": "9567c7d7d009620e8ef4db374b8c81fa8fd49b2d34cb94349aaf78ef3b775fcb"
+    },
+    "total_definitions_examined": 517741
+  },
+  "kit": {
+    "bytes": 8326485,
+    "entries": 83,
+    "html_sha256": "97786e2ff246c3dba54ee7285e08cad7d09b6494fa73ef06ab782666cb1667d1",
+    "name": "LeanAsm-Make.zip",
+    "sha256": "f5161640b3b02632bcd911b9cd9d4e2cc64e5a7f6912e7a9491cb0430def5823",
+    "unpacked_bytes": 61873847
+  },
+  "native": {
+    "InvokeLinux": {
+      "builds": [
+        "Direct",
+        "Recovered"
+      ],
+      "functions": 298,
+      "report_sha256": "ab294fd5c7a34f2d152a2bdbb120aa7d9e8e4948f599ca4a653ca0ed9ea480db",
+      "trials": 1192
+    },
+    "InvokeWindows": {
+      "builds": [
+        "Control0",
+        "Control1",
+        "Direct",
+        "Recovered"
+      ],
+      "functions": 298,
+      "report_sha256": "f1b8e3d8f6cf6db017d2f6618f3e208dac702c08397ef76876233e8c58096395",
+      "trials": 1192
+    },
+    "InvokeWindowsWithLean": {
+      "builds": [
+        "Control0",
+        "Control1",
+        "Direct",
+        "Recovered"
+      ],
+      "functions": 298,
+      "report_sha256": "39b452f4a2697cedc47faeeb7ea2b6274d4faf3a09b08ce7b127321ec3095d06",
+      "trials": 2086
+    },
+    "Linux": {
+      "builds": [
+        "Direct",
+        "Recovered"
+      ],
+      "functions": 10758,
+      "report_sha256": "bc36993d163219a789152d2bb251b6fd0a2e89c754afc6b44667e745d6788600",
+      "trials": 64548
+    },
+    "Windows": {
+      "builds": [
+        "Control0",
+        "Control1",
+        "Direct",
+        "Recovered"
+      ],
+      "functions": 10758,
+      "report_sha256": "beec2b1512b44c87e429ba259c792b382b1b3aaf342a75d048d29c789e1af3c5",
+      "trials": 64548
+    },
+    "WindowsWithLean": {
+      "builds": [
+        "Control0",
+        "Control1",
+        "Direct",
+        "Recovered"
+      ],
+      "functions": 10758,
+      "report_sha256": "b60c2a760074d6da01a288114bce2771d9382f3f9a03174127eb041a1b7b3e7b",
+      "trials": 75306
+    }
+  },
+  "program": "lean-c-make",
+  "stage": 162,
+  "survey": {
+    "LeanSDK": 1984,
+    "Mathlib": 8557,
+    "Packages": 217,
+    "boxes": 292,
+    "closure": 8184,
+    "ctor": 2574,
+    "examined": 517741,
+    "external_module": 859,
+    "fields": 17658,
+    "grammar": 10758,
+    "max_arity": 15,
+    "max_box": 8,
+    "max_fields": 12,
+    "max_inputs": 45,
+    "max_keep": 1,
+    "max_tag": 28,
+    "modules": 2000,
+    "rejected": 0,
+    "retain": 124,
+    "selected": 10758,
+    "stack_elf": 1552,
+    "stack_win": 2842,
+    "target_complete": 298,
+    "target_external": 6761,
+    "target_new": 85,
+    "target_none": 2574,
+    "target_wrapper": 1040,
+    "targets": 2764,
+    "use_by_wrapper": 4105
+  }
+}

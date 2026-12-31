@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第 161 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 162 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 162 阶段的复验
+
+按[构建说明](tools/C-MAKE.md)在两个宿主上构建 `lean-c-make`。使用 [results.json](tests/make/results.json) 对照 22 批结果及两个平台的摘要，保留旧输入，使用新的输出路径。本阶段覆盖 2,000 个模块中的 10,758 个函数，包括 8,557 个 Mathlib 函数。与前面各阶段的函数按索引去重，累计 227,818 个。对象分配依赖本次固定的非 mimalloc 运行库布局。
 
 ## 第 161 阶段的复验
 

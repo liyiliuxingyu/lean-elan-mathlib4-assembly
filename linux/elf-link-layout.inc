@@ -90,14 +90,16 @@
     # writable mapping when doing so does not cost an extra memory page.
     add eax, 4096
     call .Lle_rw_span
-    mov ecx, [rip+.Lle_rwbase]
+    # Compare the pre-alignment file end with the virtual end of
+    # the whole segment. Padding before the first writable section
+    # counts as wasted space. A page-aligned end wastes no tail.
     mov edx, eax
-    sub edx, ecx
     and edx, 4095
+    jz .Lle_rw_ready
+    mov ecx, [rip+.Lle_rend]
     and ecx, 4095
-    add edx, ecx
-    cmp edx, 4096
-    jbe .Lle_rw_ready
+    cmp edx, ecx
+    ja .Lle_rw_ready
 .Lle_separate:
     mov eax, r15d
     call .Lle_rw_span

@@ -172,6 +172,20 @@ call-fields: c-call fieldview elf-link
 	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-call" | cut -c1-64)" _start "$(runtime)/call-check/Linked" "$(runtime)/call-check/Again.o"
 	cmp "$(runtime)/lean-c-call" "$(runtime)/call-check/Linked"
 
+.PHONY: c-make make-fields
+c-make: $(runtime)/lean-c-make
+$(runtime)/make.o: lean4/lean-c-make.s lean4/make-parse.inc lean4/make-code.inc lean4/c-driver.inc lean4/c-syntax.inc lean4/c-patterns.inc lean4/c-native.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-c-make: $(runtime)/make.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+make-fields: c-make fieldview elf-link
+	mkdir "$(runtime)/make-check"
+	$(runtime)/lean-fieldview dump "$(runtime)/make.o" "$(runtime)/make-check/Make.s"
+	$(runtime)/lean-fieldview build "$(runtime)/make-check/Make.s" "$(runtime)/make-check/Again.o"
+	cmp "$(runtime)/make.o" "$(runtime)/make-check/Again.o"
+	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-make" | cut -c1-64)" _start "$(runtime)/make-check/Linked" "$(runtime)/make-check/Again.o"
+	cmp "$(runtime)/lean-c-make" "$(runtime)/make-check/Linked"
+
 .PHONY: c-extern
 c-extern: $(runtime)/lean-c-extern
 $(runtime)/c-extern.o: lean4/lean-c-extern.s lean4/c-extern-layout.inc | $(runtime)

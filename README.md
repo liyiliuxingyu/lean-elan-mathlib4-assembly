@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 161 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 162 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 162 阶段 · 构造 Lean 对象并通过闭包调用真实函数
+
+[构建与复验](tools/C-MAKE.md) · [结果与摘要](tests/make/results.json) · [汇编实现](lean4/lean-c-make.s) · [离线包说明](tests/make/kit/README.txt)
+
+编译器现在可以直接构造 8,184 个闭包和 2,574 个构造器对象。298 个闭包可沿着已编译的包装函数调用叶函数。Windows 上还使用实际 Lean 运行库复验了对象分配、共享引用、部分应用和回收。
+
+本阶段覆盖 2,000 个模块中的 10,758 个函数，包括 8,557 个 Mathlib 函数。与前面各阶段的函数按索引去重，累计 227,818 个。两种目标格式分别完成逐字节往返验证。
 
 ## 第 161 阶段 · 生成调用、引用释放和外部符号重定位
 

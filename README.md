@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 157 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 158 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 158 阶段 · 用投影检查结构体消去规则
+
+[实现和复验](tools/ELIMINATION.md) · [样例结果](tests/v5/rules/fixture.json) · [离线图解](tests/v5/rules/Index.html)
+
+检查器从构造器和投影推导结构体消去器的计算规则。只有规则本身和展开后的证明都通过检查，调用才能成立。这次单独验证了 8 个消去器，并能区分计算规则被改动和证明本身错误。
+
+Rules.lean 中的 23 条定理，上一版通过 5 条，本版通过 23 条。两种公理策略各复验 89 个变异样本。
 
 ## 第 157 阶段 · 检查结构体的依赖字段和投影
 

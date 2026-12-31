@@ -1,0 +1,78 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "archive": {
+      "bytes": 135344,
+      "name": "liblean-asm-records.a",
+      "sha256": "9c28faeca69b79f27723718073e7f45c875ff598f7d4d319996d3e5c4161ca00"
+    },
+    "linux": {
+      "bytes": 96232,
+      "name": "Rebuilt",
+      "sha256": "2038a85b389e1ed228973c4a7acca843fa2dd4452b50c88c3cffe6272b2f8877"
+    },
+    "linux_objects": 33,
+    "windows": {
+      "bytes": 111104,
+      "name": "lean-v5-rules.exe",
+      "sha256": "97ece1e99a451c559647eaa14b969b55d2df181f46ac27464d3b4a7d9f704bbf"
+    },
+    "windows_objects": 34
+  },
+  "checks": {
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 8,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 6
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 8
+  },
+  "fixture": {
+    "checked": 23,
+    "declarations": 23,
+    "file_sha256": "f1289fb6db3d5e621163ea7565d7b81d75abe5a6b80d19c09aa69eab10519161",
+    "forms": [
+      "named",
+      "mapped",
+      "packed"
+    ],
+    "full_library_count_included": false,
+    "lean": "4.39.0-nightly-2026-12-19",
+    "mutations_per_policy": 89,
+    "name": "Rules",
+    "oracle_axioms": [],
+    "oracle_lines": 23,
+    "policies": {
+      "--explain": {
+        "header": 4,
+        "rejected/kernel": 4,
+        "unsupported/inductive": 1,
+        "unsupported/kernel": 1,
+        "unsupported/recursor": 79
+      },
+      "--with-propext": {
+        "header": 4,
+        "rejected/kernel": 4,
+        "unsupported/inductive": 1,
+        "unsupported/kernel": 1,
+        "unsupported/recursor": 79
+      }
+    },
+    "previous": 5
+  },
+  "kit": {
+    "bytes": 4875467,
+    "entries": 135,
+    "html_sha256": "9ba3f1b88bed6695cf3ecabea4c8d453336ecf7655f539164566ac8565c96298",
+    "name": "LeanAsm-Proof-Rules.zip",
+    "sha256": "95050519ff633b8f131c7221a1ae787d2564b2e2d8d0f940adeaa02ba874732b",
+    "unpacked_bytes": 17938008
+  },
+  "policy": "Nonrecursive single-constructor structures without indices. One motive and one minor premise. Kernel-check the elaborated lambda.",
+  "program": "lean-v5-rules",
+  "stage": 158
+}

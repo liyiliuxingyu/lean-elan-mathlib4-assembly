@@ -19,7 +19,7 @@ def write(file, contents):
         out.write(contents)
 
 
-def make(base, out, view=None, stress=False, prefix=""):
+def make(base, out, view=None, stress=False, prefix="", rules=False):
     base = base.resolve(strict=True)
     linker = base / "bin/lean-link.exe"
     baseline = base / "bin/lean-v5-check.exe"
@@ -72,13 +72,15 @@ def make(base, out, view=None, stress=False, prefix=""):
     ncore = names.index("lean4-core-check.o")
     equal(assemble("plain-core", source=core), old[ncore])
     extended = assemble("structure-core", "STRUCTURE_CHECK=1", source=core)
+    program = "lean-v5-rules" if rules else "lean-v5-records"
+    extra_defs = ["STRUCTURE_ELIM=1"] if rules else []
     variants = [("", [])]
     if stress:
         variants += [("-small", ["XC_MAX=1", "XC_BUCKETS=1", "DC_MAX=0"]), ("-collide", ["XC_BUCKETS=1", "DC_BUCKETS=1"])]
     for tag, options in variants:
-        target = out / ("lean-v5-records" + tag + ".exe")
+        target = out / (program + tag + ".exe")
         sources = list(old)
-        sources[1] = assemble("records" + tag, "SHARE_EXPR=1", "STRUCTURE_CHECK=1", *options)
+        sources[1] = assemble("records" + tag, "SHARE_EXPR=1", "STRUCTURE_CHECK=1", *extra_defs, *options)
         sources[ncore] = extended
         ref = obj / ("GNU" + tag + ".exe")
         ref_link(ref, sources)
@@ -109,4 +111,5 @@ if __name__ == "__main__":
     parser.add_argument("--prefix", default="")
     parser.add_argument("--view", type=Path, help="lean-fieldview.exe for a full object reassembly")
     parser.add_argument("--stress", action="store_true", help="also build the one-slot and one-bucket controls")
+    parser.add_argument("--rules", action="store_true", help="build the structure recursor checker")
     make(**vars(parser.parse_args()))

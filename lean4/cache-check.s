@@ -992,7 +992,11 @@ _start:
     cmp qword ptr [rbp+RESULT_KIND],7
     jne .Lref_fail
     cmp qword ptr [rbp+NARGS],1
+.ifdef STRUCTURE_ELIM
+    jne .Lref_eliminate
+.else
     jne .Lref_fail
+.endif
 .Lref_branch:
     mov rdi,[rbp+RESULT_RECORD]
     add rdi,[r14+VIEW_MAPPING]
@@ -1011,6 +1015,16 @@ _start:
     test rax,rax
     jnz .Lref_borrowed
 .Lref_structure:
+.ifdef STRUCTURE_ELIM
+    cmp qword ptr [rbp+RESULT_KIND],7
+    jne .Lref_inductive
+.Lref_eliminate:
+    call .Ler_symbol
+    test rax,rax
+    jz .Lref_fail
+    jmp .Lref_owned
+.Lref_inductive:
+.endif
     call .Lst_symbol
 .endif
 .Lref_borrowed:
@@ -1359,6 +1373,10 @@ _start:
 .ifdef STRUCTURE_CHECK
 .include "cache-structure.inc"
 .include "cache-declarations.inc"
+.ifdef STRUCTURE_ELIM
+.include "cache-eliminate.inc"
+.include "cache-shift.inc"
+.endif
 .endif
 .include "cache-record.inc"
 .include "cache-indexed.inc"

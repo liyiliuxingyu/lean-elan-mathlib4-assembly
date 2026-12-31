@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeanAsm · 第 158 阶段 · 结构体消去规则</title>
+<style>
+:root{--ink:#122d34;--sea:#00664d;--line:#cfdbd5;--mist:#edf5ef;--muted:#4e6668;--good:#00664d;--pill:#dbf3e7;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box;min-width:0}
+body{color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;background:#f5f6f2;margin:0}
+main,header,footer{width:min(1160px,93%);margin:auto}
+header,.title,.brand,.top,.bar,.case,.selects,.code,.pair,.end,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:16px 0;border-bottom:1px solid #c8d7d1}
+.brand{font-size:23px;font-weight:700;letter-spacing:-.04em}
+.brand svg{width:35px;height:35px}
+.brand small{font:13px var(--mono);letter-spacing:.06em;color:#44615f}
+header>span{color:#2a544b;font-size:14px}
+.title{align-items:end;flex-wrap:wrap;margin:24px 0 18px}
+h1,h2,h3,p,pre{margin:0}
+h1{font-size:clamp(28px,3.5vw,42px);line-height:1.25;letter-spacing:-.04em;margin-bottom:7px}
+p,footer{color:var(--muted)}
+h2{font-size:19px}
+h3{font-size:16px}
+button{cursor:pointer;font:inherit;background:white;color:inherit;border-radius:8px;border:1px solid #c2d4cc;padding:8px 14px}
+button:hover{border-color:var(--sea)}
+button:focus-visible,summary:focus-visible{outline:3px solid #0a858e;outline-offset:3px}
+button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:white}
+code,.n,pre,kbd{font-family:var(--mono)}
+code,pre{overflow-wrap:anywhere;white-space:pre-wrap}
+.case{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:16px;gap:12px}
+.case button{text-align:left;display:flex;align-items:center;gap:11px;font-weight:600;padding:13px 16px;border-radius:12px}
+.case small{font:14px var(--mono);opacity:.9}
+.case button[aria-pressed=true]::after{content:'✓';margin-left:auto}
+body[data-mode="1"]{--good:#855100;--pill:#fff0ce}
+body[data-mode="2"]{--good:#a43422;--pill:#ffebe3}
+.case button[aria-pressed=true]{background:var(--good);border-color:var(--good)}
+.panel,.result,details{border:1px solid var(--line);background:#fff;border-radius:15px;padding:21px}
+.result{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;margin-bottom:16px;box-shadow:inset 4px 0 0 var(--good)}
+.top{justify-content:flex-start;flex-wrap:wrap;margin-bottom:6px}
+.status{border-radius:6px;padding:4px 11px;font-weight:700;color:var(--good);background:var(--pill)}
+.result code{font-weight:600;font-size:16px}
+.counts{display:flex;gap:18px;padding:0 10px 0 21px;border-left:1px solid var(--line)}
+.counts div{text-align:center;flex:1;min-width:45px}
+.counts b{display:block;font:600 28px var(--mono);letter-spacing:-.02em;color:var(--ink)}
+.counts span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.11fr 1fr;gap:16px;align-items:stretch}
+.bar{align-items:baseline;flex-wrap:wrap;gap:4px}
+.bar .n{font-size:13px;color:#45615f}
+.lead{margin:6px 0 14px}
+.schema{border:1px solid #d8e1dc;border-radius:10px;background:#fafbf8;padding:11px 14px;margin:0 0 14px}
+.code{font:15px var(--mono);justify-content:flex-start;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.code>span{background:#e4ebe7;padding:3px 6px;border-radius:4px}
+.code b{color:var(--sea)}
+svg.diagram{width:100%;display:block;max-height:160px;font:14px var(--mono)}
+.diagram path{stroke-width:2.2;fill:none}
+.diagram .normal{stroke:#3b8670}
+.diagram .wrong{stroke:var(--good)}
+.diagram .label{font:13px "Microsoft YaHei",sans-serif;fill:#546b6c}
+.diagram text{fill:var(--ink)}
+.diagram .box{fill:white;stroke:#c2d3cc}
+.diagram .focus{fill:var(--pill);stroke:var(--good)}
+.choice{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:9px 0 12px}
+.choice button{padding:7px 0;font:15px var(--mono);background:#f6f8f5}
+.choice button[aria-pressed=true]{background:#164739;border-color:#164739;color:white}
+.choice button.edited{outline:2px solid var(--good);outline-offset:-2px}
+.choice button.edited[aria-pressed=true]{background:var(--good)}
+#follow{font-size:14px;background:#edf4f1;padding:10px 12px;border-radius:7px}
+.packet{padding:11px 0 13px;border-top:1px solid var(--line)}
+.pair{flex-wrap:wrap;gap:1px 12px}
+.pair code{font-size:13px;color:#435f5e}
+.packet p{font-size:14px;margin-top:5px}
+.bytes{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0}
+.bytes span{border:1px solid #dbe5e0;border-radius:5px;background:#f2f6f3;text-align:center;font:16px/2.2 var(--mono)}
+.bytes .diff{border-color:var(--good);color:var(--good);background:var(--pill);font-weight:700}
+.packet b{font-weight:650}
+.output{background:#132f34;color:#f2fffa;border-radius:9px;padding:14px 16px;margin-top:13px}
+.output p{color:#a3dbca;font-size:13px;margin-bottom:6px}
+.output pre{font:14px/1.6 var(--mono);tab-size:2;white-space:pre-wrap}
+.trace{margin-top:16px}
+.trace h2{margin-bottom:6px}
+.trace code{color:#214d43}
+details{margin:14px 0;padding:14px 21px}
+summary{cursor:pointer;font-weight:650}
+details p{margin:12px 0 5px}
+details code{font-size:13px}
+footer{font-size:13px;padding:0 0 24px;flex-wrap:wrap}
+@media(max-width:925px){.grid{grid-template-columns:1fr}.result{grid-template-columns:1fr}.counts{border-left:0;border-top:1px solid var(--line);padding:13px 0 0}.case button{font-size:14px;padding:10px}.case small{display:none}.case{gap:7px}}
+@media(max-width:615px){header>span{display:none}.panel,.result,details{padding:15px}.case{grid-template-columns:1fr}.case button{padding:8px 12px}.case small{display:inline}.top{gap:6px}.bytes span{font-size:13px}.brand{font-size:20px}.title{margin:19px 0 13px}.choice{gap:4px}.choice button{font-size:13px}.packet .pair{display:block}.packet h3{font-size:15px}.result code{font-size:14px}.counts b{font-size:23px}.counts{gap:6px}footer{gap:4px}.schema{padding:10px 6px}}
+@media print{body{background:white}.choice button{border:1px solid #333}button[aria-pressed=true]{color:black;background:white;text-decoration:underline}.output{color:black;background:white;border:1px solid #bbb}.output p{color:black}details{break-inside:avoid}}
+</style></head>
+<body data-mode="0"><header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#08654e"/><path d="M11 10v7l7 7 7-7v-7M18 24v4" stroke="white" fill="none" stroke-width="2"/><g fill="#a1efc3"><circle cx="11" cy="10" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="18" cy="26" r="3"/></g></svg>LeanAsm <small>158　/　LEAN 4</small></div><span>Windows x64　·　Linux x86-64</span></header>
+<main>
+<div class="title"><div><h1>同一条定理，三种检查结果</h1><p>切换样例，查看汇编检查器如何处理结构体的第 16 个字段。所有字节和报告均来自本地实测。</p></div><button id="reset">恢复原始样例</button></div>
+<nav class="case" aria-label="选择样例">
+<button aria-pressed="true"><small>01</small>原始规则与证明</button>
+<button aria-pressed="false"><small>02</small>交换规则的最后两项</button>
+<button aria-pressed="false"><small>03</small>证明选错字段</button></nav>
+<section class="result" aria-live="polite"><div><div class="top"><span class="status" id="state"></span><code>Rules.last</code></div><p id="detail"></p></div><div class="counts"><div><b>23</b><span>定理</span></div><div><b id="ok"></b><span>通过</span></div><div><b id="skip"></b><span>未支持</span></div><div><b id="reject"></b><span>拒绝</span></div></div></section>
+<div class="grid"><section class="panel">
+<div class="bar"><h2>计算规则如何传递字段</h2><span class="n">Telescope.Wide.rec</span></div>
+<p class="lead">结构体 <code>Wide</code> 包含 16 个同类型字段。取出最后一个字段时，传给处理函数的参数顺序必须和构造器一致。</p>
+<div class="schema">
+<div class="code"><b>Wide.rec</b> <span>…</span> <span id="short"></span> <span>t</span> <b>= t.f15</b></div>
+<svg class="diagram" role="img" viewBox="0 0 440 146" id="diagram"></svg>
+</div>
+<div class="bar"><h3>选择规则中的参数位置</h3><span class="n" id="index"></span></div>
+<div class="choice" id="fields" role="group" aria-label="检查第几个参数"></div><p id="follow"></p></section>
+<section class="panel">
+<div class="bar"><h2>从文件偏移读出实际参数</h2><span class="n">8 B · 小端序</span></div>
+<p class="lead">每一行显示一个序列化指针。着色字节表示和原始文件不同的位置。</p>
+<div class="packet"><div class="pair"><h3>规则中的字段引用</h3><code id="whereA"></code></div>
+<div class="bytes" id="bytesA"></div><p id="decodedA"></p></div>
+<div class="packet"><div class="pair"><h3>定理中处理函数的返回值</h3><code id="whereB"></code></div>
+<div class="bytes" id="bytesB"></div><p id="decodedB"></p></div>
+<div class="output"><p>汇编检查器原始输出节选</p><pre id="report"></pre></div>
+</section></div>
+<section class="panel trace"><h2>为什么最后一个字段编号为 0</h2><p>Lean 用从内到外的距离标记绑定变量。这里 <code>#0</code> 指向最近绑定的 <code>f15</code>，<code>#1</code> 指向 <code>f14</code>。文件中的小整数编码为 <code>2 × 编号 + 1</code>。例如，<code>03 00 00 00 00 00 00 00</code> 表示 <code>#1</code>。选择其他参数只改变查看位置。</p></section>
+<details><summary>核对文件、改动位置与 SHA-256</summary><p id="changes"></p><p>当前报告</p><code id="reportHash"></code><p>原始文件 Telescope.olean</p><code id="provider"></code><p>原始文件 Rules.olean</p><code id="user"></code></details>
+<noscript>请在允许本地 JavaScript 的浏览器中查看，或直接打开离线包内的 TSV 报告。</noscript>
+</main><footer><span>LeanAsm　/　Lean 4.39　/　结构体消去规则</span><span>离线报告　·　页面不会编译或改写文件</span></footer>
+<script>
+(function(){
+"use strict";
+var d={"args":[{"at":25160,"hex":"88 42 DC E5 ED 09 00 00","pointsTo":17032,"value":15,"word":"1F 00 00 00 00 00 00 00"},{"at":25192,"hex":"50 42 DC E5 ED 09 00 00","pointsTo":16976,"value":14,"word":"1D 00 00 00 00 00 00 00"},{"at":25224,"hex":"18 42 DC E5 ED 09 00 00","pointsTo":16920,"value":13,"word":"1B 00 00 00 00 00 00 00"},{"at":25256,"hex":"E0 41 DC E5 ED 09 00 00","pointsTo":16864,"value":12,"word":"19 00 00 00 00 00 00 00"},{"at":25288,"hex":"A8 41 DC E5 ED 09 00 00","pointsTo":16808,"value":11,"word":"17 00 00 00 00 00 00 00"},{"at":25320,"hex":"70 41 DC E5 ED 09 00 00","pointsTo":16752,"value":10,"word":"15 00 00 00 00 00 00 00"},{"at":25352,"hex":"38 41 DC E5 ED 09 00 00","pointsTo":16696,"value":9,"word":"13 00 00 00 00 00 00 00"},{"at":25384,"hex":"00 41 DC E5 ED 09 00 00","pointsTo":16640,"value":8,"word":"11 00 00 00 00 00 00 00"},{"at":25416,"hex":"D0 35 DC E5 ED 09 00 00","pointsTo":13776,"value":7,"word":"0F 00 00 00 00 00 00 00"},{"at":25448,"hex":"A0 31 DC E5 ED 09 00 00","pointsTo":12704,"value":6,"word":"0D 00 00 00 00 00 00 00"},{"at":25480,"hex":"88 2B DC E5 ED 09 00 00","pointsTo":11144,"value":5,"word":"0B 00 00 00 00 00 00 00"},{"at":25512,"hex":"00 2A DC E5 ED 09 00 00","pointsTo":10752,"value":4,"word":"09 00 00 00 00 00 00 00"},{"at":25544,"hex":"E8 29 DC E5 ED 09 00 00","pointsTo":10728,"value":3,"word":"07 00 00 00 00 00 00 00"},{"at":25576,"hex":"90 28 DC E5 ED 09 00 00","pointsTo":10384,"value":2,"word":"05 00 00 00 00 00 00 00"},{"at":25608,"hex":"28 25 DC E5 ED 09 00 00","pointsTo":9512,"value":1,"word":"03 00 00 00 00 00 00 00"},{"at":25640,"hex":"F0 24 DC E5 ED 09 00 00","pointsTo":9456,"value":0,"word":"01 00 00 00 00 00 00 00"}],"outputs":[{"name":"New","link":{"at":21504,"hex":"38 0A EA 4A 7F 3E 00 00","pointsTo":2616,"value":0,"word":"01 00 00 00 00 00 00 00"},"patch":null,"hash":"6b0b249383138ab76dd0afbd8e521e951a0ee2c4d390edf4f3a0d3e50e28d474","goal":"checked\tRules.last","total":"module\t23\t23\t0\t0"},{"name":"wide-permutation","link":{"at":21504,"hex":"38 0A EA 4A 7F 3E 00 00","pointsTo":2616,"value":0,"word":"01 00 00 00 00 00 00 00"},"patch":[[25608,"28","F0"],[25609,"25","24"],[25640,"F0","28"],[25641,"24","25"]],"hash":"3c5a66fa05cae13997c8dc8d618bc20d6498e4ee7203fdf0053d1304fa584b0d","goal":"unsupported\tRules.last\ttype\trecursor\tTelescope.Wide.rec","total":"module\t23\t22\t1\t0"},{"name":"proof-last","link":{"at":21504,"hex":"00 0A EA 4A 7F 3E 00 00","pointsTo":2560,"value":1,"word":"03 00 00 00 00 00 00 00"},"patch":[[21504,"38","00"]],"hash":"c2afa62bf3edbb958e6650d38cb91129464df1548c15cf6e893cc54483f0177e","goal":"rejected\tRules.last\tproof\tkernel\t-","total":"module\t23\t22\t0\t1"}],"entry":26568,"provider":"1b9d18f9ea110c2427f011d2b579c21839973f400d0c3a9618bb0992cb427d0b","user":"215e8f617b9d28dd587ca4758d148d9e1168c7670a3ccdf0ee3a503da4cff6a3"},mode=0,slot=15;
+var el=function(k){return document.getElementById(k)},write=function(k,t){el(k).textContent=t};
+var tabs=document.querySelectorAll(".case button"),fields=el("fields");
+var states=["通过","未支持","拒绝"];
+var notes=["规则与构造器顺序一致，处理函数返回 f15，等式两边相同。","规则把 f14 和 f15 对调。检查器无法验证这条规则，因而停在检查定理类型这一步。","规则正确，处理函数却返回 f14。定理仍然要求 f15，内核拒绝了原来的自反性证明。"];
+function diagram(){
+ var swap=mode===1,pick=mode===2?0:1,v=el("diagram"),s="";
+ function box(x,y,txt,on){return '<rect x="'+x+'" y="'+y+'" rx="6" width="93" height="32" class="'+(on?'focus':'box')+'"/><text text-anchor="middle" x="'+(x+46.5)+'" y="'+(y+21)+'">'+txt+'</text>'}
+ function pipe(x,y,u,w,c){return '<path d="M'+x+' '+y+' C '+(x+42)+' '+y+' '+(u-42)+' '+w+' '+u+' '+w+'" class="'+c+'"/>'}
+ ["构造器字段","参数位置","函数返回值"].forEach(function(t,i){s+='<text class="label" x="'+[56,219,383][i]+'" y="18" text-anchor="middle">'+t+'</text>'});
+ for(var i=0;i<2;i++){
+  var y=52+58*i,b=swap?1-i:i;
+  s+=pipe(103,y,173,52+b*58,swap?'wrong':'normal');
+  s+=box(10,y-16,'f'+(14+i),slot===14+b);
+  s+=box(173,y-16,'arg '+(14+i),slot===14+i);
+ }
+ if(!swap){s+=pipe(266,52+pick*58,337,81,mode===2?'wrong':'normal')}
+ s+=box(337,65,swap?'停止':'f'+(14+pick),true);
+ v.setAttribute("aria-label",notes[mode]);v.innerHTML=s;
+}
+function unpack(row,raw,k,at,which){
+ var words=row.hex.split(" "),cmp=raw.hex.split(" ");
+ write("where"+k,which+".olean +"+at);
+ el("bytes"+k).innerHTML=words.map(function(w,i){return '<span class="'+(w===cmp[i]?'':'diff')+'">'+w+'</span>'}).join("");
+ write("decoded"+k,"指向偏移 "+row.pointsTo+" 的变量对象。整数 "+row.word.slice(0,2)+" 解码为 #"+row.value+"，对应 f"+(15-row.value)+"。");
+}
+function render(){
+ var out=d.outputs[mode],b=out.link,i=mode===1&&slot>=14?29-slot:slot;
+ document.body.setAttribute("data-mode",String(mode));
+ for(var j=0;j<tabs.length;j++){tabs[j].setAttribute("aria-pressed",String(j===mode))}
+ for(j=0;j<16;j++){var f=fields.children[j];f.setAttribute("aria-pressed",String(j===slot));f.className=mode===1&&j>=14?"edited":""}
+ var total=out.total.split("\t");
+ write("state",states[mode]);write("detail",notes[mode]);
+ write("ok",total[2]);write("skip",total[3]);write("reject",total[4]);
+ write("index",(slot+1)+" / 16");
+ write("short","(fun … a b => "+(mode===2?"a":"b")+")");
+ write("follow","第 "+(slot+1)+" 个参数指向 f"+i+"，"+(i===slot?"与构造器的字段顺序一致。":"本应指向 f"+slot+"。"));
+ unpack(d.args[i],d.args[slot],"A",d.args[slot].at,"Telescope");
+ unpack(b,d.outputs[0].link,"B",b.at,"Rules");
+ write("report",out.goal+"\n"+out.total);
+ write("reportHash",out.hash);
+ write("changes",out.patch?(mode===1?"Telescope.olean":"Rules.olean")+"　"+out.patch.map(function(p){return "+"+p[0]+"　"+p[1]+" → "+p[2]}).join("　·　"):"两个文件均为原始内容。");
+ diagram()
+}
+function select(i){mode=i;slot=15;render()}
+for(var n=0;n<16;n++){
+ var btn=document.createElement("button");
+ btn.type="button";btn.textContent="f"+n;btn.setAttribute("aria-label","参数 "+n);btn.onclick=(function(j){return function(){slot=j;render()}})(n);
+ fields.appendChild(btn)
+}
+for(n=0;n<3;n++){tabs[n].onclick=(function(i){return function(){select(i)}})(n)}
+el("reset").onclick=function(){select(0)};
+write("provider",d.provider);write("user",d.user);
+render()
+})();
+</script></body></html>

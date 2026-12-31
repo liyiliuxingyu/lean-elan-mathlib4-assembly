@@ -20,9 +20,20 @@ def digest(data):
     return sha256(data).hexdigest()
 
 
-def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, output, record_mode=False):
+def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, output, record_mode=False,
+        rule_mode=False):
     """Supply the extracted GUI kit plus its Linux.sh output in cross."""
-    if record_mode:
+    if rule_mode:
+        import structures
+        from rules import inspect
+        scripts, program, previous = "rules", "lean-v5-rules", "lean-v5-records"
+        fields, library = "rules-fields", "liblean-asm-records.a"
+        fixture, archive = "Rules", "LeanAsm-Proof-Rules"
+        reference = base / (previous + ".exe")
+
+        def source():
+            return (FIX/"Rules.lean").read_bytes()
+    elif record_mode:
         from structures import inspect, source
         scripts, program, previous = "records", "lean-v5-records", "lean-v5-share"
         fields, library = "records-fields", "liblean-asm-records.a"
@@ -87,6 +98,10 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
     for stem, path in [(fixture, cases), ("ExtProof", extra)]:
         for suffix in (".lean", *PARTS):
             file("Examples/"+stem+suffix, path/(stem+suffix))
+    if rule_mode:
+        for suffix in (".lean", *PARTS):
+            file("Examples/Telescope"+suffix, cases/("Telescope"+suffix))
+        require(records["Examples/Telescope.lean"] == structures.source(), "provider")
     require(records["Examples/"+fixture+".lean"] == source(), "example")
     for n in ["New.tsv", "Old.tsv", "Changes.tsv", "Graph.json", "Lean.txt"]:
         file("Examples/"+n, cases/n)
@@ -102,12 +117,42 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
     add("Examples/Mapped.tsv", b"unit\t0\t"+fixture.encode()+b".olean\n"+records["Examples/New.tsv"])
     add("Examples/Notice.txt", b"lean-v5-check: conditional on propext\n")
 
-    # Copy a single altered example for the assembly verifier only.
-    # Never load this negative fixture into the official compiler.
+    # Copy altered examples for the assembly verifier only.
+    # Never load these negative fixtures into the official compiler.
     image = Module(cases/(fixture+".olean"))
-    graph, changes = inspect(image)
+    if rule_mode:
+        provider = Module(cases/"Telescope.olean")
+        graph, changes = inspect(provider, image)
+    else:
+        graph, changes = inspect(image)
     require(graph == json.loads(records["Examples/Graph.json"]), "graph")
-    if record_mode:
+    if rule_mode:
+        # Compare the same theorem with a malformed producer and a
+        # well-formed producer used by an incorrect consumer.
+        (owner, name, slot, new, target), = [x for x in changes if x[1] == "wide-permutation"]
+        path, before, start = provider.where(slot, len(new))
+        require(owner is provider and path.name == "Telescope.olean" and target == "Rules.last", name)
+        require(start == 25608 and len(new) == 40 and
+                new == before[start+32:start+40] + before[start+8:start+32] + before[start:start+8], name)
+        for suffix in PARTS:
+            key = "Telescope"+suffix
+            b = records["Examples/"+key]
+            if key == path.name:
+                require(b == before, name)
+                b = b[:start]+new+b[start+len(new):]
+            add("Swapped/"+key, b)
+        observed = records["Examples/New.tsv"].replace(
+            b"checked\tRules.last\n", b"unsupported\tRules.last\ttype\trecursor\tTelescope.Wide.rec\n")
+        observed = observed.replace(b"module\t23\t23\t0\t0\n", b"module\t23\t22\t1\t0\n")
+        require(digest(observed).encode() in records["Examples/Changes.tsv"], "recursor control")
+        add("Swapped/Expected.tsv", observed)
+        (owner, name, slot, new, target), = [x for x in changes if x[1] == "proof-last"]
+        path, before, start = image.where(slot, len(new))
+        require(owner is image and path.name == "Rules.olean" and target == "Rules.last", name)
+        require(start == 21504 and image.word(image.word(slot)+8) == 1 and
+                image.word(int.from_bytes(new, "little")+8) == 3, name)
+        delta, size = "Rules.last", 23
+    elif record_mode:
         bad_id = "eta-last"
         (name, slot, new, target), = [x for x in changes if x[0] == bad_id]
         path, before, start = image.where(slot, len(new))
@@ -182,5 +227,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     for item in ("base", "windows", "linux", "gui", "elf_linker", "cross", "cases", "extra", "notices", "output"):
         cli.add_argument(item, type=Path)
-    cli.add_argument("--records", dest="record_mode", action="store_true")
+    variants = cli.add_mutually_exclusive_group()
+    variants.add_argument("--rules", dest="rule_mode", action="store_true")
+    variants.add_argument("--records", dest="record_mode", action="store_true")
     kit(**vars(cli.parse_args()))

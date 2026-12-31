@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 158 阶段用 [build_records.py](build_records.py) 加 `--rules` 生成 `lean-v5-rules.exe`。按[说明](../tools/ELIMINATION.md)复验，Windows 7 SP1 x64 请在完整解压的小包中运行 Win7-Test.cmd。
+
 第 157 阶段用 [build_records.py](build_records.py) 生成 `lean-v5-records.exe`。按[说明](../tools/STRUCTURE.md)复验，Windows 7 SP1 x64 请在完整解压的小包中运行 Win7-Test.cmd。
 
 第 156 阶段使用 [build_elan_elf.py](build_elan_elf.py) 构建三个 PE 工具，可在 Windows 上从汇编生成 Linux 版 Elan 4.2.4。[完整包](../tools/ELAN-ELF.md)双击 Full.cmd。Windows 7 SP1 x64 先使用小包的 Win7-Test.cmd 复验。七个相关 PE 已做静态检查，实际运行结果来自现代 Windows。

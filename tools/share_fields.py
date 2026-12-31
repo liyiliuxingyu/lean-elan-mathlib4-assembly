@@ -17,9 +17,9 @@ def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
-def export(runtime, inputs, ar, ld, records=False):
+def export(runtime, inputs, ar, ld, records=False, rules=False):
     view, linker = runtime / "lean-fieldview", runtime / "lean-link-elf"
-    output = runtime / ("records-fields" if records else "share-fields")
+    output = runtime / ("rules-fields" if rules else "records-fields" if records else "share-fields")
     output.mkdir()
     restored = output / "assembled"
     restored.mkdir()
@@ -39,7 +39,7 @@ def export(runtime, inputs, ar, ld, records=False):
         return back
 
     *objects, archive = inputs
-    expected = "liblean-asm-records.a" if records else "liblean-asm-standalone.a"
+    expected = "liblean-asm-records.a" if records or rules else "liblean-asm-standalone.a"
     check(archive.name == expected and len(objects) == 7, "link order")
     direct = [part(src, "direct") for src in objects]
     original = output / "members"
@@ -66,12 +66,14 @@ def export(runtime, inputs, ar, ld, records=False):
     check(exe.read_bytes() == ref.read_bytes(), "executable")
     with (output/"Objects.tsv").open("xb") as log:
         log.write(("\n".join(table)+"\n").encode())
-    print("PASS static ELF", "records" if records else "sharing checker", len(table) - 1, digest(exe))
+    print("PASS static ELF", "recursors" if rules else "records" if records else "sharing checker", len(table) - 1, digest(exe))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--records", action="store_true")
+    variants = parser.add_mutually_exclusive_group()
+    variants.add_argument("--records", action="store_true")
+    variants.add_argument("--rules", action="store_true")
     parser.add_argument("--ar", default="ar")
     parser.add_argument("--ld", default="ld")
     parser.add_argument("runtime", type=Path)

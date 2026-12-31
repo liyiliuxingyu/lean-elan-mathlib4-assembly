@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第 157 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 158 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 158 阶段的复验
+
+按[构建说明](tools/ELIMINATION.md)重建 `lean-v5-rules`，保留旧版 `lean-v5-records` 作对照。Rules.lean 中的 23 条定理，上一版通过 5 条，本版通过 23 条。两种公理策略各复验 89 个变异样本。离线包在 Windows 和 Linux 各应有 8 行 PASS，另核对 [fixture.json](tests/v5/rules/fixture.json) 中的摘要。
 
 ## 第 157 阶段的复验
 

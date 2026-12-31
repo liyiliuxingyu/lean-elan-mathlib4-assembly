@@ -37,9 +37,10 @@ $(records_lib): $(records_members) Makefile linux/build.mk lean4/cache-check.mk
 	$(AR) rcsD "$@.records" $(filter %.o,$^)
 	mv "$@.records" "$@"
 
+records_sources := lean4/cache-check.s lean4/cache-sharing.inc lean4/cache-v5.inc lean4/cache-library-io.inc lean4/cache-rigid.inc lean4/cache-propext.inc lean4/cache-local.inc lean4/cache-batch.inc lean4/cache-explain.inc lean4/cache-metadata.inc lean4/cache-literal.inc lean4/cache-tagged.inc lean4/cache-heterogeneous.inc lean4/cache-bound.inc lean4/cache-image.inc lean4/cache-dag.inc lean4/cache-names.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc mathlib4/v5_stream.inc lean4/cache-structure.inc lean4/cache-declarations.inc lean4/structure-layout.inc
 $(runtime)/cache-records-small.o: records_flags := --defsym XC_MAX=1 --defsym XC_BUCKETS=1 --defsym DC_MAX=0
 $(runtime)/cache-records-collide.o: records_flags := --defsym XC_BUCKETS=1 --defsym DC_BUCKETS=1
-$(runtime)/cache-records.o $(runtime)/cache-records-small.o $(runtime)/cache-records-collide.o: lean4/cache-check.s lean4/cache-sharing.inc lean4/cache-v5.inc lean4/cache-library-io.inc lean4/cache-rigid.inc lean4/cache-propext.inc lean4/cache-local.inc lean4/cache-batch.inc lean4/cache-explain.inc lean4/cache-metadata.inc lean4/cache-literal.inc lean4/cache-tagged.inc lean4/cache-heterogeneous.inc lean4/cache-bound.inc lean4/cache-image.inc lean4/cache-dag.inc lean4/cache-names.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc mathlib4/v5_regions.inc mathlib4/v5_records.inc mathlib4/v5_versions.inc mathlib4/v5_stream.inc lean4/cache-structure.inc lean4/cache-declarations.inc lean4/structure-layout.inc | $(runtime)
+$(runtime)/cache-records.o $(runtime)/cache-records-small.o $(runtime)/cache-records-collide.o: $(records_sources) | $(runtime)
 	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 --defsym SHARE_EXPR=1 --defsym STRUCTURE_CHECK=1 $(records_flags) -I mathlib4 -I lean4 -o "$@" "$<"
 $(runtime)/lean-v5-records: $(runtime)/cache-records.o $(v5_reader) $(records_lib)
 	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
@@ -51,6 +52,21 @@ records-check: share-check $(runtime)/lean-v5-records
 records-stress: records-check $(runtime)/lean-v5-records-small $(runtime)/lean-v5-records-collide
 records-fields: records-check fieldview elf-link
 	python3 -B tools/share_fields.py --records --ar "$(AR)" --ld "$(LD)" "$(runtime)" $(runtime)/cache-records.o $(v5_reader) $(records_lib)
+
+$(runtime)/cache-rules-small.o: rules_flags := --defsym XC_MAX=1 --defsym XC_BUCKETS=1 --defsym DC_MAX=0
+$(runtime)/cache-rules-collide.o: rules_flags := --defsym XC_BUCKETS=1 --defsym DC_BUCKETS=1
+$(runtime)/cache-rules.o $(runtime)/cache-rules-small.o $(runtime)/cache-rules-collide.o: $(records_sources) lean4/cache-eliminate.inc lean4/cache-shift.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym CACHE_V5=1 --defsym SHARE_EXPR=1 --defsym STRUCTURE_CHECK=1 --defsym STRUCTURE_ELIM=1 $(rules_flags) -I mathlib4 -I lean4 -o "$@" "$<"
+$(runtime)/lean-v5-rules: $(runtime)/cache-rules.o $(v5_reader) $(records_lib)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
+$(runtime)/lean-v5-rules-%: $(runtime)/cache-rules-%.o $(v5_reader) $(records_lib)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
+
+.PHONY: rules-check rules-stress rules-fields
+rules-check: records-check $(runtime)/lean-v5-rules
+rules-stress: rules-check $(runtime)/lean-v5-rules-small $(runtime)/lean-v5-rules-collide
+rules-fields: rules-check fieldview elf-link
+	python3 -B tools/share_fields.py --rules --ar "$(AR)" --ld "$(LD)" "$(runtime)" $(runtime)/cache-rules.o $(v5_reader) $(records_lib)
 
 $(runtime)/cache-check.o: lean4/cache-check.s lean4/cache-explain.inc lean4/cache-path.inc lean4/record-layout.inc lean4/cache-resolve.inc lean4/cache-values.inc lean4/cache-record.inc lean4/cache-indexed.inc lean4/cache-branch.inc lean4/cache-alternatives.inc lean4/cache-peano.inc lean4/cache-order.inc lean4/cache-variant.inc lean4/cache-witness.inc lean4/cache-decision.inc lean4/cache-nullary.inc lean4/cache-singleton.inc lean4/cache-product.inc lean4/cache-operation.inc lean4/cache-dual.inc mathlib4/olean_layout.inc | $(runtime)
 	$(AS) --64 $(ASFLAGS) -I mathlib4 -I lean4 -o "$@" "$<"

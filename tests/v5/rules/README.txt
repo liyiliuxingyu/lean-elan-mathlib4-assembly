@@ -1,0 +1,46 @@
+LeanAsm 158    结构体消去规则的离线复验    Windows x64 和 Linux x86-64
+====================================================================
+
+直接打开 Index.html，可查看第 16 个字段在结构体计算规则里的位置，以及同一条定理
+在三种情况下的检查结果。页面只读取随附数据。要实际重建和检查，请先把整个压缩包
+解压到可写目录。建议选用短路径。
+
+Windows
+  双击 Win7-Test.cmd，或在命令提示符运行 Win7-Test.cmd --batch。
+  需要 x64 系统和系统自带的 cmd、findstr、fc。无需管理员、Lean、Python 或编译器。
+  每次运行新建 Check-随机数-随机数 目录。看到 8 行 PASS 且退出码为 0 即为通过。
+  Windows 7 SP1 x64 是此小包的兼容目标。静态导入和版本检查不能替代实机测试。
+  如果失败，请保留窗口中的首个错误、系统版本和 Check 目录里的 Report.txt。
+
+Linux
+  在解压后的本目录打开终端。若解压工具未保留可执行权限，先执行
+    chmod +x Linux/lean-fieldview Linux/lean-link-elf Linux/lean-gui-link Linux/lean-v5-records
+  然后运行
+    sh Linux.sh
+  需要 x86-64、可执行文件系统、sh 和常见系统工具，包括 sha256sum、cmp、mktemp。
+  脚本先校验 SHA256SUMS.txt，再写入独立的 Check-Linux-随机串 目录。
+  期望 8 行 PASS 和退出码 0。
+
+复验内容
+  Windows/Objects.tsv 对应 34 份 COFF 字段汇编，Linux/Objects.tsv 对应 33 份 ELF
+  字段汇编。两端都使用包内 lean-fieldview 和链接工具重建两种格式，核对生成文件
+  的 SHA-256，只运行本机平台的程序。新检查器、目标文件和 Runtime.a 均现场生成。
+  Pins.json 固定输入与预期产物。Windows 自测校验主要工具和生成文件，Linux 自测
+  还会逐项校验包内清单。清单本身不能验证发布者，请从可信位置核对整个 ZIP 的摘要。
+
+  Examples/Telescope.lean 定义结构体，Examples/Rules.lean 使用它们。这里比较
+  Rules 模块中的 23 条定理。旧版汇编检查器能核验 5 条，新版能核验 23 条。
+  官方 Lean 逐条给出的公理报告在 Examples/Lean.txt。Graph.json 记录 8 个消去器
+  的参数位置。Changes.tsv 记录两种模式下各 89 种改动的复验结果。
+
+  Swapped/ 中的 Telescope.olean 交换 Wide.rec 规则的最后两个变量引用。
+  规则与构造器不一致，Rules.last 的类型检查停在 recursor，另外 22 条通过。
+  Invalid/ 中的 Rules.olean 用 f14 代替应当返回的 f15。规则保持原样，
+  汇编内核拒绝 Rules.last 的证明，另外 22 条通过。以上两套负例只供本包的
+  汇编检查器使用，请勿导入官方 Lean。
+
+  Examples/ExtProof.lean 另测公理策略。严格、依赖 propext、当前不支持三类分开统计。
+  单独按名检查 ExtProof.same 时，显式启用 --with-propext 后返回 4，表示依赖该公理。
+  这里的通用消去器限于不递归、无索引、只有一个构造器的类型，支持至多八个结构体层级参数、八个参数和十六个字段，以及一个额外的动机层级。
+  unsupported 表示功能或资源边界，不能据此判断命题为假。
+  小包不包含全库、官方编译器或完整 Lean 内核。许可证参见 LICENSE 和 LICENSES/Lean。

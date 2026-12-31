@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从函数入口看 Windows 栈展开 · LeanAsm 151</title>
+<style>
+*{box-sizing:border-box}body{background:#eef2f2;color:#172c35;font:15px/1.62 system-ui,"Microsoft YaHei",sans-serif;margin:0}main,header>div{max-width:1200px;margin:auto;padding:0 clamp(14px,3vw,40px)}
+header{background:#102b38;color:white;padding:24px 0 26px;border-bottom:4px solid #23c2ae}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3.3vw,34px);line-height:1.35;margin:9px 0 7px}h2{font-size:18px}h3{font-size:15px}header p{color:#cfdfeb}.head{font:600 13px/1.55 Consolas,monospace;letter-spacing:.1em;color:#80ead8}
+.bar,.split,.controls,.pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.split{justify-content:space-between}
+main{padding-top:18px;padding-bottom:34px}button,select{padding:8px 13px;font:inherit;color:inherit;border:1px solid #bfcfce;background:#fff;border-radius:8px;cursor:pointer;max-width:100%}
+button:enabled:hover,select:hover{border-color:#147c70;background:#e9f9f2;color:#065348}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #ec9f2d;outline-offset:2px}
+button[aria-pressed=true],.primary{background:#056c63;color:white;border-color:#056c63}
+.panel,details{padding:clamp(14px,2.1vw,23px);background:white;border:1px solid #d6dfde;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.pick{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.pick select{flex:1;min-width:0;max-width:100%;font-size:15px}
+.pick button{font-size:14px}#symbol{font-size:13px;margin:9px 0 14px;overflow-wrap:anywhere}
+.muted,.note{color:#526978;font-size:13px}.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(265px,1fr);gap:15px;margin-top:13px}
+.mono,code,.number{font-family:Consolas,"Courier New",monospace}
+code{font-size:14px;white-space:pre-wrap;word-break:break-all}.intro{font-size:14px;color:#536b7a;margin:4px 0 14px}.tag{font-size:12px;display:inline-block;padding:3px 9px;background:#e0f3ef;color:#07655c;border-radius:5px}
+#ins,#undo{display:grid;gap:5px}.line{display:grid;grid-template-columns:1fr 1.28fr 1.6fr;gap:9px;align-items:center;border-left:3px solid transparent;background:#f3f6f7;color:#536875;border-radius:5px;padding:8px 10px;text-align:left;width:100%;font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+.line.live{background:#e6f5ef;color:#104a43}.line.active{border-left-color:#05756b}.line.error{border-left-color:#b83f24;background:#fff1e7;color:#8b2c11}.line b{color:inherit}.line span:nth-child(2){font-size:13px}
+.subhead{margin-top:16px}.controls{margin-top:19px}.controls button{padding:6px 11px}.controls .muted{margin-left:auto}input[type=range]{display:block;margin:15px 0;width:100%;accent-color:#06796e;cursor:pointer}
+#why{border-radius:8px;background:#eff8f5;border:1px solid #c6e6d9;color:#0c564e;padding:12px;font-size:14px;margin-top:10px}
+#why.warn{border-color:#f7caa7;color:#8b321b;background:#fff5ea}
+.capacity{font-size:13px;color:#536977}.number{font-size:clamp(23px,3vw,31px);line-height:1.4;display:block;color:#0e574d}.number.warn{color:#ab3b1e}
+.stack{margin:16px 0 12px;background:#f0f4f5;border:1px solid #dce5e5;padding:10px;border-radius:9px}
+#space{display:flex;flex-direction:column-reverse;justify-content:flex-start;min-height:172px}
+.block{display:grid;place-items:center;padding:1px;border:2px solid #f0f4f5;border-radius:6px;font-size:13px;color:#075047;background:#afe4d2}
+.block.saved{background:#c4dafa;color:#1b4874}.block.ret{background:#dde5eb;color:#475e6b;height:40px}
+#pointer{font:600 13px/1.3 Consolas,monospace;color:#036d62;border-bottom:2px solid #078578;padding:0 4px 3px;text-align:right}
+#raw{display:block;padding:12px;background:#142d3b;color:#c4edeb;border-radius:8px;margin:9px 0;font:14px/1.7 Consolas,monospace}
+details{margin-top:15px}summary{cursor:pointer;font-weight:600}details p{margin:10px 0}details code{display:block;font-size:13px;background:#f2f5f6;padding:10px;border-radius:6px}a{color:#04655d}#demo{margin:12px 0 0}#demo[aria-pressed=true]{color:#8b2c11;background:#fff2e4;border-color:#df9472}#compare{color:#4e626c;font-size:13px;margin-top:7px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}.pick select{min-width:100%}.line{grid-template-columns:1fr 1fr}.line b{grid-column:1/-1}.controls .muted{margin:0}.controls{gap:6px}.controls button{font-size:14px}.head{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="head split"><span>LEANASM / 151</span><span>WINDOWS AMD64 · COFF</span></div>
+<h1>从函数入口看 Windows 栈展开</h1>
+<p>用 Mathlib.Data.Bool.Basic 中的五个函数，逐步对照实际指令、栈空间和异常处理记录。</p>
+</div></header>
+<main>
+<div class="pick"><label for="choice">选择入口</label><select id="choice"></select><button id="simple">看单条分配</button><button id="multiple">看寄存器入栈</button></div>
+<div class="mono" id="symbol"></div>
+<div class="grid">
+<section class="panel">
+<div class="split"><h2>① 实际执行的序言</h2><span class="tag" id="prolog"></span></div>
+<p class="intro">按执行顺序排列。每行依次是文件偏移、机器码和汇编指令。点击可跳到该步。</p>
+<div id="ins"></div>
+<div class="controls"><button id="first">回到入口</button><button id="back">上一步</button><button id="step" class="primary">下一步</button><button id="end">完成序言</button><span id="progress" class="muted"></span></div>
+<input type="range" min="0" id="position" aria-label="执行到第几条指令">
+<div class="subhead split"><h2>② 对应的展开操作</h2><span class="tag" id="address"></span></div>
+<p class="intro">按记录顺序逆向读取。绿色表示当前已执行的操作，灰色表示暂未执行。</p>
+<div id="undo"></div>
+<div id="why" role="status"></div>
+<button id="demo" aria-pressed="false">查看只改一个字节的反例</button>
+<p id="compare"></p>
+</section>
+<section class="panel">
+<h2>③ 栈空间变化</h2><p class="intro">从函数入口的 RSP 开始计，不含调用者预先压入的返回地址。</p>
+<div class="split"><div class="capacity">指令占用<strong class="number" id="actual"></strong></div><div class="capacity">记录可撤销<strong class="number" id="recorded"></strong></div></div>
+<div class="stack">
+<div class="muted">低地址</div>
+<div id="space"></div>
+<div class="block ret">返回地址 · 8 B</div>
+<div class="muted">高地址</div>
+</div>
+<div id="explain"></div>
+<h3 class="subhead">展开表的原始字节</h3><code id="raw"></code>
+<p id="legend" class="note"></p>
+</section>
+</div>
+<details id="record"><summary>函数起止地址和展开信息是怎样关联的</summary>
+<p>本对象的每条 .pdata 有三个 32 位字段。链接器处理三条 ADDR32NB 重定位，分别确定函数起点、结束边界和 .xdata 中展开信息的位置。下列文件偏移由符号所属节、值和原始字段相加得到。</p>
+<code id="layout"></code><p id="offsets"></p>
+</details>
+<details><summary>怎样复核这些数字</summary>
+<p>这是 Windows 目标的 Modules/07355.s。页面数据来自实际回装的 .o，包含五段序言、九条展开操作和一个专门的反例。请用原始文件在新目录中执行以下命令。</p>
+<code>Tools\Windows\lean-fields.exe build Modules\07355.s Bool.o
+Tools\Windows\lean-fields.exe check Bool.o Modules\07355.s</code>
+<p>再用仓库内 tools/stack_frames.py 传入 Modules/07355.s 和 Bool.o。检查器把每条展开操作的代码偏移对到相应指令的末尾。汇编器检查结构和回装一致性，指令含义由这次附加检查核对。反例只在临时目录中装配和静态比对，没有链接或执行。</p>
+<p>原始目标文件的 SHA-256</p><code id="obj"></code><p>反例的 SHA-256</p><code id="bad"></code>
+<p>所用规则见 <a href="https://learn.microsoft.com/en-us/cpp/build/exception-handling-x64?view=msvc-170" rel="noopener" target="_blank">Microsoft 的 x64 异常处理说明</a>。本页只展示这五个函数的入口序言，未模拟实际异常。</p>
+</details>
+</main>
+<script type="application/json" id="data">@@FRAMES@@</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id),write=(id,s)=>$(id).textContent=s;
+const hex=n=>'0x'+n.toString(16).toUpperCase().padStart(4,'0');
+const machine=s=>s.toUpperCase().match(/../g).join(' ');
+const short=['Bool.ofNat','Bool.ofNat 的装箱入口','运行时初始化','元编程初始化','模块初始化'];
+let current=1,progress=0,altered=false;
+for(const [i,f]of data.frames.entries())$('choice').add(new Option(short[i]+' · '+f.rows.length+' 条指令',i));
+function tag(t,c,v){
+ const x=document.createElement(t);x.className=c;x.textContent=v;return x
+}
+function row(list,i,offset,bytes,what,bad){
+ const r=tag('button','line'+(i<progress?' live':'')+(i===progress-1?' active':'')+(bad?' error':''),'');
+ r.append(tag('span','',hex(offset)),tag('span','',machine(bytes)),tag('b','',what));
+ r.onclick=()=>jump(i+1);r.title='执行到第 '+(i+1)+' 步';$(list).append(r);
+}
+function choose(n,negative=false){
+ current=n;altered=negative;$('choice').value=String(n);
+ const f=data.frames[n];$('position').max=f.rows.length;
+ write('symbol',f.name);write('prolog',f.prolog+' 字节');write('address','.xdata · '+hex(f.unwind));
+ write('layout',f.record+'\n'+f.refs.join('\n'));
+ write('offsets','代码区间为 ['+hex(f.start)+', '+hex(f.end)+')，对应的展开记录位于 '+hex(f.unwind)+'。');
+ $('demo').setAttribute('aria-pressed',String(negative));
+ write('demo',negative?'恢复原始记录':'查看只改一个字节的反例');
+ write('compare',negative?'反例保留原有代码，只把目标文件 '+hex(data.change[0])+' 处的 42 改成 52（十六进制）。':'反例选用 Bool.ofNat，检查器会识别出记录与指令的差异。');
+ jump(f.rows.length);
+}
+function jump(n){
+ const f=data.frames[current],last=f.rows.length;
+ progress=Math.max(0,Math.min(n,last));$('position').value=progress;
+ write('progress','第 '+progress+' / '+last+' 步');
+ $('first').disabled=$('back').disabled=progress===0;$('end').disabled=$('step').disabled=progress===last;
+ for(const k of ['ins','undo','space'])$(k).replaceChildren();
+ const undo=altered?[data.example]:f.ops;
+ let actual=0,recorded=0;
+ for(const [i,[off,bin,ins]]of f.rows.entries()){
+   row('ins',i,off,bin,ins,false);
+   if(i>=progress)continue;
+   const push=ins.startsWith('push '),amount=push?8:Number(ins.split(', ')[1]);
+   const box=tag('div','block'+(push?' saved':''),(push?'保存 '+ins.slice(5).toUpperCase():'栈分配')+' · '+amount+' B');
+   box.style.minHeight=(amount*3.2+5)+'px';$('space').append(box);actual+=amount;
+ }
+ const pointer=tag('div','','RSP = 入口 RSP − '+actual);pointer.id='pointer';$('space').append(pointer);
+ for(const op of undo){
+   row('undo',op.line,op.position,op.raw,op.op+' '+op.arg.toString(16).padStart(2,'0').toUpperCase(),op.check==='mismatch');
+   if(op.line<progress)recorded+=op.delta;
+ }
+ write('actual',actual+' B');write('recorded',recorded+' B');
+ const gap=recorded-actual;
+ $('recorded').classList.toggle('warn',gap!==0);$('why').classList.toggle('warn',gap!==0);
+ write('why',gap?'记录会多撤销 '+gap+' 字节。指令仍然只减去 40，反例写成了 48。':
+   !progress?'还没执行序言，此时只需要保留入口的栈状态。':'从当前指令位置展开，按表中顺序撤销 '+recorded+' 字节，正好回到入口的栈指针。');
+ const op=undo.find(v=>v.line===progress-1);
+ write('explain',!op?'执行下一条指令，观察 RSP 和记录如何变化。':op.op==='ALLOC_SMALL'?
+  'ALLOC_SMALL 的参数为 '+op.arg+'，保留的大小是 ('+op.arg+' + 1) × 8 = '+op.delta+' 字节。':
+  'PUSH_NONVOL 保存了 '+f.rows[op.line][2].slice(5).toUpperCase()+'。反向展开时恢复这个寄存器，栈指针增加 8 字节。');
+ write('raw',machine(f.raw)+'  ·  头部\n'+undo.map(v=>machine(v.raw)+'        ·  '+v.op).join('\n'));
+ write('legend','展开操作的第一个字节表示相对函数入口的代码偏移。第二个字节的高四位是参数，低四位是操作编号。这里省略了对齐填充。');
+}
+$('choice').onchange=()=>choose(Number($('choice').value));
+$('simple').onclick=()=>choose(0);$('multiple').onclick=()=>choose(1);
+$('position').oninput=()=>jump(Number($('position').value));
+$('first').onclick=()=>jump(0);$('end').onclick=()=>jump(999);
+$('back').onclick=()=>jump(progress-1);$('step').onclick=()=>jump(progress+1);
+$('demo').onclick=()=>choose(0,!altered);
+write('obj',data.original);write('bad',data.altered);choose(1);
+</script>
+</body></html>

@@ -127,8 +127,9 @@ def make(root, tools, notices, standalone):
     save(root/"Index.html", index(rows, "All", standalone))
 
 
-def pack(folder, dest):
-    key = "LeanAsm-Tables-"+folder.name
+def pack(folder, dest, family="Tables"):
+    check(family in ("Tables", "Fields"), "package name")
+    key = "LeanAsm-"+family+"-"+folder.name
     table = {}
     for row in (folder/"SHA256SUMS.txt").read_text("ascii").splitlines():
         h, k = row.split("  ", 1)

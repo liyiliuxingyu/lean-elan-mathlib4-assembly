@@ -49,6 +49,9 @@ lean_asm_image_dump:
     call .Lim_identify
     .ifdef RELOC_TEXT
     call .Lrt_index
+    .ifdef PAYLOAD_TEXT
+    call .Lpl_index
+    .endif
     .endif
     mov rdi,[rip+im_dest]
     lea rsi,[rip+im_coff_tag]
@@ -74,6 +77,12 @@ lean_asm_image_dump:
     .ifdef RELOC_TEXT
     lea r10,[rip+rt_map]
     add r10,rbx
+    .ifdef PAYLOAD_TEXT
+    test byte ptr [r10],128
+    jnz .Lpl_payload
+    cmp byte ptr [r10],0
+    je .Lpl_pad
+    .endif
     cmp byte ptr [r10],0
     jne .Lrt_emit
     .endif

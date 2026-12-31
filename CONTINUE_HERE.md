@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百五十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百五十一阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 151 阶段的复验
+
+1. 按[复建说明](tools/FIELDS.md)核对[两套包的摘要](tests/payload/results.json)。在新目录运行 Win7-Test.cmd 和 sh Linux.sh。Windows 7 SP1 x64 只有静态检查结果，保留在目标机复验的入口。
+2. 检查 Modules/07355.s 和 Frames.html 的五个序言。用 stack_frames.py 复算 505,359 个函数范围。111 个零偏移项和 7 个依赖入口寄存器的项仍未能逐条解释。两个系统的全部 .o 摘要清单应与第 150 阶段相同。
+3. 下一步把 .field64 接入完整链接流程。Windows 要连同 32 份依赖重建并复核两代工具、Lean、Lake 和 Elan。Linux 要核对七个程序与实际证明样例。保留各阶段格式、工具、输出和基准清单。
 
 ## 第 150 阶段的复验
 

@@ -12,6 +12,14 @@
 .section .rodata
 .endif
 rt_help:
+.ifdef PAYLOAD_TEXT
+    .ascii "Usage: lean-fields dump INPUT.o NEW.s\n"
+    .ascii "       lean-fields build INPUT.s NEW.o\n"
+    .ascii "       lean-fields check INPUT.o INPUT.s\n"
+    .ascii "       lean-fields dump-all OBJECTS NEW-TEXT\n"
+    .ascii "       lean-fields build-all TEXT NEW-OBJECTS\n"
+    .asciz "Trusted AMD64 COFF/ELF .field64 including section payloads and padding.\n"
+.else
 .ifdef TABLE_TEXT
     .ascii "Usage: lean-table dump INPUT.o NEW.s\n"
     .ascii "       lean-table build INPUT.s NEW.o\n"
@@ -52,12 +60,17 @@ rt_help:
 .endif
 .endif
 .endif
+.endif
 rt_helpopt: .asciz "--help"
 rt_dumpopt: .asciz "dump"
 rt_buildopt:.asciz "build"
 rt_checkopt:.asciz "check"
 .ifdef TABLE_TEXT
+.ifdef PAYLOAD_TEXT
+rt_ok:      .asciz "PASS - verified fields, payloads and all object bytes.\n"
+.else
 rt_ok:      .asciz "PASS - verified headers, strings, symbols, relocations and all object bytes.\n"
+.endif
 rt_fault:   .asciz "Invalid stream, section, string, symbol, relocation, instruction or noncanonical source.\n"
 .else
 .ifdef SYMBOL_TEXT
@@ -105,6 +118,9 @@ lean_asm_error_line: .skip 4
 .ifdef TABLE_TEXT
 .include "lean4/table-records.inc"
 .include "lean4/table-stream.inc"
+.ifdef PAYLOAD_TEXT
+.include "lean4/payload-records.inc"
+.endif
 .endif
 .endif
 .include "linux/pie-io.inc"

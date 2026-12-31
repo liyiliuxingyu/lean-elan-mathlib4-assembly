@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Rebuild an extracted stage 150 package, using only its .s files and pinned tool."""
+"""Rebuild an extracted stage 150 or 151 package, using only its .s files and pinned tool."""
 from argparse import ArgumentParser
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -20,15 +20,15 @@ INDEX = {
 }
 
 
-def catalog(folder):
+def catalog(folder, pins=INDEX, columns=COLUMNS):
     raw = (folder/"Catalog.tsv").read_bytes()
     h = digest(raw)
-    candidates = [t for t in INDEX if INDEX[t] == h]
+    candidates = [t for t in pins if pins[t] == h]
     check(len(candidates) == 1, "unexpected Catalog.tsv")
     which, = candidates
     source = csv.DictReader(StringIO(raw.decode("utf-8")), delimiter="\t")
     rows = list(source)
-    check(tuple(source.fieldnames) == COLUMNS, "columns")
+    check(tuple(source.fieldnames) == columns, "columns")
     check(len(rows) == len({r["key"] for r in rows}) == TARGETS[which], "count")
     paths = set()
     for r in rows:
@@ -90,15 +90,22 @@ def assemble(folder, dest, program, rows, resume):
 
 def restore(folder, dest, names, jobs, resume):
     folder = folder.resolve(strict=True)
-    target, items = catalog(folder)
+    field_mode = digest((folder/"Catalog.tsv").read_bytes()) not in INDEX.values()
+    if field_mode:
+        from field_package import INDEX_FIELDS, FIELD_TOOLS, FIELDS
+        target, items = catalog(folder, INDEX_FIELDS, FIELDS)
+    else:
+        target, items = catalog(folder)
     if names:
         wanted = set(names)
         items = [r for r in items if r["name"] in wanted or r["key"] in wanted]
         found = {s for r in items for s in (r["name"], r["key"])}
         check(wanted <= found, sorted(wanted-found))
     key = "Windows/lean-table.exe" if os.name == "nt" else "Linux/lean-table"
+    if field_mode:
+        key = key.replace("lean-table", "lean-fields")
     program = folder/"Tools"/key
-    verified(program, TOOLS[key])
+    verified(program, (FIELD_TOOLS if field_mode else TOOLS)[key])
     check(dest.resolve() != folder and folder not in dest.resolve().parents, "use a separate folder")
     if resume:
         check(dest.is_dir() and not dest.is_symlink(), "missing output directory")

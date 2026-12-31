@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 151 阶段的[数据字段汇编器](../tools/FIELDS.md)使用 `make -C linux test-fields` 构建与测试。解压后运行 `sh Linux.sh`，对照两种目标格式。既有恢复脚本可以直接处理新包。
+
 第 150 阶段的[完整对象汇编器](../tools/TABLES.md)使用 `make -C linux test-table`。解压后执行 `sh Linux.sh`，整套恢复使用 `sh linux/Restore-Tables.sh PACKAGE OUTPUT`。Windows 和 Linux 目标都可在本宿主回装。
 
 第 149 阶段的[符号表汇编与自测](SYMBOL.md)使用 `make -C linux test-symbol`。完整样例包在可执行目录里运行 `sh Linux.sh`，检查两代 lean-symbol、24 份对象和两个实际调用结果。

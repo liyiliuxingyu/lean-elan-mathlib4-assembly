@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百五十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百五十一阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 151 阶段 · 看懂目标文件里的数据
+
+[使用和复建步骤](tools/FIELDS.md) · [两套校验值](tests/payload/results.json) · [栈展开检查](tools/stack_frames.py)
+
+打开本地包的 Index.html，搜索 `Mathlib.Data.Bool.Basic`，看同一模块的指令、符号、重定位与节数据。还可拖入 .s 或 .o，通过 SHA-256 找回它在清单中的位置。Frames.html 展示入栈指令与 Windows 展开记录怎样配合。只改一字节，检查器就能发现记录写了 48 字节，实际只分配了 40 字节。
+
+新工具 `lean-fields` 把上阶段保留的 98,303,015 字节分成节数据和间隙。29,004 个普通对象已在 Windows 和 Linux 分别回装，两个平台的输出逐字节匹配原始输入。未定类型的数据仍用数值、零串或字符串表达。另有 10,371 个短导入记录沿用第 148 阶段的格式。
 
 ## 第 150 阶段 · 按模块名查找两套汇编
 

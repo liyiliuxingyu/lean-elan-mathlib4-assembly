@@ -69,6 +69,9 @@ sy_table_rows:
 tb_elf_row:
     sy_row .elf64,64,IM_ELF,SY_WORD,16,SY_WORD,18,SY_LONG,20,SY_QUAD,40,SY_LONG,48,SY_WORD,60,SY_WORD,62
     sy_row .elfsec,64,IM_ELF,SY_INDEX,0,SY_LONG,0,SY_LONG,4,SY_QUAD,8,SY_QUAD,24,SY_QUAD,32,SY_LONG,40,SY_LONG,44,SY_QUAD,48,SY_QUAD,56
+    .ifdef PAYLOAD_TEXT
+    .include "lean4/payload-rows.inc"
+    .endif
     .endif
     .byte 0
 .macro sy_word group,num,word
@@ -78,6 +81,17 @@ tb_elf_row:
     .zero 14-(.-.Lsy_tok\@)
 .endm
 sy_words:
+    .ifdef PAYLOAD_TEXT
+    sy_word PL_OP,0,PUSH_NONVOL
+    sy_word PL_OP,1,ALLOC_LARGE
+    sy_word PL_OP,2,ALLOC_SMALL
+    sy_word PL_OP,3,SET_FPREG
+    sy_word PL_OP,4,SAVE_NONVOL
+    sy_word PL_OP,5,SAVE_REG_FAR
+    sy_word PL_OP,8,SAVE_XMM128
+    sy_word PL_OP,9,SAVE_XMM_FAR
+    sy_word PL_OP,10,MACHFRAME
+    .endif
     sy_word SY_BIND,0,LOCAL
     sy_word SY_BIND,1,GLOBAL
     sy_word SY_BIND,2,WEAK
@@ -306,6 +320,7 @@ sy_del:    .asciz "\\x7f"
     .endif
     lea rbp,[rip+sy_rows]
     add rbp,rax
+.Lsy_print:
     lea r13,[r12+rbx]
     im_put sy_tab
     mov rsi,rbp
@@ -332,13 +347,19 @@ sy_del:    .asciz "\\x7f"
     movzx eax,byte ptr [r8]
     cmp r9d,SY_BYTE
     je .Lsy_out_byte
+    .ifdef PAYLOAD_TEXT
+    cmp r9d,PL_OP
+    jae .Lpl_emit_bits
+    .endif
     cmp r9d,SY_BIND
     jne 1f
     shr eax,4
 1:  cmp r9d,SY_KIND
     jne 2f
     and eax,15
-2:  lea rsi,[rip+sy_words]
+2:
+.Lsy_out_token:
+    lea rsi,[rip+sy_words]
 3:  cmp byte ptr [rsi],0
     je .Lim_bad
     cmp [rsi],r9b
@@ -451,6 +472,11 @@ sy_del:    .asciz "\\x7f"
     call .Lim_name
     jmp .Lsy_note
 .Lsy_end:
+    .ifdef PAYLOAD_TEXT
+    lea rax,[rip+pl_pdata_row]
+    cmp rbp,rax
+    jae .Lpl_end_row
+    .endif
     .ifdef TABLE_TEXT
     lea rax,[rip+sy_table_rows]
     cmp rbp,rax
@@ -482,6 +508,10 @@ sy_del:    .asciz "\\x7f"
 # The caller re-dumps the complete result and compares it byte for byte,
 # so redundant indices, padding, spellings and comments must also agree.
 .Lsy_parse:
+    .ifdef PAYLOAD_TEXT
+    jmp .Lpl_parse
+.Lsy_schema:
+    .endif
     .ifdef TABLE_TEXT
     cmp dword ptr [rbx],0x7274732e   # .str
     jne 1f
@@ -503,8 +533,13 @@ sy_del:    .asciz "\\x7f"
     jmp .Lsy_try_row
 .Lsy_found:
     movzx eax,byte ptr [r11+13]
+    .ifdef PAYLOAD_TEXT
+    test eax,eax
+    jz 1f
+    .endif
     cmp eax,[rip+im_tag]
     jne .Lim_bad
+1:
     movzx ecx,byte ptr [r11+12]
     lea rax,[r14+rcx]
     cmp rax,[rip+im_limit]
@@ -530,6 +565,10 @@ sy_del:    .asciz "\\x7f"
     cmp r9d,SY_NAME
     je .Lsy_read_name
     add r8,r14
+    .ifdef PAYLOAD_TEXT
+    cmp r9d,PL_HIGH
+    jae .Lpl_read_bits
+    .endif
     cmp r9d,SY_QUAD
     ja .Lsy_read_word
     mov ecx,8

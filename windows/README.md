@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 151 阶段的[数据字段与栈展开](../tools/FIELDS.md)用 `python -B windows/build_reloc.py --fields --out fields-win` 构建。离线包可双击 Win7-Test.cmd，或打开 Frames.html 逐步查看 Mathlib 的指令。已有恢复脚本同时支持两代清单。
+
 第 150 阶段的[完整对象汇编器](../tools/TABLES.md)用 `python -B windows/build_reloc.py --table --out table-win` 构建。解压后执行 Win7-Test.cmd，单个 .s 可拖到 Rebuild.cmd。整套目录使用 `windows\Restore-Tables.cmd PACKAGE OUTPUT`，支持追加 --resume。命令行自测和单个回装不依赖 Python。
 
 第 149 阶段的[符号回装工具](../linux/SYMBOL.md)用 `python -B windows/build_reloc.py --symbol --out symbol-win` 构建。完整样例包运行 [Win7-Test.cmd](../tests/symbols/Win7-Test.cmd)，从两个初始工具生成五个 Windows 程序和三个 Linux 程序，再链接四个调用示例。本机只执行 Windows 示例。

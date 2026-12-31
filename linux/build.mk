@@ -326,3 +326,12 @@ $(runtime)/lean-table: $(runtime)/table.o $(runtime)/reloc-inflate.o $(runtime)/
 .PHONY: test-table
 test-table: table
 	python3 -B tests/tables/check_tables.py "$(runtime)/lean-table"
+
+.PHONY: fields test-fields
+fields: $(runtime)/lean-fields
+$(runtime)/fields.o: linux/lean-reloc.s $(reloc_parts) lean4/elf-compressed.inc lean4/symbol-records.inc lean4/table-records.inc lean4/table-stream.inc lean4/payload-records.inc lean4/payload-rows.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym RELOC_Z=1 --defsym SYMBOL_TEXT=1 --defsym TABLE_TEXT=1 --defsym PAYLOAD_TEXT=1 -o "$@" "$<"
+$(runtime)/lean-fields: $(runtime)/fields.o $(runtime)/reloc-inflate.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+test-fields: fields
+	python3 -B tests/payload/check_fields.py "$(runtime)/lean-fields"

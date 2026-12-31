@@ -109,6 +109,9 @@ lean_asm_image_build:
     cmp dword ptr [rbx],0x756f632e   # .cou
     je .Lrt_parse
     .endif
+    .ifdef PAYLOAD_TEXT
+    jmp .Lsy_parse
+    .endif
     .ifdef SYMBOL_TEXT
     cmp dword ptr [rbx],0x7865682e   # .hex
     jne .Lsy_parse

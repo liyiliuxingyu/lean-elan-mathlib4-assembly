@@ -212,7 +212,11 @@ rt_elf:
 3:  cmp qword ptr [rsi+rax],0
     jne .Lim_bad
     mov qword ptr [rsi+rax],-1
-4:  add edi,ebx
+4:
+    .ifdef PAYLOAD_TEXT
+    mov [rsi+rax],cl                # mark the first byte with the field width
+    .endif
+    add edi,ebx
     dec ebp
     jnz .Lrt_entries
     ret

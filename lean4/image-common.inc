@@ -13,6 +13,10 @@ im_limit:   .skip 8
 .else
 .section .rodata
 .endif
+.ifdef TABLE_TEXT
+im_coff_tag: .asciz ".table64 COFF\n"
+im_elf_tag:  .asciz ".table64 ELF\n"
+.else
 .ifdef SYMBOL_TEXT
 im_coff_tag: .asciz ".typed64 COFF\n"
 im_elf_tag:  .asciz ".typed64 ELF\n"
@@ -23,6 +27,7 @@ im_elf_tag:  .asciz ".reloc64 ELF\n"
 .else
 im_coff_tag: .asciz ".image64 COFF\n"
 im_elf_tag:  .asciz ".image64 ELF\n"
+.endif
 .endif
 .endif
 im_data:     .asciz "\t.hex "

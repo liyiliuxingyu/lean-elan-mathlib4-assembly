@@ -32,14 +32,25 @@ sy_local: .skip 4
 .equ SY_TYPE,11
 .equ SY_SELECT,12
 
-# Each 32-byte row is name[12], size, format and up to eight (kind, offset)
-# pairs followed by zero. The reader and writer share the same field order.
+# Name[12], size, format and (kind, offset) pairs terminated by zero.
+# The 48-byte variant also holds all the fields of ELF section headers.
+.ifdef TABLE_TEXT
+.equ SY_WIDTH,48
+.equ TB_COFF,11
+.equ TB_CSEC,12
+.equ TB_CLEN,13
+.equ TB_ELF,14
+.equ TB_ESEC,15
+.equ TB_STR,16
+.else
+.equ SY_WIDTH,32
+.endif
 .macro sy_row name,size,format,fields:vararg
 .Lsy_row\@:
     .asciz "\name"
     .zero 12-(.-.Lsy_row\@)
     .byte \size,\format,\fields
-    .zero 32-(.-.Lsy_row\@)
+    .zero SY_WIDTH-(.-.Lsy_row\@)
 .endm
 sy_rows:
     sy_row .coffsym,18,IM_COFF,SY_INDEX,0,SY_WORD,12,SY_CLASS,16,SY_TYPE,14,SY_LONG,8,SY_BYTE,17,SY_NAME,8
@@ -50,6 +61,15 @@ sy_rows:
     sy_row .auxfile1,18,IM_COFF,SY_INDEX,0,SY_NAME,18
     sy_row .auxfile2,36,IM_COFF,SY_INDEX,0,SY_NAME,36
     sy_row .auxfile3,54,IM_COFF,SY_INDEX,0,SY_NAME,54
+    .ifdef TABLE_TEXT
+sy_table_rows:
+    sy_row .coff64,20,IM_COFF,SY_WORD,0,SY_WORD,2,SY_LONG,4,SY_LONG,8,SY_LONG,12,SY_WORD,16,SY_WORD,18
+    sy_row .coffsec,40,IM_COFF,SY_INDEX,0,SY_LONG,36,SY_LONG,16,SY_LONG,20,SY_LONG,24,SY_WORD,32,SY_NAME,8
+    sy_row .strsize,4,IM_COFF,SY_LONG,0
+tb_elf_row:
+    sy_row .elf64,64,IM_ELF,SY_WORD,16,SY_WORD,18,SY_LONG,20,SY_QUAD,40,SY_LONG,48,SY_WORD,60,SY_WORD,62
+    sy_row .elfsec,64,IM_ELF,SY_INDEX,0,SY_LONG,0,SY_LONG,4,SY_QUAD,8,SY_QUAD,24,SY_QUAD,32,SY_LONG,40,SY_LONG,44,SY_QUAD,48,SY_QUAD,56
+    .endif
     .byte 0
 .macro sy_word group,num,word
     .byte \group,\num
@@ -271,10 +291,19 @@ sy_del:    .asciz "\\x7f"
 # RBP points to the row schema and R13 to the first binary byte.
 .Lsy_emit:
     movzx eax,byte ptr [rbp]
+    .ifdef TABLE_TEXT
+    cmp eax,TB_STR
+    je .Ltb_strings
+    sub eax,SY_COFF
+    cmp eax,TB_ESEC-SY_COFF
+    ja .Lim_bad
+    imul eax,eax,SY_WIDTH
+    .else
     sub eax,SY_COFF
     cmp eax,SY_FILE+2-SY_COFF
     ja .Lim_bad
     shl eax,5
+    .endif
     lea rbp,[rip+sy_rows]
     add rbp,rax
     lea r13,[r12+rbx]
@@ -347,6 +376,14 @@ sy_del:    .asciz "\\x7f"
 # including the four-byte COFF string-table length. A file name may occupy
 # more than one slot. The decoded name in the comment is checked on build.
 .Lsy_out_name:
+    .ifdef TABLE_TEXT
+    lea rax,[rip+rt_map]
+    cmp byte ptr [rax+rbx],TB_CSEC
+    jne 1f
+    cmp byte ptr [r13],0
+    je .Lim_bad
+1:
+    .endif
     cmp dword ptr [r13],0
     je .Lsy_out_ref
     im_put sy_short
@@ -373,6 +410,14 @@ sy_del:    .asciz "\\x7f"
     cmp edx,r8d
     jb 3b
 4:  mov rsi,r13
+    .ifdef TABLE_TEXT
+    lea rax,[rip+rt_map]
+    cmp byte ptr [rax+rbx],TB_CSEC
+    jne 5f
+    cmp byte ptr [r13],47
+    je .Ltb_section
+5:
+    .endif
     call .Lim_span
     jmp .Lsy_advance
 .Lsy_out_ref:
@@ -406,6 +451,11 @@ sy_del:    .asciz "\\x7f"
     call .Lim_name
     jmp .Lsy_note
 .Lsy_end:
+    .ifdef TABLE_TEXT
+    lea rax,[rip+sy_table_rows]
+    cmp rbp,rax
+    jae .Ltb_end
+    .endif
     cmp byte ptr [rbp+13],IM_ELF
     jne .Lsy_lf
     im_put im_note
@@ -432,6 +482,15 @@ sy_del:    .asciz "\\x7f"
 # The caller re-dumps the complete result and compares it byte for byte,
 # so redundant indices, padding, spellings and comments must also agree.
 .Lsy_parse:
+    .ifdef TABLE_TEXT
+    cmp dword ptr [rbx],0x7274732e   # .str
+    jne 1f
+    cmp esi,5
+    jb .Lim_bad
+    cmp byte ptr [rbx+4],32
+    je .Ltb_parse
+1:
+    .endif
     lea r11,[rip+sy_rows]
 .Lsy_try_row:
     cmp byte ptr [r11],0
@@ -440,7 +499,7 @@ sy_del:    .asciz "\\x7f"
     mov rsi,rbx
     call .Lsy_match
     je .Lsy_found
-    add r11,32
+    add r11,SY_WIDTH
     jmp .Lsy_try_row
 .Lsy_found:
     movzx eax,byte ptr [r11+13]
@@ -453,6 +512,9 @@ sy_del:    .asciz "\\x7f"
     mov rdi,r14
     xor eax,eax
     rep stosb
+    .ifdef TABLE_TEXT
+    call .Ltb_init_row
+    .endif
     lea r10,[r11+14]
 .Lsy_read_field:
     movzx r9d,byte ptr [r10]

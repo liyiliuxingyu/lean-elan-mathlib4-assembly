@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>按模块名查看汇编 · LeanAsm 150</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#172d30;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main,header>div{max-width:1300px;padding:0 clamp(14px,3vw,44px);margin:auto}
+header{background:#102e33;color:#f4fffc;padding:23px 0 27px;border-bottom:4px solid #48dbc3}
+h1{margin:7px 0 6px;font-size:clamp(23px,3.2vw,35px);line-height:1.32;letter-spacing:.01em}
+h2,h3,p{margin:0}header p{color:#c8deda}
+.brand,.line,.control,.pages,.pills,.how{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.brand{justify-content:space-between;font:600 13px/1.6 Consolas,monospace;color:#82ebd6;letter-spacing:.12em}
+.brand span+span{color:white;letter-spacing:.02em}main{padding-top:20px;padding-bottom:36px}
+button,a,input,select{font:inherit;color:inherit;min-width:0}button,select,a.link,input{cursor:pointer;padding:7px 13px;border:1px solid #c6d5d3;background:white;border-radius:7px;text-decoration:none}
+button:hover:enabled,select:hover,a.link:hover{border-color:#167c71;background:#e3f6ef;color:#13574c}
+button:disabled{opacity:.43;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #df9c29;outline-offset:2px}
+.control{align-items:end}.control label{display:grid;gap:4px;color:#4d6366;font-size:13px}
+.control label:first-child{flex:1;min-width:min(100%,310px)}.control input,.control select{font-size:15px;color:#162f32;height:44px}
+.control input{width:100%;cursor:text}.control button{height:44px}
+.pills{margin:12px 0 17px;font-size:13px}.pills button{border-radius:25px;padding:4px 11px}
+.grid{display:grid;grid-template-columns: minmax(0,10fr) minmax(0,13fr);gap:16px;align-items:start}
+.panel,details{border:1px solid #d4dfdd;border-radius:13px;background:white;min-width:0}
+.hits{overflow:hidden}.line,.pages{justify-content:space-between}.hits>.line,.pages{padding:13px 16px;font-size:14px}.hits>.line{border-bottom:1px solid #d4dfdd;font-size:15px}
+#results button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 5px;width:100%;font-size:14px;text-align:left;border:none;border-radius:0;padding:9px 15px 10px;border-left:4px solid transparent;border-bottom:1px solid #e3eae9}
+#results strong{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#results button[aria-current=true]{border-left-color:#087568;background:#dcf6ee;color:#064b43}
+#results small,.hint{color:#567072;font-size:13px}#results small{font:13px/1.55 Consolas,monospace}
+.tag{color:#254e85;background:#e8f0fc;border-radius:5px;font-size:12px;display:inline-block;padding:1px 7px;font-weight:600}
+.tag.Linux{background:#fff0d2;color:#714217}.tag.group{background:#e8f4f0;color:#14584e}
+#detail{padding:clamp(14px,2vw,24px);overflow-wrap:anywhere}.how .hint{margin-left:auto}
+h2{font-size:clamp(18px,2.2vw,23px);line-height:1.4;margin:10px 0 5px}
+.path{font:14px/1.6 Consolas,monospace;color:#395554}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0}
+.metric{background:#f2f6f5;border-radius:7px;padding:10px 8px;color:#496164;font-size:12px}
+.metric strong{font:600 clamp(14px,1.4vw,17px)/1.5 Consolas,monospace;color:#173336;display:block}
+a.accent{display:inline-flex;background:#00665b;color:#fff;border-color:#00665b;font-weight:600}
+h3{font-size:15px;margin:18px 0 6px}.hash{margin:9px 0;padding:9px 12px;border-left:3px solid #c8ded9;background:#f7f9f8;font-size:13px}
+code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-all;font:13px/1.6 Consolas,monospace}
+#cmd{border-radius:7px;background:#152e33;color:#a6f6e3;padding:13px;margin:7px 0}
+#status{font-size:13px;color:#06645c;min-height:21px;margin:4px 0}#empty{padding:30px 16px}
+details{padding:15px 20px;margin:16px 0}summary{cursor:pointer;font-weight:600}details p{margin-top:10px}
+#pairInfo{margin-top:10px}
+[hidden]{display:none!important}
+@media(max-width:1000px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}.control label:first-child{min-width:100%}#results{max-height:300px;overflow:auto}.hits>.line,.pages{padding:10px 13px}.how .hint{margin-left:0}}
+@media(max-width:420px){.control label{flex:1}.control select{padding-left:6px;padding-right:3px;width:100%}.control button{padding:5px 8px}.pages{justify-content:center}.pills{gap:6px}#results button{padding-left:10px}.pages button{padding:5px 8px}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="brand"><span>LEANASM / 150</span><span id="scope"></span></div>
+<h1>按模块名查看汇编</h1>
+<p id="intro"></p>
+</div></header>
+<main>
+<section class="control" aria-label="搜索与筛选">
+<label>模块、文件路径或 SHA-256<input type="search" id="query" placeholder="试试 Mathlib.Data.Bool.Basic" autocomplete="off" spellcheck="false"></label>
+<label>目标系统<select id="platform"><option value="">全部系统</option></select></label>
+<label>来源<select id="group"><option value="">全部来源</option></select></label>
+<button id="clear">重置</button>
+</section>
+<div class="pills" id="examples"><span class="hint">快速查找</span></div>
+<div class="grid">
+<section class="panel hits">
+<div class="line"><strong id="count" aria-live="polite"></strong><span id="range" class="hint"></span></div>
+<div id="results"></div><p id="empty" hidden>没有匹配项。请缩短关键词或重置筛选条件。</p>
+<div class="pages"><button id="prev">上一页</button><span id="pager"></span><button id="next">下一页</button></div>
+</section>
+<section class="panel" id="detail" aria-label="文件详情" tabindex="-1">
+<div class="how"><span class="tag" id="os"></span><span id="kind" class="tag group"></span><span class="hint" id="key"></span></div>
+<h2 id="name"></h2><div class="path" id="path"></div>
+<div id="metrics" class="metrics"></div>
+<div class="how"><a class="link accent" id="download" download>下载 .s</a><a class="link" id="open" target="_blank" rel="noopener">打开文件</a><button id="other">切换平台</button></div>
+<div class="hint" id="pairInfo"></div>
+<div class="line" style="margin-top:14px"><h3 style="margin:0">从汇编重建目标文件</h3><label>运行环境 <select id="host"><option>Windows</option><option>Linux</option></select></label></div>
+<p class="hint" id="guide"></p>
+<code id="cmd"></code>
+<div class="how"><button id="copy">复制命令</button><button id="copyPath">复制相对路径</button></div>
+<div id="status" role="status"></div>
+<div class="hash">原始 .o 的 SHA-256<code id="object"></code></div>
+<div class="hash">汇编 .s 的 SHA-256<code id="source"></code></div>
+</section>
+</div>
+<details><summary>如何使用这些文件和数字</summary>
+<p>先解压完整文件夹，再离线打开索引。在 Windows x64 上可将解压后的单个 .s 拖到同一套工具中的 Rebuild.cmd，核对生成的 Result.o 的摘要。也可双击 Win7-Test.cmd 运行样例自测。Windows 7 SP1 x64 已做静态兼容检查，仍需实机验证。</p>
+<p>在 Linux x86-64 上可运行 sh Linux.sh。若工具没有执行权限，请先运行 chmod +x Tools/Linux/lean-table。两个系统的工具都能处理两种目标格式。用文件夹里的 Catalog.tsv 可自行统计全部记录。</p>
+<p>这些 .s 采用本项目的 .table64 格式。lean-table 可按原布局恢复 .o。目标文件还需匹配的链接器和依赖才能生成程序。表中的「原始数据」指保留为 .hex 的数据和间隙字节，「辅助项」按 COFF 的 18 字节槽位计数。字符串数按实际保存的 .str 行计数。选取拥有相同编号的模块即可对照两个系统的布局。</p>
+<p>本页面在本地搜索，无需联网。打开较大的文件可能需要等候，建议先下载再用文本编辑器查看。自测只覆盖随包样例，完整清单与校验值在各包根目录。请只处理来源可信的文件，保留随附的 Notices.zip。</p>
+</details>
+</main>
+<script id="data" type="application/json">@@TABLE@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const write=(id,s)=>$(id).textContent=s;
+const [platform,prefix,rows]=JSON.parse($('data').textContent);
+const all=platform==='All',per=9;
+const number=n=>n.toLocaleString('en-US');
+const bytes=n=>number(n)+' B';
+const path=r=>(all?prefix+r[1]+'/':'')+r[4];
+const groups={LeanSDK:'Lean SDK',Mathlib:'Mathlib',Packages:'依赖包',Elan:'Elan',Runtime:'运行库',Libraries:'链接库',Startup:'启动对象'};
+const systems=['Windows','Linux'].filter(t=>all||t===platform);
+const labels={Windows:'Windows / COFF',Linux:'Linux / ELF'};
+const data=rows.map(r=>[r[0],r[1],r[2],r[3],path(r),r[6],r[8]].join(' ').toLowerCase());
+const ids=new Map(rows.map((r,i)=>[r[0],i]));
+const keys=rows.map((r,i)=>i).sort((a,b)=>(rows[a][4]==='Modules/07355.s'?0:1)-(rows[b][4]==='Modules/07355.s'?0:1)||(rows[a][4]==='Modules/07355.s'?b-a:a-b));
+const paired=r=>all&&r[4].startsWith('Modules/')?ids.get((r[1]==='Windows'?'Linux':'Windows')+r[0].slice(r[0].indexOf('/'))):undefined;
+const groupsUsed=new Set(rows.map(r=>r[2]));
+for(const t of systems)$('platform').add(new Option(t,t));
+if(!all){$('platform').value=platform;$('platform').disabled=true}
+for(const g of Object.keys(groups))if(groupsUsed.has(g))$('group').add(new Option(groups[g],g));
+write('scope',systems.map(t=>t.toUpperCase()).join(' + ')+' / x86-64');
+write('intro',number(rows.length)+' 份汇编文件。'+(all?'12,120 组同名模块可以直接切换平台对照。':'可在 Windows 和 Linux 上还原 '+labels[platform]+' 目标文件。'));
+let matches=[],page=0,current=-1;
+function tag(text,cls,type='span'){
+ const n=document.createElement(type);n.textContent=text;n.className=cls;return n;
+}
+function show(id){
+ current=id;
+ for(const node of $('results').children)node.setAttribute('aria-current',String(Number(node.dataset.id)===id));
+ $('detail').hidden=id<0;
+ if(id<0)return;
+ const r=rows[id],alt=paired(r);
+ write('os',labels[r[1]]);$('os').className='tag '+r[1];write('kind',groups[r[2]]);write('key',r[0]);
+ write('name',r[3]);write('path',path(r));write('object',r[6]);write('source',r[8]);
+ $('metrics').replaceChildren();
+ for(const [title,k]of[['节',11],['重定位',12],['主符号',9],['辅助项',10],['字符串',13],['原始数据',14],['目标文件',5],['汇编文件',7]]){
+  const node=tag(title,'metric','div');node.append(tag([5,7,14].includes(k)?bytes(r[k]):number(r[k]),'','strong'));$('metrics').append(node);
+ }
+ for(const k of ['open','download'])$(k).href=path(r);
+ $('download').download=r[1]+'-'+r[4].replace('/','-');
+ $('other').hidden=alt===undefined;
+ if(alt!==undefined){
+  const q=rows[alt];write('other','切换到 '+q[1]);$('other').onclick=()=>go(alt);
+  write('pairInfo',q[1]+' 同名模块有 '+number(q[11])+' 个节、'+number(q[12])+' 条重定位，目标文件占 '+bytes(q[5])+'。');
+ }else write('pairInfo','');
+ command();
+}
+function command(){
+ if(current<0)return;
+ const r=rows[current];
+ const win=$('host').value==='Windows';
+ write('guide','在 '+(all?prefix+r[1]+'/':'解压后的包根目录')+' 中打开 '+(win?'Windows 命令提示符':'Linux 终端')+'，确保 Result.o 尚不存在。');
+ const file=win?r[4].replaceAll('/','\\'):r[4];
+ const app=win?'Tools\\Windows\\lean-table.exe':'Tools/Linux/lean-table';
+ write('cmd',app+' build "'+file+'" Result.o\n'+app+' check Result.o "'+file+'"');
+ write('status','');
+}
+function render(id){
+ const first=page*per,end=Math.min(first+per,matches.length);
+ $('results').replaceChildren();
+ write('count',number(matches.length)+' 个结果');write('range',end?number(first+1)+' – '+number(end):'');
+ write('pager',end?number(page+1)+' / '+number(Math.ceil(matches.length/per)):'0 / 0');
+ $('prev').disabled=page===0;$('next').disabled=end===matches.length;$('empty').hidden=end>0;
+ for(const i of matches.slice(first,end)){
+  const r=rows[i],b=document.createElement('button');b.dataset.id=i;b.title=r[3];
+  b.append(tag(r[3],'','strong'),tag(r[4],'','small'),tag(r[1],'tag '+r[1]));
+  b.onclick=()=>{show(i);if(innerWidth<=780)$('detail').focus()};
+  $('results').append(b);
+ }
+ $('results').scrollTop=0;show(id===undefined?(matches[first]??-1):id);
+}
+function search(){
+ const os=$('platform').value,g=$('group').value;
+ const terms=$('query').value.replaceAll('\\','/').trim().toLowerCase().split(/\s+/).filter(Boolean);
+ matches=keys.filter(i=>(!os||os===rows[i][1])&&(!g||g===rows[i][2])&&terms.every(w=>data[i].includes(w)));
+ page=0;render();
+}
+function reset(value=''){
+ $('query').value=value;$('platform').value=all?'':platform;$('group').value='';search();
+}
+function go(i){
+ if(!matches.includes(i))reset(rows[i][3]);
+ page=Math.floor(matches.indexOf(i)/per);render(i);
+}
+async function copy(k){
+ try{await navigator.clipboard.writeText($(k).textContent);write('status','已复制。')}
+ catch(e){const range=document.createRange();range.selectNodeContents($(k));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);write('status','已选中文字，可按 Ctrl+C 复制。')}
+}
+$('copy').onclick=()=>copy('cmd');$('copyPath').onclick=()=>copy('path');
+$('host').onchange=command;$('query').oninput=search;$('group').onchange=search;$('platform').onchange=search;
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('clear').onclick=()=>{reset();$('query').focus()};
+for(const q of ['Mathlib.Data.Bool.Basic','Lean.Meta','Mathlib.Topology',platform==='Linux'?'Scrt1.o':'libicudt.a']){
+ const b=tag(q,'','button');b.onclick=()=>reset(q);$('examples').append(b);
+}
+reset();
+</script>
+</body>
+</html>

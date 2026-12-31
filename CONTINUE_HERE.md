@@ -1,6 +1,12 @@
 # 接续说明
 
-当前基线是第一百四十九阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第一百五十阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 150 阶段的复验
+
+1. 对照[两套包的校验值](tests/tables/results.json)和[重建步骤](tools/TABLES.md)，在新目录运行 Win7-Test.cmd 和 sh Linux.sh，核对 8 个 Windows 与 7 个 Linux 样例。Windows 7 x64 仍待目标机验收。
+2. 在索引中分别查找编号 07355，核对两个系统的 .o 和 .s 摘要。先用 table_restore.py 的 --only 选中 Mathlib.Data.Bool.Basic，再从完整包独立还原两套对象，核对各自的清单。恢复时只检查和补齐原有输出。
+3. 下一步拆解 93,726,407 个非执行节数据字节和 4,576,608 个间隙字节。重点核对 Windows 函数展开表、两边的 .llvm_addrsig 和 ELF 节组。保留本阶段的工具、文本和 189 批结果以便逐字节对照。
 
 ## 第 149 阶段的复验
 

@@ -12,6 +12,15 @@
 .section .rodata
 .endif
 rt_help:
+.ifdef TABLE_TEXT
+    .ascii "Usage: lean-table dump INPUT.o NEW.s\n"
+    .ascii "       lean-table build INPUT.s NEW.o\n"
+    .ascii "       lean-table check INPUT.o INPUT.s\n"
+    .ascii "       lean-table dump-all OBJECTS NEW-TEXT\n"
+    .ascii "       lean-table build-all TEXT NEW-OBJECTS\n"
+    .ascii "Trusted AMD64 COFF/ELF. .table64 headers, strings, symbols and relocations.\n"
+    .asciz "Batch streams have up to 8192 records and 192 MiB of data. New paths only.\n"
+.else
 .ifdef SYMBOL_TEXT
     .ascii "Usage: lean-symbol dump INPUT.o NEW.s\n"
     .ascii "       lean-symbol build INPUT.s NEW.o\n"
@@ -42,10 +51,15 @@ rt_help:
 .endif
 .endif
 .endif
+.endif
 rt_helpopt: .asciz "--help"
 rt_dumpopt: .asciz "dump"
 rt_buildopt:.asciz "build"
 rt_checkopt:.asciz "check"
+.ifdef TABLE_TEXT
+rt_ok:      .asciz "PASS - verified headers, strings, symbols, relocations and all object bytes.\n"
+rt_fault:   .asciz "Invalid stream, section, string, symbol, relocation, instruction or noncanonical source.\n"
+.else
 .ifdef SYMBOL_TEXT
 rt_ok:      .asciz "PASS - verified the complete object, symbols and relocations.\n"
 rt_fault:   .asciz "Unsupported object, symbol, auxiliary, relocation or instruction, or noncanonical source.\n"
@@ -53,7 +67,11 @@ rt_fault:   .asciz "Unsupported object, symbol, auxiliary, relocation or instruc
 rt_ok:      .asciz "PASS - verified the complete object and its relocation listing.\n"
 rt_fault:   .asciz "Unsupported layout, instruction or relocation, or noncanonical source.\n"
 .endif
+.endif
 rt_diff:    .asciz "Whole-file comparison failed.\n"
+.ifdef TABLE_TEXT
+rt_readerr: .asciz "Cannot read file (32 MiB per object, 96 MiB per listing, 192 MiB per batch).\n"
+.else
 .ifdef SYMBOL_TEXT
 rt_readerr: .asciz "Cannot read file or size exceeded (32 MiB object, 96 MiB listing).\n"
 .else
@@ -61,6 +79,7 @@ rt_readerr: .asciz "Cannot read file or size exceeded (32 MiB object, 96 MiB lis
 rt_readerr: .asciz "Cannot read file or size exceeded (32 MiB object, 96 MiB listing, 128 MiB library).\n"
 .else
 rt_readerr: .asciz "Cannot read file or size exceeded (16 MiB object, 96 MiB listing).\n"
+.endif
 .endif
 .endif
 rt_large:   .asciz "Unsupported size or insufficient memory.\n"
@@ -83,6 +102,10 @@ lean_asm_error_line: .skip 4
 .include "lean4/reloc-records.inc"
 .ifdef SYMBOL_TEXT
 .include "lean4/symbol-records.inc"
+.ifdef TABLE_TEXT
+.include "lean4/table-records.inc"
+.include "lean4/table-stream.inc"
+.endif
 .endif
 .include "linux/pie-io.inc"
 .ifdef RELOC_LIBRARY
@@ -120,6 +143,14 @@ lean_asm_error_line: .skip 4
     .endif
     cmp edi,4
     jne .Lpie_usage
+    .ifdef TABLE_TEXT
+    lea rdi,[rip+ta_dump]
+    call .Lrt_equal
+    je .Lta_dump
+    lea rdi,[rip+ta_build]
+    call .Lrt_equal
+    je .Lta_build
+    .endif
     lea rdi,[rip+rt_buildopt]
     call .Lrt_equal
     je .Lrt_build
@@ -233,6 +264,7 @@ lean_asm_error_line: .skip 4
     ret
 1:  cmp rax,-2
     je .Lpie_mem_bad
+.Lrt_invalid:
     lea rsi,[rip+rt_fault]
     jmp .Lrt_error
 .Lrt_help:

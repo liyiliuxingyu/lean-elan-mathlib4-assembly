@@ -75,6 +75,9 @@ rt_elf:
     rep stosb
     mov r12,[rip+im_in]
     .ifdef SYMBOL_TEXT
+    .ifdef TABLE_TEXT
+    call .Ltb_index
+    .endif
     call .Lsy_index
     xor eax,eax
     .endif

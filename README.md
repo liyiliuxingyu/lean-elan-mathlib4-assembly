@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十九阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百五十阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 150 阶段 · 按模块名查找两套汇编
+
+[按步骤重建](tools/TABLES.md) · [测试数据与包摘要](tests/tables/results.json) · [整套恢复脚本](tools/table_restore.py)
+
+Windows 和 Linux 各有 12,120 个同名模块，编号一致。加上运行库、启动对象、Elan 和常规链接库成员，两套本地解压包分别含 16,709 份和 12,295 份独立 .s。打开包内 Index.html 可按名字、路径和摘要查找。第一次使用建议搜索 `Mathlib.Data.Bool.Basic`，将 Modules/07355.s 拖到 Rebuild.cmd，或复制页面里的命令。
+
+`lean-table` 进一步把文件头、节表和字符串表写成汇编字段。Windows 与 Linux 对全部 29,004 份清单做了批量回装，逐字节核对了 2,174,071,608 个原始目标字节。再从解压包恢复了两套 .o 目录。98,303,015 个非执行数据与间隙字节仍以 .hex 保留。原有 lean-symbol 和 lean-library 继续保留。
 
 ## 第 149 阶段 · 符号表怎样改变调用目标
 

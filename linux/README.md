@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 150 阶段的[完整对象汇编器](../tools/TABLES.md)使用 `make -C linux test-table`。解压后执行 `sh Linux.sh`，整套恢复使用 `sh linux/Restore-Tables.sh PACKAGE OUTPUT`。Windows 和 Linux 目标都可在本宿主回装。
+
 第 149 阶段的[符号表汇编与自测](SYMBOL.md)使用 `make -C linux test-symbol`。完整样例包在可执行目录里运行 `sh Linux.sh`，检查两代 lean-symbol、24 份对象和两个实际调用结果。
 
 第 148 阶段增加[链接库组装与自测](../windows/LIBRARY.md)。运行 `make -C linux test-library` 生成 lean-library。独立包内以 `sh Linux.sh` 组装三个本机工具和 32 份 Windows AMD64 链接输入。

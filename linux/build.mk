@@ -316,3 +316,13 @@ $(runtime)/lean-symbol: $(runtime)/symbol.o $(runtime)/reloc-inflate.o $(runtime
 .PHONY: test-symbol
 test-symbol: symbol
 	python3 -B tests/symbols/check_symbols.py "$(runtime)/lean-symbol"
+
+.PHONY: table
+table: $(runtime)/lean-table
+$(runtime)/table.o: linux/lean-reloc.s $(reloc_parts) lean4/elf-compressed.inc lean4/symbol-records.inc lean4/table-records.inc lean4/table-stream.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym RELOC_Z=1 --defsym SYMBOL_TEXT=1 --defsym TABLE_TEXT=1 -o "$@" "$<"
+$(runtime)/lean-table: $(runtime)/table.o $(runtime)/reloc-inflate.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+.PHONY: test-table
+test-table: table
+	python3 -B tests/tables/check_tables.py "$(runtime)/lean-table"

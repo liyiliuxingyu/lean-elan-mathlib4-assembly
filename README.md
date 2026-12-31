@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 160 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 161 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 161 阶段 · 生成调用、引用释放和外部符号重定位
+
+[构建与复验](tools/C-CALL.md) · [结果与摘要](tests/call/results.json) · [汇编实现](lean4/lean-c-call.s) · [离线包说明](tests/call/kit/README.txt)
+
+函数可以重排参数，调用另一个对象函数，按原顺序释放输入并返回结果。两个平台分别写入 591,290 条调用重定位。沿调用关系继续链接，16,058 条路径可以实际执行到第 160 阶段生成的叶函数。
+
+本阶段覆盖 6,924 个模块中的 199,504 个函数，包括 84,883 个 Mathlib 函数。与前面各阶段的函数按索引去重，累计 217,060 个。两种目标格式分别完成逐字节往返验证。
 
 ## 第 160 阶段 · 将 Lean 生成的 C 叶函数直接编译成目标文件
 

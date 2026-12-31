@@ -1,0 +1,165 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "linux": {
+      "bytes": 55984,
+      "name": "lean-c-call",
+      "sha256": "365c51c7954d9724f1f0c8ca326bea5c9d9c98f408e5680ca1fc634f02d09136"
+    },
+    "windows": {
+      "bytes": 51200,
+      "name": "lean-c-call.exe",
+      "sha256": "cf7633263e0ed9b335596441aee6de0955395bb49158b0b11ca044c450e34913"
+    }
+  },
+  "checks": {
+    "boundaries": "PASS 13 valid invocations and 203 negative cases",
+    "interactive": {
+      "assertions_per_viewport": 302,
+      "decoded_instructions": 13960151,
+      "verified_c_object_s_triples": 399008,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1270
+      ]
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 8,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 10
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 8
+  },
+  "corpus": {
+    "both_hosts_identical": true,
+    "counts": {
+      "batches": 390,
+      "coff_bytes": 132714010,
+      "coff_calls": 591290,
+      "coff_functions": 199504,
+      "coff_machine": 32606495,
+      "coff_text": 288322044,
+      "elf_bytes": 233419687,
+      "elf_calls": 591290,
+      "elf_functions": 199504,
+      "elf_machine": 35274962,
+      "elf_text": 310955946
+    },
+    "distinct_lowered": 217060,
+    "full_object_reassembly": true,
+    "index": {
+      "bytes": 66515485,
+      "name": "Calls.tsv",
+      "sha256": "d94cafdf93a65f5da7fe6de0b8da1645da9c446d071de694f912d3f75c61057f"
+    },
+    "results": {
+      "bytes": 170799,
+      "name": "Results.json",
+      "sha256": "e9eeb9f7fd31d5442e9d140c355620faf2ae517920b844572fab6ed1fe435ff4"
+    },
+    "total_definitions_examined": 517741
+  },
+  "kit": {
+    "bytes": 80820056,
+    "entries": 441,
+    "html_sha256": "44768da58d9e5dbc6ff4dce2fdc8cbfa05b629c6586928dc624ea5b451a09ff8",
+    "name": "LeanAsm-Calls.zip",
+    "sha256": "6da08ffd24d02e13a7a7a9208170748ad92d36aaa1adfafc617532a7e1daeba2",
+    "unpacked_bytes": 277989990
+  },
+  "native": {
+    "Linux": {
+      "builds": [
+        "Direct",
+        "Recovered"
+      ],
+      "report_sha256": "35a69e2baf34c80c60204248f6cf613fca24e05e7ea51b80a794d2d3386ed4a5",
+      "trials": 64232
+    },
+    "Windows": {
+      "builds": [
+        "Control0",
+        "Direct",
+        "Recovered"
+      ],
+      "report_sha256": "0255869e8ab13fd45bc6107c0b769d1ce5e7eb345a307f4d179dd136d852138f",
+      "trials": 64232
+    },
+    "WindowsGCC": {
+      "builds": [
+        "Control0"
+      ],
+      "report_sha256": "206d3982e50970f2b5ba2fc6466642596394c1693e9d4839214ac62113db6007",
+      "trials": 64232
+    },
+    "WithLean": {
+      "builds": [
+        "Control0",
+        "Direct",
+        "Recovered"
+      ],
+      "report_sha256": "62ff7772e563dd8ee9234b5ab17a2060b09a93bd2337575fa45457ea7dce228c",
+      "trials": 80290
+    },
+    "WithLeanGCC": {
+      "builds": [
+        "Control0"
+      ],
+      "report_sha256": "14854353b332ea7f624cb4f6f3e6e6192c3ef7fef2ccfc0bd182df652adfee45",
+      "trials": 80290
+    },
+    "blocks": 50,
+    "chains": 16058,
+    "controlled_calls_per_build": 1197024,
+    "leaf_targets": 15753,
+    "linux_builds": 2,
+    "records_sha256": [
+      "110de10f6b65b96158a42f6376124db0940cf78f2a4f3ce5128161f06a8065cf",
+      "868197bc83ae713576ac2d5fddf9aebe4b50e69856a10a40604e5858d22ad293",
+      "5749d485742dc710e1c4b3b44b69ffbfda02bb6b5f34bc18573f17531a024be1",
+      "d3b8f1c92aa5a0d02cb07f5382554a56f6183fb16c80fe672d20fe85940f4f9a"
+    ],
+    "windows_builds": 4
+  },
+  "program": "lean-c-call",
+  "stage": 161,
+  "survey": {
+    "LeanSDK": 103215,
+    "Mathlib": 84883,
+    "Packages": 11406,
+    "ambiguous_symbols": 6,
+    "boxed": 142389,
+    "depth": 3,
+    "drop": 191928,
+    "drop_ref": 199858,
+    "ends_in_leaf": 16058,
+    "examined": 517741,
+    "external_module": 4952,
+    "grammar": 199504,
+    "largest_function": 2740,
+    "largest_in": 51,
+    "largest_out": 26,
+    "longest_symbol": 1277,
+    "modules": 6924,
+    "most_drops": 15,
+    "pointer_abi": 428442,
+    "releasing": 120957,
+    "repeated_argument": 5,
+    "selected": 199504,
+    "shuffled_or_omitted": 125770,
+    "single_hop_leaf": 15905,
+    "stack_in_coff": 89696,
+    "stack_in_elf": 53719,
+    "stack_out_coff": 75824,
+    "stack_out_elf": 44341,
+    "targets": 164133,
+    "unsupported_abi": 0
+  }
+}

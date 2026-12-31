@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Compact offline web catalog of the exact outputs. No emulated compiler."""
+import argparse
+from base64 import b64encode
+import csv
+import json
+from pathlib import Path
+import zlib
+from verify_call import INDEX,require,digest,unpack,save,parse_call,check
+
+RESULTS="e9eeb9f7fd31d5442e9d140c355620faf2ae517920b844572fab6ed1fe435ff4"
+CHAINS="b4a62b716883da23febdff9fdb19d773ccc33c001f6106be0e2b686d1ebde699"
+TOTAL=199504
+
+
+def compact(payload):
+    blob=zlib.compress(payload,6)
+    require(zlib.decompress(blob)==payload,"DEFLATE roundtrip")
+    return [len(payload),digest(payload),b64encode(blob).decode("ascii")]
+
+
+def rows(path,pin):
+    require(digest(path.read_bytes())==pin,path)
+    with path.open(encoding="ascii",newline="") as f:
+        yield from csv.DictReader(f,delimiter="\t")
+
+
+def bundle(inputs,objects,links,verify=True):
+    require(digest((objects/"Results.json").read_bytes())==RESULTS,"verified objects")
+    hashes=json.loads((objects/"Results.json").read_bytes())["hashes"]
+    leaf={int(r["number"]):[int(r["leaf_id"]),int(r["calls"])] for r in rows(links,CHAINS)}
+    require(len(leaf)==16058,"closed chains")
+    names={v["name"]:i for i,v in enumerate(rows(inputs/"Calls.tsv",INDEX))}
+    require(len(names)==TOTAL,"names")
+    lines=iter(rows(inputs/"Calls.tsv",INDEX))
+    catalog=[]
+    parts=[]
+    modules={}
+    size=0
+    for batch in range(390):
+        key=f"{batch:04d}"
+        raw=[(inputs/("C"+key+".batch")).read_bytes()]
+        for t in ["coff","elf"]:
+            for suffix in [".obj",".asm"]:
+                fname=t+key+suffix
+                b=(objects/fname).read_bytes()
+                require(digest(b)==hashes[fname],fname)
+                raw.append(b)
+        payload=b"".join(raw)
+        size+=len(payload)
+        parts.append(compact(payload))
+        for j,(c,coff,win,elf,linux) in enumerate(zip(*(unpack(b) for b in raw),strict=True)):
+            i=batch*512+j
+            r=next(lines)
+            require(int(r["number"])==i==len(catalog) and digest(c)==r["c_sha256"],i)
+            name=r["name"]
+            to=names.get(r["target"],-1)
+            m=(r["group"],r["module"])
+            idx=modules.setdefault(m,len(modules))
+            end,depth=leaf.get(i,[-1,0])
+            require(int(r["ends_in_leaf"])==int(depth>0),i)
+            if verify:
+                plan=parse_call(c)
+                require(plan and plan[0]==name and plan[2]==r["target"],i)
+                check(plan,False,coff,win)
+                check(plan,True,elf,linux)
+            catalog.append([idx,name,to,end,depth,int(r["arity"]),r["slots"],r["releases"],int(r["depth"])])
+        if batch%50==49:
+            print("PASS",batch+1,len(catalog),size,flush=True)
+    require(len(catalog)==TOTAL and next(lines,None) is None and len(modules)==6924,"catalog")
+    for i,row in enumerate(catalog):
+        nxt,end,depth=row[2:5]
+        if depth==2:
+            require(nxt>=0 and catalog[nxt][3:5]==[end,1],i)
+        if depth==1:
+            require(nxt<0,i)
+    meta=json.dumps([list(modules),catalog],separators=(",",":")).encode()
+    return json.dumps([compact(meta),parts],separators=(",",":")).encode()
+
+
+def build(inputs,objects,links,template,out):
+    data=bundle(inputs,objects,links)
+    t=template.read_bytes()
+    require(t.count(b"@CATALOG@")==1,"template")
+    save(out,t.replace(b"@CATALOG@",data))
+    print("PASS",len(data),digest(data),out.stat().st_size,digest(out.read_bytes()))
+
+
+if __name__=="__main__":
+    a=argparse.ArgumentParser(description=__doc__)
+    for name in ["inputs","objects","links","template","out"]:
+        a.add_argument(name,type=Path)
+    build(**vars(a.parse_args()))

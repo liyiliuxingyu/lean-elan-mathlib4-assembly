@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第 160 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 161 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 161 阶段的复验
+
+按[构建说明](tools/C-CALL.md)在两个宿主上构建 `lean-c-call`。使用 [results.json](tests/call/results.json) 对照 390 批结果及两个平台的摘要，保留旧输入，使用新的输出路径。本阶段覆盖 6,924 个模块中的 199,504 个函数，包括 84,883 个 Mathlib 函数。与前面各阶段的函数按索引去重，累计 217,060 个。
 
 ## 第 160 阶段的复验
 

@@ -158,6 +158,20 @@ leaf-fields: c-leaf fieldview elf-link
 	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-leaf" | cut -c1-64)" _start "$(runtime)/leaf-check/Linked" "$(runtime)/leaf-check/Again.o"
 	cmp "$(runtime)/lean-c-leaf" "$(runtime)/leaf-check/Linked"
 
+.PHONY: c-call call-fields
+c-call: $(runtime)/lean-c-call
+$(runtime)/call.o: lean4/lean-c-call.s lean4/call-parse.inc lean4/call-instructions.inc lean4/call-object.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-c-call: $(runtime)/call.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+call-fields: c-call fieldview elf-link
+	mkdir "$(runtime)/call-check"
+	$(runtime)/lean-fieldview dump "$(runtime)/call.o" "$(runtime)/call-check/Call.s"
+	$(runtime)/lean-fieldview build "$(runtime)/call-check/Call.s" "$(runtime)/call-check/Again.o"
+	cmp "$(runtime)/call.o" "$(runtime)/call-check/Again.o"
+	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-call" | cut -c1-64)" _start "$(runtime)/call-check/Linked" "$(runtime)/call-check/Again.o"
+	cmp "$(runtime)/lean-c-call" "$(runtime)/call-check/Linked"
+
 .PHONY: c-extern
 c-extern: $(runtime)/lean-c-extern
 $(runtime)/c-extern.o: lean4/lean-c-extern.s lean4/c-extern-layout.inc | $(runtime)

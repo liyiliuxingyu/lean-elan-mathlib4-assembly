@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 159 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 160 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 160 阶段 · 将 Lean 生成的 C 叶函数直接编译成目标文件
+
+[构建与复验](tools/C-LEAF.md) · [结果与摘要](tests/leaf/results.json) · [汇编实现](lean4/lean-c-leaf.s) · [离线包说明](tests/leaf/kit/README.txt)
+
+新编译器识别直接返回、装箱、读取构造器字段及增加引用计数。输入一段 Lean 生成的 C，可以先生成目标文件再恢复指令，也可以直接输出汇编。两条路径在已支持样本上得到相同汇编，重组后逐字节复原目标文件。
+
+本阶段覆盖 2,876 个模块中的 17,556 个函数，包括 13,936 个 Mathlib 函数。两种目标格式分别完成逐字节往返验证。
 
 ## 第 159 阶段 · 检查带默认策略的参数
 

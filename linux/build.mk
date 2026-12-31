@@ -144,6 +144,20 @@ test-c-extern: c-extern
 	@test -n "$(EXTERN_DIR)" -a -n "$(EXTERN_OUT)" || { echo 'Set EXTERN_DIR and EXTERN_OUT' >&2; exit 2; }
 	python3 -B tests/uint64/scalar/check_extern.py "$(runtime)/lean-c-extern" --ir "$(EXTERN_DIR)" --out "$(EXTERN_OUT)"
 
+.PHONY: c-leaf leaf-fields
+c-leaf: $(runtime)/lean-c-leaf
+$(runtime)/leaf.o: lean4/lean-c-leaf.s lean4/leaf-parse.inc lean4/leaf-instructions.inc lean4/leaf-object.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-c-leaf: $(runtime)/leaf.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+leaf-fields: c-leaf fieldview elf-link
+	mkdir "$(runtime)/leaf-check"
+	$(runtime)/lean-fieldview dump "$(runtime)/leaf.o" "$(runtime)/leaf-check/Leaf.s"
+	$(runtime)/lean-fieldview build "$(runtime)/leaf-check/Leaf.s" "$(runtime)/leaf-check/Again.o"
+	cmp "$(runtime)/leaf.o" "$(runtime)/leaf-check/Again.o"
+	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-leaf" | cut -c1-64)" _start "$(runtime)/leaf-check/Linked" "$(runtime)/leaf-check/Again.o"
+	cmp "$(runtime)/lean-c-leaf" "$(runtime)/leaf-check/Linked"
+
 .PHONY: c-extern
 c-extern: $(runtime)/lean-c-extern
 $(runtime)/c-extern.o: lean4/lean-c-extern.s lean4/c-extern-layout.inc | $(runtime)

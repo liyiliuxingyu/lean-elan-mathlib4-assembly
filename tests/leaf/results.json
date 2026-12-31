@@ -1,0 +1,117 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "linux": {
+      "bytes": 31600,
+      "name": "lean-c-leaf",
+      "sha256": "45e17aa2e794b55d7171918f500cd63bda15fa68ad99280fab9556c5fc5d92f6"
+    },
+    "windows": {
+      "bytes": 26112,
+      "name": "lean-c-leaf.exe",
+      "sha256": "0bbee70de938256b2e5d5cfd51e0b26d5ea4a14829a092781e31a9f0986f5308"
+    }
+  },
+  "checks": {
+    "boundaries": "PASS 14 valid invocations and 91 negative cases",
+    "interactive": {
+      "assertions_per_viewport": 224,
+      "decoded_instructions": 263812,
+      "verified_c_object_s_triples": 35112,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1258
+      ]
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 8,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 10
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 8
+  },
+  "corpus": {
+    "both_hosts_identical": true,
+    "counts": {
+      "batches": 35,
+      "coff_bytes": 2776634,
+      "coff_code": 343923,
+      "coff_functions": 17556,
+      "coff_stack_arguments": 1228,
+      "coff_text": 6691510,
+      "elf_bytes": 11184642,
+      "elf_code": 342575,
+      "elf_functions": 17556,
+      "elf_stack_arguments": 596,
+      "elf_text": 9248215,
+      "field_loads": 2178,
+      "max_arity": 28,
+      "max_depth": 4,
+      "parameters": 39250
+    },
+    "distinct_lowered": 17556,
+    "full_object_reassembly": true,
+    "index": {
+      "bytes": 3175679,
+      "name": "Leaf.tsv",
+      "sha256": "9dfec5bc6ef2634056b28ee7e92c2f6600fd4b26a1dcb1d9f3f70037d9918039"
+    },
+    "results": {
+      "bytes": 12536,
+      "name": "Results.json",
+      "sha256": "3ae9c5e70a823874c3a99d8e12fcfce753d3aa986efae3cf2a33252d61c33bce"
+    },
+    "total_definitions_examined": 517741
+  },
+  "kit": {
+    "bytes": 3501471,
+    "entries": 81,
+    "html_sha256": "a6c9efe16a2381a54b6f978d8367350f967acc0c55944ce2ccb3997f09fecca8",
+    "name": "LeanAsm-Leaf.zip",
+    "sha256": "217cd16b62ec3bcf5205dab4022102874c1bef4b4648e2a38b3763e012084840",
+    "unpacked_bytes": 25596283
+  },
+  "native": {
+    "arguments": "synthetic",
+    "linux": [
+      "direct",
+      "GNU as"
+    ],
+    "trials_per_build": 245232,
+    "windows": [
+      "direct",
+      "GNU as",
+      "Clang",
+      "GCC"
+    ]
+  },
+  "program": "lean-c-leaf",
+  "stage": 160,
+  "survey": {
+    "candidate_bytes": 781428833,
+    "candidates": 517741,
+    "forms": {
+      "box": 6852,
+      "field": 1901,
+      "inc": 6301,
+      "inc_ref": 1700,
+      "return": 802
+    },
+    "groups": {
+      "LeanSDK": 3347,
+      "Mathlib": 13936,
+      "Packages": 273
+    },
+    "leaf_sha256": "9dfec5bc6ef2634056b28ee7e92c2f6600fd4b26a1dcb1d9f3f70037d9918039",
+    "modules": 2876,
+    "selected": 17556,
+    "symbols": 17556
+  }
+}

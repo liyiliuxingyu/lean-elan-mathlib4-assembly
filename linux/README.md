@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 160 阶段运行 `make -C linux -j2 leaf-fields`，构建 [双目标编译器](../tools/C-LEAF.md)。可执行文件是 `build/lean4/lean-c-leaf`，离线包运行 `sh Linux.sh`。
+
 第 159 阶段运行 `make -C linux -j2 defaults-fields defaults-stress`，构建 [结构体检查器](../tools/DEFAULTS.md)。小包在 Linux x86-64 使用 `sh Linux.sh`，应看到 10 行 PASS。
 
 第 158 阶段运行 `make -C linux -j2 rules-fields rules-stress`，构建 [结构体检查器](../tools/ELIMINATION.md)。小包在 Linux x86-64 使用 `sh Linux.sh`，应看到 8 行 PASS。

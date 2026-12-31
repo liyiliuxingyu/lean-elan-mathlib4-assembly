@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一条调用，两个函数 · LeanAsm</title>
+<style>
+:root{--bg:#f5f6fa;--line:#d5dce6;--ink:#16273c;--muted:#52687e;--blue:#1658a7;--light:#e6f0ff;--paper:white;--active:#1658a7;--soft:#e7f1ff;--shadow:0 4px 14px #0d294206}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Microsoft YaHei UI",system-ui,sans-serif}
+body[data-mode=Carry]{--active:#006957;--soft:#dbf4eb}
+header{background:#12273d;color:white}
+main,.wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+.wrap{padding-top:23px;padding-bottom:26px}
+.brand,.head,.buttons,.row,.pair,.linkrow,.dock,.tabs,.title,.field,.diagram{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.brand,.head,.buttons,.dock{justify-content:space-between}
+.brand{font:14px/1.3 Consolas,monospace;letter-spacing:1.5px;color:#a9e1dc}
+.brand span{color:#c2d1e5;font-size:12px}
+.brand strong{display:flex;align-items:center;gap:12px;font-weight:normal}
+.brand b{font-size:18px;color:#81e3c0;letter-spacing:0}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,38px);margin:15px 0 7px;line-height:1.35}h1 code{color:#a5caff;font-weight:500}
+header p{color:#d8e5f3}
+a{color:var(--blue);text-underline-offset:4px}
+button,.download{box-shadow:0 1px 2px #102d4d06;border:1px solid var(--line);background:white;font:inherit;color:var(--ink);border-radius:7px;cursor:pointer;padding:7px 14px;line-height:1.5;transition:background .12s ease}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #e9a431;outline-offset:2px}
+button:hover{background:#f3f8ff;border-color:var(--blue)}
+button[aria-pressed=true],.download{background:var(--active);border-color:var(--active);color:white;text-decoration:none}
+main{padding-top:18px;padding-bottom:40px}
+.buttons .tabs{gap:6px}
+.buttons{margin-bottom:16px}
+.buttons strong{font-weight:600;font-size:14px;margin-right:6px}
+.buttons button{font-weight:600}
+.grid,.demo{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.panel{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:19px 20px;box-shadow:var(--shadow)}
+.head{margin:0 0 10px}
+h2{font-size:20px;line-height:1.45}
+h3{font-size:17px}
+small,.quiet{font-size:13px;color:var(--muted)}
+code,pre,.mono,.value,.key,.bytes,.bits b,.cells button,.dot,.chip{font-family:Consolas,"Liberation Mono",monospace}
+.dot{font-weight:bold;font-size:13px;background:#ecf0f5;color:#52667b;border-radius:50%;width:29px;height:29px;line-height:29px;text-align:center}
+.bytes{display:flex;gap:5px;margin:14px 0;font-size:20px}
+.bytes b{background:#edf1f7;border:1px solid transparent;border-radius:6px;padding:6px 0;width:46px;font-weight:550;text-align:center}
+.bytes b.changed,.changed{background:var(--soft);color:var(--active);border-color:var(--active)}
+.chip{font-size:13px;color:var(--active);background:var(--soft);border-radius:6px;padding:3px 7px}
+.field{font-size:14px;margin:6px 0;gap:8px}
+.value{font-size:17px;overflow-wrap:anywhere}
+.console{background:#142d44;color:#e3f1ff;padding:15px 19px;border-radius:10px;margin-top:14px;min-width:0}
+.console .head{margin-bottom:6px}.console small{color:#c1d4e6}
+.console code,.code{display:block;overflow-wrap:anywhere;font-size:15px;white-space:pre-wrap}
+.console mark{background:#90e6c4;color:#0f3f38;border-radius:3px;padding:1px 3px}
+.console .quiet{color:#adc6dd;margin-top:5px}
+.demo{margin-top:15px;grid-template-columns:1.2fr 1fr}
+.bit{min-width:55px;font:18px/1.4 Consolas,monospace;font-weight:bold}
+.bits{margin-top:13px;gap:9px}
+.bits .value{font-size:24px;font-weight:bold;padding:2px 10px;color:var(--active);background:var(--soft);border-radius:6px}
+.cells{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:13px 0 8px}
+.cells button{padding:5px 0;font-size:14px;min-width:0}
+.cells button b{display:block;font-size:20px}
+.return{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;flex-direction:row}
+.return span{font-size:28px;font-weight:650;line-height:1.4;color:var(--active)}
+.return b{font-size:17px}
+.equation{background:#f5f7fa;padding:11px 13px;border-radius:8px;margin-top:14px;overflow-wrap:anywhere}
+.shade{padding:12px 0;line-height:1.65}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.fn{padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.fn.active{border-color:var(--active);background:var(--soft)}
+.fn .value{font-size:18px;font-weight:bold}
+.note{margin-top:14px}
+.note p{margin:5px 0 9px}
+.linkrow{gap:6px 19px;font-size:14px}
+.details{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--blue);font-weight:bold}pre{color:#203852;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:430px;overflow:auto;padding:12px;background:#f4f7fa;border-radius:8px}
+#failure{color:#932e1d;font-weight:bold}
+#compare{font-size:14px;margin-top:12px}
+#recordbits{margin-top:9px}
+#recordbits b{font-size:17px}
+#source span.highlight{background:#ffecbf;color:#713b00;display:block}
+@media(max-width:930px){.panel{padding:15px}.grid{gap:9px}.wrap,main{padding-left:14px;padding-right:14px}.bytes{font-size:18px}.buttons strong{display:none}.buttons button{padding:7px 11px;font-size:14px}.title{gap:6px}.cells button{font-size:13px}}
+@media(max-width:805px){.grid,.demo{grid-template-columns:1fr}.wrap,main{padding-left:12px;padding-right:12px}.buttons button{font-size:14px}.brand{font-size:13px}.brand span{font-size:11px}.console{padding:13px}.console code{font-size:14px}.value{font-size:16px}.grid .head{margin-bottom:6px}.bytes{margin:8px 0}.bit{min-width:45px;padding:6px 8px}.bits{gap:6px}.title{gap:10px}.cells{gap:3px}.cells button{font-size:13px}.buttons{gap:8px}.head{gap:8px}.controls{gap:6px}.fn{padding:8px}.fn .value{font-size:16px}}
+</style>
+</head>
+<body data-mode="Sum">
+<header><div class="wrap">
+<div class="brand"><strong><b>↳</b> LEANASM / 146</strong><span>MATHLIB · x86-64</span></div>
+<h1>同一条 <code>call 0</code>，为什么会算出不同的结果？</h1>
+<p>调用指令先留出四个字节。重定位表告诉链接器，这里要填入通往哪个函数的距离。</p>
+</div></header>
+<main>
+<noscript>交互页需要 JavaScript。命令行自测单独运行。</noscript>
+<div id="failure" role="alert"></div>
+<div class="buttons">
+<div class="tabs" id="platform"><strong>目标平台</strong><button>Windows · COFF</button><button>Linux · ELF</button></div>
+<div class="tabs" id="op"><strong>重定位指向</strong><button>和位 · xor3</button><button>进位 · carry</button></div>
+</div>
+<div class="grid">
+<section class="panel"><div class="head"><div class="title"><span class="dot">1</span><h3>链接前的调用指令</h3></div></div>
+<small id="fileAt"></small><div class="bytes" id="raw"></div>
+<div class="field"><span class="chip">E8</span><span>相对调用</span></div>
+<div class="quiet">两个入口的指令字节完全一样。四个零暂时占住位移的位置。</div></section>
+<section class="panel"><div class="head"><div class="title"><span class="dot">2</span><h3>选择函数符号</h3></div></div>
+<small id="symbolAt"></small><div class="bytes" id="index"></div>
+<div class="field"><span class="chip" id="symbol"></span></div>
+<div class="quiet">两个 .o 的全部差异只有符号编号中的一个字节。点上方按钮切换它。</div></section>
+<section class="panel"><div class="head"><div class="title"><span class="dot">3</span><h3>链接后写入位移</h3></div></div>
+<small id="linkedAt"></small><div class="bytes" id="output"></div>
+<div class="field"><span class="value" id="distance"></span></div>
+<div class="quiet" id="landing"></div></section>
+</div>
+<div class="console">
+<div class="head"><strong>从调用处到重定位表</strong><small id="type"></small></div>
+<code id="call"></code><code id="fixup"></code>
+<div class="quiet" id="legend"></div>
+</div>
+<div class="demo">
+<section class="panel">
+<div class="head"><h2>用三个输入位验证</h2><small>每列对应一次原生调用</small></div>
+<div class="quiet">点击输入位或下方任一列，同时查看和位和进位。</div>
+<div class="row bits" id="bits"><button class="bit"></button>＋<button class="bit"></button>＋<button class="bit"></button>＝<span class="value mono" id="sum"></span></div>
+<div class="controls"><div class="fn" id="low"><small>和位 · xor3</small><div class="value" id="lowVal"></div></div><div class="fn" id="high"><small>进位 · carry</small><div class="value" id="highVal"></div></div></div>
+<div class="cells" id="cells"></div>
+<div class="return"><small id="returnLabel"></small><span class="mono" id="result"></span><b class="mono" id="mask"></b></div>
+<div class="quiet">程序从左到右把八个返回值装入第 0 到第 7 位，用一个退出码记录整个真值表。</div>
+</section>
+<section class="panel">
+<div class="head"><h2>链接器怎样算出落点</h2></div>
+<div class="quiet">调用与两个函数在同一段连续的代码内，可以用文件偏移的差来核对相对位移。</div>
+<div class="equation"><small>下一条指令的位置 ＋ 有符号位移</small><div class="value" id="math"></div></div>
+<div id="compare"></div>
+<div class="shade" id="checksum"></div>
+<div class="quiet" id="audit"></div>
+</section>
+</div>
+<section class="panel note">
+<div class="dock"><h2>拿到这一版调用方汇编</h2><a class="download" id="save">保存 .s</a></div>
+<p class="quiet">保存的文本使用本项目的 .reloc64 格式。用包内 lean-reloc 重建调用方目标文件，再与含有两个 Mathlib 函数的 Functions.o 链接。完整流程见离线自测说明。</p>
+<div class="linkrow"><a href="Entry.s">调用方的 GNU 汇编</a><a id="basic">Mathlib 模块汇编</a><a href="Functions.s">函数留空模板</a><a href="README.txt">离线自测说明</a><a href="Win7-Audit.txt">Win7 静态检查</a></div>
+<details class="details"><summary>查看完整的调用方汇编和校验值</summary><pre id="hashes"></pre><pre id="source"></pre></details>
+</section>
+</main>
+<script>
+"use strict";
+const meta=/*DEMO*/null;
+const el=id=>document.getElementById(id);
+const txt=(id,s)=>el(id).textContent=s;
+const two=n=>n.toString(16).toUpperCase().padStart(2,'0');
+const hex=n=>'0x'+n.toString(16).toUpperCase().padStart(4,'0');
+const press=(e,on)=>e.setAttribute('aria-pressed',on?'true':'false');
+const ok=(b,msg)=>{if(!b)throw Error(msg)};
+const symbols={Sum:'xor3',Carry:'carry'};
+let target='Windows',choice='Sum',arg=3,saveURL;
+function bytes(id,raw,focus){
+  const box=el(id);box.replaceChildren();
+  raw.forEach((v,j)=>{
+    const b=document.createElement('b');b.textContent=two(v);
+    if(j===focus)b.className='changed';
+    box.appendChild(b);
+  });
+}
+function mark(id,s,needle){
+  const i=s.indexOf(needle);ok(i>=0,'标记位置');
+  const m=document.createElement('mark');m.textContent=needle;
+  el(id).replaceChildren(s.slice(0,i),m,s.slice(i+needle.length));
+}
+function input(n){
+  arg=n;
+  const a=n>>2,b=n>>1&1,c=n&1,value=a+b+c;
+  const mask=meta[target].apps[choice].mask;
+  const low=(meta[target].apps.Sum.mask>>n)&1,high=(meta[target].apps.Carry.mask>>n)&1;
+  ok(value===low+2*high,'真值表');
+  [a,b,c].forEach((v,i)=>{
+    const t=el('bits').children[i];
+    t.textContent='xyc'[i]+' '+v;press(t,!!v);
+  });
+  txt('sum',value);txt('lowVal','返回 '+low);txt('highVal','返回 '+high);
+  el('low').classList.toggle('active',choice==='Sum');
+  el('high').classList.toggle('active',choice==='Carry');
+  txt('returnLabel',symbols[choice]+' 退出码');txt('result',mask);
+  txt('mask','0x'+two(mask)+' · '+mask.toString(2).padStart(8,'0'));
+  for(let i=0;i<8;i++){
+    const label=i.toString(2).padStart(3,'0');
+    const button=el('cells').children[i];
+    const result=(mask>>i)&1;
+    button.innerHTML=label+'<b>'+result+'</b>';press(button,i===n);
+    button.setAttribute('aria-label',label+' 返回 '+result);
+  }
+}
+function show(t,m){
+  target=t;choice=m;document.body.dataset.mode=m;
+  const d=meta[t],app=d.apps[m],fn=d.functions[m],w=t==='Windows';
+  const sym=d.operands[0][m==='Sum'?1:2];
+  const decoded=app.call.match(/../g).map(x=>parseInt(x,16));
+  const displacement=new DataView(Uint8Array.from(decoded).buffer).getInt32(1,true);
+  const next=app.at+5,delta=d.apps.Carry.target-d.apps.Sum.target;
+  ok(decoded[0]===232&&displacement+next===app.target&&delta===38,'位移');
+  ['Windows','Linux'].forEach((v,i)=>press(el('platform').children[i+1],v===t));
+  ['Sum','Carry'].forEach((v,i)=>press(el('op').children[i+1],v===m));
+  bytes('raw',[232,0,0,0,0],-1);bytes('index',[sym,0,0,0],0);bytes('output',decoded,1);
+  txt('fileAt',m+'.o 文件偏移 '+hex(d.call));
+  txt('symbolAt','符号编号字段偏移 '+hex(d.operands[0][0]));
+  txt('symbol',fn.symbol);
+  txt('linkedAt',(w?'PE':'ELF')+' 文件偏移 '+hex(app.at));
+  txt('distance','向前 '+displacement+' 字节');
+  txt('landing','从下一条指令出发，落到 Bool.'+symbols[m]+' 的首字节。');
+  txt('type',w?'COFF · REL32':'ELF · PLT32');
+  mark('call',app.note.replace(/\t/g,'  '),fn.symbol);
+  const padded=sym.toString(16).padStart(8,'0');
+  mark('fixup',app.relocation.replace(/\t/g,'  '),' '+padded+' ');
+  txt('legend','重定位行依次给出表项位置、目标节、节内偏移、符号编号、'+(w?'':'加数、')+'类型和名称。'+(w?'':'这里的加数 fffffffffffffffc 表示 −4。'));
+  txt('math',hex(next)+' + '+displacement+' = '+hex(app.target));
+  txt('compare','xor3 从 '+hex(d.apps.Sum.target)+' 开始，占 '+d.functions.Sum.size+' 字节。中间有两字节的 ud2。carry 从 '+hex(d.apps.Carry.target)+' 开始，占 '+d.functions.Carry.size+' 字节。切换符号后，调用落点相差 '+delta+' 字节。');
+  txt('checksum',w?'两份 PE 程序有两个字节不同。一个在调用位移里，另一个在 PE 校验和字段里。':'这两份 ELF 程序只有调用位移的一个字节不同，位于 '+hex(d.linked[0][0])+'。');
+  txt('audit','真值表来自 Windows 与 Linux 的 32 个实测结果。页面读取这些结果并核算加法与位移，不运行二进制程序。');
+  const name=t+m;
+  const source=meta.callers[name];
+  ok(source.includes(app.note+'\n')&&source.includes(app.relocation+'\n'),'调用方记录');
+  if(saveURL)URL.revokeObjectURL(saveURL);
+  saveURL=URL.createObjectURL(new Blob([source],{type:'text/plain;charset=utf-8'}));
+  const save=el('save');save.href=saveURL;save.download=name+'.s';save.textContent='保存 '+name+'.s';
+  el('basic').href='Demo/'+t+'/Basic.s';
+  txt('hashes','SHA-256\n'+name+'.s  '+app.source+'\n'+m+'.o  '+app.object+'\n程序  '+app.sha256);
+  const block=el('source');block.replaceChildren();
+  for(const s of source.trimEnd().split('\n')){
+    if(s===app.note||s===app.relocation){
+      const span=document.createElement('span');span.textContent=s;span.className='highlight';block.appendChild(span);
+    }else block.appendChild(document.createTextNode(s+'\n'));
+  }
+  input(arg);
+}
+function start(){
+  if(!meta){txt('failure','这是页面模板。请打开离线包中的 Index.html。');return}
+  ['Windows','Linux'].forEach((t,i)=>el('platform').children[i+1].onclick=()=>show(t,choice));
+  ['Sum','Carry'].forEach((m,i)=>el('op').children[i+1].onclick=()=>show(target,m));
+  for(let i=0;i<3;i++)el('bits').children[i].onclick=()=>input(arg^(4>>i));
+  for(let i=0;i<8;i++){const b=document.createElement('button');b.onclick=()=>input(i);el('cells').appendChild(b)}
+  show(target,choice);
+}
+try{start()}catch(e){txt('failure','样本校验失败。'+e.message)}
+</script>
+</body>
+</html>

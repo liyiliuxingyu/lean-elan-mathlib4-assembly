@@ -47,6 +47,9 @@ lean_asm_image_dump:
     im_enter
     call .Lim_layout
     call .Lim_identify
+    .ifdef RELOC_TEXT
+    call .Lrt_index
+    .endif
     mov rdi,[rip+im_dest]
     lea rsi,[rip+im_coff_tag]
     cmp dword ptr [rip+im_type],IM_COFF
@@ -68,13 +71,31 @@ lean_asm_image_dump:
     je .Lim_section
     ja .Lim_bad
     call .Lim_at
+    .ifdef RELOC_TEXT
+    lea r10,[rip+rt_map]
+    add r10,rbx
+    cmp byte ptr [r10],0
+    jne .Lrt_emit
+    .endif
     im_put im_data
     mov ecx,[rip+im_boundary]
     sub ecx,ebx
     cmp ecx,32
     jbe 1f
     mov ecx,32
-1:  lea rax,[rdi+rcx*2+1]
+1:
+    .ifdef RELOC_TEXT
+    mov eax,1
+3:  cmp eax,ecx
+    jae 5f
+    cmp byte ptr [r10+rax],0
+    jne 4f
+    inc eax
+    jmp 3b
+4:  mov ecx,eax
+5:
+    .endif
+    lea rax,[rdi+rcx*2+1]
     cmp rax,[rip+im_limit]
     ja .Lim_full
     lea rsi,[rip+im_hexchars]

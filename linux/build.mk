@@ -179,6 +179,16 @@ $(runtime)/link-elf.o: linux/lean-link-elf.s $(elf_link_parts) | $(runtime)
 $(runtime)/lean-link-elf: $(runtime)/link-elf.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
 
+.PHONY: reloc test-reloc
+reloc: $(runtime)/lean-reloc
+test-reloc: reloc
+	python3 -B tests/reloc/check.py "$(runtime)/lean-reloc"
+reloc_parts := lean4/reloc-records.inc linux/pie-io.inc $(wildcard lean4/amd64-*.inc lean4/image-*.inc)
+$(runtime)/reloc.o: linux/lean-reloc.s $(reloc_parts) | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-reloc: $(runtime)/reloc.o $(runtime)/pack-sha256.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+
 .PHONY: slice test-slice
 test-slice: $(runtime)/lean-slice
 	python3 -B tests/slice/check.py "$<"

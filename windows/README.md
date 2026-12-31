@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 146 阶段增加[重定位表的汇编导出和回装](../linux/RELOC.md)。运行 `python -B windows/build_reloc.py --out reloc-win` 构建 lean-reloc.exe。离线包使用 `Win7-Test.cmd` 重建工具，验证真实 Mathlib 模块和两个调用目标。已在现代 Windows x64 运行，Windows 7 x64 仍需目标机自测。
+
 第 145 阶段的[按名称提取函数](../linux/SLICE.md)同时接受 COFF 和 ELF。运行 `python -B windows/build_slice.py --out slice-win` 构建。Windows 小包中的 `Win7-Test.cmd` 从汇编重建工具，核对 18 个对象、10 个函数、10 个程序，运行 5 个 Windows 程序。另有从 C 开始的 GCC 复验。Win7 x64 只有静态检查，仍需实机自测。
 
 第 144 阶段增加[Linux 动态程序的交叉链接](../linux/PIE.md)。`python -B windows/build_pie.py --out pie-win` 编译 lean-link-pie.exe。小包运行 `Win7-Test.cmd`，7 个 PE 已做 Windows 7 x64 静态检查，需在目标系统上另行自测。现代 Windows 的 `Full.cmd` 从汇编重建库和 7 个 Linux 程序。成品需要相应的 Linux 环境执行。

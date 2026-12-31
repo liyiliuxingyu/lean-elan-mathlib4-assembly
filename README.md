@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第一百四十五阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第一百四十六阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 146 阶段 · 一条调用如何变成两个不同的程序
+
+[重定位记录和实验](linux/RELOC.md)把 COFF 和 ELF 的重定位表也写成汇编。用项目自己的工具从真实 Mathlib 模块提取 `Bool.xor3` 和 `Bool.carry`。同一平台的两份调用方在链接前只有一个字节不同，链接后的程序分别算出和位与进位。Windows 和 Linux 各用 8 种输入复验这两个程序。
+
+在 25,371 个目标上重建完整文件，独立核对 31,794,890 条重定位。同时按名称提取 24,246 对没有代码重定位的函数，逐份比较 48,492 段汇编。[结果](tests/reloc/results.json)与[查询页生成方法](linux/RELOC.md#按函数检索)附在仓库中。节头、符号表、字符串表和部分非代码数据仍按原始字节保留。
 
 ## 第 145 阶段 · 从目标文件按名字取出一个函数
 

@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 146 阶段增加[重定位表的汇编导出和回装](RELOC.md)。在仓库根目录运行 `make -C linux test-reloc`，生成 build/lean4/lean-reloc。独立包内运行 `sh Linux.sh`，重建工具与模块，核对两套调用方并执行 Linux 的求和位、进位程序。
+
 第 145 阶段增加[按名称提取函数](SLICE.md)，运行 `make -C linux test-slice` 构建并测试。离线包运行 `sh Linux.sh` 验证 18 个原始目标和五个 Linux 程序。可用 `sh From-C.sh` 另行检查 GNU GCC 与 as 生成的两种输出。
 
 第 144 阶段增加[固定布局的动态程序链接器](PIE.md)。运行 `make -C linux -j2 test-pie` 做基础检查，追加 `PIE_KIT=/path/to/LeanAsm-PIE` 验证真实样本。完整包中运行 `sh Full.sh` 可以重建全部 7 个程序。运行它们还需要 x86-64 musl 及相符的动态库。

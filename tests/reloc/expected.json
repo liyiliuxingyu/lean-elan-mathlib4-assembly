@@ -1,0 +1,268 @@
+{
+  "example": {
+    "Linux": {
+      "apps": {
+        "Carry": {
+          "at": 4141,
+          "call": "e853000000",
+          "mask": 232,
+          "note": "0000006d\tcall\t0\t# fixup 0000006e PLT32 lp_mathlib_Bool_carry",
+          "object": "886cc2f8bb1a136c0b5e15ef55fce53f287d3c7fb9167f7d44056d3c862000f7",
+          "relocation": "00000198\t.reloc 00000001 0000002e 00000003 fffffffffffffffc PLT32\t# lp_mathlib_Bool_carry",
+          "sha256": "2489ac978c66c9f565adfe05fddf685a5a068cb1822ad563f26fb153e28ff377",
+          "source": "1e739328016593cae1eb0845c0523b4b7204330f1c76d5ee977664937d70e70e",
+          "target": 4229
+        },
+        "Sum": {
+          "at": 4141,
+          "call": "e82d000000",
+          "mask": 150,
+          "note": "0000006d\tcall\t0\t# fixup 0000006e PLT32 lp_mathlib_Bool_xor3",
+          "object": "d9a24b1d8cd0c04ab434cd9dacb599e89b4e4bafeecb5cff555843e39735ffab",
+          "relocation": "00000198\t.reloc 00000001 0000002e 00000002 fffffffffffffffc PLT32\t# lp_mathlib_Bool_xor3",
+          "sha256": "194486db1689d7f72c7f81e10669a26d085801ad135c3ac4e61126ea9cbeb531",
+          "source": "e4a40ace19057862a1235bbbb97b996af70750bc1b2880a2487c7ade4207f88a",
+          "target": 4191
+        }
+      },
+      "basic": "43a054aa97f1e3e694d40bb3df1cf057a7dffadd214ee3b04ebc420c9e8dd850",
+      "call": 109,
+      "functions": {
+        "Carry": {
+          "body": "12f7e9e3639f39c3d096851977801ff8b6b1905d0c2c1b18e1e1eadc11e9f4d4",
+          "code": "31c089f909f10f45c285f60f44f085ff0f45c6c3",
+          "offset": 320,
+          "origin": 102,
+          "sha256": "1ee1d91e085ff2899813f3055feb5c4054725a61efd078399588706fff4549df",
+          "size": 20,
+          "symbol": "lp_mathlib_Bool_carry"
+        },
+        "Sum": {
+          "body": "2e349e9ec30a70b412b8ee8d36ed9e3a96cbe4f65052f99e4c181ea72198fca9",
+          "code": "85f6740b4084ff740b31c089d1eb094084ff74f5b00131c984d20fb6d00fb6c10f44c2c3",
+          "offset": 208,
+          "origin": 64,
+          "sha256": "ed934ee2759e8b82df65a024af25554c747c9000da09eef609a371034cf0ec1a",
+          "size": 36,
+          "symbol": "lp_mathlib_Bool_xor3"
+        }
+      },
+      "image": "4321a65faea7aa03e0c518b85b86663dd1e7a9e8739576615aff04416af58e8c",
+      "linked": [
+        [
+          4142,
+          45,
+          83
+        ]
+      ],
+      "operands": [
+        [
+          420,
+          2,
+          3
+        ]
+      ],
+      "table": "46372b64c19cb15cc2c429b9162dcfc161b11e31475f909f4080331214a24d3e",
+      "template": "054ec1682dfa1a4fb62e1d0daf4fca8a4ebc2cd49c4b804917703fdfa43ee864"
+    },
+    "Windows": {
+      "apps": {
+        "Carry": {
+          "at": 1074,
+          "call": "e85f000000",
+          "mask": 232,
+          "note": "000000be\tcall\t0\t# fixup 000000bf REL32 lp_mathlib_Bool_carry",
+          "object": "e1fcb7c11fd11776f4fc11c4a035a87deb58ec8454b3fb0911b49462584c5ba3",
+          "relocation": "00000110\t.reloc 00000001 00000033 0000000b REL32\t# lp_mathlib_Bool_carry",
+          "sha256": "09afa4298ec4503e3bad68f659b3fea575a3bcee59a719bdde0b66d7dc9a5521",
+          "source": "eaf9a67ff003c4efc75ea1a76dbb67ca6244e6699bda7f12993dca6b12b16074",
+          "target": 1174
+        },
+        "Sum": {
+          "at": 1074,
+          "call": "e839000000",
+          "mask": 150,
+          "note": "000000be\tcall\t0\t# fixup 000000bf REL32 lp_mathlib_Bool_xor3",
+          "object": "b6d6a6f682e34fcba16b7960061f0a5dae567f4cbe37df87bbf38138cb97e03d",
+          "relocation": "00000110\t.reloc 00000001 00000033 0000000a REL32\t# lp_mathlib_Bool_xor3",
+          "sha256": "29c00b8f9cc7576729247056030c8fc95bc587969b79b0fe7b6fbd8d925531fa",
+          "source": "84f291d07ec5c0a03261d57053076b2729eda4570f32ce496a88e92e600edf28",
+          "target": 1136
+        }
+      },
+      "basic": "d340a77157a120e62540116615d275c8a62b924072b7873532d4ea5703597b4c",
+      "call": 190,
+      "functions": {
+        "Carry": {
+          "body": "a47fcabd8089c0dd8f99887304b8161a95a4f33134421215d55dd19613ce48fc",
+          "code": "31c04189c94108d1450fb6c0440f44c084d20fb6c2410f44c084c9410f44c0c3",
+          "offset": 1725,
+          "origin": 178,
+          "sha256": "462685adbd533ed24819a5099e076cacbcad11bc66fdbf3c48dd24b3a0d1a223",
+          "size": 32,
+          "symbol": "lp_mathlib_Bool_carry"
+        },
+        "Sum": {
+          "body": "83b442985e8002bb0b0dc7d2908da069d65430dbe4b8974062e9baf1964e4b13",
+          "code": "84d2740b84c9740b31c04489c1eb0884c974f5b00131c94584c00fb6d00fb6c10f44c2c3",
+          "offset": 1631,
+          "origin": 140,
+          "sha256": "c2a32bf804f881fa68cb31840e98ee699714327db1478e6a88754acc7aa2015b",
+          "size": 36,
+          "symbol": "lp_mathlib_Bool_xor3"
+        }
+      },
+      "image": "3e6575f917901629f885ded215e5922786dafca9a72e43838ece79e24b462205",
+      "linked": [
+        [
+          217,
+          192,
+          230
+        ],
+        [
+          1075,
+          57,
+          95
+        ]
+      ],
+      "operands": [
+        [
+          276,
+          10,
+          11
+        ]
+      ],
+      "table": "571435df1a6345ae4a20c33ecc8d524354d3e8f3a98ac9b911f48873f3fac42f",
+      "template": "56748a423fe09690017979e290de36b1a4a1a917c762335962595745b7b98ad6"
+    }
+  },
+  "seeds": {
+    "Linux": {
+      "objects": {
+        "link-elf": {
+          "object": "b302a54bf31124360747a6f97bad94184b134be92dcbac4ec086231a51dca9e9",
+          "source": "b4f357fa47fc7eeb9c1120f169719d202e37361be99dee09c72dc6486be924d2"
+        },
+        "reloc": {
+          "object": "7b1c0dff401732b5a8fbabe34fc3806d134ebcab6d90efbfae0391b2b4571480",
+          "source": "3685e28a1c136375443efc9e030b606f911622671186ee85c9e102bde681d0d0"
+        },
+        "sha256": {
+          "object": "b65cc973e2cdae61786521c8897f01f46abeafd4360240fa28989fdca82c93fd",
+          "source": "5d0e463e3c4404635a01d315f7ea78c1d360e66b4303c656d3f5ece76ca8c813"
+        },
+        "slice": {
+          "object": "168ff17c585ad052c001bca9f635389b04c8ff5f88466cdd3deca3ba330676c6",
+          "source": "3bf6a66bad3655be534222f35c803ea1e2767143e0b96ebfb429e776460c0188"
+        }
+      },
+      "programs": {
+        "lean-link-elf": {
+          "sha256": "c9dc5dfa305eafe41d53279bf5c776631ac7f945bd3360cc744a83683bc7504b",
+          "units": [
+            "link-elf",
+            "sha256"
+          ]
+        },
+        "lean-reloc": {
+          "sha256": "813c8e1c4cb750d62128a6867960ccddd15e628308025390cca44a7559e8ef1f",
+          "units": [
+            "reloc",
+            "sha256"
+          ]
+        },
+        "lean-slice": {
+          "sha256": "a49018e58a390cc0abedff52270b730a309254679b17d1e42d213bbd56776b6c",
+          "units": [
+            "slice"
+          ]
+        }
+      }
+    },
+    "Windows": {
+      "objects": {
+        "link": {
+          "object": "9ccd4ad4857682d534a087eac2ae414d91fe99eac02bb7d1bc6440f577e1242a",
+          "source": "a68975960915aa1fdd4a97c851367371b49ff5f06fc34a51169172937661002c"
+        },
+        "link-elf": {
+          "object": "dc11640642e803e7f99a65cd2aeaa09077719345b0c1418a7c5c1ef374f16823",
+          "source": "0bcfc379e32ee7c4e0a0885bd09cd7a5c85264a1751baa2f7e352a77564621b5"
+        },
+        "reloc": {
+          "object": "9dd11582c6ab69bc7a0c262371a93015ca4a52b5688d959913db54ab941aac1f",
+          "source": "0763e50db423d1f0c166ae6ebfa0eeea991245418062df67b552463af68fbcb0"
+        },
+        "sha256": {
+          "object": "662a1a3295b47f653d58bc15c28fe1f607cf89424e0731fb2530843ab5e25b9d",
+          "source": "06fe35b3a1ffe9856555c71304fab80fca6eb8376c4c5cbe7199e0783a79be19"
+        },
+        "slice": {
+          "object": "ef16181e872816d6c22b618ea8ba4805d6e5aa19a0c4099d778324fff6ca7bfc",
+          "source": "e400db61c719b894d30ed4d5ac6bb768e8366fa86e45ac49fcb8e77391a356cf"
+        },
+        "system": {
+          "object": "6f3fb5bc9fc0fed96a92dd56ec58e8a5d643a21825afae7b1912fc863f4ed0e6",
+          "source": "a5994454c69450d903c2ad1532dfbf955720018ad99484e21bf0a026a9815448"
+        },
+        "verify": {
+          "object": "18ba20c291682bc982cf399bf415dd037e69ad8867c54173468e97aeabf1d703",
+          "source": "60107d54b9bf12ef2bc6c08208ae836f6797853e8d2cf15c2fcb741890c40c82"
+        }
+      },
+      "programs": {
+        "VerifyAssembly.exe": {
+          "sha256": "19217e4527ff67bbf9b86b725e095509a916d19fe5f80f49c1e41ec1d33eb969",
+          "units": [
+            "verify",
+            "sha256"
+          ]
+        },
+        "lean-link-elf.exe": {
+          "sha256": "ebf543412a2bfd5f8b541da94474c566288d99dff02e38dcf804925500e16f6c",
+          "units": [
+            "system",
+            "link-elf",
+            "sha256"
+          ]
+        },
+        "lean-link.exe": {
+          "sha256": "9f87b11c083f844dc89e8a5644c80dff1060505c0a0a1c629749165f2d134110",
+          "units": [
+            "link",
+            "sha256"
+          ]
+        },
+        "lean-reloc.exe": {
+          "sha256": "9acf49d6da7e40ca9631851bfbcadec983e7964ce12580e4a4f5e8459bc9b3fa",
+          "units": [
+            "reloc",
+            "sha256"
+          ]
+        },
+        "lean-slice.exe": {
+          "sha256": "2457ca085c58642ae7aad51b5f0914159a15de668c98e526a7a372f1bae58bf2",
+          "units": [
+            "slice"
+          ]
+        }
+      }
+    }
+  },
+  "notices": {
+    "mathlib/lean4/LICENSE": "e872b4a399a9cd078babf679143a42d6277bc1ee152b6e286ea95b4cee8e227f",
+    "mathlib/lean4/LICENSES": "a064cac877128fb0ff3ce1caa858eb3a9ef57755885c5a7689642bbacaef0017",
+    "mathlib/mathlib/LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+    "packages/LeanSearchClient/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "packages/Qq/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "packages/aesop/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "packages/batteries/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "packages/importGraph/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "packages/lean4/LICENSE": "e872b4a399a9cd078babf679143a42d6277bc1ee152b6e286ea95b4cee8e227f",
+    "packages/lean4/LICENSES": "a064cac877128fb0ff3ce1caa858eb3a9ef57755885c5a7689642bbacaef0017",
+    "packages/plausible/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "packages/proofwidgets/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "sdk/lean4/LICENSE": "e872b4a399a9cd078babf679143a42d6277bc1ee152b6e286ea95b4cee8e227f",
+    "sdk/lean4/LICENSES": "a064cac877128fb0ff3ce1caa858eb3a9ef57755885c5a7689642bbacaef0017"
+  }
+}

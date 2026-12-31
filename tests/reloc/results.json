@@ -1,0 +1,195 @@
+{
+  "corpus": {
+    "files_sha256": "67f1a2d1fc71920d526009f038ea452532439568f0770830c150caa9d85b2032",
+    "groups": {
+      "ElanSupport": {
+        "code": 115199,
+        "data": 175917,
+        "non_increasing": 87,
+        "object_bytes": 20072791,
+        "objects": 785,
+        "record_bytes": 2911160,
+        "source_bytes": 98157198,
+        "tables": 6042,
+        "with_records": 708
+      },
+      "Linux": {
+        "code": 14652635,
+        "data": 405401,
+        "object_bytes": 1085340712,
+        "objects": 12120,
+        "record_bytes": 361392864,
+        "source_bytes": 5254739449,
+        "tables": 845119,
+        "with_records": 12120
+      },
+      "LinuxSupport": {
+        "code": 49153,
+        "data": 9238,
+        "object_bytes": 5895944,
+        "objects": 172,
+        "record_bytes": 1401384,
+        "source_bytes": 27304010,
+        "tables": 4614,
+        "with_records": 168
+      },
+      "Windows": {
+        "code": 14493634,
+        "data": 1814555,
+        "object_bytes": 995065429,
+        "objects": 12120,
+        "record_bytes": 163081890,
+        "source_bytes": 5420116684,
+        "tables": 1320619,
+        "with_records": 12120
+      },
+      "WindowsSupport": {
+        "code": 54565,
+        "data": 24593,
+        "object_bytes": 7196817,
+        "objects": 174,
+        "record_bytes": 791580,
+        "source_bytes": 35109254,
+        "tables": 13667,
+        "with_records": 170
+      }
+    },
+    "maximum_source": {
+      "ElanSupport": [
+        15973380,
+        "ElanSupport/0589"
+      ],
+      "Linux": [
+        24927911,
+        "Linux/01189"
+      ],
+      "LinuxSupport": [
+        2030928,
+        "LinuxSupport/0128"
+      ],
+      "Windows": [
+        24633339,
+        "Windows/01189"
+      ],
+      "WindowsSupport": [
+        2184288,
+        "WindowsSupport/0091"
+      ]
+    },
+    "raw_results_sha256": "c517a8323c9c6fe0f44966fcbfc3f377f243ec8d33266c03b666367dc2d8735b",
+    "table_types": {
+      "COFF": {
+        "1": 459573,
+        "11": 45477,
+        "3": 1454870,
+        "4": 14718543
+      },
+      "ELF": {
+        "1": 385430,
+        "19": 4,
+        "2": 7018627,
+        "20": 47,
+        "21": 91,
+        "4": 7568236,
+        "42": 143992
+      }
+    },
+    "total": {
+      "code": 29365186,
+      "data": 2429704,
+      "non_increasing": 87,
+      "object_bytes": 2113571693,
+      "objects": 25371,
+      "record_bytes": 529578878,
+      "source_bytes": 10835426595,
+      "tables": 2190061,
+      "with_records": 25286
+    }
+  },
+  "demonstration": {
+    "audited_rebuilt": 7,
+    "audited_tools": 5,
+    "bytes": 719035,
+    "files": 69,
+    "inventory": "40f0f4fdaefc3778a1aa7d2fa833ac2b6c8ec12bb4fedc2ccbc24875b0648cd5",
+    "viewer": "0e72a375a42ce04cba9def14c214c6b4a9f0160b779de7332018a488309a2cf5",
+    "windows7": "Static PE audit only. Supplied test not yet run on Windows 7.",
+    "zip_sha256": "ec636fe0ceb744a9e10059e6cb08adee3af07db410b180ffb48b6ee9ce417a2b"
+  },
+  "edge_tests_per_host": {
+    "accepted": 8,
+    "bad_object": 27,
+    "bad_text": 36,
+    "occupied": 16,
+    "other": 8
+  },
+  "format": "reloc64",
+  "index_package": {
+    "bytes": 5708093,
+    "sha256": "42e57aadc646b356a513f2447ba22f3b78b0ac7e914c6aa8d245830a41f2ea74"
+  },
+  "regression": {
+    "elan_aliases": 7,
+    "linux_archives": 2,
+    "linux_static_programs": 38,
+    "windows_files_sha256": "c6b6a5840f74c8a2c2268f617075e0326cfe91c360f014e99e16c5fccf896bc6",
+    "windows_programs": 38,
+    "windows_unchanged": 206
+  },
+  "samples": {
+    "code": 265489,
+    "data": 101691,
+    "non_increasing": 10,
+    "object_bytes": 25229431,
+    "objects": 46,
+    "record_bytes": 5584102,
+    "source_bytes": 118469578,
+    "tables": 25949
+  },
+  "slices": {
+    "archive": {
+      "bytes": 18339610,
+      "files": 48511,
+      "sha256": "366c93cc72eacb991890c535625e78b5e8476712db51d9a46459ad499a1ee7ec"
+    },
+    "classes": {
+      "LeanSDK": 7193,
+      "Mathlib": 16478,
+      "Packages": 575
+    },
+    "compare": {
+      "equal_bytes": 10326,
+      "longer_linux": 1614,
+      "longer_windows": 1801,
+      "same_length_only": 10505
+    },
+    "dataset": "3755eb6d271cc080f8e3b0d4c0f1c3bf9057b79be4a767765575194a501581a2",
+    "html": "26965a22572525dbfbf21036bfa84e6edf564f7c6a91ee9ef915c70e9262e86d",
+    "index": "2cdb87c63859814bb7e6869fd8a33091745827ae93fb5dfb59012d82855c3ac5",
+    "matches": "d29bd2f97c6fd250b5695052159a6273576a5c410f731f467460f9da42a6974a",
+    "modules": 3121,
+    "not_selected": 493495,
+    "pairs": 24246,
+    "totals": {
+      "Linux": {
+        "code_bytes": 428136,
+        "lines": 179517,
+        "listings": 24246,
+        "nop_lines": 18,
+        "source_bytes": 3667559
+      },
+      "Windows": {
+        "code_bytes": 429930,
+        "lines": 179667,
+        "listings": 24246,
+        "nop_lines": 18,
+        "source_bytes": 3682302
+      }
+    }
+  },
+  "tools": {
+    "Linux": "813c8e1c4cb750d62128a6867960ccddd15e628308025390cca44a7559e8ef1f",
+    "Windows": "9acf49d6da7e40ca9631851bfbcadec983e7964ce12580e4a4f5e8459bc9b3fa"
+  },
+  "version": 146
+}

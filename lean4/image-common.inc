@@ -13,8 +13,13 @@ im_limit:   .skip 8
 .else
 .section .rodata
 .endif
+.ifdef RELOC_TEXT
+im_coff_tag: .asciz ".reloc64 COFF\n"
+im_elf_tag:  .asciz ".reloc64 ELF\n"
+.else
 im_coff_tag: .asciz ".image64 COFF\n"
 im_elf_tag:  .asciz ".image64 ELF\n"
+.endif
 im_data:     .asciz "\t.hex "
 im_code:     .asciz "\t.code "
 im_endcode:  .asciz "\t.endcode"

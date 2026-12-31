@@ -103,6 +103,12 @@ lean_asm_image_build:
     je .Lim_end
     cmp dword ptr [rbx],0x646f632e   # .code
     je .Lim_open
+    .ifdef RELOC_TEXT
+    cmp dword ptr [rbx],0x6c65722e   # .rel
+    je .Lrt_parse
+    cmp dword ptr [rbx],0x756f632e   # .cou
+    je .Lrt_parse
+    .endif
     cmp esi,7
     jb .Lim_bad
     cmp esi,69                       # 32 bytes per .hex line

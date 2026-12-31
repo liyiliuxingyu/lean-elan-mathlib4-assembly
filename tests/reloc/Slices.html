@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>双平台函数查询 · LeanAsm</title>
+<style>
+:root{--ink:#102438;--sub:#4f6476;--line:#d4dfe6;--bg:#f3f6f8;--a:#195799;--hot:#0d497e;--soft:#e6f1ff;--mono:Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.62 "Microsoft YaHei UI",system-ui,sans-serif}
+header{background:#10283e;color:white}header .wrap{padding-top:30px;padding-bottom:26px;display:flex;align-items:center;gap:24px;justify-content:space-between}
+main,.wrap{max-width:1410px;margin:auto;padding:0 clamp(14px,3.4vw,50px)}
+.kicker{font:600 12px var(--mono);letter-spacing:.14em;color:#91d4eb}
+h1{margin:9px 0 4px;font-size:clamp(25px,3vw,36px);line-height:1.24;letter-spacing:.01em}header p{color:#dbe8f3;margin:0;font-size:14px}
+.count{font:600 clamp(25px,4vw,40px) var(--mono);letter-spacing:-.04em;line-height:1.15}
+mark{color:#92e3cb;background:none}header aside{flex:none;text-align:right;border-left:1px solid #456176;padding:0 0 0 22px;color:#bdd5e2;font-size:13px}
+section{margin:20px 0}p{margin:6px 0}button,input,select,a{font:inherit;color:inherit}button,a[download],select{cursor:pointer}
+button,select,input{border:1px solid #c3d1dc;background:white;border-radius:7px;padding:7px 12px;max-width:100%;min-width:0}
+button:hover,a[download]:hover{background:var(--soft);border-color:var(--a)}button:disabled{cursor:auto;opacity:.48}
+:focus-visible{outline:3px solid #dc7b18;outline-offset:2px}
+#searchBox{display:grid;grid-template-columns:1fr auto auto auto;gap:9px}
+input{width:100%;padding:9px 14px}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#count{margin-right:auto;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.controls button{font-size:14px;padding:5px 11px}
+#matches{display:grid;gap:5px;max-height:263px;overflow:auto;margin-top:12px}
+#matches button{text-align:left;padding:10px 15px;display:grid;grid-template-columns:1.15fr 1fr;gap:18px;font-size:13px;align-items:center;overflow-wrap:anywhere}
+#matches button span:first-child{font:600 14px var(--mono)}
+#matches button[aria-pressed=true]{border-color:var(--a);background:var(--soft)}
+#matches button span+span{color:var(--sub)}
+#status{background:white;padding:16px;border-radius:9px;border:1px solid var(--line)}
+#selection{padding:18px 0 4px;border-top:1px solid #cddce4}
+.path{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--sub);font-size:14px;overflow-wrap:anywhere}
+.pill{font-size:13px;font-weight:bold;color:#15524c;background:#d9eee9;border-radius:5px;padding:2px 9px}
+#symbol{margin:5px 0;font:600 clamp(18px,2vw,25px)/1.25 var(--mono);overflow-wrap:anywhere}
+#comparison{font-size:14px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:white;border-radius:10px;border:1px solid var(--line);box-shadow:0 3px 6px #07324907;border-top:4px solid var(--a);overflow:hidden}
+article+article{--a:#087261;--hot:#086251;--soft:#e1f4ec}
+article h3{font-size:20px;line-height:1.35;margin:0;color:var(--hot)}
+article small{font:13px var(--mono);color:var(--sub);margin-left:7px}
+.caption{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;gap:10px;flex-wrap:wrap}
+a[download]{font:600 13px var(--mono);color:var(--hot);border:1px solid var(--line);border-radius:6px;padding:6px 10px;text-decoration:none}
+.stats{display:flex;gap:7px 14px;flex-wrap:wrap;font-variant-numeric:tabular-nums;color:var(--sub);padding:0 18px 13px;font-size:14px}
+.stats b{color:var(--ink);font-family:var(--mono)}
+.lines{max-height:565px;overflow:auto;border-top:1px solid var(--line);scrollbar-width:thin}
+table{font:14px/1.6 var(--mono);border-collapse:separate;border-spacing:0;text-align:left;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+thead{position:sticky;top:0;z-index:1}
+th{background:#f4f7fa;font:normal 12px/1.5 system-ui,sans-serif;color:#516979;text-align:left;border-bottom:1px solid #e4eaf0;padding:7px 9px}
+td{padding:4px 9px;vertical-align:top;border-bottom:1px solid #f2f5f8}
+td:first-child,th:first-child{padding-left:18px;color:#576e80}
+td:nth-child(2){font-weight:700;color:var(--a)}td:nth-child(3){min-width:106px;width:100%}
+td:last-child{padding-right:18px;color:#4b6173;white-space:normal;min-width:96px}
+tbody mark{background:#ffeece;color:#713610;border-radius:2px}tbody tr:hover{background:var(--soft)}
+aside.verify{border-top:1px solid var(--line);padding:8px 18px;background:#fbfcfd;color:var(--sub);font-size:13px}
+details{margin:0;padding:3px 0}summary{cursor:pointer}
+code{font:13px var(--mono);overflow-wrap:anywhere;color:var(--ink)}
+.hash{margin:10px 0}.hash code{display:block}
+input[type=file]{padding:7px;background:white;font-size:13px}
+.note{font-size:14px;color:var(--sub);padding-bottom:18px}
+footer{border-top:1px solid var(--line);padding:19px 0 28px;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
+footer code{color:#516979}
+[hidden]{display:none!important}
+@media(max-width:940px){#searchBox{grid-template-columns:1fr 1fr auto}#query{grid-column:1/-1}.grid{grid-template-columns:1fr}.lines{max-height:385px}}
+@media(max-width:625px){#searchBox{grid-template-columns:1fr auto}#query,#mode{grid-column:1/-1}#mode{grid-row:2}header aside{display:none}
+header .wrap{padding:22px 15px}#matches button{grid-template-columns:1fr;gap:4px}#count{flex-basis:100%}
+table{font-size:13px}td,th{padding-left:5px;padding-right:5px}td:first-child,th:first-child{padding-left:9px}
+td:last-child{min-width:65px;padding-right:9px}td:nth-child(3){white-space:normal;min-width:78px;overflow-wrap:anywhere}
+.caption,.stats,aside.verify{padding-left:12px;padding-right:12px}.caption{gap:6px}article small{margin-left:5px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div><div class="kicker">LEANASM  /  146  ·  X86-64</div>
+<h1>同一函数的两套汇编</h1>
+<p>查找 Lean 和 Mathlib 的公开符号，对照 Windows 与 Linux 目标文件中的指令和字节。</p></div>
+<aside><div class="count"><mark>24,246</mark></div>对函数 · 3,121 个模块</aside></div></header>
+<main>
+<section id="status" role="status">正在本机校验内嵌的汇编数据…<noscript>需要 JavaScript，也可以查阅压缩包中的 Index.tsv。</noscript></section>
+<section id="search" hidden>
+<div id="searchBox"><input type="search" id="query" aria-label="搜索模块、符号或编号" autocomplete="off" spellcheck="false" placeholder="模块、符号或 #编号，用空格分隔关键词">
+<select id="filter" aria-label="来源"><option value="">全部来源 · 24,246</option><option value="Mathlib">Mathlib · 16,478</option><option value="LeanSDK">LeanSDK · 7,193</option><option value="Packages">Packages · 575</option></select>
+<select id="mode" aria-label="机器码比较"><option value="">全部比较结果</option><option value="0">机器码相同 · 10,326</option><option value="1">等长但不同 · 10,505</option><option value="2">Windows 更长 · 1,801</option><option value="3">Linux 更长 · 1,614</option></select>
+<button type="button" id="clear">重置</button></div>
+<div class="controls"><span id="count" role="status"></span>
+<button id="xor">Bool.xor3</button><button id="carry">Bool.carry</button>
+<button id="back">上一个</button><button id="next">下一个</button><button id="list" aria-expanded="false" aria-controls="matches">展开列表</button></div>
+<div id="matches" hidden></div></section>
+<div id="result" hidden>
+<section id="selection"><div class="path"><span class="pill" id="group"></span><span id="module"></span><span id="number"></span></div>
+<h2 id="symbol"></h2><div id="comparison"></div></section>
+<div class="grid" id="cards"></div>
+<section class="note">偏移是原始 .o 文件内的十六进制位置。行数包含 .nops 填充。指令按各自文件次序排列，两边同一行可能执行不同的操作。下载的 .inc 保留原始偏移、制表符和换行，可供项目工具使用。</section>
+</div>
+<footer>这里收录第 132 阶段 517,741 对公开函数中，两端函数范围都没有重定位记录的部分。其余 493,495 对未收录。
+没有重定位仍可能依赖调用方、寄存器、栈或运行时，不能据此直接执行。页面只展示和核对数据。<br>
+Lean 4.39.0-nightly-2026-12-19　·　数据与许可见 LeanAsm-Slices 包中的 Index.tsv 和 LICENSES。
+<details><summary>本地数据校验</summary>解压后的 JSON 数据 SHA-256<br><code id="stamp"></code></details></footer>
+</main>
+<template id="panel"><article>
+<div class="caption"><h3></h3><a download>保存 .inc</a></div>
+<div class="stats"></div>
+<div class="lines" tabindex="0"><table><thead><tr><th>文件偏移</th><th>指令</th><th>操作数</th><th>原始字节</th></tr></thead><tbody></tbody></table></div>
+<aside class="verify"><details><summary>核对原始目标文件</summary>
+<div class="hash">模块 .o 的 SHA-256<code></code></div>
+<p>选择本机的模块 .o 文件，仅在浏览器内计算摘要。</p>
+<input type="file" accept=".o,.obj" aria-label="选择原始目标文件"><p role="status"></p></details></aside></article></template>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), stamp='@SHA@';
+const fmt=n=>n.toLocaleString('en-US');
+const norm=s=>s.toLowerCase().replace(/[._]+/g,'_');
+const hex=n=>n.toString(16).toUpperCase();
+const urls=[];
+let modules,pairs,keys,kinds,hits=[],position=0;
+function add(parent,tag,text){
+ const el=document.createElement(tag);el.textContent=text;parent.appendChild(el);return el;
+}
+async function hash(data){
+ const a=await crypto.subtle.digest('SHA-256',data);
+ return Array.from(new Uint8Array(a),n=>hex(n).padStart(2,'0')).join('').toLowerCase();
+}
+function card(i,p,m,j){
+ const item=p[j+2], [section,offset,bytes,body]=item, size=bytes.length/2;
+ const target=j?'Linux':'Windows', title=j?'ELF':'COFF';
+ const frag=$('panel').content.cloneNode(true);
+ const q=sel=>frag.querySelector(sel);
+ q('h3').textContent=target;add(q('h3'),'small',title);
+ const link=q('a');
+ link.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
+ urls.push(link.href);link.download=target+'-'+String(i).padStart(5,'0')+'.inc';
+ link.setAttribute('aria-label','保存 '+target+' 的汇编片段');
+ const ins=body.trimEnd().split('\n').map(v=>v.split('\t'));
+ const num=k=>parseInt(ins[k][0],16);
+ const rows=q('tbody'),other=p[3-j][2];
+ for(const [k,fields] of ins.entries()){
+  const start=num(k), stop=k===ins.length-1?offset+size:num(k+1);
+  const row=add(rows,'tr','');
+  add(row,'td',hex(start).padStart(8,'0'));add(row,'td',fields[1]);
+  add(row,'td',fields.slice(2).join(' '));
+  const td=add(row,'td','');
+  for(let n=start-offset;n<stop-offset;n++){
+   if(n!==start-offset)td.append(' ');
+   const v=bytes.slice(2*n,2*n+2);
+   if(bytes.length===other.length&&v!==other.slice(2*n,2*n+2))add(td,'mark',v.toUpperCase());
+   else td.append(v.toUpperCase());
+  }
+ }
+ for(const [k,v] of [['节号 ',section],['行数 ',ins.length],['字节 ',size],['起点 ','0x'+hex(offset)]])
+  add(add(q('.stats'),'span',k),'b',v);
+ const pin=m[j+2], note=q('[role=status]'), picker=q('input');
+ q('.hash code').textContent=pin;
+ picker.onchange=async()=>{
+  const f=picker.files[0];note.textContent='';
+  if(!f)return;
+  if(f.size>16*1024*1024){note.textContent='文件超出 16 MiB，请选择模块目标文件。';return}
+  try{
+   const actual=await hash(await f.arrayBuffer());
+   if(picker.files[0]!==f)return;
+   note.textContent=pin===actual?'完全匹配当前模块和平台。':'文件摘要不同，请检查平台、模块与工具链版本。';
+  }catch(e){note.textContent='文件读取失败。'}
+ };
+ $('cards').appendChild(frag);
+}
+function cancel(){
+ while(urls.length)URL.revokeObjectURL(urls.pop());
+ $('cards').replaceChildren();
+}
+function show(){
+ cancel();
+ const i=hits[position], n=hits.length;
+ $('result').hidden=!n;
+ $('back').disabled=position===0;$('next').disabled=position>=n-1;
+ $('count').textContent=n?'匹配 '+fmt(n)+' 项　·　第 '+fmt(position+1)+' 项':'没有匹配项。可缩短关键词或切换来源。';
+ if(n){
+  const p=pairs[i],m=modules[p[0]],w=p[2][2],l=p[3][2],delta=(w.length-l.length)/2;
+  let diffs=0;
+  if(!delta)for(let n=0;n<w.length;n+=2)if(w.slice(n,n+2)!==l.slice(n,n+2))diffs++;
+  $('module').textContent=m[0];$('symbol').textContent=p[1];$('group').textContent=m[1];
+  $('number').textContent='·  #'+String(i).padStart(5,'0');
+  $('comparison').textContent=w===l?'两端机器码完全一致。':delta===0?'两端代码等长。按函数内相对位置比较，有 '+diffs+' 个字节不同，已用浅橙色标出。':
+   (delta>0?'Windows':'Linux')+' 的代码多 '+Math.abs(delta)+' 字节。';
+  for(let j=0;j<2;j++)card(i,p,m,j);
+ }
+ $('list').disabled=!n;
+ if(!n)setList(false);
+ if(!$('matches').hidden)list();
+}
+function list(){
+ const pane=$('matches'),begin=Math.floor(position/30)*30;
+ pane.replaceChildren();
+ for(let k=begin;k<Math.min(begin+30,hits.length);k++){
+  const p=pairs[hits[k]],b=add(pane,'button','');
+  add(b,'span',p[1]);add(b,'span',modules[p[0]][0]);
+  b.setAttribute('aria-pressed',String(k===position));b.onclick=()=>{position=k;setList(false);show();$('list').focus()};
+ }
+ const current=pane.querySelector('[aria-pressed=true]');
+ if(current)pane.scrollTop=current.offsetTop-pane.offsetTop;
+}
+function setList(open){
+ $('matches').hidden=!open;$('list').textContent=open?'收起列表':'展开列表';
+ $('list').setAttribute('aria-expanded',String(open));
+ if(open)list();
+}
+function search(){
+ const mode=$('mode').value;
+ const terms=norm($('query').value.trim()).split(/\s+/),group=$('filter').value;
+ hits=[];
+ for(let i=0;i<keys.length;i++){
+  if(mode!==''&&kinds[i]!==Number(mode))continue;
+  if(group&&modules[pairs[i][0]][1]!==group)continue;
+  if(terms.every(t=>keys[i].includes(t)))hits.push(i);
+ }
+ position=0;show();
+}
+function example(term){
+ $('query').value=term;$('filter').value='';$('mode').value='';setList(false);search();
+ const j=hits.findIndex(i=>pairs[i][1]==='lp_mathlib_'+term.replace('.','_'));
+ if(j>0){position=j;show()}
+}
+async function load(){
+ if(!window.DecompressionStream||!window.crypto?.subtle)throw Error('需要支持 gzip 和 SHA-256 的现代浏览器');
+ const raw=Uint8Array.from(atob($('data').textContent),v=>v.charCodeAt(0));
+ const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const data=await new Response(stream).arrayBuffer();
+ if(await hash(data)!==stamp)throw Error('数据校验失败');
+ [modules,pairs]=JSON.parse(new TextDecoder().decode(data));
+ if(pairs.length!==24246||modules.length!==3121)throw Error('条目数不符');
+ $('stamp').textContent=stamp;
+ keys=pairs.map((p,i)=>norm(modules[p[0]][0]+' '+p[1]+' #'+String(i).padStart(5,'0')));
+ kinds=pairs.map(p=>{const w=p[2][2],l=p[3][2];return w===l?0:w.length===l.length?1:w.length>l.length?2:3});
+ $('mode').onchange=search;
+ $('query').oninput=search;$('filter').onchange=search;
+ $('clear').onclick=()=>{example('');$('query').focus()};
+ $('xor').onclick=()=>example('Bool.xor3');$('carry').onclick=()=>example('Bool.carry');
+ $('back').onclick=()=>{if(position>0){position--;show()}};
+ $('next').onclick=()=>{if(position+1<hits.length){position++;show()}};
+ $('list').onclick=()=>setList($('matches').hidden);
+ $('status').hidden=true;$('search').hidden=false;example('Bool.xor3');
+}
+document.addEventListener('DOMContentLoaded',()=>load().then(()=>document.body.dataset.loaded='yes').catch(e=>{
+ $('status').hidden=false;$('status').textContent=e.message+'。可查阅同一压缩包中的 Index.tsv 和 .inc 文件。';
+}));
+</script>
+<script type="application/octet-stream" id="data">@DATA@</script>
+</body>
+</html>

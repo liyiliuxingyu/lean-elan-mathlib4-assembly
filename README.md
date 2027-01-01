@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 166 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 167 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 167 阶段 · 从闭包调用追到可执行文件
+
+[lean-c-apply](lean4/lean-c-apply.s) 直接把 Lean 生成的 9,663 个闭包函数转换为 Windows COFF 和 Linux ELF，其中有 7,294 个来自 Mathlib。编号 3290 先取出并保留字段，释放父对象，再连续调用两次。可以从该例对照 .o、恢复的 .s 和实际程序中的调用位移。
+
+两个平台都用真实 Lean 运行时和构造的输入逐个执行了这些函数。每条路径均通过 19,326 次独占及共享测试，并独立核对了全部函数入口与 17,197 处调用。累计直接转换 328,591 / 517,741 个定义。[使用与复验](tools/C-APPLY.md) · [结果和摘要](tests/apply/results.json)
 
 ## 第 166 阶段 · 把汇编生成的入口接入 Mathlib
 

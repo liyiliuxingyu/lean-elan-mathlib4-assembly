@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 167 阶段运行 `make -C linux -j2 apply-fields` 构建 lean-c-apply。解压本地离线包后运行 `sh Linux.sh`，可自动重建两个平台的工具、执行 96,630 次试验并核对两种目标格式。[闭包调用说明](../tools/C-APPLY.md) · [验证数据](../tests/apply/results.json)
+
 第 166 阶段的 [Linux 使用说明](initializers/README.txt)包含示例、依赖和重新链接命令。在解包后的目录运行 `sh Test.sh --verify`。用 [Relink.py](initializers/Relink.py) 复验两个目标文件和三个程序。[实际链接和运行结果](../tests/init/linked.json)
 
 第 165 阶段使用 `make -C linux -j2 init-fields` 构建 lean-c-init。Linux.sh 重新生成两个平台的编译器，在 Linux 执行 Mathlib 受控依赖图和 68 批双格式编译。[重现步骤](../tools/C-INIT.md)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# One text symbol, one external entry, optional Lean drop helper.
+# Shared templates for one text symbol, external calls and Win64 unwind data.
 # Every relocation points at the 32-bit operand of an actual E8 call.
 .ifdef WIN64
 .section .rdata,"dr"
@@ -42,6 +42,11 @@
     .long 0
     .short 2,0
     .byte 3,0
+.ifdef APPLY_CALL
+.equ CALL_TEXT_OFFSET,EBASE
+.else
+.equ CALL_TEXT_OFFSET,704
+.endif
 .Lelf:
     .byte 127,69,76,70,2,1,1,0
     .quad 0
@@ -52,7 +57,7 @@
     .short 64,0,0,64,7,5
     .zero 64
     .long .Ltextstr-.Lshstrings,1
-    .quad 6,0,704,0
+    .quad 6,0,CALL_TEXT_OFFSET,0
     .long 0,0
     .quad 16,0
     .long .Lrelastr-.Lshstrings,4
@@ -68,11 +73,15 @@
     .long 0,0
     .quad 1,0
     .long .Lsectionstr-.Lshstrings,3
+.ifdef APPLY_CALL
+    .quad 0,0,992,.Lstrend-.Lshstrings
+.else
     .quad 0,0,608,.Lstrend-.Lshstrings
+.endif
     .long 0,0
     .quad 1,0
     .long .Lnotes-.Lshstrings,1
-    .quad 0,0,704,0
+    .quad 0,0,CALL_TEXT_OFFSET,0
     .long 0,0
     .quad 1,0
     .zero 24
@@ -85,6 +94,9 @@
     .short 0
     .quad 0,0
     .zero 24
+.ifdef APPLY_CALL
+    .zero 384
+.endif
 .Lshstrings:  .byte 0
 .Ltextstr:    .asciz ".text"
 .Lrelastr:    .asciz ".rela.text"
@@ -93,7 +105,7 @@
 .Lsectionstr: .asciz ".shstrtab"
 .Lnotes:      .asciz ".note.GNU-stack"
 .Lstrend:
-    .zero 704-(.-.Lelf)
+    .zero CALL_TEXT_OFFSET-(.-.Lelf)
 .text
 
 # Append one bounded NUL-terminated name to the string table.
@@ -121,6 +133,7 @@
     add rdi, 18
     ret
 
+.ifndef APPLY_CALL
 .Lwrite_object:
     lea rbx, [rip+object]
     mov rdi, rbx
@@ -326,3 +339,4 @@
     ja .Linvalid
     mov r13, rax
     ret
+.endif

@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 167 阶段用 `python -B windows/build_apply.py --out out-win` 构建闭包调用编译器。在解压的离线包里运行 `Win7-Test.cmd --batch --full` 可核对 9,663 个函数的两种输出。完整 Lean 运行时的本机程序和兼容自测包分开提供。Windows 7 x64 只做了静态检查。[闭包调用说明](../tools/C-APPLY.md) · [验证数据](../tests/apply/results.json)
+
 第 166 阶段的编译窗口可打开[杨辉三角示例](../examples/BinomialRows.lean)。完整包运行 `Open-Rows.cmd`，用 `Test-Rows.cmd --batch` 比较两条组装路线。Win7-Test.cmd 只调用独立自测工具。Windows 7 SP1 x64 仍待实机验证。[工具和检查步骤](../tools/C-INIT-LINK.md)
 
 第 165 阶段新增 [lean-c-init.exe 的构建脚本](build_init.py)。可在本地包运行 Pick.cmd 21223，比较 COFF、ELF 与两份回编结果。Windows 7 x64 已做静态核查并附 Win7-Test.cmd，尚无实机结果。[测试说明](../tools/C-INIT.md)

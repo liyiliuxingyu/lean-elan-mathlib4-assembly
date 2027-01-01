@@ -270,6 +270,9 @@
     lea r8, [rip+.Lhead_ops]
     mov eax, [rip+target]
     call .Lemit_op
+.ifdef APPLY_CALL
+    call .Lemit_actions
+.else
 .ifdef MIXED_CALL
     call .Lemit_early
 .endif
@@ -360,6 +363,7 @@
     lea r8, [rip+.Lto_object]
     call .Lemit_op
 3:
+.endif
 .endif
     lea r8, [rip+.Ldone_ops]
     xor eax, eax
@@ -458,6 +462,9 @@
     call .Lfind_op
     cmp eax, [rip+target]
     jne .Linvalid
+.ifdef APPLY_CALL
+    jmp .Lread_actions
+.else
 .ifdef MIXED_CALL
     call .Lread_pre
 .endif
@@ -537,3 +544,4 @@
     test eax, eax
     jne .Linvalid
     ret
+.endif

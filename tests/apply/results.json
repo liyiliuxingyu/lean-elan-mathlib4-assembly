@@ -1,0 +1,304 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "linux": {
+      "bytes": 76544,
+      "name": "lean-c-apply",
+      "sha256": "ba4813b661ed69ed620ebe09dd05d3f04f47038870900c5b7770abf0faa14321"
+    },
+    "windows": {
+      "bytes": 73216,
+      "name": "lean-c-apply.exe",
+      "sha256": "d9050452e5c2b13e4d621a149b519f88d454595dd437224fb147c537e6cc8617"
+    }
+  },
+  "checks": {
+    "boundaries": "PASS 13 valid invocations and 227 negative cases",
+    "interactive": {
+      "assertions_per_viewport": 574,
+      "displayed_instructions": 671459,
+      "machine_bytes": 3512103,
+      "text_relocations": 34394,
+      "verified_c_object_s_triples": 19326,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1270
+      ]
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 8,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 26
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 8
+  },
+  "corpus": {
+    "both_hosts_identical": true,
+    "counts": {
+      "batches": 19,
+      "coff_bytes": 5286846,
+      "coff_calls": 17197,
+      "coff_functions": 9663,
+      "coff_machine": 1686385,
+      "coff_text": 12451684,
+      "elf_bytes": 13749030,
+      "elf_calls": 17197,
+      "elf_functions": 9663,
+      "elf_machine": 1825718,
+      "elf_text": 13408087
+    },
+    "distinct_lowered": 328591,
+    "full_object_reassembly": true,
+    "index": {
+      "bytes": 1980836,
+      "name": "Apply.tsv",
+      "sha256": "673be0b276dfc7faac57c2f6fffd7f4a7e8927c4cf5bd0e51682e3c7726a0b41"
+    },
+    "not_lowered": 189150,
+    "results": {
+      "bytes": 8562,
+      "name": "Results.json",
+      "sha256": "4e851c8c47071885a9c890f0bcd7a24402e5a93a248b0bdb4f048ab9c5de17b6"
+    },
+    "total_definitions_examined": 517741
+  },
+  "kit": {
+    "bytes": 18659770,
+    "entries": 119,
+    "html_sha256": "f9465aa9598a7a8ff42a601d578eb98f9f86321c71e1c43ef781506c3288fe86",
+    "name": "LeanAsm-Apply.zip",
+    "sha256": "a951cca4edadd91ab339fa8beb653b60f2e46d014a201364f73061459ac769a0",
+    "unpacked_bytes": 168335434
+  },
+  "live": {
+    "arguments": "constructed closures and fields",
+    "callbacks_per_build": 24766,
+    "functions": 9663,
+    "objects_per_build": 109824,
+    "runs": [
+      "exclusive",
+      "shared"
+    ],
+    "runtime": "Lean 4.39",
+    "targets": {
+      "Linux": {
+        "archive": {
+          "after": "8bb4541e6cfd8e037c5229e680dee1754a70994950232cbbf09528a7abc86381",
+          "before": "fbb3e50ebaab0635f59959d8ba0deb3f4ae38be4930b52939a3fb37e3b349986",
+          "external": true,
+          "format": "elf",
+          "inserted": 0,
+          "modules": 2590,
+          "originals": 45969,
+          "relocated": {
+            "1": 594,
+            "4": 2755,
+            "42": 15491
+          },
+          "retired": 9663,
+          "size": 1461169938,
+          "symbols": 531129,
+          "total_relocations": 18840
+        },
+        "fixture": "6d523288f2f8f918ed5ad566ef4c73368c08f5cfdc894e5a94206a7216f42958",
+        "images": {
+          "Listing": {
+            "counts": {
+              "bytes": 1825718,
+              "calls": 17197,
+              "functions": 9663
+            },
+            "executable": "66ddc1e904d712950b064e545cdb1f1e532e1ce62164ea405d9959798e6fdd50",
+            "link_map": "a83fcd7ca2ddd13f42c3373955bbf19f86d675c49aa202eb3a581eb5cca82c38",
+            "rows_sha256": "2f5fd59f9f88a3063da29f18dec036e865c5f4d2744930da46225c0eb336c9d4",
+            "table": "0x23c8b0",
+            "targets": {
+              "lean_apply_1": "0x219ff0",
+              "lean_apply_10": "0x2292f0",
+              "lean_apply_11": "0x22a1d0",
+              "lean_apply_12": "0x22af20",
+              "lean_apply_13": "0x22bb10",
+              "lean_apply_14": "0x22c640",
+              "lean_apply_15": "0x22d0c0",
+              "lean_apply_16": "0x22da90",
+              "lean_apply_2": "0x21c580",
+              "lean_apply_3": "0x21e8b0",
+              "lean_apply_4": "0x2208c0",
+              "lean_apply_5": "0x222660",
+              "lean_apply_6": "0x224150",
+              "lean_apply_7": "0x225960",
+              "lean_apply_8": "0x226ee0",
+              "lean_apply_9": "0x228210",
+              "lean_dec_ref_cold": "0x232310"
+            }
+          },
+          "Object": {
+            "counts": {
+              "bytes": 1825718,
+              "calls": 17197,
+              "functions": 9663
+            },
+            "executable": "66500ac172d0b3fa5f1202a88b1e3c36fb3d9d2ce19bcd3716c968fc4bcb0f8b",
+            "link_map": "474d8228a6640f4e1dc4363c52ddd05d0020b8a5c4418be12985968a0acf3f0f",
+            "rows_sha256": "2f5fd59f9f88a3063da29f18dec036e865c5f4d2744930da46225c0eb336c9d4",
+            "table": "0x23c8b0",
+            "targets": {
+              "lean_apply_1": "0x219ff0",
+              "lean_apply_10": "0x2292f0",
+              "lean_apply_11": "0x22a1d0",
+              "lean_apply_12": "0x22af20",
+              "lean_apply_13": "0x22bb10",
+              "lean_apply_14": "0x22c640",
+              "lean_apply_15": "0x22d0c0",
+              "lean_apply_16": "0x22da90",
+              "lean_apply_2": "0x21c580",
+              "lean_apply_3": "0x21e8b0",
+              "lean_apply_4": "0x2208c0",
+              "lean_apply_5": "0x222660",
+              "lean_apply_6": "0x224150",
+              "lean_apply_7": "0x225960",
+              "lean_apply_8": "0x226ee0",
+              "lean_apply_9": "0x228210",
+              "lean_dec_ref_cold": "0x232310"
+            }
+          }
+        }
+      },
+      "Windows": {
+        "archive": {
+          "after": "94611de0a04c522d0cec204c1a22d0137df4b0fdb4ba91d110799ba3919806f5",
+          "before": "06e51d9fc82062d8725c8f164fba2a330b9125531a95893cd10cf4c346b5600a",
+          "external": true,
+          "format": "coff",
+          "inserted": 0,
+          "modules": 2590,
+          "originals": 45969,
+          "relocated": {
+            "1": 594,
+            "4": 18204
+          },
+          "retired": 9663,
+          "size": 1094996976,
+          "symbols": 539776,
+          "total_relocations": 18798
+        },
+        "fixture": "6d523288f2f8f918ed5ad566ef4c73368c08f5cfdc894e5a94206a7216f42958",
+        "images": {
+          "Listing": {
+            "counts": {
+              "bytes": 1686385,
+              "calls": 17197,
+              "functions": 9663,
+              "unwind": 9663
+            },
+            "executable": "1974a370909624b2a4363ae1a21fbf51a8776cd8d16f7ec5cff5d57592d2467e",
+            "link_map": "ff99049cbbfeb96001cc08546df7eca82a06015dd3d5d7539ed389af2dee3d73",
+            "rows_sha256": "349fbb1abdb42ca3d8c7ce0bd032f2306f974caa21d64c3847252fa1a6f294a5",
+            "table": "0x64f000",
+            "targets": {
+              "lean_apply_1": "0x1b2c90",
+              "lean_apply_10": "0x1c2580",
+              "lean_apply_11": "0x1c36b0",
+              "lean_apply_12": "0x1c4610",
+              "lean_apply_13": "0x1c5400",
+              "lean_apply_14": "0x1c6150",
+              "lean_apply_15": "0x1c6d40",
+              "lean_apply_16": "0x1c77c0",
+              "lean_apply_2": "0x1b53a0",
+              "lean_apply_3": "0x1b7800",
+              "lean_apply_4": "0x1b9760",
+              "lean_apply_5": "0x1bb450",
+              "lean_apply_6": "0x1bced0",
+              "lean_apply_7": "0x1be740",
+              "lean_apply_8": "0x1bfdd0",
+              "lean_apply_9": "0x1c12a0",
+              "lean_dec_ref_cold": "0x1c8eb0"
+            }
+          },
+          "Object": {
+            "counts": {
+              "bytes": 1686385,
+              "calls": 17197,
+              "functions": 9663,
+              "unwind": 9663
+            },
+            "executable": "285cbbf96314de0574a8cccf3dad27b7ed4ad9079c8a6489e9a4b7aad5c2938f",
+            "link_map": "1f52f133296b7b65c31a96a3ba2b44191bcbde84aba7f2e3a54e90c0f4a04c48",
+            "rows_sha256": "8b10f79bfc26ef1d82bb9c831acf88ccd9c1d9a2bf7839f3ea1c1fc3e484fc43",
+            "table": "0x64f000",
+            "targets": {
+              "lean_apply_1": "0x1bc2e0",
+              "lean_apply_10": "0x1cbbd0",
+              "lean_apply_11": "0x1ccd00",
+              "lean_apply_12": "0x1cdc60",
+              "lean_apply_13": "0x1cea50",
+              "lean_apply_14": "0x1cf7a0",
+              "lean_apply_15": "0x1d0390",
+              "lean_apply_16": "0x1d0e10",
+              "lean_apply_2": "0x1be9f0",
+              "lean_apply_3": "0x1c0e50",
+              "lean_apply_4": "0x1c2db0",
+              "lean_apply_5": "0x1c4aa0",
+              "lean_apply_6": "0x1c6520",
+              "lean_apply_7": "0x1c7d90",
+              "lean_apply_8": "0x1c9420",
+              "lean_apply_9": "0x1ca8f0",
+              "lean_dec_ref_cold": "0x1b2ef0"
+            }
+          }
+        }
+      }
+    },
+    "trials_per_build": 19326
+  },
+  "native": {
+    "blocks": 5,
+    "closure_calls_per_build": 123830,
+    "cold_releases_per_build": 32088,
+    "controlled_targets": true,
+    "functions": 9663,
+    "linux": [
+      "direct",
+      "GNU as"
+    ],
+    "scenarios": 10,
+    "trials_per_build": 96630,
+    "windows": [
+      "direct",
+      "GNU as",
+      "Clang",
+      "GCC"
+    ]
+  },
+  "program": "lean-c-apply",
+  "stage": 167,
+  "survey": {
+    "LeanSDK": 2134,
+    "Mathlib": 7294,
+    "Packages": 235,
+    "boxes": 2815,
+    "calls": 12383,
+    "corpus": 517741,
+    "drops": 4814,
+    "increments": 10702,
+    "max_args": 23,
+    "max_arity": 16,
+    "max_calls": 7,
+    "max_steps": 32,
+    "modules": 2590,
+    "name_collisions": 0,
+    "projections": 5158,
+    "selected": 9663,
+    "several_calls": 1988,
+    "stack_sysv": 1429,
+    "stack_win64": 2591,
+    "with_apply": 37375
+  }
+}

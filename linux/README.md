@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 166 阶段的 [Linux 使用说明](initializers/README.txt)包含示例、依赖和重新链接命令。在解包后的目录运行 `sh Test.sh --verify`。用 [Relink.py](initializers/Relink.py) 复验两个目标文件和三个程序。[实际链接和运行结果](../tests/init/linked.json)
+
 第 165 阶段使用 `make -C linux -j2 init-fields` 构建 lean-c-init。Linux.sh 重新生成两个平台的编译器，在 Linux 执行 Mathlib 受控依赖图和 68 批双格式编译。[重现步骤](../tools/C-INIT.md)
 
 第 164 阶段从仓库根目录运行 `make -C linux -j2 depth-fields depth-stress`，构建静态检查器并复验 34 个 ELF 对象。见[深度检查说明](../tools/DEPTH.md)。

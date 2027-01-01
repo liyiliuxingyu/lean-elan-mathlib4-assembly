@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第 165 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 166 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 166 阶段的复验
+
+先运行 `python -B tests/init/archive_checks.py`。按[链接说明](tools/C-INIT-LINK.md)对照[归档、可执行程序和运行记录](tests/init/linked.json)，分别复验 Windows 与 Linux。检查 33,854 个替换入口中进入成品的 33,402 个，特别是 Linux 的两个 platform.o 入口。验证新增函数时按名称排除前五批的 318,928 个定义。另行记录真正链接的数量、依赖和运行结果。保留既有工件和未发布改动。
 
 ## 第 165 阶段的复验
 

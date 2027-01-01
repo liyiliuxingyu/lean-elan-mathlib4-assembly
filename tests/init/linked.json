@@ -1,0 +1,244 @@
+{
+  "archives": {
+    "coff": {
+      "archive": "06e51d9fc82062d8725c8f164fba2a330b9125531a95893cd10cf4c346b5600a",
+      "format": "coff",
+      "members": 45969,
+      "original": "29fae36e5b21944fdee2aa63fe93def4f7a20eb5cd6140e620d156cba08d96da",
+      "original_members": 12115,
+      "public_symbols": 549439,
+      "replaced": 33854,
+      "size": 1094687702,
+      "standalone_excluded": 6
+    },
+    "elf": {
+      "archive": "fbb3e50ebaab0635f59959d8ba0deb3f4ae38be4930b52939a3fb37e3b349986",
+      "format": "elf",
+      "members": 45969,
+      "original": "043c717cd37c4cef07078f63bf9dd108f3af03e419f1c799b706b8772477988c",
+      "original_members": 12115,
+      "platform": "e513996acd9702ee3066008543f2f3ee9b247f2e5cf10b745e7d278d3a2a41a7",
+      "public_symbols": 540792,
+      "replaced": 33854,
+      "size": 1359729496,
+      "standalone_excluded": 6
+    }
+  },
+  "checks": {
+    "archive_tests": 13,
+    "inputs": {
+      "all_bytes": 256,
+      "binomial_rows": [
+        0,
+        18
+      ],
+      "entry_counts_verified": 33402
+    },
+    "integrated_calls": "Lean runtime, Init twice, Mathlib twice",
+    "linux_host": "Linux 6.12.123-0-virt x86_64 under QEMU, offline",
+    "linux_reassembly_and_link": 5,
+    "linux_runtime_checks": 5,
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 10
+    },
+    "windows7_x64_execution": false,
+    "windows_host": "Windows 11 x64",
+    "windows_native_tests": {
+      "Rows": 4,
+      "Smoke": 5,
+      "Win7": 8
+    }
+  },
+  "coverage": {
+    "converted": 318928,
+    "initializer_inputs": 33860,
+    "integrated": 33854,
+    "linked": 33402,
+    "remaining": 198813,
+    "total": 517741
+  },
+  "example": {
+    "assembly": {
+      "Linux-Intel.s": {
+        "bytes": 128898,
+        "name": "Program.s",
+        "sha256": "13a7e9ee7165c328a1041122b440d394971ca55dc0c2b09cf19c3aa6cf7d9c52"
+      },
+      "Windows-Fields.s": {
+        "bytes": 234452,
+        "name": "Program.s",
+        "sha256": "1a1ddbf8f00ff03a1dc91cb3a42e554654dce25cb5dd6315bba22342e7626de3"
+      },
+      "Windows-Intel.s": {
+        "bytes": 131046,
+        "name": "Program.s",
+        "sha256": "cf2e6a49e475dd1471afbe90efb9911cfa001c447dec62d77daba7645fd5328e"
+      }
+    },
+    "c": "b416b1ccf7cc9a9d21cb2d9f74a18b0481c12e3efe818f1182930ed060dd4683",
+    "lean": "b071b6acc4e89ba74c0163cae079c45ac9596659f4d5f754f646e1c73ac2671c",
+    "objects": {
+      "Linux.o": {
+        "bytes": 42696,
+        "name": "Program.o",
+        "sha256": "e07aa0093686771de5745ed42c7a8b2c36f7bdfc5f0510abec4060f3381aafb1"
+      },
+      "Windows.o": {
+        "bytes": 40547,
+        "name": "Program.o",
+        "sha256": "c771124b268ff471d37126dee66fa8835df2a7620a32f7a975e327fa574598c8"
+      }
+    },
+    "outputs": "cf9d24bce7032ff8487b2901f7ca00aeafd1d8b6db727b4b981b1174f01f1623",
+    "previous_windows": "98f03fab46add76ecd5bbc3221663530dd0950c93a3617d230f9cc6f72f22782"
+  },
+  "history": {
+    "additional": 954,
+    "counts": [
+      0,
+      6994,
+      6994,
+      33402,
+      33402
+    ],
+    "from_graph": 32448,
+    "missing": 0,
+    "sha256": "6cb7bc255e8607af59ed78e15683ca0df1e9e5d88f7a75a3d6a142af6be1bbd5",
+    "table_sha256": "0fa27f3734401d77822e306c41ad19cc4be2ca313f566c37d968c50e074bd71a"
+  },
+  "images": {
+    "All": {
+      "additional": 954,
+      "counts": {
+        "code_bytes": 9091427,
+        "functions": 33402,
+        "guards": 33402,
+        "targets": 35814,
+        "text_relocations": 405646,
+        "unwind": 33402
+      },
+      "external": 2178,
+      "graph": 32448,
+      "image": "coff",
+      "sha256": "ee1570ffd620e15c854009d1447b673a860f4df04bc5569426f70e5944018fa2"
+    },
+    "Basic": {
+      "counts": {
+        "code_bytes": 1755678,
+        "functions": 7333,
+        "guards": 7333,
+        "targets": 8529,
+        "text_relocations": 77472,
+        "unwind": 7333
+      },
+      "image": "coff",
+      "sha256": "c5b093b7cf39bfbb6f74f751e30b4a21edb3d1f6e17ee106e06234c0ad129d14"
+    },
+    "Linux": {
+      "additional": 954,
+      "counts": {
+        "code_bytes": 8943979,
+        "functions": 33402,
+        "guards": 33402,
+        "targets": 35814,
+        "text_relocations": 405646
+      },
+      "external": 2178,
+      "graph": 32448,
+      "image": "elf",
+      "sha256": "14ea7dc64d959f78344ab22ace3f575fe36d9d73b5a1f7d9d3d7fda5efd97970"
+    },
+    "LinuxRows": {
+      "additional": 954,
+      "counts": {
+        "code_bytes": 8943979,
+        "functions": 33402,
+        "guards": 33402,
+        "targets": 35814,
+        "text_relocations": 405646
+      },
+      "external": 2178,
+      "graph": 32448,
+      "image": "elf",
+      "sha256": "42c64fd8a9dc2c307df27f56a998e2aaccf9b2aa36358d89c201247a2222e162"
+    },
+    "LinuxTest": {
+      "additional": 954,
+      "counts": {
+        "code_bytes": 8943979,
+        "functions": 33402,
+        "guards": 33402,
+        "targets": 35814,
+        "text_relocations": 405646
+      },
+      "external": 2178,
+      "graph": 32448,
+      "image": "elf",
+      "sha256": "add42586168bace01d9991c460876f3f124af74b7f04b20cd6f95f6fb97f385b"
+    },
+    "Rows": {
+      "additional": 954,
+      "counts": {
+        "code_bytes": 9091427,
+        "functions": 33402,
+        "guards": 33402,
+        "targets": 35814,
+        "text_relocations": 405646,
+        "unwind": 33402
+      },
+      "external": 2178,
+      "graph": 32448,
+      "image": "coff",
+      "sha256": "e26dcf04f178b7568b19134cc4bf9d26e9d193c95ff8a6fd190b0a076311e446"
+    },
+    "Windows": {
+      "additional": 954,
+      "counts": {
+        "code_bytes": 9091427,
+        "functions": 33402,
+        "guards": 33402,
+        "targets": 35814,
+        "text_relocations": 405646,
+        "unwind": 33402
+      },
+      "external": 2178,
+      "graph": 32448,
+      "image": "coff",
+      "sha256": "28e09343aa503b41d403a7f62075057dd0f88049b2dc54b608eb4bf54ccb4a65"
+    },
+    "WindowsTest": {
+      "additional": 954,
+      "counts": {
+        "code_bytes": 9091427,
+        "functions": 33402,
+        "guards": 33402,
+        "targets": 35814,
+        "text_relocations": 405646,
+        "unwind": 33402
+      },
+      "external": 2178,
+      "graph": 32448,
+      "image": "coff",
+      "sha256": "5a7c201a289e33fd48d76c072968f97e4c4568277df0c208bcd8266ac403980b"
+    }
+  },
+  "kit": {
+    "bytes": 3782090394,
+    "files": 74241,
+    "manifest_sha256": "7bb0f553a7a180228764fa56bc60df164263652978f1938e8f886b45dce02522",
+    "name": "LeanAsm-Studio-166-x64.zip",
+    "sha256": "c4fbf8855b4e6507415b4e5d7937115f9a3e0a3eded9dcbb72ce16c9eb537a3f",
+    "unpacked": 12603943687
+  },
+  "linux_kit": {
+    "bytes": 456422535,
+    "files": 63,
+    "manifest_sha256": "70d8d0af8ade22f9a67692681e6ab50b575b45d3db03c0fa36d05c74829791da",
+    "name": "LeanAsm-Mathlib-166-x64.tar.gz",
+    "sha256": "cb10f74aed3584f9df18120222c4d40f81c82d9d9fa107eebcce317cd5b6d054",
+    "unpacked": 2159696122
+  },
+  "stage": 166
+}

@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 165 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 166 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 166 阶段 · 把汇编生成的入口接入 Mathlib
+
+[杨辉三角示例](examples/BinomialRows.lean)用 `Nat.sum_range_choose` 证明第 n 行的和等于 2ⁿ。程序可以输出第 0 到 18 行。两套系统使用同一份 Lean 生成的 C。Windows 的字段汇编与 Intel 汇编生成相同的目标和 EXE，Linux 的 Intel 汇编也能逐字节还原直接编译所得的 ELF 目标。
+
+[归档工具](tools/init_archive.py)把 33,854 个初始化入口接入各平台的静态库。两个完整示例各链接其中 33,402 个。独立观测程序实际启动 Lean，调用 Init 和 Mathlib，读取的五轮标志在两端完全相同。第 165 阶段已计入这些入口，本阶段的累计转换数仍为 318,928 / 517,741。详见[链接与自测说明](tools/C-INIT-LINK.md)和[实测数据](tests/init/linked.json)。
+
+Windows 完整窗口需要现代 Windows x64。Windows 7 SP1 x64 请使用独立自测，已做静态核对，尚无 Windows 7 实机结果。
 
 ## 第 165 阶段 · 从 C 编译模块初始化函数
 

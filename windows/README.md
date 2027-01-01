@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 166 阶段的编译窗口可打开[杨辉三角示例](../examples/BinomialRows.lean)。完整包运行 `Open-Rows.cmd`，用 `Test-Rows.cmd --batch` 比较两条组装路线。Win7-Test.cmd 只调用独立自测工具。Windows 7 SP1 x64 仍待实机验证。[工具和检查步骤](../tools/C-INIT-LINK.md)
+
 第 165 阶段新增 [lean-c-init.exe 的构建脚本](build_init.py)。可在本地包运行 Pick.cmd 21223，比较 COFF、ELF 与两份回编结果。Windows 7 x64 已做静态核查并附 Win7-Test.cmd，尚无实机结果。[测试说明](../tools/C-INIT.md)
 
 第 164 阶段用 [build_records.py](build_records.py) 的 `--depth --stress` 构建深度检查器和两种缓存对照程序。[自测脚本](../tests/v5/saturated/Win7-Test.cmd)应从完整解压目录运行。Windows 7 SP1 x64 仍待实机验证。

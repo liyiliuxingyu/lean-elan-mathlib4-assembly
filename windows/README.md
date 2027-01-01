@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 165 阶段新增 [lean-c-init.exe 的构建脚本](build_init.py)。可在本地包运行 Pick.cmd 21223，比较 COFF、ELF 与两份回编结果。Windows 7 x64 已做静态核查并附 Win7-Test.cmd，尚无实机结果。[测试说明](../tools/C-INIT.md)
+
 第 164 阶段用 [build_records.py](build_records.py) 的 `--depth --stress` 构建深度检查器和两种缓存对照程序。[自测脚本](../tests/v5/saturated/Win7-Test.cmd)应从完整解压目录运行。Windows 7 SP1 x64 仍待实机验证。
 
 第 163 阶段用 [build_mix.py](build_mix.py) 构建 `lean-c-mix.exe`，可选 COFF 或 ELF。[离线包说明](../tests/mix/kit/README.txt)列出选函数、快速和完整复验命令。Windows 7 x64 仍待实机验证。

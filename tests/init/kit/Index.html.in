@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>LeanAsm · 追踪模块初始化 · 165</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#172538;--muted:#53667c;--edge:#dce3eb;--blue:#224bc1;--pale:#edf3ff;--teal:#07654d;--mint:#e2f5ef;--surface:#f5f7fa;--mono:Consolas,"Courier New",monospace}
+body{margin:0;color:var(--ink);background:var(--surface);font:15px/1.58 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+input,select{max-width:100%;min-width:0;background:white;border:1px solid #c6d1df;border-radius:8px;padding:7px 10px}
+button,a{background:none;cursor:pointer;color:var(--blue);padding:6px 10px;border:0;text-decoration:none;font-size:14px;font-weight:600;border-radius:7px}
+button:hover,a:hover{background:var(--pale)}
+button:disabled{color:#8c98a6;cursor:default;background:none}
+input:focus,button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #50a1f2;outline-offset:2px}
+button[aria-pressed=true]{color:#fff;background:var(--blue)}
+h1,h2,h3,p,pre{margin:0}p,small{color:var(--muted)}small{font-size:12px}code,pre{font:14px/1.65 var(--mono);overflow-wrap:anywhere}
+.frame{width:min(1150px,94%);margin:0 auto}
+header{background:white;border-bottom:1px solid var(--edge)}
+.bar,.brand,.toggle,.intro,.totals,.examples,.crumb,.paging,.paging>div,.subhead,.navi,.panelbar,.files,.files nav,.tabs,.meta{display:flex;align-items:center}
+.bar,.intro,.paging,.subhead,.navi,.panelbar,.files{justify-content:space-between;gap:12px}
+.bar{min-height:66px}
+.brand{font-size:20px;font-weight:740;gap:9px;letter-spacing:-.4px}.brand span{font:700 13px var(--mono);border:1px solid var(--edge);border-radius:6px;color:var(--muted);padding:3px 6px}
+.toggle{background:#edf1f6;border-radius:10px;padding:4px;gap:3px}
+.toggle button{color:#38526d;padding:6px 15px}
+.toggle button[aria-pressed=true]{color:white;background:var(--blue)}
+.toggle small{color:inherit;font:12px var(--mono);margin-left:3px}
+.intro{padding:29px 0 25px}
+.intro p{max-width:630px}
+.kicker{font:700 12px var(--mono);letter-spacing:1.5px;color:var(--blue)}
+h1{font-size:clamp(26px,3.1vw,38px);letter-spacing:-1px;line-height:1.3;margin:7px 0 9px}
+.totals{flex:none;gap:24px}
+.totals>div{border-left:2px solid #cad6e7;padding-left:17px;display:grid}
+.totals strong{font-size:26px;line-height:1.25;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.totals span{font-size:13px;color:var(--muted)}
+.finder{margin-bottom:18px}
+.findrow{display:grid;grid-template-columns:minmax(140px,1fr) 143px 135px 90px;gap:10px}
+.query{position:relative;display:flex;align-items:center}.query svg{position:absolute;left:14px;color:var(--muted)}
+.query input{padding-left:44px;width:100%;height:44px}
+#find{background:var(--blue);color:white}
+.examples{margin:9px 0;gap:3px;flex-wrap:wrap}.examples span{padding:0 6px;font-size:13px;color:var(--muted)}
+.examples button{font-size:13px;padding:3px 9px}
+#matches,.workspace,.bounds{border:1px solid var(--edge);border-radius:15px;background:#fff;box-shadow:0 3px 9px #17366906;overflow:hidden}
+#matches,.selected,.files,details,.bounds{padding:18px 25px}
+#matches{margin-top:9px}
+.paging{font-size:13px;color:var(--muted);flex-wrap:wrap}
+.paging button{padding:5px 9px}
+#results button{display:grid;grid-template-columns:78px minmax(0,1fr) 90px 88px;gap:10px;text-align:left;width:100%;border-top:1px solid var(--edge);border-radius:0;padding:11px;align-items:center}
+#results span,#results b{min-width:0;overflow-wrap:anywhere}#results span{color:var(--muted);font-size:13px}
+.crumb,.meta{gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.crumb button{padding:3px 8px;border:1px solid var(--edge)}
+#index{font-family:var(--mono)}
+h2{font-size:23px;line-height:1.35;overflow-wrap:anywhere}
+h3{font-size:16px}
+.selected{border-bottom:1px solid var(--edge)}
+.selected h2{margin:9px 0 2px}
+#name{display:block;color:#354e74}
+.meta{margin-top:9px;gap:6px}.meta span{font-size:12px;padding:2px 8px;border-radius:5px;background:#f0f3f7;overflow-wrap:anywhere}
+.split{display:grid;grid-template-columns:32% minmax(0,1fr)}
+aside,.view{padding:22px 25px;min-width:0}
+aside{border-right:1px solid var(--edge);background:#fbfcff}
+.subhead{flex-wrap:wrap;margin-bottom:12px}
+.subhead b{font-size:12px;color:var(--teal);background:var(--mint);padding:3px 9px;border-radius:5px}
+.navi{gap:4px;margin-bottom:10px}
+.navi button{font-size:18px;border:1px solid var(--edge);background:#fff;line-height:19px}
+.navi label{font-size:13px;color:var(--muted)}
+#ord{width:80px;padding:4px 5px;text-align:center;color:var(--ink);font-weight:600}
+#deps{display:grid;gap:4px}
+#deps button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;align-items:center;text-align:left;border-left:3px solid transparent;border-radius:5px;padding:10px 7px;color:#263e58;font-weight:500;line-height:1.3}
+#deps strong{font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+#deps span{word-break:break-word;overflow-wrap:anywhere;min-width:0}
+#deps button[aria-pressed=true]{background:#e8efff;border-color:var(--blue);color:#153da8;font-weight:650}
+#depfoot{margin:12px 0 8px}
+.hint{font-size:13px}
+.path{width:fit-content;max-width:100%;padding:3px}
+.path button{font-size:13px;padding:6px 12px}
+#fail[aria-pressed=true]{background:#a23927}
+.trace{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin:17px 0 12px}
+.trace>div{border:1px solid #c7e2d9;background:#f3fbf8;border-radius:9px;position:relative;color:var(--teal);padding:10px 12px;font-size:14px;min-width:0}
+.trace b{display:block;overflow-wrap:anywhere}
+.trace small{display:block;font-size:12px;margin-top:2px;line-height:1.36}
+.trace>div:after{content:"›";position:absolute;right:-15px;top:calc(50% - 20px);font-size:24px;color:#76869d}
+.trace>div:last-child:after{display:none}
+.trace .error{background:#fff4ee;border-color:#f6cbb8;color:#a23927}
+.trace .off{background:#f5f6f8;color:#59697d;border-color:#e1e6eb}
+#result{font-size:14px;margin-bottom:14px}
+.code{background:#152339;border-radius:12px;padding:16px 18px;color:#eff5ff;overflow-wrap:anywhere}
+.panelbar{font:12px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:#bccbe2;flex-wrap:wrap;gap:5px}
+#follow{font-size:13px;color:#92e8ce;border:1px solid #3f5a72;padding:3px 10px}
+#follow:hover{background:#284363}#follow:disabled{color:#bac6d5}
+#line{white-space:pre-wrap;color:#fff;margin-top:9px;font-size:13px}
+.divider{height:1px;background:#34445e;margin:15px 0}
+#machine{margin:10px 0 12px}
+.ins{display:grid;grid-template-columns:65px 174px minmax(0,1fr);gap:9px;padding:5px 8px;border-radius:4px;align-items:baseline;font:13px/1.52 var(--mono);overflow-wrap:anywhere}
+.ins span:first-child{color:#a5b7d3}
+.ins span:nth-child(2){color:#89dfc6;white-space:pre-wrap}
+.ins.mark{background:#243e64}
+.fixed{font-size:12px;color:#bfd1ea}
+.files,details{border-top:1px solid var(--edge)}
+.files p,.how p{font-size:13px}
+.files nav{gap:7px;flex-wrap:wrap}
+.files a{border:1px solid #c7d6f8;color:#2147ad;white-space:nowrap;font-family:var(--mono)}
+.files a[aria-disabled=true]{pointer-events:none;color:var(--muted)}
+summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:14px}
+.tabs{gap:6px;margin:13px 0}
+#file,#cmd{overflow:auto;max-height:425px;border-radius:8px;background:#f0f3f8;padding:14px;font-size:13px;color:#2a4264}
+#summary{margin-top:7px;font-size:13px}
+.bounds{margin-top:19px}.bounds h2{font-size:19px;margin-bottom:14px}
+.how{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:26px}
+.how>div{min-width:0}
+.how b{font-size:14px}.how p{margin:6px 0}
+#cmd{font-size:12px;white-space:pre-wrap;padding:9px}
+footer{font-size:12px;padding:20px 0 30px;color:var(--muted)}
+#notice{color:#725322;margin:15px 0}
+@media(max-width:990px){
+.split{grid-template-columns:34% minmax(0,1fr)}
+aside,.view{padding:16px}
+.ins{grid-template-columns:56px minmax(0,1fr)}.ins span:last-child{grid-column:2}
+.trace{gap:15px}.trace>div{padding:8px}.trace>div:after{right:-12px}
+.totals{gap:12px}.totals>div{padding-left:10px}.totals strong{font-size:21px}
+.files{align-items:start;flex-wrap:wrap}
+}
+@media(max-width:760px){
+.intro{align-items:start;flex-direction:column;padding:21px 0 17px}
+.totals{gap:22px}
+.findrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 70px;gap:7px}
+.query{grid-column:1/-1}
+.split{display:block}
+aside{border-right:none;border-bottom:1px solid var(--edge)}
+#matches,.selected,.files,details,.bounds{padding:15px}
+#deps{max-height:160px;overflow-y:auto}
+#depfoot{margin:6px 0 0}
+#results button{grid-template-columns:65px 1fr;gap:5px}
+.how{display:block}.how>div+div{margin-top:15px}
+.toggle small{display:none}
+}
+@media(max-width:485px){
+body{font-size:14px}.frame{width:94%}
+.bar{gap:4px;min-height:56px}.brand{font-size:17px;gap:5px}.brand svg{width:26px}.brand span{font-size:10px;padding:2px 3px}
+.toggle{gap:2px;padding:2px}.toggle button{padding:6px 9px;font-size:12px}
+.findrow select{padding:8px 3px;font-size:13px}
+#find{font-size:13px;padding:5px 7px}
+h2{font-size:19px}
+.selected code{font-size:12px}
+.trace{grid-template-columns:1fr;gap:4px;margin:11px 0}.trace>div{display:flex;gap:10px;align-items:start;padding:7px 9px}.trace b{font-size:13px;min-width:76px}.trace>div:after{display:none}
+.code{padding:12px}.ins{grid-template-columns:49px 1fr;padding:4px;gap:4px;font-size:12px}
+.files nav{gap:4px}.files a{padding:6px;font-size:13px}
+#results button{padding:9px 2px}
+}
+@media(max-width:350px){.brand span{display:none}.path button{font-size:11px;padding:6px}.navi label{font-size:12px}.trace b{min-width:67px}.files a{padding:5px}.view,aside{padding:12px}#ord{width:65px}}
+</style>
+</head>
+<body>
+<header><div class="frame bar">
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 42 42" width="33" height="33"><rect width="42" height="42" rx="11" fill="#224bc1"/><path d="m10 12 9 9-9 9M21 29h11" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><path d="M23 12h9" stroke="#8cf1c4" stroke-width="3" stroke-linecap="round"/></svg>LeanAsm <span>165</span></div>
+<div class="toggle" role="group" aria-label="目标系统"><button id="win" aria-pressed="true">Windows <small>COFF</small></button><button id="lin" aria-pressed="false">Linux <small>ELF</small></button></div>
+</div></header>
+<main class="frame">
+<div class="intro">
+<div><div class="kicker">LEAN 4.39　 /　X86-64</div><h1>追踪模块初始化</h1>
+<p>选择一条依赖，查看 C 调用如何变成指令。切换调用结果，观察后面的依赖是否还会执行。</p></div>
+<div class="totals"><div><strong>33,860</strong><span>初始化函数</span></div><div><strong>149,187</strong><span>依赖调用</span></div></div>
+</div>
+<noscript>请使用支持 JavaScript 和 DecompressionStream 的浏览器。直接运行自测脚本也可以验证编译器。</noscript>
+<div id="notice" role="status">正在读取离线索引…</div>
+<div id="app" hidden>
+<section class="finder" aria-label="查找初始化函数">
+<div class="findrow">
+<div class="query"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="search" id="q" autocomplete="off" maxlength="200" placeholder="输入模块、函数名或编号" aria-label="模块、函数名或编号"></div>
+<select id="scope" aria-label="来源"><option value="">全部来源</option><option>LeanSDK</option><option>Mathlib</option><option>Packages</option></select>
+<select id="kind" aria-label="初始化阶段"><option value="">全部阶段</option><option value="0">总入口</option><option value="1">运行时</option><option value="2">元程序</option></select>
+<button id="find">查找</button>
+</div>
+<div class="examples"><span>例子</span><button data-id="21223">自然数</button><button data-id="23121">群作用</button><button data-id="30622">Mathlib.Tactic</button><button data-id="8612">Mathlib 总入口</button><button data-id="4">无依赖</button></div>
+<div id="matches" hidden>
+<div class="paging"><span id="amount"></span><div><button id="prev">上一页</button><button id="next">下一页</button><button id="dismiss">收起</button></div></div>
+<div id="results"></div></div>
+</section>
+<section class="workspace" aria-label="函数详情">
+<div class="selected">
+<div class="crumb"><button id="back" disabled>← 返回</button><span id="origin"></span><span id="index"></span></div>
+<h2 id="module"></h2><code id="name"></code>
+<div class="meta"><span id="guard"></span><span id="startup"></span></div>
+</div>
+<div class="split">
+<aside>
+<div class="subhead"><h3>依赖顺序</h3><b id="distinct"></b></div>
+<div class="navi"><button id="before" aria-label="上一条依赖">←</button><label>第 <input type="number" min="1" id="ord" aria-label="第几次调用"> <span id="outof"></span></label><button id="after" aria-label="下一条依赖">→</button></div>
+<div id="deps" aria-label="当前页的调用列表"></div>
+<div class="paging" id="depfoot"><button id="first">第一条</button><button id="last">最后一条</button></div>
+<p class="hint">同一名称可能被多次调用。序号按 C 源码排列。</p>
+</aside>
+<div class="view">
+<div class="subhead"><h3>执行路径</h3><small>按已验证的代码演示</small></div>
+<div class="toggle path" role="group" aria-label="调用情形"><button id="ok" aria-pressed="true">正常返回</button><button id="fail" aria-pressed="false">此处出错</button><button id="again" aria-pressed="false">再次进入</button></div>
+<div class="trace" id="trace"></div>
+<p id="result" aria-live="polite"></p>
+<div class="code">
+<div class="panelbar"><span id="label">C 源码</span><button id="follow">进入依赖 →</button></div>
+<pre id="line"></pre>
+<div class="divider"></div>
+<div class="panelbar"><span id="abi"></span><span id="section"></span></div>
+<div id="machine"></div>
+<div class="fixed" id="fix"></div>
+</div>
+</div>
+</div>
+<div class="files"><div><h3>真实文件</h3><p>从已复验的批次中提取当前函数。目标文件需要链接依赖和相容的运行库。</p></div>
+<nav><a id="dc" download>下载 .c</a><a id="do" download>下载 .o</a><a id="ds" download>下载 .s</a></nav></div>
+<details id="inspect"><summary>查看完整 C 源码、汇编及目标文件字节</summary>
+<div class="tabs"><button id="readc" aria-pressed="true">C 源码</button><button id="reado" aria-pressed="false">目标文件</button><button id="reads" aria-pressed="false">汇编</button></div>
+<div class="paging" id="hexnav" hidden><button id="hexprev">上一页</button><span id="hexpage"></span><button id="hexnext">下一页</button></div><pre id="file"></pre><p id="summary"></p></details>
+</section>
+<section class="bounds">
+<h2>如何在本机复验</h2>
+<div class="how">
+<div><b>01　选取函数</b><p>完整解压离线包，在 Windows 运行 Pick.cmd 并输入编号。也可以下载上面的 C 源码，在解压目录执行下列命令。</p><pre id="cmd"></pre></div>
+<div><b>02　检查两种目标文件</b><p>运行 Win7-Test.cmd 或 sh Linux.sh。脚本在新目录重建编译器，并逐字节核对生成的文件。Windows 7 SP1 x64 目前只做了静态兼容检查。</p></div>
+<div><b>03　核对 Mathlib 初始化</b><p>总入口可到达 32,448 个汇编初始化函数。测试程序按顺序检查 143,174 次依赖调用，模拟其中 2,178 个外部目标。它不能代替加载完整的 Mathlib。</p></div>
+</div></section>
+</div></main>
+<footer class="frame">LeanAsm　·　阶段 165　 /　使用固定版本的 Lean 4.39 数据，所有示例均可离线浏览。</footer>
+<script type="application/json" id="data">@CATALOG@</script>
+<script>
+(function(){
+"use strict";
+const el=id=>document.getElementById(id);
+const text=(id,v)=>{el(id).textContent=v};
+const format=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const hex=(n,k)=>n.toString(16).toUpperCase().padStart(k,"0");
+const node=(tag,s)=>{let e=document.createElement(tag);e.textContent=s;return e};
+const phases=["总入口","运行时","元程序"];
+const flags=["_G_initialized","_G_runtime_initialized","_G_meta_initialized"];
+const boot=["无额外启动调用","lean_initialize()","lean_initialize_runtime_module()"];
+const db=JSON.parse(el("data").textContent), cache=new Map(), urls={};
+const platforms=["COFF","ELF"],decoder=new TextDecoder("utf-8",{fatal:true});
+let mods=[],rows=[],foreign=[],batches=[],known=[],found=[],offset=0,history=[],busy=false;
+let current=21223,edge=0,platform=0,scenario=0,record=null,active=null,seq=0,fileIndex=0,bytePage=0;
+function must(x){if(!x)throw Error("离线数据未通过校验，请重新打开原文件")}
+function fail(e){el("notice").hidden=false;text("notice",String(e.message||e));document.body.dataset.loaded="error";busy=false}
+function pressed(k,b){el(k).setAttribute("aria-pressed",String(!!b))}
+function cap(n,hi){return Math.min(Math.max(Number.isFinite(n)?Math.trunc(n):0,0),Math.max(hi,0))}
+async function expand(part){
+ let v=atob(part[2]),a=new Uint8Array(v.length);
+ for(let i=0;i<v.length;i++)a[i]=v.charCodeAt(i);
+ let stream=new Blob([a]).stream().pipeThrough(new DecompressionStream("deflate"));
+ let raw=new Uint8Array(await new Response(stream).arrayBuffer());
+ must(raw.length===part[0]);
+ if(window.crypto&&crypto.subtle){
+  let digest=new Uint8Array(await crypto.subtle.digest("SHA-256",raw));
+  must(Array.from(digest,x=>hex(x,2)).join("").toLowerCase()===part[1])
+ }
+ return raw
+}
+async function prepare(k){
+ let raw=await expand(db[1][k]),dv=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+ let pos=0,count=batches[k+1]-batches[k],result=[];
+ for(let i=0;i<count;i++)result.push([]);
+ for(let j=0;j<5;j++)for(let i=0;i<count;i++){
+  let size=dv.getUint32(pos,true);pos+=4;must(size>0&&size<=raw.length-pos);
+  result[i].push(raw.subarray(pos,pos+size));pos+=size
+ }
+ must(pos===raw.length);return result
+}
+function load(k){
+ if(!cache.has(k)){
+  if(cache.size>=3)cache.delete(cache.keys().next().value);
+  cache.set(k,prepare(k))
+ }
+ return cache.get(k)
+}
+function label(n){return n<0?foreign[-1-n]:rows[n][1]}
+function describe(n){return n<0?foreign[-1-n].replace(/^(runtime_|meta_)?initialize_/,""):mods[rows[n][0]][1]}
+function detail(r,t,a){
+ const d=new DataView(a.buffer,a.byteOffset,a.byteLength),u32=i=>d.getUint32(i,true),u16=i=>d.getUint16(i,true);
+ const start=t?u32(152):u32(40), length=t?u32(160):u32(36);
+ const rel=t?u32(280):u32(44), count=t?u32(288)/24:u16(52), symbols=t?u32(344):u32(8);
+ const names=t?u32(408):symbols+u32(12)*18;
+ const extra=r[3]?1:0,n=r[4].length,step=t?42:43,lead=27+5*extra;
+ must((t?u32(0)===0x464c457f:u16(0)===0x8664)&&start===(t?672:240));
+ must(count===3+extra+2*n&&names<a.length);
+ const code=a.subarray(start,start+length);
+ function name(i){
+  let pos=names+u32(symbols+(t?i*24:i*18+4));
+  let end=pos;
+  while(end<a.length&&end-pos<=192&&a[end])end++;
+  must(end>pos&&end<a.length&&end-pos<=192);
+  return decoder.decode(a.subarray(pos,end))
+ }
+ must(name(t?2:0)===r[1]);
+ const ok=u32(start+20)+24;
+ must(ok===lead+n*step+(!r[2]&&!r[3]?5:0)&&length===ok+52);
+ const done=length-5;
+ function fix(i,off,s){
+  let b=rel+(t?24:10)*i,k=t?u32(b+8):u16(b+8),id=u32(b+(t?12:4));
+  must(u32(b)===off&&k===(t&&i===0?2:4)&&u32(start+off)===0);
+  if(t)must(u32(b+4)===0&&u32(b+16)===4294967292&&u32(b+20)===4294967295);
+  if(i===0)must(id===1);else must(code[off-1]===232&&name(id)===s)
+ }
+ fix(0,11);
+ if(extra)fix(1,28,boot[r[3]].slice(0,-2));
+ for(let j=0;j<n;j++){
+  let base=lead+j*step,op=base+(t?4:5),idx=1+extra+2*j;
+  fix(idx,op+1,label(r[4][j]));
+  fix(idx+1,base+step-4,"lean_dec_ref_cold");
+  must(code[op+9]===15&&code[op+10]===132&&op+15+u32(start+op+11)===done)
+ }
+ fix(count-2,ok+1,"lean_inc_heartbeat");fix(count-1,ok+11,"lean_alloc_object");
+ return {code,start,length,lead,step,ok,done,count}
+}
+function download(id,data,ext){
+ if(urls[id])URL.revokeObjectURL(urls[id]);
+ let a=el(id);
+ urls[id]=URL.createObjectURL(new Blob([data],{type:"application/octet-stream"}));
+ a.href=urls[id];a.download="Init-"+current+"-"+platforms[platform]+"."+ext;
+ a.setAttribute("aria-disabled","false")
+}
+function search(){
+ const s=el("q").value.toLowerCase().trim().replace(/^#/,""),g=el("scope").value,k=el("kind").value;
+ const exact=/^\d+$/.test(s),items=s.split(/\s+/);
+ found=[];
+ for(let i=0;i<rows.length;i++){
+  let v=rows[i];
+  if(g&&mods[v[0]][0]!==g||k!==""&&v[2]!==Number(k))continue;
+  if(exact?i===Number(s):items.every(x=>known[i].indexOf(x)>=0))found.push(i)
+ }
+ page(0);el("matches").hidden=false
+}
+function page(n){
+ offset=Math.max(0,n);
+ el("prev").disabled=!offset;el("next").disabled=offset+6>=found.length;
+ text("amount",found.length?(offset+1)+"–"+Math.min(offset+6,found.length)+"　共 "+format(found.length)+" 个结果":"没有匹配的函数，试试编号或较短的模块名");
+ let box=el("results");box.textContent="";
+ for(let i of found.slice(offset,offset+6)){
+  let b=node("button","");b.append(node("span","#"+i),node("b",describe(i)),node("span",phases[rows[i][2]]),node("span",format(rows[i][4].length)+" 次调用"));
+  b.onclick=()=>jump(i);box.appendChild(b)
+ }
+}
+function clearFind(){
+ el("matches").hidden=true;el("q").value="";el("scope").value="";el("kind").value=""
+}
+function jump(i){
+ if(i!==current){history.push([current,edge,scenario]);if(history.length>160)history.shift()}
+ clearFind();el("inspect").open=false;
+ return show(i,0,0)
+}
+function back(){
+ if(history.length&&!busy){clearFind();let h=history.pop();return show(h[0],h[1],h[2])}
+}
+async function show(i,pos,mode){
+ const turn=++seq;busy=true;document.body.dataset.loaded="";
+ el("notice").hidden=false;text("notice","正在核对第 "+i+" 号函数的目标文件…");
+ for(let k of ["dc","do","ds"]){el(k).removeAttribute("href");el(k).setAttribute("aria-disabled","true")}
+ try{
+  let r=rows[i],data=(await load(r[5]))[r[6]];if(turn!==seq)return;
+  let o=data[1+2*platform],s=data[2+2*platform];
+  let verified=detail(r,platform,o);
+  must(decoder.decode(data[0].subarray(0,300)).indexOf(" "+r[1]+"(")>=0);
+  current=i;edge=cap(pos,r[4].length-1);scenario=r[4].length?mode:mode===2?2:0;
+  active=verified;record=[data[0],o,s];bytePage=0;
+  let m=mods[r[0]];
+  text("origin",m[0]+"　/　"+phases[r[2]]);text("index","#"+i);text("module",m[1]);text("name",r[1]);
+  text("guard",flags[r[2]]);text("startup",boot[r[3]]);
+  text("distinct",new Set(r[4]).size+" 个名称");
+  el("back").disabled=!history.length;pressed("win",!platform);pressed("lin",platform);
+  download("dc",record[0],"c");download("do",o,"o");download("ds",s,"s");
+  let k="Init-"+current+"-"+platforms[platform];
+  text("cmd","Windows\\lean-c-init.exe --"+(platform?"elf":"coff")+" "+k+".c New.o\nWindows\\lean-c-init.exe --recover New.o New.s");
+  busy=false;el("notice").hidden=true;
+  display();renderFile();document.body.dataset.loaded=current+"-"+platform
+ }catch(e){if(turn===seq)fail(e)}
+}
+function select(j){
+ if(busy)return;
+ edge=cap(j,rows[current][4].length-1);
+ if(scenario===2)scenario=0;
+ display()
+}
+function display(){
+ let r=rows[current],calls=r[4],n=calls.length,p=edge,j=calls[p],off=scenario===2,bad=scenario===1&&n;
+ for(let [i,k] of ["ok","fail","again"].entries())pressed(k,scenario===i);
+ el("fail").disabled=!n;
+ el("ord").max=String(Math.max(n,1));el("ord").disabled=!n;el("ord").value=n?String(p+1):"";
+ text("outof","/ "+format(n));
+ el("before").disabled=el("first").disabled=!p;
+ el("after").disabled=el("last").disabled=p>=n-1;
+ const box=el("deps");box.textContent="";
+ if(!n)box.append(node("p","这个函数没有模块依赖。首次调用只执行自己的启动步骤。"));
+ let start=Math.floor(p/6)*6;
+ for(let i=start;i<Math.min(n,start+6);i++){
+  let t=calls[i],b=node("button","");b.setAttribute("aria-pressed",String(i===p));
+  let name=describe(t),type=t<0?"外部":phases[rows[t][2]];
+  let span=node("span",name);span.append(node("br",""),node("small",type+(t<0?"目标":"　#"+t)));
+  b.append(node("strong",String(i+1).padStart(2,"0")),span);
+  b.title=label(t);b.onclick=()=>select(i);box.append(b)
+ }
+ if(n){let b=box.querySelector('[aria-pressed="true"]');box.scrollTop=b.offsetTop-box.firstElementChild.offsetTop-38}
+ let trace=el("trace");trace.textContent="";
+ function mark(a,b,c){
+  let d=node("div","");d.className=c||"";d.append(node("b",a),node("small",b));trace.append(d)
+ }
+ mark(off?"标记已设置":"写入标记",off?"首次调用时已写入":"先写入 true");
+ mark(off?"跳过依赖":!n?"无依赖":bad?"第 "+(p+1)+" 次出错":"完成 "+format(n)+" 次",off?"此次调用 0 次":bad?"后续 "+format(n-p-1)+" 次跳过":!n?"无需调用其他模块":"每次成功后释放引用",off?"off":bad?"error":"");
+ mark(bad?"返回原错误":"返回成功",bad?"保留错误对象":"新建 IO.ok ()",bad?"error":"");
+ text("result",off?"从入口直接跳到成功分支。即使上一次在依赖中途出错，标记仍然有效。":
+   bad?"之前的 "+format(p)+" 次调用已成功。初始化函数读到结果标签为 1，直接把原对象留在 RAX 中。":
+   !r[2]&&!r[3]?"完成依赖后跳回自己的入口检查。此时标记已经设置，依赖不会再执行。":
+   "每次依赖成功后，先递减结果对象的引用计数。全部完成后再返回新的成功对象。");
+ const go=n&&!off&&j>=0;
+ el("follow").disabled=!go;
+ text("follow",go?"进入 #"+j+" →":off?"已跳过":n?"外部实现":"当前入口");
+ text("label",n&&!off?"C　/　第 "+(p+1)+" 次调用":"C　/　初始化标记");
+ text("line",n&&!off?"res = "+label(j)+"(builtin);\nif (lean_io_result_is_error(res)) return res;\nlean_dec_ref(res);":
+  "if ("+flags[r[2]]+") return lean_io_result_mk_ok(lean_box(0));"+(off?"":"\n"+flags[r[2]]+" = true;"));
+ text("abi",platform?"Linux x86-64 · System V":"Windows x64 · Microsoft ABI");
+ text("section",".text　"+format(active.length)+" B");
+ const v=active,machine=el("machine");machine.textContent="";
+ function op(at,len,source,on){
+  let m=node("div","");m.className=on?"ins mark":"ins";
+  let bytes=Array.from(v.code.subarray(at,at+len),x=>hex(x,2)).join(" ");
+  m.append(node("span","+"+hex(at,5)),node("span",bytes),node("span",source));machine.append(m)
+ }
+ if(n&&!off){
+  const base=v.lead+p*v.step,call=base+(platform?4:5);
+  op(base,call-base,platform?"movzx edi, BYTE PTR [rsp]":"movzx ecx, BYTE PTR [rsp+32]");
+  op(call,5,"call "+label(j),!bad);
+  op(call+5,4,"cmp BYTE PTR [rax+7], 1");
+  op(call+9,6,"je .Lreturn  ·  +"+hex(v.done,5),!!bad);
+  if(bad)op(v.done,4,platform?"add rsp, 8":"add rsp, 40");
+  else op(call+15,3,"cmp DWORD PTR [rax], 1");
+  text("fix",(platform?"R_X86_64_PLT32":"IMAGE_REL_AMD64_REL32")+"　·　.text + 0x"+hex(call+1,5)+"　·　call 后的 4 个零字节由链接器填写。")
+ }else{
+  op(8,7,"lea rax, [rip+.Lseen]");
+  op(15,3,"cmp BYTE PTR [rax], 0");
+  op(18,6,"jne .Lok  ·  +"+hex(v.ok,5),off);
+  if(!off)op(24,3,"mov BYTE PTR [rax], 1",true);
+  op(v.ok,5,"call lean_inc_heartbeat");
+  text("fix",(platform?"R_X86_64_PC32":"IMAGE_REL_AMD64_REL32")+"　·　.text + 0x0000B　·　链接到 .data 中的私有标记。")
+ }
+}
+function renderFile(){
+ let tabs=["readc","reado","reads"];
+ tabs.forEach((k,i)=>pressed(k,i===fileIndex));
+ let panel=el("file"),b=record&&record[fileIndex];
+ if(!el("inspect").open||!b){panel.textContent="";return}
+ let bytes=fileIndex===1,rows=[];
+ el("hexnav").hidden=!bytes;
+ if(bytes){
+  let start=bytePage*2048,stop=Math.min(start+2048,b.length);
+  for(let pos=start;pos<stop;pos+=16)rows.push(hex(pos,8)+"   "+Array.from(b.subarray(pos,pos+16),x=>hex(x,2)).join(" "));
+  panel.textContent=rows.join("\n");el("hexprev").disabled=!bytePage;el("hexnext").disabled=stop>=b.length;
+  text("hexpage",(bytePage+1)+" / "+Math.ceil(b.length/2048))
+ }else panel.textContent=decoder.decode(b);
+ panel.scrollTop=0;panel.scrollLeft=0;
+ text("summary",format(b.length)+" 字节　·　"+el(["dc","do","ds"][fileIndex]).download)
+}
+function target(t){platform=t;return show(current,edge,scenario)}
+for(let [k,id] of ["ok","fail","again"].entries())el(id).onclick=()=>{if(!busy){scenario=k;display()}};
+for(let [k,id] of ["readc","reado","reads"].entries())el(id).onclick=()=>{fileIndex=k;bytePage=0;renderFile()};
+for(let btn of document.querySelectorAll(".examples button"))btn.onclick=()=>jump(+btn.dataset.id);
+el("win").onclick=()=>target(0);el("lin").onclick=()=>target(1);
+el("before").onclick=()=>select(edge-1);el("after").onclick=()=>select(edge+1);
+el("first").onclick=()=>select(0);el("last").onclick=()=>select(rows[current][4].length-1);
+el("ord").onchange=()=>select(el("ord").valueAsNumber-1);
+el("ord").onkeydown=e=>{if(e.key==="Enter")el("ord").blur()};
+el("follow").onclick=()=>{if(!busy&&!el("follow").disabled)jump(rows[current][4][edge])};
+el("back").onclick=back;
+el("hexprev").onclick=()=>{bytePage--;renderFile()};el("hexnext").onclick=()=>{bytePage++;renderFile()};
+el("inspect").ontoggle=renderFile;
+el("q").oninput=el("scope").onchange=el("kind").onchange=search;
+el("find").onclick=()=>{search();if(found.length===1)jump(found[0])};
+el("q").onkeydown=e=>{if(e.key==="Enter")el("find").click();else if(e.key==="Escape")clearFind()};
+el("dismiss").onclick=clearFind;el("prev").onclick=()=>page(offset-6);el("next").onclick=()=>page(offset+6);
+async function begin(){
+ if(typeof DecompressionStream!=="function")throw Error("请使用支持离线解压的新版浏览器。命令行自测和 Pick.cmd 不依赖浏览器。");
+ let data=JSON.parse(decoder.decode(await expand(db[0])));
+ mods=data[0];rows=data[1];foreign=data[2];batches=data[3];
+ must(rows.length===33860&&mods.length===12118&&batches.length===69);
+ known=rows.map((r,i)=>(describe(i)+" "+r[1]).toLowerCase());
+ let m=/^#(\d+)(?:-(elf|coff))?$/.exec(location.hash);
+ if(m&&+m[1]<rows.length){current=+m[1];platform=+(m[2]==="elf")}
+ await show(current,current===21223?2:0,0);if(el("notice").hidden)el("app").hidden=false
+}
+begin().catch(fail)
+})();
+</script>
+</body></html>

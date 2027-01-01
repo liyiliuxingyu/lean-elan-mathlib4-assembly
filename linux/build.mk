@@ -186,6 +186,20 @@ make-fields: c-make fieldview elf-link
 	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-make" | cut -c1-64)" _start "$(runtime)/make-check/Linked" "$(runtime)/make-check/Again.o"
 	cmp "$(runtime)/lean-c-make" "$(runtime)/make-check/Linked"
 
+.PHONY: c-init init-fields
+c-init: $(runtime)/lean-c-init
+$(runtime)/c-init.o: lean4/lean-c-init.s lean4/init-parse.inc lean4/init-code.inc lean4/init-symbols.inc lean4/c-driver.inc lean4/init-object.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-c-init: $(runtime)/c-init.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+init-fields: c-init fieldview elf-link
+	mkdir "$(runtime)/init-check"
+	$(runtime)/lean-fieldview dump "$(runtime)/c-init.o" "$(runtime)/init-check/Init.s"
+	$(runtime)/lean-fieldview build "$(runtime)/init-check/Init.s" "$(runtime)/init-check/Again.o"
+	cmp "$(runtime)/c-init.o" "$(runtime)/init-check/Again.o"
+	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-init" | cut -c1-64)" _start "$(runtime)/init-check/Linked" "$(runtime)/init-check/Again.o"
+	cmp "$(runtime)/lean-c-init" "$(runtime)/init-check/Linked"
+
 .PHONY: c-mix mix-fields
 c-mix: $(runtime)/lean-c-mix
 $(runtime)/mix.o: lean4/lean-c-mix.s lean4/mix-parse.inc lean4/mix-code.inc lean4/c-driver.inc lean4/c-syntax.inc lean4/call-instructions.inc lean4/call-object.inc | $(runtime)

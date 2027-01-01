@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 165 阶段使用 `make -C linux -j2 init-fields` 构建 lean-c-init。Linux.sh 重新生成两个平台的编译器，在 Linux 执行 Mathlib 受控依赖图和 68 批双格式编译。[重现步骤](../tools/C-INIT.md)
+
 第 164 阶段从仓库根目录运行 `make -C linux -j2 depth-fields depth-stress`，构建静态检查器并复验 34 个 ELF 对象。见[深度检查说明](../tools/DEPTH.md)。
 
 第 163 阶段使用 `make -C linux -j2 mix-fields` 构建 `lean-c-mix`，可在 x86-64 Linux 上同时编译和恢复 COFF、ELF。[操作说明](../tools/C-MIX.md)包含两种格式的复验步骤。

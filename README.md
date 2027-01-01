@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 164 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 165 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 165 阶段 · 从 C 编译模块初始化函数
+
+新增 [lean-c-init](lean4/lean-c-init.s)。它能从 33,860 个 Lean 初始化函数片段直接生成 COFF 和 ELF，也能把自己生成的目标恢复为汇编并逐字节重组。五种汇编编译器累计覆盖 318,928 / 517,741 个 C 定义。[使用与复验](tools/C-INIT.md) · [两端结果](tests/init/results.json)
+
+从 Mathlib 入口运行的受控测试访问 32,448 个新函数，2,178 个外部目标使用替身。独立的 Windows 真实 SDK 对照使用 7,368 个本地定义和 1,179 个导入，六个根入口均通过首次调用、重入和释放检查。
 
 ## 第 164 阶段 · 检查深层表达式
 

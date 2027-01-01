@@ -1,0 +1,260 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "linux": {
+      "bytes": 16552,
+      "name": "lean-c-init",
+      "sha256": "bbf30cce427c778dcab2786a55ae616e239caca884fe7b190fdcbfb9c072ef21"
+    },
+    "windows": {
+      "bytes": 11776,
+      "name": "lean-c-init.exe",
+      "sha256": "5725830dd438375f9be1a4f412384f20d432929d658b9b8f0cb6c9146f2e5dd9"
+    }
+  },
+  "checks": {
+    "boundaries": "PASS 15 valid invocations and 224 negative cases",
+    "interactive": {
+      "assertions_per_viewport": 414,
+      "machine_bytes": 18258405,
+      "text_relocations": 821200,
+      "verified_c_object_s_triples": 67720,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1270
+      ]
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 8,
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 10
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 8
+  },
+  "corpus": {
+    "both_hosts_identical": true,
+    "counts": {
+      "batches": 68,
+      "coff_bytes": 38917867,
+      "coff_functions": 33860,
+      "coff_machine": 9203796,
+      "coff_relocations": 410600,
+      "coff_text": 73188070,
+      "elf_bytes": 61376899,
+      "elf_functions": 33860,
+      "elf_machine": 9054609,
+      "elf_relocations": 410600,
+      "elf_text": 73449310
+    },
+    "distinct_lowered": 318928,
+    "full_object_reassembly": true,
+    "index": {
+      "bytes": 8963932,
+      "name": "Init.tsv",
+      "sha256": "92eecb7fd741ce647fba660b7df9b0e7b7a0a640e803db921ed2240d49eb8700"
+    },
+    "not_lowered": 198813,
+    "results": {
+      "bytes": 29747,
+      "name": "Results.json",
+      "sha256": "ed22effbeced7939f697cd8bcfb7a16f621016b81d8e57e4b41a42ecefedee37"
+    },
+    "total_definitions_examined": 517741
+  },
+  "graph": {
+    "calls_sha256": "ed366e66a3582fda1b42cee854177bb18e06735bc5a53d506bfb64ff4cdb59c1",
+    "controlled_external_dependencies": true,
+    "hosts": {
+      "Linux": {
+        "counts": {
+          "allocations": 137886,
+          "basic_startup": 2513,
+          "edges": 143174,
+          "events": 429322,
+          "external": 2178,
+          "external_calls": 5289,
+          "releases": 137885,
+          "startup": 7863,
+          "tail_entries": 11542,
+          "visited": 32448
+        },
+        "cutoffs": [
+          429322,
+          1,
+          78552,
+          429308
+        ],
+        "failures": [
+          "runtime_initialize_Init_Prelude",
+          "runtime_initialize_Lean_Meta_Tactic_Grind_Arith_Cutsat_Types",
+          "runtime_initialize_mathlib_Mathlib_Lean_Meta_RefinedDiscrTree_Lookup"
+        ],
+        "oracle": "1f13fcae1b1622945327b3eb420fd4095379cd3f7f0e80e408547e50369c3e0d",
+        "programs": {
+          "Direct": "4b51e3a743a6fc02bf629de144be4b51b51b7e2357eba1eff5ff92a32a5f3643",
+          "Recovered": "ebcd9e066906dc215073019559be3f4d1d4b89e6b5b277e6a955fad9d9ff765f"
+        }
+      },
+      "Windows": {
+        "counts": {
+          "allocations": 137886,
+          "basic_startup": 2513,
+          "edges": 143174,
+          "events": 429322,
+          "external": 2178,
+          "external_calls": 5289,
+          "releases": 137885,
+          "startup": 7863,
+          "tail_entries": 11542,
+          "visited": 32448
+        },
+        "cutoffs": [
+          429322,
+          1,
+          78552,
+          429308
+        ],
+        "failures": [
+          "runtime_initialize_Init_Prelude",
+          "runtime_initialize_Lean_Meta_Tactic_Grind_Arith_Cutsat_Types",
+          "runtime_initialize_mathlib_Mathlib_Lean_Meta_RefinedDiscrTree_Lookup"
+        ],
+        "oracle": "1f13fcae1b1622945327b3eb420fd4095379cd3f7f0e80e408547e50369c3e0d",
+        "programs": {
+          "Control0": "c4300a082df878dcee7fee0904c1de5e358f0d661785936a74ef7f56f8462b7a",
+          "Control1": "d09e6ca2ee3e9e2b7421dc1bc6b342b6a308a921ebb60a6eca557cc82f93d98a",
+          "Direct": "7989f066a0461d23e4d267a272c241b2bb49db8f0932d1c782c5da8ef951febd",
+          "Recovered": "0902658b94ba8f2f07c0b396ad0beffc23d081f6b6d7c20b3c40375c1add9068"
+        }
+      }
+    },
+    "invalid_argv_tests_per_build": 6,
+    "root": "initialize_mathlib_Mathlib",
+    "scenarios": 4,
+    "visit_sha256": "e12f8e198dc77fa882cedc674d2bc31692bee2c5d4020cc7434b5d2cbfdedc66",
+    "windows_whitespace_tests_per_build": 2
+  },
+  "kit": {
+    "bytes": 28358884,
+    "entries": 126,
+    "html_sha256": "9b9a3edd14c21cbf8e31f906d6d23fc487c90b3ae87c6b8ebeca491c93e2d3ef",
+    "name": "LeanAsm-Init.zip",
+    "sha256": "b78ea69dbce2d0dac69233157f520e38e4b46314c660ceb08c7125ee0c884e0f",
+    "unpacked_bytes": 136410376
+  },
+  "native": {
+    "blocks": 24,
+    "calls_per_build": 338600,
+    "controlled_targets": true,
+    "functions": 33860,
+    "linux": [
+      "direct",
+      "GNU as"
+    ],
+    "scenarios": 5,
+    "windows": [
+      "direct",
+      "GNU as",
+      "Clang",
+      "GCC"
+    ]
+  },
+  "program": "lean-c-init",
+  "real_windows_sdk": {
+    "definitions": 7368,
+    "imports": 1179,
+    "programs": {
+      "Direct": "a3c7d7a450dfc1ace01b4c43cbb95bbf287825ca7f8c3d5f22eda465e58fd494",
+      "Official": "cfc33562ab5295747aed5b7e8bf5f7beec628356f84d620e0b2c4dd504f815c2",
+      "Recovered": "cc16d729901edb15fb9dc8a9928501814a5f7a899ef63b4f0704bba903a025f0"
+    },
+    "roots": {
+      "initialize_Init": 1945,
+      "initialize_Init_BinderNameHint": 11,
+      "initialize_Init_Prelude": 2,
+      "initialize_Lake": 3382,
+      "initialize_Lean": 6994,
+      "initialize_Std": 2866
+    },
+    "runtime": {
+      "Init_shared": "fa1d48163851c237dd2c7ed87ba05e0e8ca9347f8b9609ef39885aa58ff897fa",
+      "Lake_shared": "4c04d1b2e3cedcebbf847e4eb2ab3f25aaf2b89c48d8c593e19ac3d7d3bd3fed",
+      "leanshared": "f37f55f9e35a33e2a529af2e0bafb3915f4a1f4f373f7607690840a8ceddc0b1",
+      "leanshared_1": "0e696fa544f1aebdeee080634ccb6aa065d59b5ddc1b467ba80e84ec79d0a47e",
+      "leanshared_2": "1d1ce994c832c8a2cc99f0263100bda41a1ae283d59d80ed0f4a5761ad6cf468",
+      "leanshared_3": "67f54bcbc05a71c5445d80cb38af32856625f629e4103b3a49ab01610e29c827"
+    },
+    "verified_imports": {
+      "Direct": {
+        "exe": "a3c7d7a450dfc1ace01b4c43cbb95bbf287825ca7f8c3d5f22eda465e58fd494",
+        "imports": 1179,
+        "libraries": {
+          "libInit_shared.dll": 215,
+          "libLake_shared.dll": 70,
+          "libleanshared.dll": 319,
+          "libleanshared_1.dll": 182,
+          "libleanshared_2.dll": 187,
+          "libleanshared_3.dll": 206
+        },
+        "local": 7368,
+        "map_sha256": "3e4cdf23fb58aab99462f95a176e012c6633d08fecc8935d69093537e9c652f5"
+      },
+      "Official": {
+        "exe": "cfc33562ab5295747aed5b7e8bf5f7beec628356f84d620e0b2c4dd504f815c2",
+        "imports": 6,
+        "libraries": {
+          "libInit_shared.dll": 4,
+          "libLake_shared.dll": 1,
+          "libleanshared.dll": 1
+        },
+        "local": 0,
+        "map_sha256": "e533d4645d6709cf38364f12c561d387085e151260b6544f08af9bcca2a6ad57"
+      },
+      "Recovered": {
+        "exe": "cc16d729901edb15fb9dc8a9928501814a5f7a899ef63b4f0704bba903a025f0",
+        "imports": 1179,
+        "libraries": {
+          "libInit_shared.dll": 215,
+          "libLake_shared.dll": 70,
+          "libleanshared.dll": 319,
+          "libleanshared_1.dll": 182,
+          "libleanshared_2.dll": 187,
+          "libleanshared_3.dll": 206
+        },
+        "local": 7368,
+        "map_sha256": "bea19a236a7799f1104d9301b1f4588e9652d032ac49101414e8decf705e97ec"
+      }
+    }
+  },
+  "stage": 165,
+  "survey": {
+    "LeanSDK": 7467,
+    "Mathlib": 25250,
+    "Packages": 1143,
+    "all": 517741,
+    "candidates": 36354,
+    "dependencies": 149187,
+    "duplicate_calls": 9714,
+    "initialize": 12118,
+    "internal_calls": 142748,
+    "max_calls": 8808,
+    "max_source_bytes": 1306449,
+    "meta_initialize": 11097,
+    "modules": 12118,
+    "other_initializers": 2494,
+    "runtime_initialize": 10645,
+    "selected": 33860,
+    "self_returns": 12117,
+    "signatures": 36354,
+    "starter_lean_initialize": 7942,
+    "starter_lean_initialize_runtime_module": 2704,
+    "starter_none": 23214
+  }
+}

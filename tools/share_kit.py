@@ -21,9 +21,16 @@ def digest(data):
 
 
 def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, output, record_mode=False,
-        rule_mode=False, default_mode=False):
+        rule_mode=False, default_mode=False, depth_mode=False):
     """Supply the extracted GUI kit plus its Linux.sh output in cross."""
-    if default_mode:
+    if depth_mode:
+        from depth_fixture import source
+        from saturated import mutations
+        scripts, program, previous = "saturated", "lean-v5-depth", "lean-v5-defaults"
+        fields, library = "depth-fields", "liblean-asm-depth.a"
+        fixture, archive = "Depth", "LeanAsm-Proof-Depth"
+        reference = base / (previous + ".exe")
+    elif default_mode:
         from defaults import BASELINE, NAMES, inspect
         scripts, program, previous = "defaults", "lean-v5-defaults", "lean-v5-rules"
         fields, library = "defaults-fields", "liblean-asm-records.a"
@@ -87,7 +94,7 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
         "ARCHIVE": digest((linux/fields/library).read_bytes()),
     }
 
-    direct_count = 8 if default_mode else 7
+    direct_count = 8 if default_mode or depth_mode else 7
 
     def objects(folder, platform, total):
         with (folder/"Objects.tsv").open(encoding="ascii", newline="") as f:
@@ -104,8 +111,8 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
         add(platform+"/Objects.tsv", (folder/"Objects.tsv").read_text(encoding="ascii").encode())
         return data
 
-    win = objects(windows/"Windows", "Windows", 35 if default_mode else 34)
-    lin = objects(linux/fields, "Linux", 34 if default_mode else 33)
+    win = objects(windows/"Windows", "Windows", 35 if default_mode or depth_mode else 34)
+    lin = objects(linux/fields, "Linux", 34 if default_mode or depth_mode else 33)
     for stem, path in [(fixture, cases), ("ExtProof", extra)]:
         for suffix in (".lean", *PARTS):
             file("Examples/"+stem+suffix, path/(stem+suffix))
@@ -115,7 +122,7 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
         require(records["Examples/Telescope.lean"] == structures.source(), "provider")
     require(records["Examples/"+fixture+".lean"] == source(), "example")
     names = ["New.tsv", "Old.tsv", "Changes.tsv", "Lean.txt"]
-    if not default_mode:
+    if not (default_mode or depth_mode):
         names.append("Graph.json")
     for n in names:
         file("Examples/"+n, cases/n)
@@ -134,7 +141,47 @@ def kit(base, windows, linux, gui, elf_linker, cross, cases, extra, notices, out
     # Copy altered examples for the assembly verifier only.
     # Never load these negative fixtures into the official compiler.
     image = Module(cases/(fixture+".olean"))
-    if default_mode:
+    if depth_mode:
+        file("Windows/depth-edges.exe", windows/"depth-edges.exe")
+        file("Linux/depth-edges", linux/"depth-edges")
+        file("Source/DepthCheck.s", FIX/"DepthCheck.s")
+        file("Source/lean4/core-depth.inc", ROOT/"lean4/core-depth.inc")
+        add("Examples/Limit.tsv", b"issue\tproof\tkernel-limit\t-\n")
+        add("Examples/LimitType.tsv", b"issue\ttype\tkernel-limit\t-\n")
+        add("Examples/Limit.txt", b"lean-v5-check: unsupported or malformed term\n")
+        changes = {key: (target, addr, new) for key,target,addr,new in mutations(image)}
+        expected_rows = {
+            row["mutation"]: row for row in csv.DictReader(
+                records["Examples/Changes.tsv"].decode().splitlines(), delimiter="\t")
+            if row["mode"]=="--explain"
+        }
+        require(len(changes)==24 and set(expected_rows)==set(changes), "controls")
+        for directory, key, targets in [
+            ("Invalid","wrong-local",["wrong81","wrong149","wrong202"]),
+            ("Signature","signature-wrong202",["wrong202"])
+        ]:
+            target, slot, new = changes[key]
+            row = expected_rows[key]
+            path, data, pos = image.where(slot, len(new))
+            require(row["name"]==target and row["part"]==path.name and pos==int(row["offset"])
+                    and row["after"]==new.hex() and row["before"]==data[pos:pos+len(new)].hex(),key)
+            for suffix in PARTS:
+                item = fixture + suffix
+                b = records["Examples/"+item]
+                if item==path.name:
+                    require(data==b,key)
+                    b = b[:pos]+new+b[pos+len(new):]
+                add(directory+"/"+item,b)
+            bad = records["Examples/New.tsv"]
+            for name in targets:
+                original = f"checked\tDepth.{name}\n".encode()
+                require(bad.count(original)==1,key)
+                bad = bad.replace(original,f"rejected\tDepth.{name}\tproof\tkernel\t-\n".encode())
+            n = len(targets)
+            bad = bad.replace(b"module\t36\t28\t8\t0\n",f"module\t36\t{28-n}\t8\t{n}\n".encode())
+            require(digest(bad)==row["sha256"],key)
+            add(directory+"/Expected.tsv",bad)
+    elif default_mode:
         annotation = Module(cases/"Init/Tactics.olean")
         prelude = Module(cases/"Init/Prelude.olean")
         changes = inspect(image, annotation, prelude)
@@ -291,6 +338,7 @@ if __name__ == "__main__":
     for item in ("base", "windows", "linux", "gui", "elf_linker", "cross", "cases", "extra", "notices", "output"):
         cli.add_argument(item, type=Path)
     variants = cli.add_mutually_exclusive_group()
+    variants.add_argument("--depth", dest="depth_mode", action="store_true")
     variants.add_argument("--defaults", dest="default_mode", action="store_true")
     variants.add_argument("--rules", dest="rule_mode", action="store_true")
     variants.add_argument("--records", dest="record_mode", action="store_true")

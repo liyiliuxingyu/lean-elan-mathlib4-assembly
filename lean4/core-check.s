@@ -104,21 +104,42 @@
     jz \fail
     dec r15d
 .endm
-.macro check_expr reg,deep=.Lno
+.ifdef EXTEND_DEPTH
+.include "lean4/core-depth.inc"
+.endif
+.macro check_expr reg,deep=.Lno,mode=0
     test \reg,\reg
     jz .Lno
     test \reg,1
     jnz .Lno
-    # Saturated depth cannot bound a substitution walk. Refuse it.
+    # Never use a saturated depth as an exact substitution bound.
     movzx eax,byte ptr [\reg+6]
     cmp byte ptr [\reg+8*rax+12],255
+.ifdef EXTEND_DEPTH
+.if \mode
+    bounded_expr \reg,\deep,\mode
+.else
     je \deep
+.endif
+.else
+    je \deep
+.endif
 .endm
 
 # Public APIs accept only closed, native Expr graphs. Reject loose indices
 # before lifting or substitution, including ones in discarded subterms.
-.macro closed reg
+.macro closed reg,mode=0
+.ifdef EXTEND_DEPTH
+.if \mode == 1
+    check_expr \reg,.Ldepth_blocked,1
+.elseif \mode == 2
+    check_expr \reg,.Ldepth_limit,2
+.else
     check_expr \reg
+.endif
+.else
+    check_expr \reg
+.endif
     mov rax,[\reg+8*rax+8]
     shr rax,44
     jnz .Lno
@@ -211,9 +232,12 @@ asm_core_check_numbered:
     add rax,rdx
     jc .Lno
 .Lenv_ready:
-    closed rdi
-    closed rsi
+    closed rdi,1
+    closed rsi,1
     enter_check
+.ifdef EXTEND_DEPTH
+    depth_allowance
+.endif
     mov [rsp],rdi
     mov [rsp+8],rsi
     # Validate the expected type separately, even when pointer-equal.
@@ -349,7 +373,7 @@ asm_core_check_numbered:
 # Borrow a term and return its owned WHNF, or null on resource exhaustion.
 .Lwhnf:
     guard .Lno
-    check_expr rdi,.Ldepth_limit
+    check_expr rdi,.Ldepth_limit,2
 .if KW_SLOTS
     cmp qword ptr [rbp+32],0
     jne .Lkw_probe
@@ -450,8 +474,8 @@ asm_core_check_numbered:
     guard .Lno
     cmp rdi,rsi
     je .Lyes
-    check_expr rdi,.Ldepth_limit
-    check_expr rsi,.Ldepth_limit
+    check_expr rdi,.Ldepth_limit,2
+    check_expr rsi,.Ldepth_limit,2
 .Lsyntactic_body:
     movzx eax,byte ptr [rdi+7]
     cmp al,[rsi+7]
@@ -497,9 +521,9 @@ asm_core_check_numbered:
     je .Lyes
     cmp qword ptr [rbp+32],0
     je .Leq_normal
-    check_expr rsi,.Ldepth_limit
+    check_expr rsi,.Ldepth_limit,2
     mov ecx,eax
-    check_expr rdi,.Ldepth_limit
+    check_expr rdi,.Ldepth_limit,2
     mov eax,[rdi+rax*8+8]
     cmp eax,[rsi+rcx*8+8]
     jne .Leq_normal
@@ -800,7 +824,7 @@ asm_core_check_numbered:
 
 .Linfer:
     guard .Lno
-    check_expr rdi,.Ldepth_limit
+    check_expr rdi,.Ldepth_limit,2
 .if KC_SLOTS
     cmp qword ptr [rbp+32],0
     jne .Lkc_probe
@@ -866,7 +890,7 @@ asm_core_check_numbered:
     jmp .Lnext_const
 .Lconst_type:
     mov rdi,[r8+8]
-    closed rdi
+    closed rdi,2
     jmp .Lretain_expr                  # closed types need no binder lift
 .Lbound:
     mov rdx,[rdi+8]

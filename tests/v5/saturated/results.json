@@ -1,0 +1,117 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "linux": {
+      "bytes": 101080,
+      "name": "lean-v5-depth",
+      "sha256": "c4d55ccc05bc42696f74ecf0cc197e07c3ad63072cb73629e34a3dc664c5b516"
+    },
+    "windows": {
+      "bytes": 116224,
+      "name": "lean-v5-depth.exe",
+      "sha256": "ff833b325b6ecd2e93f91164730224ed1bf769817ed929bef3aa7ad0e761a3c3"
+    }
+  },
+  "checks": {
+    "assembly_edges": 67,
+    "interactive": {
+      "assertions_per_viewport": 370,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1270
+      ]
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "linux_kit_checks": 10,
+    "objects": {
+      "linux": 34,
+      "windows": 35
+    },
+    "regression": [
+      "PASS 36 depth cases, 28 checked, 8 limits, 24 mutations per mode, named, mapped and packed",
+      "PASS 21 typed defaults, 20 data primitives, 100 mutations in each mode, named, mapped and packed",
+      "PASS 8 structure recursors, 23 theorems, 89 corruptions in each mode, named, mapped and packed",
+      "PASS 8 family identity checks, independent families stay distinct, both modes and transports"
+    ],
+    "windows": "10.0.26200.9168 x64",
+    "windows7_static": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 7
+    },
+    "windows7_x64_execution": false,
+    "windows_kit_checks": 10
+  },
+  "fixture": {
+    "checked": 28,
+    "invalid_proofs_rejected_per_mode": 24,
+    "limits": 8,
+    "mutations": {
+      "bytes": 8808,
+      "name": "Changes.tsv",
+      "sha256": "69f4d051f5accef45ccf553c553f3cec57d1a9495186acab54a5aa69a2a3cf9f"
+    },
+    "previous": {
+      "checked": 4,
+      "rejected": 22,
+      "unsupported": 10
+    },
+    "rejected": 0,
+    "source": {
+      "bytes": 38703,
+      "name": "Depth.lean",
+      "sha256": "8559329dd70dd9e8d9cbfa296fbdcb5989171ef645c8e5830e18310f9cd06960"
+    },
+    "total": 36
+  },
+  "kit": {
+    "bytes": 4862115,
+    "entries": 139,
+    "html_sha256": "8cad2c8ff8ae9e57527d5dab756dd8297bd9744287029036fb228fcd1e049dfe",
+    "name": "LeanAsm-Proof-Depth.zip",
+    "sha256": "f62f15daf8871823f1c09c2d330474e80599aca2e01e191fced80c10f55397d3",
+    "unpacked_bytes": 17991949
+  },
+  "limits": {
+    "depth": 384,
+    "normal_steps": 100000,
+    "saturated_steps": 200000,
+    "walk": 4096
+  },
+  "originals": {
+    "collision_checked_per_mode": 3,
+    "evidence": {
+      "bytes": 12403,
+      "name": "Original-Tests.json",
+      "sha256": "2d2ee53b605943c08243a957dec5771ac6f8cb4eba5368d8667ea39c019d4674"
+    },
+    "items": [
+      [
+        "Mathlib.GroupTheory.GroupAction.Hom",
+        "AddActionHom.mk.inj"
+      ],
+      [
+        "Mathlib.GroupTheory.GroupAction.Hom",
+        "MulActionHom.mk.inj"
+      ],
+      [
+        "Mathlib.Topology.ShrinkingLemma",
+        "ShrinkingLemma.PartialRefinement.mk.inj"
+      ]
+    ],
+    "official_axioms": 0,
+    "policies": [
+      "--explain",
+      "--with-propext"
+    ],
+    "queries": 36,
+    "regular_checked_per_mode": 3,
+    "single_slot_checked_per_mode": 2,
+    "single_slot_unsupported": "ShrinkingLemma.PartialRefinement.mk.inj (inductive Set)"
+  },
+  "program": "lean-v5-depth",
+  "stage": 164
+}

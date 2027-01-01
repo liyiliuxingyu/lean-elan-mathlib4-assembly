@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第 163 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 164 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 164 阶段的复验
+
+按[深度检查说明](tools/DEPTH.md)构建 `lean-v5-depth`。先复验 `Depth.bind207`、`Depth.bind208` 的边界，再对照[固定结果](tests/v5/saturated/results.json)核查 3 条真实定理。单槽构建对第三条仍报告 `inductive Set`。全库扫描须核对输入摘要、两种策略及打包输入，保留旧版本拒绝记录。C 代码生成沿用第 163 阶段的独立统计。
 
 ## 第 163 阶段的复验
 

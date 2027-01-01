@@ -19,7 +19,9 @@ def write(file, contents):
         out.write(contents)
 
 
-def make(base, out, view=None, stress=False, prefix="", rules=False, defaults=False):
+def make(base, out, view=None, stress=False, prefix="", rules=False, defaults=False, depth=False):
+    if depth:
+        defaults = True
     base = base.resolve(strict=True)
     linker = base / "bin/lean-link.exe"
     baseline = base / "bin/lean-v5-check.exe"
@@ -71,8 +73,15 @@ def make(base, out, view=None, stress=False, prefix="", rules=False, defaults=Fa
     print("PASS original checker", equal(obj / "Original.exe", baseline))
     ncore = names.index("lean4-core-check.o")
     equal(assemble("plain-core", source=core), old[ncore])
-    extended = assemble("structure-core", "STRUCTURE_CHECK=1", source=core)
-    program = "lean-v5-defaults" if defaults else "lean-v5-rules" if rules else "lean-v5-records"
+    extra_core = ["EXTEND_DEPTH=1"] if depth else []
+    extended = assemble("structure-core", "STRUCTURE_CHECK=1", *extra_core, source=core)
+    if depth:
+        edges = assemble("depth-edges", source=build.ROOT / "tests/v5/DepthCheck.s")
+        probe = out / "depth-edges.exe"
+        ref_link(probe, [edges])
+        run(probe)
+        print("PASS 67 depth walk cases")
+    program = "lean-v5-depth" if depth else "lean-v5-defaults" if defaults else "lean-v5-rules" if rules else "lean-v5-records"
     extra_defs = ["STRUCTURE_ELIM=1"] if rules or defaults else []
     if defaults:
         extra_defs.append("STRUCTURE_DEFAULT=1")
@@ -119,6 +128,7 @@ if __name__ == "__main__":
     parser.add_argument("--view", type=Path, help="lean-fieldview.exe for a full object reassembly")
     parser.add_argument("--stress", action="store_true", help="also build the one-slot and one-bucket controls")
     selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--depth", action="store_true", help="build the bounded saturated-depth checker")
     selection.add_argument("--defaults", action="store_true", help="build the default annotation checker")
     selection.add_argument("--rules", action="store_true", help="build the structure recursor checker")
     make(**vars(parser.parse_args()))

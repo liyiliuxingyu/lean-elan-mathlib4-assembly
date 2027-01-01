@@ -17,9 +17,9 @@ def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
-def export(runtime, inputs, ar, ld, records=False, rules=False, defaults=False):
+def export(runtime, inputs, ar, ld, records=False, rules=False, defaults=False, depth=False):
     view, linker = runtime / "lean-fieldview", runtime / "lean-link-elf"
-    output = runtime / ("defaults-fields" if defaults else "rules-fields" if rules else "records-fields" if records else "share-fields")
+    output = runtime / ("depth-fields" if depth else "defaults-fields" if defaults else "rules-fields" if rules else "records-fields" if records else "share-fields")
     output.mkdir()
     restored = output / "assembled"
     restored.mkdir()
@@ -39,8 +39,8 @@ def export(runtime, inputs, ar, ld, records=False, rules=False, defaults=False):
         return back
 
     *objects, archive = inputs
-    expected = "liblean-asm-records.a" if records or rules or defaults else "liblean-asm-standalone.a"
-    check(archive.name == expected and len(objects) == (8 if defaults else 7), "link order")
+    expected = "liblean-asm-depth.a" if depth else "liblean-asm-records.a" if records or rules or defaults else "liblean-asm-standalone.a"
+    check(archive.name == expected and len(objects) == (8 if defaults or depth else 7), "link order")
     direct = [part(src, "direct") for src in objects]
     original = output / "members"
     original.mkdir()
@@ -66,13 +66,14 @@ def export(runtime, inputs, ar, ld, records=False, rules=False, defaults=False):
     check(exe.read_bytes() == ref.read_bytes(), "executable")
     with (output/"Objects.tsv").open("xb") as log:
         log.write(("\n".join(table)+"\n").encode())
-    print("PASS static ELF", "defaults" if defaults else "recursors" if rules else "records" if records else "sharing checker", len(table) - 1, digest(exe))
+    print("PASS static ELF", "depth" if depth else "defaults" if defaults else "recursors" if rules else "records" if records else "sharing checker", len(table) - 1, digest(exe))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     variants = parser.add_mutually_exclusive_group()
     variants.add_argument("--records", action="store_true")
+    variants.add_argument("--depth", action="store_true")
     variants.add_argument("--defaults", action="store_true")
     variants.add_argument("--rules", action="store_true")
     parser.add_argument("--ar", default="ar")

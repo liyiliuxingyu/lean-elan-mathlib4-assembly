@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 164 阶段从仓库根目录运行 `make -C linux -j2 depth-fields depth-stress`，构建静态检查器并复验 34 个 ELF 对象。见[深度检查说明](../tools/DEPTH.md)。
+
 第 163 阶段使用 `make -C linux -j2 mix-fields` 构建 `lean-c-mix`，可在 x86-64 Linux 上同时编译和恢复 COFF、ELF。[操作说明](../tools/C-MIX.md)包含两种格式的复验步骤。
 
 第 162 阶段运行 `make -C linux -j2 make-fields`，构建 [双目标编译器](../tools/C-MAKE.md)。可执行文件是 `build/lean4/lean-c-make`，离线包运行 `sh Linux.sh`。

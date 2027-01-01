@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 163 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 164 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 164 阶段 · 检查深层表达式
+
+[汇编检查器](tools/DEPTH.md)为达到八位深度上限的表达式增加有界检查。旧版误拒的 3 条 Mathlib 定理在常规构建下通过了两种策略的复验。[36 条固定样例](tests/v5/saturated/results.json)中 28 条通过，8 条达到资源上限。每种策略还拒绝了 24 份改错输入。
+
+[离线自测说明](tests/v5/saturated/README.txt) · [查看表达式与汇编](tests/v5/saturated/Index.html) · [上阶段的 C 编译路线](tools/C-MIX.md)
 
 ## 第 163 阶段 · 整数拆箱与函数调用
 

@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 164 阶段用 [build_records.py](build_records.py) 的 `--depth --stress` 构建深度检查器和两种缓存对照程序。[自测脚本](../tests/v5/saturated/Win7-Test.cmd)应从完整解压目录运行。Windows 7 SP1 x64 仍待实机验证。
+
 第 163 阶段用 [build_mix.py](build_mix.py) 构建 `lean-c-mix.exe`，可选 COFF 或 ELF。[离线包说明](../tests/mix/kit/README.txt)列出选函数、快速和完整复验命令。Windows 7 x64 仍待实机验证。
 
 第 162 阶段使用 [build_make.py](build_make.py) 构建 `lean-c-make.exe`，可以为 Windows 和 Linux 生成目标文件。[离线包](../tools/C-MAKE.md)运行 Pick.cmd 选择函数，运行 Win7-Test.cmd 做兼容性自测。

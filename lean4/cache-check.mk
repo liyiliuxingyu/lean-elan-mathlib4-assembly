@@ -169,3 +169,29 @@ test-cache-check-real: $(runtime)/lean-cache-check $(runtime)/cache-names.o
 test-cache-dependencies:
 	@set -eu; $(shift_lean_environment); \
 	python3 tests/core-check/dependencies.py toolchain "$$libdir"
+
+# Depth checking uses its own runtime archive. Reuse the validated defaults reader.
+depth_lib := $(runtime)/liblean-asm-depth.a
+depth_members := $(runtime)/depth-core.o $(filter-out $(runtime)/core-check.o,$(standalone_objects))
+$(runtime)/depth-core.o: lean4/core-check.s lean4/core-depth.inc lean4/core-structure.inc lean4/structure-layout.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym STRUCTURE_CHECK=1 --defsym EXTEND_DEPTH=1 -o "$@" lean4/core-check.s
+$(depth_lib): $(depth_members) Makefile linux/build.mk lean4/cache-check.mk
+	$(AR) rcsD "$@.depth" $(filter %.o,$^)
+	mv "$@.depth" "$@"
+
+$(runtime)/lean-v5-depth: $(runtime)/cache-defaults.o $(v5_reader) $(runtime)/defaults-sha256.o $(depth_lib)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
+$(runtime)/lean-v5-depth-%: $(runtime)/cache-defaults-%.o $(v5_reader) $(runtime)/defaults-sha256.o $(depth_lib)
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $^
+
+$(runtime)/depth-edges.o: tests/v5/DepthCheck.s lean4/core-depth.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/depth-edges: $(runtime)/depth-edges.o
+	$(LD) -m elf_x86_64 -static --no-undefined $(LDFLAGS) -o "$@" $<
+
+.PHONY: depth-check depth-stress depth-fields
+depth-check: defaults-check $(runtime)/lean-v5-depth $(runtime)/depth-edges
+	$(runtime)/depth-edges
+depth-stress: depth-check $(runtime)/lean-v5-depth-small $(runtime)/lean-v5-depth-collide
+depth-fields: depth-check fieldview elf-link
+	python3 -B tools/share_fields.py --depth --ar "$(AR)" --ld "$(LD)" "$(runtime)" $(runtime)/cache-defaults.o $(v5_reader) $(runtime)/defaults-sha256.o $(depth_lib)

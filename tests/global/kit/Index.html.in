@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>全局对象 · LeanAsm 171</title>
+<style>
+:root{--bg:#f4f5f1;--paper:#fff;--ink:#152821;--soft:#536962;--line:#d9e1dc;--mint:#e4f6ec;--key:#006745;--dark:#112e25;--lime:#c2f1ae;--blue:#225c91;--mono:Consolas,"SFMono-Regular","Liberation Mono","Microsoft YaHei",monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select,a{font:inherit;color:inherit}button,a,select{cursor:pointer}button,select,input{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px}button:hover,a:hover{background:#eff7ef;border-color:#93b4a1}button:disabled{opacity:.48;cursor:default}a{color:var(--key);text-decoration:none}button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #f8b85b;outline-offset:2px}button:active{transform:translateY(1px)}h1,h2,h3,p{margin:0}small,.sub{color:var(--soft);font-size:13px}code,pre,.mono{font-family:var(--mono)}.wrap{width:calc(100% - 80px);max-width:1500px;margin:0 auto}.flex,.between,.brand,.tag,.tools,.sides,.info,.actions{display:flex;align-items:center;gap:10px}.between,.sides{justify-content:space-between}.flex,.info,.actions,.tools{flex-wrap:wrap}.mast{background:var(--dark);color:white}.mast .wrap{min-height:62px}.brand{font-size:19px;letter-spacing:.2px;font-weight:700}.brand svg{color:var(--lime);flex-shrink:0}.rev{font:12px var(--mono);color:#d9ece1;border:1px solid #56796b;padding:4px 9px;border-radius:20px}.tag{font-size:13px;color:#dbeee3;gap:8px}.tag:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lime)}
+.intro{padding:26px 0 22px;gap:18px;flex-wrap:wrap}h1{font-size:clamp(25px,2.5vw,34px);line-height:1.35;letter-spacing:-.6px}.intro p{color:var(--soft);margin-top:6px;font-size:14px}.stats{display:grid;grid-template-columns:repeat(3,auto)}.stat{padding:0 24px;border-left:1px solid #c9d7d0}.stat:last-child{padding-right:0}.stat b{display:block;font-size:24px;line-height:1.35;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:var(--soft)}.grid{display:grid;grid-template-columns:minmax(288px,25%) minmax(0,1fr);align-items:start;gap:20px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 3px #162f1a03;min-width:0}.search{padding:18px 16px 0}label,h3{display:block;font-size:15px;font-weight:650}input{width:100%;min-width:0;font-size:14px;min-height:43px;border-color:#bdcec5}input::placeholder{color:#63776e}.search input{margin-top:10px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}.filters select{width:100%;min-width:0;font-size:13px;padding:8px 5px}.picks{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}.picks button{font-size:12px;padding:4px 9px;border:1px solid var(--line);border-radius:20px}.picks .on{color:var(--key);border-color:var(--key);background:#eaf8f0}.count{padding:0 2px 9px;color:var(--soft);font-size:13px}.smallbtn{padding:3px 7px;color:var(--key);font-size:13px;border:0}#matches{border-top:1px solid var(--line)}.row{display:block;text-align:left;border:0;border-bottom:1px solid #e4ebe6;border-radius:0;width:100%;padding:10px 18px 12px;background:#fff}.row:hover{background:#f4f8f2}.row.sel{background:#e9f5eb;box-shadow:inset 4px 0 #148456}.row .mono{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;margin:3px 0}.row small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.row .between{font-size:12px;color:var(--soft)}.nav{padding:12px 15px}.nav button{padding:5px 12px;font-size:13px}
+.main{display:grid;gap:16px;min-width:0}.detail{padding:20px 22px 18px}.info{gap:8px;font-size:13px;color:var(--soft);overflow-wrap:anywhere}.badge{background:var(--mint);color:#075e42;padding:3px 9px;border-radius:6px;font-size:13px;font-weight:600}.badge.cold,.badge.warm{background:#fcf0d8;color:#845008}.badge.load{background:#eaf3fb;color:#285886}.sides{flex-wrap:wrap;gap:12px}h2{font:bold clamp(17px,1.55vw,23px)/1.42 var(--mono);overflow-wrap:anywhere;word-break:break-word;margin:12px 0 8px}.mode{display:inline-flex;gap:2px;background:#edf1ed;border-radius:9px;padding:3px}.mode button{font-size:13px;padding:6px 12px;border-color:transparent;background:transparent;font-weight:600;color:#455c51}.mode button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #233d3022;color:var(--key);border:1px solid var(--line)}.note{font-size:14px;line-height:1.75;color:#30483f}.flow{margin:16px 0 0;display:grid;grid-template-columns:auto 22px auto 22px auto;align-items:stretch;color:#234237;gap:6px}.flow b{background:#f3f6f2;border-radius:9px;padding:8px 11px;font-size:14px;font-weight:600}.flow b:last-child{background:var(--mint);color:var(--key)}.flow small{display:block;font-size:11px;line-height:1.5;font-weight:500}.flow i{align-self:center;text-align:center;color:#57856d;font-style:normal}
+.codes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px}.pane{min-width:0;border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--line)}.pane>div{padding:12px 15px;border-bottom:1px solid var(--line);gap:6px}.pane strong{font-size:14px}.pane a,.actions a{font-family:var(--mono);font-weight:600;font-size:13px;padding:4px 9px;background:#f1f6f2;border:1px solid #d2e0d6;border-radius:7px}.pane a:hover,.actions a:hover{background:#dff4e4}.pane a small,.actions small{font:11px var(--mono);padding-left:6px;color:inherit}pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:0;font:13px/1.65 var(--mono);padding:14px 16px;tab-size:2}.pane.dark{background:#122e27;color:#edf7ee;border-color:#122e27}.dark>div{border-color:#38584b}.dark a{background:#25483a;border-color:#426b57;color:#d4f3c9}.dark a:hover{background:#396146}.dim{color:#9ebfad}.op{color:#c7f39e}.codeFocus{background:#ddf6e5;border-radius:3px;color:#0c5a41}.em{color:#8de7da}.dark .inline{background:#3c624b}.detail h3{font-size:16px}.actions a{padding:6px 11px}.desc{margin-top:8px;font-size:13px;color:var(--soft);overflow-wrap:anywhere}.bytes{padding:10px 12px;margin:12px 0 14px;border-radius:9px;border:1px solid var(--line);background:#f6f8f5;font:14px/1.9 var(--mono);overflow-wrap:anywhere;word-break:normal}.bytes mark{color:#115f41;background:#d5ecdb;padding:3px 0;border-radius:3px;white-space:nowrap}.byte{display:inline-block}.target{display:grid;grid-template-columns:56px 125px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:baseline}.target code{word-break:break-all;color:#274b3a}.target b{font-family:var(--mono);font-weight:500}.target small{display:block;font:12px var(--mono);color:var(--soft);word-break:break-word}.target.head{color:var(--soft);font-size:12px}.records{display:flex;gap:6px 10px;flex-wrap:wrap;margin-top:11px}.records span{padding:3px 8px;border-radius:6px;font-size:12px;color:#536861;background:#f1f3ef}.records .hit{background:#e3f7e7;color:#105937}.records .hit:before{content:"✓ "}.records .miss:before{content:"– "}
+summary{cursor:pointer;color:var(--key);font-size:13px;margin-top:12px}details code{display:block;font-size:12px;overflow-wrap:anywhere;color:#365044}details p{font-size:13px;margin-top:7px}.foot{margin:20px 0 36px;font-size:13px;color:var(--soft);line-height:1.9}.error{color:#8a310f;padding:14px;border:1px solid #f1d6b4;background:#fff5e9;border-radius:10px;margin-bottom:16px}.loading .main{opacity:.55;pointer-events:none}[hidden]{display:none!important}
+@media(max-width:1220px){.wrap{width:calc(100% - 44px)}.grid{grid-template-columns:282px minmax(0,1fr);gap:14px}.detail{padding:17px}.stat{padding:0 16px}.codes{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}pre{font-size:12px;padding:12px}.pane>div{padding:11px}.pane a small{display:none}}
+@media(max-width:1020px){.codes{grid-template-columns:1fr}.grid{grid-template-columns:254px minmax(0,1fr)}.flow{gap:3px;grid-template-columns:1fr 12px 1fr 12px 1fr}.flow b{font-size:13px;padding:7px}.target{grid-template-columns:44px 102px minmax(0,1fr);gap:7px}.info{max-width:100%}.intro{padding:20px 0 16px}.stat:first-child{border:0;padding-left:0}.search{padding:14px 12px 0}}
+@media(max-width:785px){.wrap{width:calc(100% - 26px)}.mast .wrap{min-height:52px}.tag{font-size:12px}.brand{font-size:17px;gap:7px}.rev{padding:3px 5px;font-size:11px}.intro{gap:12px}.stats{width:100%;grid-template-columns:1fr 1fr 1fr}.stat{padding:0 0 0 15px}.stat b{font-size:20px}.stat span{font-size:12px}.grid{display:flex;flex-direction:column}.sidebar,.main{width:100%}.detail{padding:15px}.search{padding:13px}.search input{margin-top:7px}.picks{margin:9px 0 2px}.count{padding-bottom:0}.row{padding:7px 14px}.nav{padding:9px 13px}.row small{display:none}.main{gap:12px}.pane a small{display:inline}.filters{margin-bottom:10px}.nav button{padding:4px 10px}#matches{max-height:230px;overflow:auto}.sidebar.closed #matches,.sidebar.closed .nav{display:none}#toggle{display:inline-block}.sides{gap:8px}.detail .mode{max-width:100%}.mode button{padding:6px 9px}.foot{margin-bottom:18px}.flow b{font-size:12px}.flow small{font-size:11px}.target{grid-template-columns:38px 80px minmax(0,1fr);gap:5px}.target b,.target small{font-size:11px}.target code{font-size:12px}}
+@media(min-width:786px){#toggle{display:none}}
+@media(max-width:400px){.wrap{width:calc(100% - 20px)}.intro p{font-size:13px}.rev{display:none}.stat{padding-left:11px}.tag{gap:4px}.pane a small{display:none}.flow b{padding:6px 4px}.flow small{font-size:10px}.sides h3{font-size:15px}.target{grid-template-columns:36px minmax(0,1fr)}.target>*:nth-child(3){grid-column:2}.target.head>*:nth-child(3){display:none}h2{font-size:16px}.mode button{padding:5px 8px}.actions a{font-size:12px;padding:5px 9px}.actions small{display:none}}
+</style>
+</head>
+<body class="loading">
+<header class="mast"><div class="wrap between">
+<div class="brand"><svg width="31" height="28" viewBox="0 0 32 28" aria-hidden="true"><path fill="currentColor" d="M1 3h6v16h10v6H1zM12 3h6l13 22h-7z"/><path d="m23 3 8 0-4 7z" fill="white"/></svg>LeanAsm <span class="rev">STAGE 171</span></div>
+<span class="tag" id="health" role="status">正在载入本地记录</span>
+</div></header>
+<div class="wrap">
+<section class="intro between">
+<div><h1>全局对象与汇编</h1><p>从 Lean 生成的 C 代码，追到运行时真正读取的那个对象。</p></div>
+<div class="stats"><div class="stat"><b>15,011</b><span>函数入口</span></div><div class="stat"><b>2,093</b><span>来源模块</span></div><div class="stat"><b>30,022</b><span>每端实际调用</span></div></div>
+</section>
+<noscript>离线检索需要 JavaScript。也可以运行便携包中的 Pick.cmd 按编号查看。</noscript>
+<div id="failure" class="error" role="alert" hidden></div>
+<div class="grid">
+<aside class="panel sidebar closed" id="side">
+<div class="search">
+<div class="between"><label for="q">查找函数</label><button id="reset" class="smallbtn">清除筛选</button></div>
+<input type="search" id="q" autocomplete="off" spellcheck="false" placeholder="编号、函数名或模块名">
+<div class="filters">
+<select id="kind" aria-label="访问方式"><option value="">全部方式</option><option value="0">首次初始化</option><option value="1">已初始化</option><option value="V">静态地址</option><option value="L">读取指针</option></select>
+<select id="group" aria-label="来源"><option value="">全部来源</option><option>Mathlib</option><option>LeanSDK</option><option>Packages</option></select>
+</div>
+<div class="count between"><span id="count" aria-live="polite">正在载入</span><button type="button" class="smallbtn" id="toggle" aria-controls="matches" aria-expanded="false">展开结果</button></div>
+<div class="picks" id="examples"><button data-id="14384">首次初始化</button><button data-id="14383">已就绪</button><button data-id="9301">取地址</button><button data-id="10690">读指针</button></div>
+</div>
+<div id="matches"></div>
+<div class="between nav"><button id="prev" aria-label="上一页">上一页</button><small id="page"></small><button id="next" aria-label="下一页">下一页</button></div>
+</aside>
+<main class="main">
+<article class="panel detail">
+<div class="sides"><div class="info"><span class="badge" id="state">全局对象</span><span class="mono" id="number"></span><span id="argc"></span></div>
+<div class="mode" aria-label="目标平台"><button id="win" aria-pressed="true">Windows · COFF</button><button id="linux" aria-pressed="false">Linux · ELF</button></div>
+</div>
+<h2 id="fn">正在打开函数</h2><div class="info" id="mod"></div>
+<div class="flow"><b><small>01　取值方式</small><span id="start"></span></b><i>→</i><b><small>02　CPU 指令</small><span id="path"></span></b><i>→</i><b><small>03　两次调用</small>指向同一对象</b></div>
+<p class="note" style="margin-top:12px" id="note"></p>
+</article>
+<div class="codes">
+<section class="pane"><div class="between"><strong>编译输入</strong><a id="dlc" download>↓ .c<small></small></a></div><pre id="c"></pre></section>
+<section class="pane dark"><div class="between"><strong>从目标文件还原的汇编</strong><a id="dls" download>↓ .s<small></small></a></div><pre id="asm"></pre></section>
+</div>
+<section class="panel detail">
+<div class="sides"><h3>链接前后的机器码</h3><div class="actions"><a id="dlo" download>↓ 下载 .o<small></small></a></div></div>
+<div class="sides" style="margin-top:12px"><div class="mode"><button id="raw" aria-pressed="false">链接前</button><button id="final" aria-pressed="true">链接后</button></div><span class="sub mono" id="address"></span></div>
+<div id="bytes" class="bytes"></div>
+<p id="caption" class="desc"></p>
+<div class="target head"><span>偏移</span><span>用途与地址</span><span>重定位指向的符号</span></div>
+<div id="refs"></div>
+<p class="desc">绿色标记为 4 字节相对位移。链接后，以指令末尾地址加上这个有符号位移，就能找到右侧的符号。</p>
+<details><summary>查看镜像与指令校验值</summary><p>逐函数验收程序的 SHA-256</p><code id="imagehash"></code><p>链接后这段指令的 SHA-256</p><code id="codehash"></code></details>
+</section>
+<section class="panel detail">
+<h3>哪些程序保留了这个入口</h3><div class="records" id="usage"></div>
+<p class="desc" id="active"></p><p class="desc">✓ 表示最终程序内找到了这段代码。逐函数验收程序对每个入口实际调用两次，其他样例按链接结果统计。</p>
+<details><summary>在自己的电脑上复验</summary><p id="cmdhint"></p><p>Windows 7 x64 可在便携包中运行 Win7-Test.cmd。Linux x86-64 可运行 sh Linux.sh。浏览器展示的是打包前保存的结果，切换页面不会运行本机代码。</p></details>
+</section>
+</main>
+</div>
+<footer class="foot">Lean 4.39 · x86-64　|　全部数据随页面保存，可离线查阅。编号从 0 开始，只在本阶段有效。<br>独立目标文件需要对应模块和运行时才能链接。保留静态对象的声明，才能准确区分取地址和读取指针。Windows 7 仍需实机验证。</footer>
+</div>
+<script type="application/json" id="data">@CATALOG@</script>
+<script>
+"use strict";
+function el(id){return document.getElementById(id)}
+function text(id,value){el(id).textContent=value}
+function format(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function hex(n,k){return ("00000000"+n.toString(16).toUpperCase()).slice(-k)}
+function escape(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function number(n){return "#"+String(n)}
+function stringBytes(s){var a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+function must(ok){if(!ok)throw new Error('文件内容与校验记录不一致，请从完整的自测包重新打开')}
+async function expand(data){
+ let buf=stringBytes(atob(data[2]));
+ let b;
+ if(window.DecompressionStream&&!window.forcePortable){
+   let raw=new Blob([buf]).stream().pipeThrough(new DecompressionStream("deflate"));
+   b=new Uint8Array(await new Response(raw).arrayBuffer())
+ }else b=inflate(buf,data[0]);
+ must(b.length===data[0]);
+ if(globalThis.crypto&&crypto.subtle){
+   let h=new Uint8Array(await crypto.subtle.digest("SHA-256",b));
+   must(Array.from(h,x=>hex(x,2)).join("").toLowerCase()===data[1])
+ }
+ return b
+}
+async function initIndex(){
+ let a=JSON.parse(decoder.decode(await expand(database[0])));
+ mods=a[0];rows=a[1];proofs=a.slice(2);must(rows.length===15011&&mods.length===2093&&proofs.length===2);
+ known=rows.map(r=>(r[1]+' '+mods[r[0]][1]+' '+r[4]).toLowerCase());
+}
+async function loadBlock(k){
+ let b=await expand(database[1][k]);
+ let view=new DataView(b.buffer,b.byteOffset,b.length);
+ let at=0,n=Math.min(512,rows.length-k*512),arrays=[];
+ for(let i=0;i<5;i++){
+  let piece=[];
+  for(let j=0;j<n;j++){
+   let size=view.getUint32(at,true);at+=4;
+   must(size>0&&size<=65536&&at+size<=b.length);
+   piece.push(b.subarray(at,at+size));at+=size
+  }
+  arrays.push(piece)
+ }
+ must(at===b.length);return arrays
+}
+function block(k){
+ if(!cached.has(k)){
+   cached.set(k,loadBlock(k));
+   if(cached.size>3)cached.delete(cached.keys().next().value)
+ }
+ return cached.get(k)
+}
+function anchor(k,name,data){
+ var a=el(k),blob=new Blob([data],{type:"application/octet-stream"});
+ if(urls[k])URL.revokeObjectURL(urls[k]);
+ urls[k]=URL.createObjectURL(blob);
+ a.href=urls[k];a.download=name;a.title='下载 '+name;
+ a.querySelector('small').textContent=format(blob.size)+' 字节';
+ if(navigator.msSaveOrOpenBlob)a.onclick=function(e){e.preventDefault();navigator.msSaveOrOpenBlob(blob,name)}
+}
+// Portable zlib reader for older browsers without DecompressionStream.
+// All blocks are generated by catalog_global.py. Cap the output at its recorded size.
+function inflate(b,size){
+ must(size>0 && size<32000000 && b[0]===120 && (b[0]*256+b[1])%31===0 && !(b[1]&32));
+ let out=new Uint8Array(size), at=0, bit=16, stop=(b.length-4)*8;
+ function take(n){
+  must(bit+n<=stop);
+  let p=bit>>3, x=((b[p]|(b[p+1]<<8)|(b[p+2]<<16))>>>(bit&7))&((1<<n)-1);
+  bit+=n;return x
+ }
+ function tree(lengths){
+  let count=new Int32Array(16), next=new Int32Array(16), max=0;
+  for(let i=0;i<lengths.length;i++){let l=lengths[i];must(l>=0&&l<=15);if(l){count[l]++;max=Math.max(max,l)}}
+  let map=new Int32Array(2<<max);
+  for(let l=1;l<=max;l++){next[l]=(next[l-1]+count[l-1])*2;must(next[l]+count[l]<=(1<<l))}
+  lengths.forEach((l,i)=>{if(l)map[(1<<l)+next[l]++]=i+1});
+  return function(){
+   let k=1;
+   for(let l=1;l<=max;l++){
+    k=k*2+take(1);
+    if(map[k])return map[k]-1
+   }
+   throw new Error("无效的压缩记录")
+  }
+ }
+ let lengths=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+ let distances=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+ let done=0;
+ while(!done){
+  done=take(1);let t=take(2);must(t!==3);
+  if(t===0){
+   bit=(bit+7)&~7;
+   let n=take(16);must((take(16)^n)===65535&&at+n<=size&&bit+8*n<=stop);
+   out.set(b.subarray(bit/8,bit/8+n),at);bit+=8*n;at+=n;continue
+  }
+  let lit,dist;
+  if(t===1){
+   lit=tree(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));dist=tree(new Array(32).fill(5))
+  }else{
+   let n=257+take(5),m=1+take(5),c=4+take(4);
+   let order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+   let codes=new Array(19).fill(0);
+   for(let i=0;i<c;i++)codes[order[i]]=take(3);
+   let read=tree(codes), list=[];
+   while(list.length<n+m){
+    let k=read();
+    if(k<16){list.push(k);continue}
+    must(k!==16||list.length>0);
+    let val=k===16?list[list.length-1]:0;
+    let len=k===16?take(2)+3:k===17?take(3)+3:take(7)+11;
+    while(len--)list.push(val)
+   }
+   must(list.length===n+m&&list[256]);
+   lit=tree(list.slice(0,n));dist=tree(list.slice(n))
+  }
+  for(;;){
+   let k=lit();if(k===256)break;
+   if(k<256){must(at<size);out[at++]=k;continue}
+   let i=k-257;must(i>=0&&i<=28);
+   let n=lengths[i]+take(i<8||i===28?0:(i>>2)-1),j=dist();must(j<30);
+   let back=distances[j]+take(j<4?0:(j>>1)-1);
+   must(back<=at&&at+n<=size);
+   while(n--){out[at]=out[at-back];at++}
+  }
+ }
+ must(at===size&&((bit+7)&~7)===stop);
+ let x=1,y=0;
+ for(let i=0;i<size;i++){x=(x+out[i])%65521;y=(y+x)%65521}
+ must((y*65536+x)===new DataView(b.buffer,b.byteOffset,b.length).getUint32(b.length-4));
+ return out
+}
+var database=JSON.parse(el("data").textContent), rows=[], mods=[], proofs=[], known=[], cached=new Map();
+var decoder=new TextDecoder("utf-8",{fatal:true}), urls={}, current=14384, platform=0, linked=true, busy=0, chosen=null;
+var found=[],first=0,limit=7;
+var terms={"0":"首次初始化","1":"已初始化","L":"读取指针","V":"静态地址"};
+var explain={
+ "0":["状态为 0","比较并跳转","测试程序第一次访问时，状态为 0。它把存储地址、状态地址和回调传给 lean_obj_once_cold。调用后状态为 1，第二次直接读取结果。"],
+ "1":["状态为 1","比较后读取","测试程序第一次访问时，状态已经是 1。两次调用都可以直接从对象槽读取指针。其他程序访问它时，初始状态可能不同。"],
+ L:["读出指针","mov","从导出的变量中读取指针。即使 C 表达式带有类型转换，这里仍要读取变量保存的内容。"],
+ V:["取存储地址","lea","输入包含原模块中的静态指针声明。它证明指针指向具体对象，CPU 直接计算该对象的地址。"]
+};
+function item(tag,txt,cls){
+ let n=document.createElement(tag);
+ if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n
+}
+function clear(k){el(k).textContent=""}
+function showError(e){el("failure").hidden=false;text("failure","无法读取记录。"+e.message);text("health","需要检查本地文件")}
+function clearSearch(){
+ ["q","group","kind"].forEach(x=>el(x).value="")
+}
+function fold(v){
+ el("side").classList.toggle("closed",v);
+ text("toggle",v?"展开结果":"收起结果");el("toggle").setAttribute("aria-expanded",String(!v))
+}
+function page(n){
+ first=found.length?Math.max(0,Math.min(n,Math.floor((found.length-1)/limit)*limit)):0;
+ clear("matches");
+ text("count",found.length?"匹配 "+format(found.length)+" 个函数":"没有匹配的函数");
+ text("page",found.length?(1+Math.floor(first/limit))+" / "+format(Math.ceil(found.length/limit)):"0 / 0");
+ el("prev").disabled=!first;el("next").disabled=first+limit>=found.length;
+ let list=el("matches");
+ for(const id of found.slice(first,first+limit)){
+  let r=rows[id],entry=item("button",null,"row"+(id===current?" sel":""));
+  let head=item("div",null,"between");
+  head.append(item("span",number(id),"mono"),item("span",terms[proofs[0][2][id]]));
+  entry.append(head,item("span",r[1],"mono"),item("small",mods[r[0]][1]));
+  entry.title=r[1];entry.dataset.row=id;entry.setAttribute("aria-pressed",String(id===current));
+  entry.onclick=()=>{fold(true);show(id,platform)};
+  list.appendChild(entry)
+ }
+ list.scrollTop=0;
+ if(!found.length)list.appendChild(item("p","试试 nhds、Flow 或 118。","search sub"))
+}
+function search(focus){
+ let q=el("q").value.trim().toLowerCase(),g=el("group").value,k=el("kind").value;
+ let num=/^#?\d+$/.test(q)?Number(q.replace("#","")):null;
+ let words=q.split(/\s+/);
+ found=[];
+ for(let i=0;i<rows.length;i++){
+  if((g&&mods[rows[i][0]][0]!==g)||(k&&proofs[0][2][i]!==k))continue;
+  if(num!==null?num===i:words.every(s=>known[i].indexOf(s)!==-1))found.push(i)
+ }
+ if(focus)fold(false);
+ page(focus?0:Math.max(0,Math.floor(found.indexOf(current)/limit))*limit);
+ if(focus&&found.length===1)show(found[0],platform)
+}
+function pick(n,t){
+ clearSearch();current=n;search(false);fold(true);return show(n,t)
+}
+function readTargets(r){
+ let x=r[4],p="__leanasm_cell_";
+ if(r[3]==="load")return [x];
+ if(r[3]==="value")return [p+x+"_value"];
+ return [p+x,p+x+"_once",p+"_init_"+x,"lean_obj_once_cold"]
+}
+async function extract(id,t){
+ let list=await block(Math.floor(id/512)),i=id%512;
+ let c=list[0][i],obj=list[t*2+1][i],asm=list[t*2+2][i],r=rows[id];
+ let size=r[3]==="once"?35:8,base=t?720:60;
+ let raw=obj.slice(base,base+size),patched=raw.slice(),view=new DataView(patched.buffer);
+ let [addr,targets,hash]=proofs[t][1][id],sites=size===35?[3,10,26,31]:[3];
+ must(raw.length===size&&targets.length===sites.length);
+ for(let j=0;j<sites.length;j++){
+  let at=sites[j];must(view.getInt32(at,true)===0);
+  view.setInt32(at,targets[j]-addr-at-4,true);
+  must(addr+at+4+view.getInt32(at,true)===targets[j])
+ }
+ if(window.crypto&&crypto.subtle){
+  let h=new Uint8Array(await crypto.subtle.digest("SHA-256",patched));
+  must(Array.from(h,x=>hex(x,2)).join("").toLowerCase()===hash)
+ }
+ return {c,obj,asm,r,addr,targets,hash,raw,patched,sites,id,t}
+}
+function drawBytes(){
+ if(!chosen)return;
+ let v=chosen, raw=linked?v.patched:v.raw;
+ el("final").setAttribute("aria-pressed",String(linked));el("raw").setAttribute("aria-pressed",String(!linked));
+ text("address",linked?(v.t?"ELF VA ":"PE RVA ")+"0x"+hex(v.addr,8):".text · "+raw.length+" B");
+ text("caption",linked?"根据最终程序的重定位目标还原，已与镜像内的指令核对。":"目标文件中的位移暂为零。链接器根据下表中的符号填写这些字节。");
+ let dest=el("bytes");clear("bytes");
+ for(let i=0;i<raw.length;){
+  let wide=v.sites.indexOf(i)!==-1,n=wide?4:1;
+  let part=item(wide?"mark":"span",Array.from(raw.slice(i,i+n),x=>hex(x,2)).join(" "),"byte");
+  part.title="偏移 +"+i;
+  dest.append(part,document.createTextNode(" "));i+=n
+ }
+}
+function code(c,asm){
+ clear("c");clear("asm");
+ c.split(/(static const [^\n]+|lean_obj_once| = [^;\n]+;)/g).forEach((s,i)=>el("c").appendChild(item("span",s,i%2?"codeFocus":"")));
+ asm.split(/(^(?:#|\.).*$|\b(?:lea|cmp|mov|jne|jmp|ret)\b|(?:r(?:ax|cx|dx|8|di|si|ip))\b)/gm).forEach((s,i)=>{
+   el("asm").appendChild(item("span",s,i%2?(/^[.#]/.test(s)?"dim":/^r(?!et)/.test(s)?"em":"op"):""))
+ })
+}
+function draw(v){
+ let {id,t,r}=v,k=proofs[t][2][id],desc=explain[k],mode=t?"elf":"coff";
+ text("fn",r[1]);text("number",number(id));text("mod",mods[r[0]].join("　/　"));
+ text("argc",r[2]+" 个指针参数");text("state",terms[k]);el("state").className="badge "+({"0":"cold","1":"warm",L:"load",V:"value"})[k];
+ text("start",desc[0]);text("path",desc[1]);text("note",desc[2]);
+ code(decoder.decode(v.c),decoder.decode(v.asm));
+ let stem="Global-"+id+"-"+mode;
+ anchor("dlc","Global-"+id+".c",v.c);anchor("dlo",stem+".o",v.obj);anchor("dls",stem+".s",v.asm);
+ text("codehash",v.hash);text("imagehash",proofs[t][0]);
+ clear("refs");
+ let captions=(k==="L"?["指针变量"]:k==="V"?["对象本体"]:["存储位置","状态字段","初始化回调","冷路径"]);
+ readTargets(r).forEach((s,i)=>{
+  let d=item("div",null,"target"), a=item("div",captions[i]);a.appendChild(item("small","0x"+hex(v.targets[i],8)));
+  d.append(item("b","+"+v.sites[i]),a,item("code",s));el("refs").appendChild(d)
+ });
+ clear("usage");el("usage").appendChild(item("span","逐函数验收","hit"));
+ let sets=proofs[t][3];
+ ["Mathlib","二项式","平移平方","闭包调用"].forEach((s,i)=>{
+  el("usage").appendChild(item("span",s,sets[i].includes(id)?"hit":"miss"))
+ });
+ text("active",(t?"Linux":"Windows")+" 的 Mathlib 样例链接了 "+format(sets[0].length)+" 个新入口。这里的链接地址来自逐函数验收程序。");
+ text("cmdhint","在解压目录中运行 Pick.cmd "+id+"，会生成两端的 .o 和 .s 文件。此函数来自第 "+Math.floor(id/512)+" 批，批内编号为 "+(id%512)+"，两项都从 0 开始。");
+ el("win").setAttribute("aria-pressed",String(!t));el("linux").setAttribute("aria-pressed",String(!!t));
+ document.querySelectorAll("[data-id]").forEach(b=>b.classList.toggle("on",Number(b.dataset.id)===id));
+ drawBytes();page(first);text("health","离线记录已核对");el("failure").hidden=true;
+ try{history.replaceState(null,"","#"+id+"-"+mode)}catch(e){}
+}
+async function show(id,t){
+ let ticket=++busy;current=id;platform=t;
+ document.body.classList.add("loading");text("health","正在读取第 "+Math.floor(id/512)+" 批");
+ try{
+  let v=await extract(id,t);if(ticket!==busy)return;
+  chosen=v;draw(v);document.body.classList.remove("loading")
+ }catch(e){if(ticket===busy)showError(e)}
+}
+async function begin(){
+ await initIndex();
+ el("q").oninput=()=>search(true);
+ el("q").onkeydown=e=>{if(e.key==="Enter"&&found.length){fold(true);show(found[0],platform)}};
+ el("kind").onchange=el("group").onchange=()=>search(true);
+ el("reset").onclick=()=>{clearSearch();search(false);fold(false)};
+ el("toggle").onclick=()=>fold(!el("side").classList.contains("closed"));
+ el("prev").onclick=()=>page(first-limit);el("next").onclick=()=>page(first+limit);
+ el("win").onclick=()=>show(current,0);el("linux").onclick=()=>show(current,1);
+ el("raw").onclick=()=>{linked=false;drawBytes()};el("final").onclick=()=>{linked=true;drawBytes()};
+ document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>pick(Number(b.dataset.id),platform));
+ let m=/^#(\d+)(?:-(elf|coff))?$/.exec(location.hash);
+ if(m&&Number(m[1])<rows.length){current=Number(m[1]);platform=Number(m[2]==="elf")}
+ await pick(current,platform)
+}
+window.ready=begin().catch(showError);
+</script>
+</body>
+</html>

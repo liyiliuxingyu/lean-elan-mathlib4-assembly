@@ -501,3 +501,17 @@ $(runtime)/proof-scan.o: lean4/lean-proof-scan.s lean4/proof-scan.inc | $(runtim
 	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
 $(runtime)/lean-proof-scan: $(runtime)/proof-scan.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+
+.PHONY: c-global global-fields
+c-global: $(runtime)/lean-c-global
+$(runtime)/global.o: lean4/lean-c-global.s lean4/global-parse.inc lean4/global-code.inc lean4/global-object.inc lean4/c-driver.inc lean4/c-syntax.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-c-global: $(runtime)/global.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+global-fields: c-global fieldview elf-link
+	mkdir "$(runtime)/global-check"
+	$(runtime)/lean-fieldview dump "$(runtime)/global.o" "$(runtime)/global-check/Global.s"
+	$(runtime)/lean-fieldview build "$(runtime)/global-check/Global.s" "$(runtime)/global-check/Again.o"
+	cmp "$(runtime)/global.o" "$(runtime)/global-check/Again.o"
+	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-global" | cut -c1-64)" _start "$(runtime)/global-check/Linked" "$(runtime)/global-check/Again.o"
+	cmp "$(runtime)/lean-c-global" "$(runtime)/global-check/Linked"

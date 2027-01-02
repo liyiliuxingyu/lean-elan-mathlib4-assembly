@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 170 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 171 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 171 阶段　直接编译全局对象访问
+
+[lean-c-global](tools/C-GLOBAL.md) 在 Windows x64 和 Linux x86-64 都能读入固定版本的 Lean C 输出，写出 COFF 与 ELF、恢复可读汇编并重新组装。新增 15,011 个函数，含 12,022 个 Mathlib 函数。按名字与前面各阶段去重后，共直接处理 343,602 / 517,741 个 C 定义。另有 174,139 个尚未覆盖。此计数独立于目标文件字段往返和证明检查。
+
+两份完整库各新增 15,011 个目标并引用原模块的存储。逐函数验收程序在每个平台实际调用 30,022 次，两个平台的首次访问记录相同。参见[结果和文件摘要](tests/global/results.json)。可从编号 14383、14384 查看同一模块里的两种初始状态。
 
 ## 第 170 阶段　五版汇编检查器的全库结果
 

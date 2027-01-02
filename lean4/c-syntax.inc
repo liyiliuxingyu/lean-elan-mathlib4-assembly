@@ -163,6 +163,9 @@
     ret
 
 .Lparse_c:
+.ifdef GLOBAL_CELL
+    call .Loptional_static
+.endif
     kw export
 .ifdef MIXED_CALL
     call .Ltype

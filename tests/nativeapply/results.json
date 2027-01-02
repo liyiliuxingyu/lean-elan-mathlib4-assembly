@@ -1,0 +1,377 @@
+{
+  "arch": "x86-64",
+  "binaries": {
+    "linux": {
+      "bytes": 4298864,
+      "name": "Object",
+      "sha256": "ebdb251213bf7db3dc5ff2d961eabf73f2524691a2512fc0985886c5f244d1a2"
+    },
+    "windows": {
+      "bytes": 3388416,
+      "name": "Object.exe",
+      "sha256": "17378b158eb9ac8cbabf895e523d186cbcefd7c51eb302c47fbff2d30e93800d"
+    }
+  },
+  "checks": {
+    "differential": {
+      "arity": [
+        1,
+        40
+      ],
+      "mismatches_per_host": 0,
+      "native_host_links_no_lean_library": true,
+      "normalized_sha256": "b360a90b5587d7b683918b7f0782de494612ba0483e974b879bfa42f1aa8cce5",
+      "over_and_erased": 64,
+      "reference": "Lean 4.39.0-nightly-2026-12-19",
+      "split_cases": 3280
+    },
+    "interactive": {
+      "assertions_per_viewport": 835,
+      "displayed_instructions": 671459,
+      "machine_bytes": 3512103,
+      "text_relocations": 34394,
+      "verified_c_object_s_triples": 19326,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1270
+      ]
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "stress": {
+      "allocations": 112298,
+      "arity": 65535,
+      "concurrent_allocations": 16386,
+      "concurrent_applications": 16384,
+      "depth": 100000,
+      "live_after": 0,
+      "mappings_after": 0,
+      "overapplication": 100000,
+      "slots": 8192,
+      "workers": 4
+    },
+    "windows": "10.0.26200.9168 x64",
+    "windows7_all": {
+      "dlls": 2,
+      "imports": 25,
+      "programs": 7
+    },
+    "windows7_core": {
+      "dlls": 1,
+      "imports": 9,
+      "programs": 4
+    },
+    "windows7_x64_execution": false
+  },
+  "definition_coverage": {
+    "additional": 0,
+    "lowered": 328591,
+    "remaining": 189150,
+    "total": 517741
+  },
+  "fixture": {
+    "bytes": 1319432,
+    "callbacks_per_image": 24766,
+    "constructed_inputs": true,
+    "functions": 9663,
+    "input_objects_per_image": 109824,
+    "modules": 2590,
+    "name": "Fixture.bin",
+    "ownership": [
+      "exclusive",
+      "shared"
+    ],
+    "sha256": "6d523288f2f8f918ed5ad566ef4c73368c08f5cfdc894e5a94206a7216f42958",
+    "trials_per_image": 19326
+  },
+  "images": {
+    "Linux": {
+      "details": {
+        "Listing": {
+          "counts": {
+            "bytes": 1825718,
+            "calls": 17197,
+            "functions": 9663
+          },
+          "executable": "f2fd7e523b6b035bcf8db6e6b4741ac750fd01d9c5ddfe634f029214e268e7b8",
+          "native": {
+            "Run.o": {
+              "sha256": "784ac42e006cc4866058d7ecb9d92e306da6286885f71308769e96980881f202",
+              "size": 3764,
+              "symbols": 25
+            },
+            "Runtime.o": {
+              "sha256": "338eb04b90507b2a42876a8be44604ce1d1a7d7be004e84cdf0570fb2b92074c",
+              "size": 4197,
+              "symbols": 33
+            },
+            "fixture": "6d523288f2f8f918ed5ad566ef4c73368c08f5cfdc894e5a94206a7216f42958"
+          },
+          "rows_sha256": "889122976da0f84bb95868cffa813f8d9c13b1855ab02af06de60249fc83a72e",
+          "table": "0x5d5110",
+          "targets": {
+            "lean_apply_1": "0x5d32a0",
+            "lean_apply_10": "0x5d3580",
+            "lean_apply_11": "0x5d3610",
+            "lean_apply_12": "0x5d36b0",
+            "lean_apply_13": "0x5d3760",
+            "lean_apply_14": "0x5d3820",
+            "lean_apply_15": "0x5d38f0",
+            "lean_apply_16": "0x5d39d0",
+            "lean_apply_2": "0x5d32d0",
+            "lean_apply_3": "0x5d3300",
+            "lean_apply_4": "0x5d3340",
+            "lean_apply_5": "0x5d3380",
+            "lean_apply_6": "0x5d33d0",
+            "lean_apply_7": "0x5d3430",
+            "lean_apply_8": "0x5d3490",
+            "lean_apply_9": "0x5d3500",
+            "lean_dec_ref_cold": "0x5d30a0"
+          }
+        },
+        "Object": {
+          "counts": {
+            "bytes": 1825718,
+            "calls": 17197,
+            "functions": 9663
+          },
+          "executable": "ebdb251213bf7db3dc5ff2d961eabf73f2524691a2512fc0985886c5f244d1a2",
+          "native": {
+            "Run.o": {
+              "sha256": "784ac42e006cc4866058d7ecb9d92e306da6286885f71308769e96980881f202",
+              "size": 3764,
+              "symbols": 25
+            },
+            "Runtime.o": {
+              "sha256": "338eb04b90507b2a42876a8be44604ce1d1a7d7be004e84cdf0570fb2b92074c",
+              "size": 4197,
+              "symbols": 33
+            },
+            "fixture": "6d523288f2f8f918ed5ad566ef4c73368c08f5cfdc894e5a94206a7216f42958"
+          },
+          "rows_sha256": "889122976da0f84bb95868cffa813f8d9c13b1855ab02af06de60249fc83a72e",
+          "table": "0x5d5110",
+          "targets": {
+            "lean_apply_1": "0x5d32a0",
+            "lean_apply_10": "0x5d3580",
+            "lean_apply_11": "0x5d3610",
+            "lean_apply_12": "0x5d36b0",
+            "lean_apply_13": "0x5d3760",
+            "lean_apply_14": "0x5d3820",
+            "lean_apply_15": "0x5d38f0",
+            "lean_apply_16": "0x5d39d0",
+            "lean_apply_2": "0x5d32d0",
+            "lean_apply_3": "0x5d3300",
+            "lean_apply_4": "0x5d3340",
+            "lean_apply_5": "0x5d3380",
+            "lean_apply_6": "0x5d33d0",
+            "lean_apply_7": "0x5d3430",
+            "lean_apply_8": "0x5d3490",
+            "lean_apply_9": "0x5d3500",
+            "lean_dec_ref_cold": "0x5d30a0"
+          }
+        }
+      },
+      "fields": true,
+      "hashes": {
+        "Listing": "f2fd7e523b6b035bcf8db6e6b4741ac750fd01d9c5ddfe634f029214e268e7b8",
+        "Object": "ebdb251213bf7db3dc5ff2d961eabf73f2524691a2512fc0985886c5f244d1a2",
+        "Run.o": "95a21303b7794b43771e0bab69ad70577d7235e1040bdb064ae8fcd7ad398b77",
+        "Runtime.o": "4149ce2687a60c1e1bd44d90bf4c3a871320bda8c848bcb7080dd15baf3ddb05",
+        "Shared": "6f4e9c08316e6c4000d5bd5d78ebe3a3b6993de24e850371a1fb0a220294bd9c",
+        "Shared.o": "52ef65792c2c65ed650beef1ff1420194c68a61c564e4484b11e6c026c660ba7",
+        "Stress": "18e1e1678832b7fdc3e9c96d3359044719450ce10e93a1db643b653979250c82",
+        "Stress.o": "59c593499fad7d1baa22944b948bf390e469174da89189fa9978a9a58a74fc7e"
+      },
+      "invalid_api": [
+        81,
+        81,
+        83,
+        83,
+        83,
+        84,
+        84,
+        84,
+        86,
+        87,
+        88,
+        88,
+        88,
+        88,
+        85
+      ],
+      "invalid_cli_per_path": 8,
+      "native": "ELF",
+      "rows": [
+        0,
+        511,
+        512,
+        1516,
+        3290,
+        6929,
+        7480,
+        9662
+      ]
+    },
+    "Windows": {
+      "details": {
+        "Listing": {
+          "counts": {
+            "bytes": 1686385,
+            "calls": 17197,
+            "functions": 9663,
+            "unwind": 9663
+          },
+          "executable": "b4531d36b3e208f75bf849cb5e43ee7e5c9433cc98a8bffb570d63e9b7663fba",
+          "native": {
+            "Run.o": {
+              "sha256": "939d8cc81f0b76ab5c714b0cbb2cf96916fd9845471923884eb3ed85b0e9dea7",
+              "size": 4800,
+              "symbols": 25
+            },
+            "Runtime.o": {
+              "sha256": "3b4c74c2e8fb35e008aaf5d6db9d2a35c8899b9bc2c8faff6fd0e485ea3e5655",
+              "size": 4256,
+              "symbols": 33
+            },
+            "fixture": "6d523288f2f8f918ed5ad566ef4c73368c08f5cfdc894e5a94206a7216f42958",
+            "imports": [
+              "ExitProcess",
+              "GetCommandLineW",
+              "GetStdHandle",
+              "VirtualAlloc",
+              "VirtualFree",
+              "WriteFile"
+            ],
+            "unwind": 9721
+          },
+          "rows_sha256": "d818282a7632b1fe6f7e50a7a38d99f89a33bcd89e1f3c741fdaaa07b32ecee6",
+          "table": "0x1b3110",
+          "targets": {
+            "lean_apply_1": "0x1b1880",
+            "lean_apply_10": "0x1b1ba0",
+            "lean_apply_11": "0x1b1c40",
+            "lean_apply_12": "0x1b1ce0",
+            "lean_apply_13": "0x1b1d90",
+            "lean_apply_14": "0x1b1e50",
+            "lean_apply_15": "0x1b1f20",
+            "lean_apply_16": "0x1b2000",
+            "lean_apply_2": "0x1b18b0",
+            "lean_apply_3": "0x1b18e0",
+            "lean_apply_4": "0x1b1920",
+            "lean_apply_5": "0x1b1970",
+            "lean_apply_6": "0x1b19c0",
+            "lean_apply_7": "0x1b1a20",
+            "lean_apply_8": "0x1b1a90",
+            "lean_apply_9": "0x1b1b10",
+            "lean_dec_ref_cold": "0x1b1690"
+          }
+        },
+        "Object": {
+          "counts": {
+            "bytes": 1686385,
+            "calls": 17197,
+            "functions": 9663,
+            "unwind": 9663
+          },
+          "executable": "17378b158eb9ac8cbabf895e523d186cbcefd7c51eb302c47fbff2d30e93800d",
+          "native": {
+            "Run.o": {
+              "sha256": "939d8cc81f0b76ab5c714b0cbb2cf96916fd9845471923884eb3ed85b0e9dea7",
+              "size": 4800,
+              "symbols": 25
+            },
+            "Runtime.o": {
+              "sha256": "3b4c74c2e8fb35e008aaf5d6db9d2a35c8899b9bc2c8faff6fd0e485ea3e5655",
+              "size": 4256,
+              "symbols": 33
+            },
+            "fixture": "6d523288f2f8f918ed5ad566ef4c73368c08f5cfdc894e5a94206a7216f42958",
+            "imports": [
+              "ExitProcess",
+              "GetCommandLineW",
+              "GetStdHandle",
+              "VirtualAlloc",
+              "VirtualFree",
+              "WriteFile"
+            ],
+            "unwind": 9721
+          },
+          "rows_sha256": "d818282a7632b1fe6f7e50a7a38d99f89a33bcd89e1f3c741fdaaa07b32ecee6",
+          "table": "0x1b3110",
+          "targets": {
+            "lean_apply_1": "0x1b1880",
+            "lean_apply_10": "0x1b1ba0",
+            "lean_apply_11": "0x1b1c40",
+            "lean_apply_12": "0x1b1ce0",
+            "lean_apply_13": "0x1b1d90",
+            "lean_apply_14": "0x1b1e50",
+            "lean_apply_15": "0x1b1f20",
+            "lean_apply_16": "0x1b2000",
+            "lean_apply_2": "0x1b18b0",
+            "lean_apply_3": "0x1b18e0",
+            "lean_apply_4": "0x1b1920",
+            "lean_apply_5": "0x1b1970",
+            "lean_apply_6": "0x1b19c0",
+            "lean_apply_7": "0x1b1a20",
+            "lean_apply_8": "0x1b1a90",
+            "lean_apply_9": "0x1b1b10",
+            "lean_dec_ref_cold": "0x1b1690"
+          }
+        }
+      },
+      "fields": true,
+      "hashes": {
+        "Listing.exe": "b4531d36b3e208f75bf849cb5e43ee7e5c9433cc98a8bffb570d63e9b7663fba",
+        "Object.exe": "17378b158eb9ac8cbabf895e523d186cbcefd7c51eb302c47fbff2d30e93800d",
+        "Run.o": "7edcf50d3afa7ea522e953faab68c19a7f0354ce4eb60cfc42089793478a1905",
+        "Runtime.o": "918045f16e152c4e85632e30d68daa43d6d884b6f8d3256cfd9fb0c47e1bc6b4",
+        "Shared.exe": "f5fd91eac30eaed93fb566eee325e63f6cb943690c7223467af396bd49388290",
+        "Shared.o": "fff6e2a29dae51808c8ee876513ee292b00521f62043801ba884c1991d56f847",
+        "Stress.exe": "107437936f347484e12e5f4c41281685d270787a9a6241c63226b46b62ad902b",
+        "Stress.o": "ee4c285416978a55493f6ba7c352454da6735c3072ea262e58afe3f2a5b1aeca"
+      },
+      "invalid_api": [
+        81,
+        81,
+        83,
+        83,
+        83,
+        84,
+        84,
+        84,
+        86,
+        87,
+        88,
+        88,
+        88,
+        88,
+        85
+      ],
+      "invalid_cli_per_path": 8,
+      "native": "PE",
+      "rows": [
+        0,
+        511,
+        512,
+        1516,
+        3290,
+        6929,
+        7480,
+        9662
+      ]
+    }
+  },
+  "kit": {
+    "bytes": 8380859,
+    "entries": 122,
+    "html_sha256": "2828911a2c3071a56472b00dcf84753b2471c099d2da50086079068b5ab4a1d2",
+    "name": "LeanAsm-Boxed.zip",
+    "sha256": "5a6752fb01d51d050b4380358ff3f9401b4ddd361de38001cc03b9c01812e735",
+    "unpacked_bytes": 30596417
+  },
+  "program": "boxed-apply",
+  "stage": 168
+}

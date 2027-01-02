@@ -36,7 +36,7 @@ def evidence(folder):
     return [report["executable"],{k:int(v,16) for k,v in report["targets"].items()},table]
 
 
-def bundle(inputs,objects,windows,linux,verify=True):
+def bundle(inputs,objects,windows,linux,verify=True, extra=None):
     require(digest((objects/"Results.json").read_bytes())==RESULTS,"verified objects")
     hashes=json.loads((objects/"Results.json").read_bytes())["hashes"]
     lines=iter(rows(inputs/"Apply.tsv",INDEX))
@@ -74,6 +74,8 @@ def bundle(inputs,objects,windows,linux,verify=True):
             arities=[len(a)-2 for a in seq if a[0]=="apply"]
             catalog.append([idx,name,plan[1],seq,locations(False),locations(True),arities,
                             int(r["gets"]),int(r["increments"]),int(r["drops"]),int(r["boxes"])])
+            if extra:
+                catalog[-1].append(extra(i,plan))
         print("PASS",batch+1,len(catalog),size,flush=True)
     require(len(catalog)==TOTAL and next(lines,None) is None and len(modules)==2590,"catalog")
     meta=json.dumps([list(modules),catalog,evidence(windows),evidence(linux)],separators=(",",":")).encode()

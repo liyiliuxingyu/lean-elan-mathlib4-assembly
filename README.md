@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 167 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 168 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,10 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 168 阶段　独立汇编闭包运行时
+
+[独立运行时](lean4/BOXED.md)用 Win64 和 System V 两种原生调用约定，直接执行第 167 阶段的 9,663 个函数。每个平台分别链接原始目标和重新组装的汇编，每份程序运行 19,326 次、检查 24,766 次回调。独立的 3,344 条引用计数对照与 Lean 4.39 一致。[验收记录](tests/nativeapply/results.json)包含四个最终程序的指令及目标地址审查。Windows 7 x64 仅完成静态兼容检查，包中附独立自测。
 
 ## 第 167 阶段 · 从闭包调用追到可执行文件
 

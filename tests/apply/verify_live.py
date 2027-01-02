@@ -53,15 +53,19 @@ def table(data, addr, get, elf):
     return entries
 
 
-def verify(exe, layout, inputs, objects, out, elf=False):
+def verify(exe, layout, inputs, objects, out, elf=False, *, reader=None):
     data = exe.read_bytes()
-    get,pdata = image(data,elf)
     rows = [item for _,chunk in groups(inputs,objects,elf) for item in chunk]
     wanted = {p[0].encode() for _,p,c,b,a in rows}
     targets = {name.encode() for _,p,c,b,a in rows for _,name in recipe(p,elf)[1]}
     require(len(wanted)==TOTAL, "duplicate")
-    loc = labels(layout,wanted|targets|{b"probes"},elf)
-    entries = table(data,loc[b"probes"],get,elf)
+    symbols = wanted|targets|{b"probes"}
+    if reader:
+        get,pdata,loc,entries = reader(data,layout,symbols,elf)
+    else:
+        get,pdata = image(data,elf)
+        loc = labels(layout,symbols,elf)
+        entries = table(data,loc[b"probes"],get,elf)
     counts = Counter()
     listing = ["number\taddress\tlength\tcalls\tsha256\n"]
     ends = []

@@ -1,0 +1,12 @@
+#native .row{flex-wrap:wrap;gap:8px}#nativeId{font:12px var(--mono);color:var(--teal)}
+#nativeABI{font-size:11px;white-space:normal}#nativeNote{font-size:13px;line-height:1.8;margin:8px 0 13px;color:var(--muted)}
+.flow{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.flow span{border:1px solid var(--line);padding:7px 11px;border-radius:7px;font:12px/1.5 var(--mono);color:#214953;background:#f5f8fb;flex:1 0 auto}
+.flow span b{font:600 13px/1.4 var(--mono);display:block;color:var(--ink);margin-top:4px}
+.flow span:first-child{background:#fff5df;border-color:#efd7a4}
+.flow span:last-child{background:#e6f6ed;border-color:#b2ddc6}
+.recheck{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:11px 13px;background:#16373e;color:white;border-radius:8px;flex-wrap:wrap}
+.recheck span{display:block;font-size:11.5px;color:#b9ded9;margin-bottom:4px}
+.recheck b,.recheck code{font:13px/1.6 var(--mono);user-select:all;overflow-wrap:anywhere}
+.recheck b{color:#abf1ca}#native .recheck div{min-width:0}
+@media(max-width:520px){.flow span{padding:5px 7px}.recheck b,.recheck code{font-size:12px}}

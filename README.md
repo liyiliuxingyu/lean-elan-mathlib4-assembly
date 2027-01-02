@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 172 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 173 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 173 阶段 · 从 Lean 生成的 C 到函数体汇编
+
+新增手写的 x86-64 编译器 `lean-c-body`。它把 4,578 个模块里的 35,356 个函数编成 Windows COFF 或 Linux ELF 目标文件，支持闭包捕获、构造对象、引用计数、字典访问和函数调用。每个对象还原出的汇编与直接生成的汇编逐字节一致。累计覆盖固定清单中的 378,958 / 517,741 个 C 定义，尚余 138,783 个。
+
+打开便携包的 `Index.html` 并输入 16055，就能对照 Mathlib 的 C、汇编、目标文件和实际指令。在 Windows 上运行 `Pick.cmd 16055` 可以重新生成两种格式。详见 [函数体编译器](tools/C-BODY.md) 和 [检查记录](tests/body/results.json)。
 
 ## 第 172 阶段 · 两套完整程序使用同一批全局对象
 

@@ -4,6 +4,12 @@
 # this file. Parsing, decode and generation consume a bounded item.
 # The two host variants each support both target ABIs.
 .intel_syntax noprefix
+.ifdef FLOW_ENTRY
+.equ FILE_MAX, 8388608
+.equ ITEM_MAX, 262144
+.equ OUTPUT_MAX, 33554432
+.equ NAME_SLOTS, 192
+.else
 .ifdef MODULE_INIT
 .equ FILE_MAX, 8388608
 .equ ITEM_MAX, 8388608
@@ -12,6 +18,7 @@
 .equ FILE_MAX, 4194304
 .equ ITEM_MAX, 65536
 .equ OUTPUT_MAX, 8388608
+.endif
 .endif
 .equ NAME_MAX, 2047
 .equ ARG_MAXIMUM, 64
@@ -24,7 +31,11 @@ item:         .skip ITEM_MAX+64
 state:
 symbol:       .skip NAME_MAX+1
 callee:       .skip NAME_MAX+1
+.ifdef FLOW_ENTRY
+names:        .skip NAME_SLOTS*16
+.else
 names:        .skip (ARG_MAXIMUM+32)*16
+.endif
 compiler_state
 fixups:       .skip (ARG_MAXIMUM+1)*4
 nargs:        .long 0
@@ -39,6 +50,10 @@ code_size:    .long 0
 text_size:    .long 0
 object_size:  .long 0
 is_text:      .long 0
+.ifdef FLOW_ENTRY
+flow_buffers
+end_state:
+.else
 .ifdef MODULE_INIT
 end_state:
 # Module initializers include large dependency lists. Variable payloads
@@ -49,6 +64,7 @@ code:         .skip 4096
 assembly:     .skip 65536
 object:       .skip 16384
 end_state:
+.endif
 .endif
 .balign 8
 saved:        .quad 0
@@ -89,7 +105,11 @@ help:
 .ifdef MODULE_INIT
     .ascii "Max 8 MiB per input, 9216 dependency calls. Output must be new.\n"
 .else
+.ifdef FLOW_ENTRY
+    .ascii "Max 256 KiB per item, 8 MiB per input. Output must be new.\n"
+.else
     .ascii "Max 64 KiB per item, 4 MiB per input. Output must be new.\n"
+.endif
 .endif
     .ascii "Exit 0 success, 2 usage, 3 I/O, 4 unsupported or malformed, 5 too large.\n"
 .equ HELP_SIZE, .-help

@@ -155,7 +155,11 @@
     call .Lvariable
     cmp eax, [rip+nvars]
     jne .Linvalid
+.ifdef FLOW_ENTRY
+    cmp eax, NAME_SLOTS
+.else
     cmp eax, ARG_MAXIMUM+32
+.endif
     jae .Linvalid
     mov [r8], rdx
     mov [r8+8], ecx
@@ -163,6 +167,9 @@
     ret
 
 .Lparse_c:
+.ifdef FLOW_ENTRY
+    call .Lstatic_values
+.endif
 .ifdef GLOBAL_CELL
     call .Loptional_static
 .endif

@@ -1,0 +1,210 @@
+{
+  "base_zip_sha256": "b4785bd419bd006f340bb38f1993e64e7b8a7b4f524cb9931a03b5d296db398c",
+  "binaries": {
+    "linux": {
+      "bytes": 27296,
+      "name": "lean-c-body",
+      "sha256": "8d623051184c01d609a41a0ceb01fc0139192550d1a94ed0118dc9bc0ed5ea80"
+    },
+    "windows": {
+      "bytes": 23552,
+      "name": "lean-c-body.exe",
+      "sha256": "4ad3e9e89abc7cbf0822d3e013faa27d12e06d377001a93d8262db321d5fc282"
+    }
+  },
+  "bytes": {
+    "coff asm": 76399050,
+    "coff back": 36203280,
+    "coff direct": 76399050,
+    "coff obj": 36203280,
+    "elf asm": 79023796,
+    "elf back": 54256684,
+    "elf direct": 79023796,
+    "elf obj": 54256684
+  },
+  "checks": {
+    "cli_negative": 147,
+    "cli_valid": 21,
+    "controlled_trials_per_build": 212136,
+    "downloads_per_width": 104,
+    "example_functions": 985,
+    "example_trials_per_build": 5910,
+    "hosts": [
+      "Windows x64",
+      "QEMU Linux x86-64 offline"
+    ],
+    "linux_builds": [
+      "direct",
+      "GNU as"
+    ],
+    "page_widths": [
+      320,
+      390,
+      834,
+      1190,
+      1270
+    ],
+    "portable_blocks": 277,
+    "runtime_blocks": 144,
+    "targets": [
+      "coff",
+      "elf"
+    ],
+    "unchanged_tools": [
+      "apply",
+      "global",
+      "init",
+      "make",
+      "mix"
+    ],
+    "windows7_static_pe": 21,
+    "windows7_static_unique_imports": 55,
+    "windows7_x64_execution": false,
+    "windows_builds": [
+      "direct",
+      "GNU as",
+      "Clang",
+      "GCC"
+    ]
+  },
+  "corpus": {
+    "additional": 35356,
+    "archive": 35353,
+    "capture": "4ee95de7d65cf047a8b2f3ff67da5234962c726e1b5430bea57ca18e6547279a",
+    "compiler_results": "77749bdd00bef3f445632546ac1124fc1355dade430d310f1396392ff4cc1ce4",
+    "covered": 378958,
+    "definitions": 517741,
+    "groups": {
+      "LeanSDK": 14784,
+      "Mathlib": 19305,
+      "Packages": 1267
+    },
+    "input_manifest": "d1fdcd75abff1b68d13ac43e6d636a8a099b912395449bfd6578b4202fb9ac0c",
+    "modules": 4578,
+    "prior": 343602,
+    "programs": {
+      "LeanIR": 2,
+      "Leanc": 1
+    },
+    "remaining": 138783,
+    "selection": "418ae574262f85da2910bec18f107a1948591ee062e315fc3281091659d8e8b3",
+    "table": "fa04827337e5c29fffed57fdc7d986717fecf798afba86ca77bfd2426a943cd1",
+    "unique_names": {
+      "New": "5264a636e36fd6ec3562adb13846d80bcb456c2aba09569731066f8fc96a7a27",
+      "Old": "3995b11af45d445cd03373dddb0a76482e3bd868ae420f1fa1e75a27efbbcb86",
+      "Total": "32172c874c093e89bd5ae93c6290fb34e23d0c72c767772b892d86c7c12ff6e0"
+    }
+  },
+  "counts": {
+    "coff": {
+      "bytes": 10559937,
+      "calls": 125336,
+      "fixups": 188019,
+      "functions": 35356,
+      "self": 2,
+      "unwind": 35356
+    },
+    "elf": {
+      "bytes": 10827066,
+      "calls": 125336,
+      "fixups": 188019,
+      "functions": 35356,
+      "self": 2,
+      "unwind": 0
+    }
+  },
+  "evidence": {
+    "Batches.json": "77749bdd00bef3f445632546ac1124fc1355dade430d310f1396392ff4cc1ce4",
+    "Body.tsv": "fa04827337e5c29fffed57fdc7d986717fecf798afba86ca77bfd2426a943cd1",
+    "Build-Linux.txt": "363975e41b8f6a45e3149042ff9abec4d108ea843f8beb48b64fd17c254ac807",
+    "Build-Windows.txt": "63d7af6545dbdf664ea750b4e6ee8625969e6c6b1cebada5ca718654ad51455b",
+    "Capture.txt": "7eabcd2161bfa404248ae4d52071adbde9c4f92183a2227c10aa6a057a76edc2",
+    "Compiler-Windows.txt": "08c581a5c4a1d42f95ccdf5f99a057841deaed1beda31171a3247202c3c571c1",
+    "Example-Linux.json": "2650c0ff1190185f760e320346b417fa53adf5f4085c815d1edc8a83981e752f",
+    "Example-coff.field64": "562ec9b99e3ddfee47ccacfdf8a2daff1929b4213ff88ce2b32e94b1287f05ee",
+    "Example-coff.o": "c715280c9d428a06d8e3c492fe34703eadfc111baf9056d00edaa1e0994d0bf5",
+    "Example-coff.s": "01d4ddc9320cf1ca8aa77c62c6d151286c30138fe0bdef16a5dc71f1e551829d",
+    "Example-coff.txt": "933ac4e54e366e8cf615f8627b92998e4250e5a61ae300b5931c764a13926e04",
+    "Example-elf.field64": "4c45b2edf7ef5fa5af402e64eb618cab1f7d17df2c8a86aba12ac0d88f800205",
+    "Example-elf.o": "2c5396fac37cfd12d523d26256e7bc90ca7a2d2b801d79db30df35a3383f6a79",
+    "Example-elf.s": "a608f89483d4d1c3f31674b99217b52cb1894f6256f48e3c52757a4284d2d226",
+    "Example-elf.txt": "d962e107ab7443cf9aadbd52b4d0c68f25cbce11385b096b0ca4a74fa8121cd1",
+    "Example.c": "b408221d4bbd3aef30797cd72f23bd366a468079ffbbc0e59f02ff2d8f126af6",
+    "Full-Linux.txt": "174c456d582114c803cc2f3eff3d40c1a0eb82d23943e434301086240d8edd9f",
+    "Inventory.json": "d1fdcd75abff1b68d13ac43e6d636a8a099b912395449bfd6578b4202fb9ac0c",
+    "LLVM-ELF.json": "c5cb9c62a0b0775e883159115e28359e9e9c6542d76c8cc978a947840c5c3e27",
+    "Linux-Body.field64": "5d65cb63c8c5bde0bf4aa3117a7bfe762410468ee33cd60f05a7685dc2b461b5",
+    "Linux-Fields.json": "3339523cc667f4c4c944af7d5da24cd7312852da521d6d9ac21c61f60eee6070",
+    "Linux-Limits.txt": "d544f2e40d32ab8d93faa4c5484259be8ab80418ee3092514469d532e4463032",
+    "Linux-Runtime.json": "3a12248f3049deac14e7f7fc69ac388987808d2a2a1e3bdd139231cee3b78a37",
+    "Linux-Verified.tsv": "e6fcf9ba5f9f608078555396d1826ca2968b6cac0146cdd673c075868baa559e",
+    "Linux-Verify.json": "c99cea24c1ee1f5b167d089fd333ada214d92ec9979d56f6c24a0bc1ac5eedfd",
+    "Linux-lean-c-body": "8d623051184c01d609a41a0ceb01fc0139192550d1a94ed0118dc9bc0ed5ea80",
+    "Model.json": "28f4d3aa079ea220f816bf12564b83b1ebfa98e88538d91420e93415980eb870",
+    "Previous-Linux.txt": "12d291d25dc5834f4b44f467025435c66b4ed7b6e17d0c26f4dd3438522bb2b4",
+    "Previous-Windows.json": "7114a47dfdc45201b7dad4432fadaad16b3da3f5b4afe3e6ad19e9a5ab5bc647",
+    "Runtime-Windows.txt": "0c25f8263b7f6d9166a9a66c4937f81916d958611f31a3bbd613f15843d0b9ce",
+    "Static-After.txt": "ce6e502559615e869ed9442134e4bd894b6b092b2bfbc06d1c16a6853592e794",
+    "Static-x64.txt": "62057aa721d7ece9bfc4622a06bbf9e1a115b8b6cdc97b15da16e8a51026aba1",
+    "Windows-Body.field64": "b87297c31f4ad6843cd0b2ee3b91ff5ac30ef065e1318c27a4d95822006fa5d1",
+    "Windows-Fields.json": "3339523cc667f4c4c944af7d5da24cd7312852da521d6d9ac21c61f60eee6070",
+    "Windows-Limits.txt": "62f122517de181408cd728d656d2412390561bbc3a3b7d0e3db02ce02ac76f3f",
+    "Windows-Runtime.json": "47c06b1bcfedb886844292aea80d8286b52a45d28dfb093da9a5416dc54592b8",
+    "Windows-Verified.tsv": "f71746c1228347d5238f6149a77fc2f24fe6eef15e09a3f473e47906c3fe6ed0",
+    "Windows-Verify.json": "aa6993e040dae51d14ef160c0590241dc10ace4a0aba4933d5d45979fb37ac9a",
+    "Windows-lean-c-body.exe": "4ad3e9e89abc7cbf0822d3e013faa27d12e06d377001a93d8262db321d5fc282"
+  },
+  "fields": {
+    "coff": {
+      "bytes": 10559937,
+      "fixups": 188019,
+      "instructions": 1963751,
+      "objects": 35356,
+      "sections": 35356
+    },
+    "elf": {
+      "bytes": 10827066,
+      "fixups": 188019,
+      "instructions": 1991527,
+      "objects": 35356,
+      "rejected": 8,
+      "sections": 35356
+    }
+  },
+  "kit": {
+    "bytes": 57559902,
+    "expanded": 223120393,
+    "files": 184,
+    "html_sha256": "ec6b972b731451d55edf3f06330b20e1222b9be53435aa2bfaf08a3fd76175ee",
+    "manifest": "54fe7d6d56663c9f7db24573221b2649bdcf57db5921a20c66bfc2eb4c5b4f75",
+    "name": "LeanAsm-Body.zip",
+    "sha256": "c02d9b92622196cb383475aa1508e4a0407822c4b4873e6e9b7b345ddd35aa11"
+  },
+  "parent": "544621c02890d3e27b993004c2c5832bfc56ad8f",
+  "runtime": {
+    "atomic": 74831,
+    "calls": 697969,
+    "checks": 1375222,
+    "direct": 274962,
+    "lean_alloc_object": 183978,
+    "lean_apply_1": 55626,
+    "lean_apply_10": 30,
+    "lean_apply_12": 6,
+    "lean_apply_2": 16698,
+    "lean_apply_3": 7998,
+    "lean_apply_4": 1104,
+    "lean_apply_5": 6156,
+    "lean_apply_6": 174,
+    "lean_apply_7": 990,
+    "lean_apply_8": 24,
+    "lean_apply_9": 12,
+    "lean_dec_ref_cold": 58207,
+    "lean_inc_heartbeat": 71280,
+    "lean_obj_once_cold": 20724,
+    "scalar": 1683,
+    "small": 71280,
+    "sticky": 38200,
+    "trials": 212136
+  },
+  "stage": 173
+}

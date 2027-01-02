@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第 172 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 173 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 173 阶段
+
+先看 [C-BODY.md](tools/C-BODY.md) 和 [results.json](tests/body/results.json)。用 `python tests/body/check_kit.py LeanAsm-Body.zip` 核对便携包的 184 个文件及全部查询记录。编译器依赖固定的 Lean 4.39 对象布局，构造对象分配时保留 8 字节大小前缀。35,353 个函数归属静态库，另外 3 个归属 LeanIR 和 Leanc。合入完整运行时后，还需核对映像内的指令、重定位、私有符号和真实输入。按模块与符号联合识别待移植的程序入口。
 
 ## 第 172 阶段
 

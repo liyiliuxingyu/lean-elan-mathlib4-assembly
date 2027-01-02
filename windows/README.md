@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 173 阶段新增 [C 函数体汇编编译器](../tools/C-BODY.md)。执行 `python -B windows/build_body.py --out build/body-win` 构建。解压便携包后，运行 `Pick.cmd 16055` 查看构造对象，运行 `Win7-Full.cmd` 检查 COFF 和 ELF 的全部 140 批。包中 21 个 PE 文件已通过 Windows 7 x64 静态检查。尚待 Windows 7 实机或虚拟机验证。
+
 第 172 阶段提供 [完整编译器与全局对象测试](global/README.txt)。在已核对的套件中运行 `Test-Global.cmd` 可从汇编重新生成驱动，链接并调用全部 15,011 个访问函数。`Open-Global.cmd` 打开可离线使用的查询页。Windows 7 SP1 x64 用户请单独核对便携包并运行 `Win7-Full.cmd`。尚无该系统的实机结果。
 
 第 171 阶段可用 `python -B windows/build_global.py --out build/global` 构建全局对象访问编译器。在便携包运行 `Pick.cmd` 选择编号，运行 `Win7-Full.cmd` 验证所有 30 批双目标输出。Windows 7 x64 已做静态检查，尚待实机确认。[全局对象说明](../tools/C-GLOBAL.md)

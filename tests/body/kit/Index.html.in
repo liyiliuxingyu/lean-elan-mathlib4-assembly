@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>从 C 到汇编 · LeanAsm 173</title>
+<style>
+:root{--ink:#102c31;--note:#4c6468;--rule:#d7dfde;--sheet:#fff;--paper:#f3f5f2;--a:#006453;--soft:#e1f3eb;--night:#102b32;--glow:#aeebbe;--code:Consolas,Menlo,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);background:var(--paper)}
+main,header .inner,footer{max-width:1690px;margin:auto;padding-inline:clamp(12px,2.45vw,42px)}
+h1,h2,p{margin:0}
+button,select,input,a{font:inherit;color:inherit;min-width:0}
+button,select,input{border:1px solid var(--rule);border-radius:7px;background:#fff;padding:8px 12px}
+button,select,a{cursor:pointer}
+button:hover,select:hover,a:hover{border-color:#36796b;background:var(--soft)}
+button:disabled{cursor:default;opacity:.42}
+:focus-visible{outline:3px solid #db8526;outline-offset:2px}
+a{text-decoration:none}
+code,.mono{font-family:var(--code)}
+header{color:#fff;background:var(--night);border-bottom:4px solid #699e89}
+header .inner,header .brand,.flex,.between,.filters,.download,.segments,.samples{display:flex;align-items:center;gap:10px}
+header .inner{min-height:63px;justify-content:space-between;flex-wrap:wrap;padding-block:11px}
+header .brand{font:700 18px var(--code);letter-spacing:.2px}
+.logo{display:inline-grid;align-items:center;justify-items:center;width:31px;height:31px;border:1px solid #78cdac;border-radius:7px;color:var(--glow);font-size:19px}
+header small{color:#abd4c6;padding:3px 8px;border-radius:4px;border:1px solid #456669;font:12px var(--code)}
+header .meta{font:13px var(--code);color:#c5dbd6}
+main{padding-block:23px 10px}
+.intro{display:grid;grid-template-columns:1fr auto;align-items:center;margin-bottom:18px;gap:13px}
+h1{font-weight:700;font-size:clamp(22px,2vw,31px);letter-spacing:.2px}
+.intro p{color:var(--note);margin-top:4px}
+.samples{flex-wrap:wrap;gap:6px}
+.samples button{font-size:13px;color:var(--a);font-weight:600;padding:6px 10px}
+.samples .on{background:#d9ede3;border-color:#90bea7}
+.workspace{display:grid;grid-template-columns:clamp(270px,24vw,362px) minmax(0,1fr);gap:15px;align-items:start}
+aside,article,details{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;min-width:0;box-shadow:0 2px 3px #13393d04}
+aside{overflow:hidden;padding:14px 13px 12px}
+.between{justify-content:space-between;flex-wrap:wrap}
+h2{font-size:16px}
+.reset{border:0;background:transparent;padding:4px 7px;color:var(--a);font-weight:600}
+.search{position:relative;margin-top:10px}
+#q{width:100%;padding:10px 11px;background:#f9fbfa;border-color:#aabebb}
+.filters{gap:7px;padding-block:9px 13px}
+select{flex:1;max-width:100%;font-size:13px;padding:8px 3px}
+.note,small{color:var(--note);font-size:12px}
+#matches{font-variant-numeric:tabular-nums}
+#matches strong{color:var(--ink)}
+#hits{padding-block:7px;display:grid;gap:4px;grid-template-columns:100%}
+.hit{text-align:left;display:block;width:100%;padding:8px 10px;border-color:transparent;border-radius:7px}
+.hit .idx{color:var(--a);font:600 13px var(--code)}
+.hit small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:11.5px;margin-top:3px}
+.hit code{display:block;font-size:13px;white-space:nowrap;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+.hit[aria-current=true]{background:#e0f3e9;box-shadow:inset 3px 0 0 #14735c}
+.hit:hover{background:#f0f5f0}
+#empty{font-size:14px;margin:25px 7px 30px;text-align:center;color:var(--note)}
+#pages{padding-top:9px;border-top:1px solid var(--rule);font-size:13px}
+#pages button{padding:5px 10px}
+article{overflow:hidden}
+#attention{margin:0 0 14px;border:1px solid #b5610c;background:#fff0d8;padding:13px 16px;border-radius:10px;overflow-wrap:anywhere}
+.entity{padding:16px 18px 15px}
+#module{font:13px/1.45 var(--code);color:var(--note);overflow-wrap:anywhere;flex:1}
+#ordinal{color:var(--a);font:700 14px var(--code);padding:4px 7px;border-radius:5px;background:var(--soft)}
+#name{margin-top:12px;font:600 clamp(16px,1.43vw,22px)/1.35 var(--code);letter-spacing:-.3px;overflow-wrap:anywhere}
+#scope{font-size:12px;white-space:nowrap;border:1px solid #cae3d8;background:#f4faf7;padding:2px 8px;border-radius:4px;color:var(--a)}
+#summary{color:var(--note);margin-top:8px;font-size:13px;overflow-wrap:anywhere}
+#summary b{font-weight:600;color:var(--ink)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 18px 16px;border:1px solid var(--rule);border-radius:8px;background:#fbfcfb}
+.metrics div{padding:10px 12px;display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.metrics div+div{border-left:1px solid var(--rule)}
+.metrics b{font:600 19px var(--code)}
+.toolbar{padding:11px 18px;border-block:1px solid var(--rule);background:#f8faf8}
+.segments{gap:2px;padding:3px;border:1px solid var(--rule);border-radius:8px;background:#eaf0ed;max-width:100%}
+.segments button{flex:1 1 auto;font-size:13px;line-height:1.3;border:none;white-space:nowrap;padding:7px 11px;background:transparent;color:#385553}
+.segments [aria-pressed=true]{background:#006453;color:white;box-shadow:0 1px 3px #112a2820;font-weight:600}
+.segments button:hover:not([aria-pressed=true]){background:#fff}
+.panes{display:grid;grid-template-columns:minmax(0,41fr) minmax(0,59fr);background:var(--night)}
+.pane{min-width:0;color:#e6f3f0}
+.pane+.pane{border-left:1px solid #3b565c}
+.caption{padding:11px 15px;border-bottom:1px solid #37525b;min-height:45px;color:#d9ece3;font:13px var(--code);font-weight:600}
+.caption small{color:#afd1c8}
+.caption label{font:12px "Microsoft YaHei",sans-serif;cursor:pointer}
+.caption input{accent-color:#3eb698;vertical-align:middle}
+pre{font:13px/1.7 var(--code);tab-size:4;margin:0;padding:13px 15px 22px;white-space:pre;overflow:auto;scrollbar-color:#63868a var(--night);height:clamp(322px,45vh,600px)}
+.wrap pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.verb{color:#a1e4bf}.kw{color:#8bd6f5}.data{color:#ffd193}.muted{color:#abc4c7}.hot{color:#ffd290;background:#493921}
+.legend{background:#1f3c43;color:#d7e7e5;border-top:1px solid #3d5a61;padding:10px 16px;font-size:13px;overflow-wrap:anywhere}
+.legend code{color:#f4ce91}
+.download{padding:14px 17px;flex-wrap:wrap;gap:8px}
+.download a{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:1;border:1px solid #bad5c8;border-radius:7px;color:var(--a);font-weight:600;padding:9px 10px;white-space:nowrap}
+.download small{font-size:11px;color:var(--note);font-weight:400}
+details{margin-top:14px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--note);padding:9px 0 0}
+details code{overflow-wrap:anywhere;color:var(--a)}
+footer{padding-block:8px 25px;color:var(--note);font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:1170px){.intro{grid-template-columns:1fr}.workspace{grid-template-columns:258px minmax(0,1fr)}.metrics div{display:grid;padding:8px 12px;gap:2px}.segments button{padding-inline:8px}.download{gap:5px}.download a{padding:8px;font-size:13px}.download small{display:none}}
+@media(max-width:1010px){.panes{grid-template-columns:100%}.pane+.pane{border-left:0;border-top:1px solid #4b696e}pre{height:303px}.pane:first-child pre{height:210px}.download a{justify-content:center}.metrics div{padding-inline:8px}.toolbar{gap:8px}.segments button{white-space:normal}.download{padding:11px}.entity{padding:14px}.metrics{margin-inline:14px}}
+@media(max-width:760px){.workspace{grid-template-columns:100%;gap:12px}main{padding-top:15px}header .inner{min-height:52px}.intro{margin-bottom:12px}.intro p{font-size:13px}.hit{padding:6px 8px}.hit small{display:none}.hit code{margin-top:2px}.search{margin-top:6px}.filters{padding-block:7px}.toolbar{padding:10px 11px}.segments{width:100%}.download{display:grid;grid-template-columns:1fr 1fr}.download a{justify-content:space-between}.download small{display:inline}.samples button{font-size:12px;padding:6px}.metrics{margin-inline:11px}.metrics div{padding:7px 6px}.metrics b{font-size:16px}header .meta{font-size:11px}#name{font-size:15px}#hits{max-height:161px;overflow-y:auto}aside{padding:10px 12px}#module{font-size:12px}#scope{white-space:normal}.intro .samples{gap:5px}.caption{padding:10px}.flex{flex-wrap:wrap}.intro h1{font-size:22px}}
+@media(max-width:451px){header .meta{display:none}.intro p{margin-top:8px}.metrics{grid-template-columns:1fr 1fr}.metrics div:nth-child(3){border-left:0}.metrics div{display:flex;padding:7px 9px}.metrics div:nth-child(n+3){border-top:1px solid var(--rule)}#scope{font-size:11px}.segments button{padding-inline:5px}.download small{display:none}.download a{justify-content:center}pre{font-size:12px;padding-inline:10px}.caption{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="inner"><div class="brand"><span class="logo" aria-hidden="true">λ</span>LeanAsm <small>173</small></div><div class="meta">x86-64　/　Lean 4.39　/　离线查询</div></div></header>
+<main>
+<section class="intro">
+<div><h1>从 Lean 生成的 C 到汇编</h1><p>35,356 个函数，4,578 个模块。切换平台，查看同一函数怎样使用寄存器、栈和对象内存。</p></div>
+<div class="samples" aria-label="Mathlib 示例"><button data-id="16053">闭包分配</button><button data-id="16052">首次初始化</button><button data-id="16055">构造对象</button><button data-id="16072">引用计数</button></div>
+</section>
+<div role="alert" id="attention" hidden></div>
+<div class="workspace">
+<aside aria-label="函数检索">
+<div class="between"><h2>函数目录</h2><button class="reset" id="clear">清除筛选</button></div>
+<form id="form"><div class="search"><input type="search" id="q" autocomplete="off" aria-label="函数编号、模块名或符号" placeholder="编号、模块名或符号"></div>
+<div class="filters"><select id="group" aria-label="按来源筛选"><option value="">全部来源</option><option>Mathlib</option><option>LeanSDK</option><option>Packages</option></select><select id="op" aria-label="按操作筛选"><option value="">全部操作</option></select></div></form>
+<div class="between"><span id="matches" class="note" aria-live="polite">正在读取本地数据…</span><span id="range" class="note"></span></div>
+<div id="hits"></div><p id="empty" hidden>没有找到匹配的函数。<br>试试 16053 或 AddConstMap。</p>
+<div id="pages" class="between"><button id="prev">上一页</button><small id="pageNo"></small><button id="next">下一页</button></div>
+</aside>
+<div>
+<article aria-label="函数详情" id="selected">
+<div class="entity">
+<div class="flex"><span id="ordinal">#16053</span><span id="module"></span><span id="scope">加载中</span></div>
+<h2 id="name">正在解压函数记录…</h2>
+<p id="summary"></p>
+</div>
+<div class="metrics">
+<div><small>入口参数</small><b id="arity">—</b></div>
+<div><small>C 操作</small><b id="steps">—</b></div>
+<div><small>代码字节</small><b id="size">—</b></div>
+<div><small>重定位</small><b id="refs">—</b></div>
+</div>
+<div class="between toolbar">
+<div class="segments" aria-label="目标平台"><button id="win" aria-pressed="true">Windows · COFF</button><button id="linux" aria-pressed="false">Linux · ELF</button></div>
+<div class="segments" aria-label="查看输出"><button id="source" aria-pressed="true">汇编 .s</button><button id="listing" aria-pressed="false">指令与字节</button><button id="bytes" aria-pressed="false">目标文件 .o</button></div>
+</div>
+<div class="panes wrap" id="codes">
+<div class="pane"><div class="caption between"><span>01　Input.c</span><small id="csize"></small></div><pre id="c" tabindex="0" aria-label="Lean 生成的 C"></pre></div>
+<div class="pane"><div class="caption between"><span id="outName">02　coff.s</span><label><input id="wrap" type="checkbox" checked> 自动换行</label></div><pre id="out" tabindex="0" aria-label="目标平台输出"></pre></div>
+</div>
+<div class="legend" id="legend"></div>
+<div class="download" aria-label="保存当前函数"><a id="dc">↓ C 源码<small></small></a><a id="ds">↓ 汇编<small></small></a><a id="do">↓ 目标文件<small></small></a><a id="dt">↓ 指令表<small></small></a></div>
+</article>
+<details><summary>这条转换路径与直接反汇编有什么区别？</summary>
+<p>Lean 先生成 C。本工具识别其中一类没有分支、通过指针传递对象的函数，直接生成带符号、节和重定位的目标文件。也可以直接输出汇编。这里的 .s 来自本项目对 .o 的恢复，并已和直接生成的汇编逐字节比较。</p>
+<p>“指令与字节”展示实际反汇编。目标文件中的调用地址可能暂为零，链接器依据重定位表填写位移。仅复制指令清单会漏掉符号、重定位和 Windows 的展开表。保存 .s 可以查看对应的汇编指令和伪指令。</p>
+<p>本页保存了已生成、已核对的记录。要在本机重新运行编译器，请在便携包中执行 <code id="pick">Pick.cmd 16053</code>。单个对象还依赖对应模块、同一版 Lean 运行时和静态数据。</p>
+</details>
+<details><summary>如何阅读 AddConstMap 这组例子？</summary>
+<p>打开 <b>#16053</b>，它从类型类字典取出加法运算，增加引用计数，释放原字典并创建闭包。回调地址指向 <b>#16052</b>，后者在首次调用时按需初始化静态对象，再调用两个 Lean 函数。</p>
+<p><b>#16055</b> 同时分配闭包和构造对象。当前 SDK 关闭 mimalloc。构造对象分配前调用 <code>lean_inc_heartbeat</code>，多分配 8 字节来保存对象大小，再把可见指针移到该字段之后。闭包使用普通对象分配。</p>
+</details>
+</div></div>
+</main>
+<footer>LeanAsm · 编号从 0 开始。目录包括 35,353 个静态库函数及 LeanIR、Leanc 的 3 个独立程序函数。每次只解压所选函数所在的数据块。</footer>
+<script type="application/json" id="data">@DATABASE@</script>
+<script>
+"use strict";
+function el(id){return document.getElementById(id)}
+function text(id,value){el(id).textContent=value}
+function format(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function hex(n,k){return ("00000000"+n.toString(16).toUpperCase()).slice(-k)}
+function escape(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function number(n){return "#"+String(n)}
+function stringBytes(s){var a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+function must(ok){if(!ok)throw new Error('文件内容与校验记录不一致，请从完整的自测包重新打开')}
+async function expand(data){
+ let buf=stringBytes(atob(data[2]));
+ let b;
+ if(window.DecompressionStream&&!window.forcePortable){
+   let raw=new Blob([buf]).stream().pipeThrough(new DecompressionStream("deflate"));
+   b=new Uint8Array(await new Response(raw).arrayBuffer())
+ }else b=inflate(buf,data[0]);
+ must(b.length===data[0]);
+ if(globalThis.crypto&&crypto.subtle){
+   let h=new Uint8Array(await crypto.subtle.digest("SHA-256",b));
+   must(Array.from(h,x=>hex(x,2)).join("").toLowerCase()===data[1])
+ }
+ return b
+}
+
+function inflate(b,size){
+ must(size>0 && size<32000000 && b[0]===120 && (b[0]*256+b[1])%31===0 && !(b[1]&32));
+ let out=new Uint8Array(size), at=0, bit=16, stop=(b.length-4)*8;
+ function take(n){
+  must(bit+n<=stop);
+  let p=bit>>3, x=((b[p]|(b[p+1]<<8)|(b[p+2]<<16))>>>(bit&7))&((1<<n)-1);
+  bit+=n;return x
+ }
+ function tree(lengths){
+  let count=new Int32Array(16), next=new Int32Array(16), max=0;
+  for(let i=0;i<lengths.length;i++){let l=lengths[i];must(l>=0&&l<=15);if(l){count[l]++;max=Math.max(max,l)}}
+  let map=new Int32Array(2<<max);
+  for(let l=1;l<=max;l++){next[l]=(next[l-1]+count[l-1])*2;must(next[l]+count[l]<=(1<<l))}
+  lengths.forEach((l,i)=>{if(l)map[(1<<l)+next[l]++]=i+1});
+  return function(){
+   let k=1;
+   for(let l=1;l<=max;l++){
+    k=k*2+take(1);
+    if(map[k])return map[k]-1
+   }
+   throw new Error("无效的压缩记录")
+  }
+ }
+ let lengths=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+ let distances=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+ let done=0;
+ while(!done){
+  done=take(1);let t=take(2);must(t!==3);
+  if(t===0){
+   bit=(bit+7)&~7;
+   let n=take(16);must((take(16)^n)===65535&&at+n<=size&&bit+8*n<=stop);
+   out.set(b.subarray(bit/8,bit/8+n),at);bit+=8*n;at+=n;continue
+  }
+  let lit,dist;
+  if(t===1){
+   lit=tree(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));dist=tree(new Array(32).fill(5))
+  }else{
+   let n=257+take(5),m=1+take(5),c=4+take(4);
+   let order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+   let codes=new Array(19).fill(0);
+   for(let i=0;i<c;i++)codes[order[i]]=take(3);
+   let read=tree(codes), list=[];
+   while(list.length<n+m){
+    let k=read();
+    if(k<16){list.push(k);continue}
+    must(k!==16||list.length>0);
+    let val=k===16?list[list.length-1]:0;
+    let len=k===16?take(2)+3:k===17?take(3)+3:take(7)+11;
+    while(len--)list.push(val)
+   }
+   must(list.length===n+m&&list[256]);
+   lit=tree(list.slice(0,n));dist=tree(list.slice(n))
+  }
+  for(;;){
+   let k=lit();if(k===256)break;
+   if(k<256){must(at<size);out[at++]=k;continue}
+   let i=k-257;must(i>=0&&i<=28);
+   let n=lengths[i]+take(i<8||i===28?0:(i>>2)-1),j=dist();must(j<30);
+   let back=distances[j]+take(j<4?0:(j>>1)-1);
+   must(back<=at&&at+n<=size);
+   while(n--){out[at]=out[at-back];at++}
+  }
+ }
+ must(at===size&&((bit+7)&~7)===stop);
+ let x=1,y=0;
+ for(let i=0;i<size;i++){x=(x+out[i])%65521;y=(y+x)%65521}
+ must((y*65536+x)===new DataView(b.buffer,b.byteOffset,b.length).getUint32(b.length-4));
+ return out
+}
+
+var database=JSON.parse(el("data").textContent),rows=[],mods=[],keys=[],terms=[],found=[],chosen=null;
+el("data").remove();
+var base=0,limit=8,platform=0,mode=0,version=0,urls={},cache=new Map(),decoder=new TextDecoder("utf-8",{fatal:true});
+var titles={call:"直接调用",apply:"应用闭包",get:"读取字段",inc:"增加引用",dec:"减少引用",inc_ref:"增加对象引用",dec_ref:"减少对象引用",n:"批量增引用",box:"装箱",nat:"自然数",ctor:"分配构造对象",field:"写构造字段",clos:"分配闭包",set:"捕获变量",const:"只读对象",addr:"全局加载",once:"按需初始化"};
+function fail(e){text("attention","无法读取此记录。"+e.message);el("attention").hidden=false}
+function make(t,label,cls){let el=document.createElement(t);if(cls)el.className=cls;el.textContent=label;return el}
+function kind(i,op){return Boolean(rows[i][4] & (1<<keys.indexOf(op)))}
+async function decode(k){
+ let raw=await expand(database[1][k]),v=new DataView(raw.buffer,raw.byteOffset,raw.length),at=0;
+ let n=Math.min(128,rows.length-128*k),a=Array.from({length:n},()=>[]);
+ for(let j=0;j<7;j++)for(let i=0;i<n;i++){
+  let size=v.getUint32(at,true);at+=4;
+  must(size>0&&size<=2097152&&at+size<=raw.length);
+  a[i].push(raw.subarray(at,at+size));at+=size
+ }
+ must(at===raw.length);return a
+}
+async function extract(i){
+ must(Number.isInteger(i)&&i>=0&&i<rows.length);
+ let k=Math.floor(i/128);
+ if(!cache.has(k)){
+  cache.set(k,decode(k));
+  if(cache.size>4)cache.delete(cache.keys().next().value)
+ }
+ return (await cache.get(k))[i%128]
+}
+function list(first){
+ base=Math.max(0,Math.min(first,Math.floor((found.length-1)/limit)*limit));
+ let stop=Math.min(base+limit,found.length);
+ text("matches",format(found.length)+" 个函数");
+ text("range",found.length?format(base+1)+" – "+format(stop):"");
+ el("hits").textContent="";
+ for(let j=base;j<stop;j++){
+  let i=found[j],r=rows[i],mod=mods[r[0]][0];
+  let b=make("button","","hit");b.type="button";b.title=number(i)+"  "+mod+"  "+r[1];
+  b.setAttribute("aria-current",String(!!chosen&&chosen.id===i));b.dataset.id=i;
+  let h=make("div","","between");h.appendChild(make("span",number(i),"idx"));h.appendChild(make("span",r[3]+" 步","note"));
+  b.appendChild(h);b.appendChild(make("code",r[1].replace(/^(lp_mathlib_|lp_|l_)/,"")));
+  b.appendChild(make("small",mod));b.onclick=()=>choose(i,true);
+  el("hits").appendChild(b)
+ }
+ el("empty").hidden=found.length!==0;el("pages").hidden=found.length===0;
+ text("pageNo",(Math.floor(base/limit)+1)+" / "+format(Math.ceil(found.length/limit)));
+ el("prev").disabled=base===0;el("next").disabled=stop===found.length;
+ el("hits").scrollTop=0
+}
+function search(move){
+ let q=el("q").value.trim().toLowerCase(),words=q.split(/\s+/),g=el("group").value,k=el("op").value;
+ let n=/^#?\d+$/.test(q)?Number(q.replace(/^#/,"")):null;
+ found=[];
+ for(let i=0;i<rows.length;i++){
+  let r=rows[i];
+  if((g&&mods[r[0]][1]!==g)||(k&&!kind(i,k)))continue;
+  if(n===null?(q&&!words.every(s=>terms[i].includes(s))):i!==n)continue;
+  found.push(i)
+ }
+ let keep=chosen?found.indexOf(chosen.id):-1;
+ list(!move&&keep>=0?Math.floor(keep/limit)*limit:0)
+}
+function reset(){
+ el("q").value="";el("group").value="";el("op").value="";search(false)
+}
+function setHref(key,name,bytes){
+ const b=new Blob([bytes],{type:"application/octet-stream"}),a=el(key);
+ if(urls[key])URL.revokeObjectURL(urls[key]);
+ urls[key]=URL.createObjectURL(b);
+ a.href=urls[key];a.download=name;
+ a.title="保存 "+name+"（"+format(b.size)+" 字节）";
+ a.querySelector("small").textContent=b.size>=1024?(b.size/1024).toFixed(1)+" KB":b.size+" B";
+ if(navigator.msSaveOrOpenBlob)a.onclick=e=>{e.preventDefault();navigator.msSaveOrOpenBlob(b,name)}
+}
+function prettyC(s){
+ return escape(s).replace(/\b(LEAN_EXPORT|static|const|lean_object|void|return|lean_[A-Za-z_0-9]+|\d+u?)\b/g,
+  t=>'<span class="'+(t.startsWith("lean_")&&t!=="lean_object"?"verb":/^\d/.test(t)?"data":"kw")+'">'+t+'</span>')
+}
+function prettyAsm(s){
+ return escape(s).split("\n").map(l=>{
+  if(/^\s*([#.]|\d+:$)/.test(l))return '<span class="muted">'+l+'</span>';
+  return l.replace(/^(\s*)([a-z]+)\b/,'$1<span class="verb">$2</span>').replace(/\b(rax|rdi|rsi|rdx|rcx|rsp|r8|r9|r1[01]|eax|ecx|edx)\b/g,'<span class="kw">$1</span>')
+ }).join("\n")
+}
+function prettyListing(s){
+ return escape(s).split("\n").map(l=>{
+  if(l.startsWith("#"))return '<span class="muted">'+l+'</span>';
+  let a=l.split("\t");if(a.length<3)return l;
+  a[0]='<span class="muted">'+a[0]+'</span>';
+  a[1]='<span class="data">'+a[1]+'</span>';
+  a[2]='<span class="verb">'+a[2]+'</span>';return a.join("  ")
+ }).join("\n")
+}
+function bytesHTML(data,start,length){
+ const lines=[];let n=data.length;
+ for(let at=0;at<n;at+=16){
+  let line='<span class="muted">'+hex(at,6)+'</span>  ';
+  for(let j=0;j<16&&at+j<n;j++){
+    let pos=at+j;
+    if(pos===start||(j===0&&start<pos&&pos<start+length))line+='<span class="hot">';
+    line+=hex(data[pos],2);
+    if(pos>=start&&pos<start+length&&(j===15||pos+1===start+length))line+='</span>';
+    line+=j===7?"  ":" "
+  }
+  lines.push(line.trimEnd())
+ }
+ return lines.join("\n")
+}
+function paint(){
+ if(!chosen)return;
+ let i=chosen.id,a=chosen.parts,r=rows[i],m=mods[r[0]],file=platform?"elf":"coff";
+ let c=a[0],s=a[1+3*platform],o=a[2+3*platform],t=a[3+3*platform],off=r[platform?9:6],size=r[platform?10:7];
+ let v=new DataView(o.buffer,o.byteOffset,o.length);
+ must((platform?v.getUint32(0,true)===0x464c457f:v.getUint16(0,true)===0x8664)&&off+size<=o.length);
+ let assembly=decoder.decode(s),code=decoder.decode(c);
+ must(code.includes(r[1]+"(")&&assembly.includes(".globl "+r[1]+"\n"));
+ text("ordinal",number(i));text("module",m[0]);text("name",r[1]);text("scope",r[5]==="-"?"独立程序":m[1]+" · "+r[5]);
+ text("arity",r[2]);text("steps",r[3]);text("size",format(size));text("refs",format(r[8]));
+ let label=keys.filter(x=>kind(i,x)).map(x=>titles[x]);text("summary",label.join("　·　"));
+ text("csize",format(c.length)+" B");el("c").innerHTML=prettyC(code);
+ text("outName","02　"+file+[".s",".txt",".o"][mode]);
+ el("out").innerHTML=mode===0?prettyAsm(assembly):mode===1?prettyListing(decoder.decode(t)):bytesHTML(o,off,size);
+ el("out").scrollTop=0;el("out").scrollLeft=0;
+ let regs=platform?["RDI","RSI","RDX","RCX","R8","R9"]:["RCX","RDX","R8","R9"];
+ let desc=r[2]?("入参依次使用 "+regs.slice(0,r[2]).join("、")+(r[2]>regs.length?"，其余 "+(r[2]-regs.length)+" 个通过栈传递。":"。")):"入口没有参数。";
+ text("legend",mode===0?desc+" 返回值位于 RAX。":mode===1?"从左到右是文件偏移、机器码和指令。带 # fixup 的行需要链接器填写目标地址。":"完整目标文件共 "+format(o.length)+" 字节。高亮部分为代码段，起始偏移 0x"+hex(off,6)+"，共 "+format(size)+" 字节。");
+ let key="LeanAsm-"+i+"-"+file;
+ setHref("dc","LeanAsm-"+i+".c",c);setHref("ds",key+".s",s);setHref("do",key+".o",o);setHref("dt",key+".txt",t);
+ text("pick","Pick.cmd "+i);
+ ["win","linux"].forEach((key,j)=>el(key).setAttribute("aria-pressed",String(j===platform)));
+ ["source","listing","bytes"].forEach((key,j)=>el(key).setAttribute("aria-pressed",String(j===mode)));
+ document.querySelectorAll(".samples button").forEach(b=>b.classList.toggle("on",Number(b.dataset.id)===i));
+ document.querySelectorAll(".hit").forEach(b=>b.setAttribute("aria-current",String(Number(b.dataset.id)===i)));
+ document.title=number(i)+" · "+m[0]+" · LeanAsm"
+}
+async function choose(i,focus=false){
+ let pending=++version;
+ try{
+  let parts=await extract(i);if(pending!==version)return;
+  chosen={id:i,parts};paint();el("c").scrollTop=0;el("c").scrollLeft=0;
+  el("attention").hidden=true;
+  if(focus&&window.innerWidth<761)el("selected").scrollIntoView({block:"start"});
+  if(location.protocol==="file:")try{history.replaceState(null,"","#"+i)}catch(e){}
+ }catch(e){fail(e)}
+}
+async function begin(){
+ let data=JSON.parse(decoder.decode(await expand(database[0])));
+ mods=data[0];rows=data[1];keys=data[2];
+ must(mods.length===4578&&rows.length===35356&&database[1].length===277);
+ terms=rows.map(r=>(mods[r[0]][0]+" "+r[1]+" "+r[5]).toLowerCase());
+ for(let key of keys){
+  const op=make("option",titles[key]);op.value=key;el("op").appendChild(op)
+ }
+ document.querySelectorAll(".samples button").forEach(b=>b.onclick=async()=>{
+  let id=Number(b.dataset.id);reset();list(Math.floor(id/limit)*limit);await choose(id,true)
+ });
+ el("clear").onclick=reset;el("q").oninput=()=>search(true);
+ el("form").onsubmit=e=>{e.preventDefault();search(true);if(found.length)choose(found[0],true)};
+ ["group","op"].forEach(key=>el(key).onchange=()=>search(true));
+ el("prev").onclick=()=>list(base-limit);el("next").onclick=()=>list(base+limit);
+ ["win","linux"].forEach((id,i)=>el(id).onclick=()=>{platform=i;paint()});
+ ["source","listing","bytes"].forEach((id,i)=>el(id).onclick=()=>{mode=i;paint()});
+ el("wrap").onchange=()=>el("codes").classList.toggle("wrap",el("wrap").checked);
+ const key=location.hash.substring(1),id=/^\d+$/.test(key)&&Number(key)<rows.length?Number(key):16053;
+ await choose(id);search(false)
+}
+window.ready=begin().catch(fail);
+</script>
+</body>
+</html>

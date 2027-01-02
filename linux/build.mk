@@ -515,3 +515,17 @@ global-fields: c-global fieldview elf-link
 	cmp "$(runtime)/global.o" "$(runtime)/global-check/Again.o"
 	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-global" | cut -c1-64)" _start "$(runtime)/global-check/Linked" "$(runtime)/global-check/Again.o"
 	cmp "$(runtime)/lean-c-global" "$(runtime)/global-check/Linked"
+
+.PHONY: c-body body-fields
+c-body: $(runtime)/lean-c-body
+$(runtime)/body.o: lean4/lean-c-body.s lean4/body-parse.inc lean4/body-ops.inc lean4/body-emit.inc lean4/body-read.inc lean4/body-object.inc lean4/c-driver.inc lean4/c-syntax.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-c-body: $(runtime)/body.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
+body-fields: c-body fieldview elf-link
+	mkdir "$(runtime)/body-check"
+	$(runtime)/lean-fieldview dump "$(runtime)/body.o" "$(runtime)/body-check/Body.s"
+	$(runtime)/lean-fieldview build "$(runtime)/body-check/Body.s" "$(runtime)/body-check/Again.o"
+	cmp "$(runtime)/body.o" "$(runtime)/body-check/Again.o"
+	$(runtime)/lean-link-elf --expect "$$(sha256sum "$(runtime)/lean-c-body" | cut -c1-64)" _start "$(runtime)/body-check/Linked" "$(runtime)/body-check/Again.o"
+	cmp "$(runtime)/lean-c-body" "$(runtime)/body-check/Linked"

@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 173 阶段可在仓库根目录运行 `make -f linux/build.mk c-body BUILD_DIR=build` 构建 [C 函数体编译器](../tools/C-BODY.md)。解压便携包后，进入 `LeanAsm-Body` 运行 `sh Linux.sh`，重建两个平台的编译器并核对 70,712 个目标文件。Linux 测试使用隔离的 x86-64 虚拟机。
+
 第 172 阶段的 [Linux 包](global/README.txt) 提供六个使用真实 Lean 运行时的程序及重链接脚本。在 Alpine x86-64 或配套 musl 环境执行 `sh Test.sh --verify`。Linux 端独立重建六个 ELF，整包在离线虚拟机中复验。
 
 第 171 阶段用 `make -C linux c-global` 构建全局对象访问编译器，或用 `make -C linux global-fields` 进行字段往返和链接核对。在便携包中运行 `sh Linux.sh` 可复验 30 批双目标输出和两条运行路径。[全局对象说明](../tools/C-GLOBAL.md)

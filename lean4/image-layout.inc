@@ -451,7 +451,16 @@ im_used:    .skip IM_MAX
     mov rax,[r12+40]
     lea rcx,[rax+rdx]
     cmp rcx,[rip+im_size]
+    .ifdef FRONT_ELF
+    # The LeanAsm generators also put the section table immediately
+    # after the ELF header. .Lim_claim has already bounded that table.
+    je 1f
+    cmp rax,64
     jne .Lim_bad
+1:
+    .else
+    jne .Lim_bad
+    .endif
     add rax,r12
     mov [rip+im_table],rax
     movzx ecx,word ptr [r12+62]
@@ -577,6 +586,14 @@ im_used:    .skip IM_MAX
     inc r14d
     cmp r14d,[rip+im_nsec]
     jb .Lim_elf_loop
+    .ifdef FRONT_ELF
+    # Every nonempty file-backed section has now passed .Lim_claim.
+    # Reject unowned trailing bytes even when the table precedes data.
+    lea rdi,[rip+im_used]
+    mov rax,[rip+im_size]
+    cmp byte ptr [rdi+rax-1],1
+    jne .Lim_bad
+    .endif
     cmp qword ptr [rip+im_sym],0
     .ifdef ELAN_TEXT
     jne .Lim_validate_rels

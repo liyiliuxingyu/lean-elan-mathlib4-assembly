@@ -94,10 +94,22 @@ box_enter asm_print_exit,56,rbx,r12,r13,r14
 .Lio:
     mov r14d,2
 .Lexit:
+.ifdef BOXED_ALLOW_FLUSH
+    # A negative status is reserved for a nonterminal flush in the
+    # translation example. Do not suppress any write failures.
+    cmp r14d,-1
+    je .Lflushed
+.endif
     arg1 r14
     call asm_box_fault
     ud2
+.ifdef BOXED_ALLOW_FLUSH
+.Lflushed:
+    mov qword ptr [rip+.Llength],0
+box_leave asm_print_exit,56,r14,r13,r12,rbx
+.else
 box_end asm_print_exit
+.endif
 
 .macro console_entry target
 .ifdef WIN64

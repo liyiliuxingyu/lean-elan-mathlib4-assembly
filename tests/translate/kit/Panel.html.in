@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>平移平方函数 · LeanAsm 169</title>
+<style>
+@@CSS@@
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#146ae5"/><path d="M5 8q6.7 30 14 0M13 8q6.7 30 14 0" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>LeanAsm</div>
+<div class="tiny">169 <span>／</span> Mathlib · 3290</div>
+<span class="offline"><i></i> 离线实验</span>
+</div></header>
+<main class="wrap">
+<section class="intro"><h1>平移平方函数</h1>
+<p>把抛物线的顶点从 0 移到 <em>a</em>，再看 <em>x</em> 对应的函数值。下方可以查看调用 Mathlib 平移函数的汇编指令。</p></section>
+<section class="main">
+<div class="plot card">
+<div class="chartbar"><strong>函数图像</strong><div class="leg"><span class="dashed">x²</span><span class="solid">(x − a)²</span></div><button type="button" id="reset">重置</button></div>
+<svg id="curve" viewBox="0 0 610 320" role="img" aria-label="平移前后的函数图像"></svg>
+<div class="hint"><div id="motion"></div><small>点按图内位置可取整数 x</small></div>
+</div>
+<div class="editor card">
+<div class="chartbar"><strong>输入整数</strong><small>−23170 到 23170</small></div>
+<div class="control"><label for="a"><em>a</em> 平移量</label><input type="text" id="a" inputmode="text" autocomplete="off" spellcheck="false" value="3" aria-describedby="bad"></div>
+<input class="slider" type="range" id="ra" min="-20" max="20" value="3" aria-label="拖动平移量">
+<div class="control"><label for="x"><em>x</em> 取值点</label><input type="text" id="x" inputmode="text" autocomplete="off" spellcheck="false" value="13" aria-describedby="bad"></div>
+<input class="slider orange" type="range" id="rx" min="-20" max="20" value="13" aria-label="拖动取值点">
+<div id="bad" role="alert" hidden></div>
+<div class="result" aria-live="polite"><div><span id="expr"></span><strong id="y"></strong></div><span id="verified"></span></div>
+</div>
+</section>
+<div id="samples" class="samples"><strong>复验样本</strong>
+<button data-sample="0">右移</button><button data-sample="1">负差值</button><button data-sample="2">左移</button><button data-sample="3">零点</button><button data-sample="4">最大平方</button>
+<div class="pager"><button id="prev" aria-label="上一个实测样本">←</button><label><input id="row" value="1" inputmode="numeric" aria-label="实测样本序号"> / 528</label><button id="next" aria-label="下一个实测样本">→</button></div>
+</div>
+<section id="machine" class="card machine">
+<div class="top"><h2>从数字到机器指令</h2><div class="seg" role="group" aria-label="目标平台"><button id="win" aria-pressed="true">Windows</button><button id="elf" aria-pressed="false">Linux</button></div></div>
+<div class="registers" id="regs"></div>
+<div class="line"><label for="path">运行方式</label>
+<select id="path"><option value="Object">直接链接 .o</option><option value="Listing">从 .s 重新汇编</option><option value="Shift">完整 Lean + Mathlib</option></select>
+<span id="location"></span></div>
+<div class="term">
+<div class="command"><code id="cmd"></code><button id="copy">复制命令</button></div>
+<samp id="out"></samp>
+</div>
+<div class="muted" id="where"></div>
+<div class="trace"><div id="callers"></div><div class="arrow">→</div><div id="target"></div></div>
+<p id="explain"></p>
+<details><summary>查看传给回调的数值、目标地址与 SHA-256</summary><pre id="details"></pre></details>
+<details><summary>对照 Lean 定理、C 函数与恢复的汇编</summary>
+<p>Lean 编译器核对定理的定义体。原生调用另由 extern 固定到此版本 Mathlib 的四参数入口。程序输出和机器码另作核验。</p>
+<h3>Lean · TranslatedSquare.lean</h3><pre id="lean"></pre>
+<h3>Mathlib · Algebra.Group.Translate</h3><pre id="source"></pre>
+<h3 id="asmHeading"></h3><pre id="asm"></pre>
+</details>
+<details><summary>如何在本机复验，为什么限制数值范围</summary>
+<p>在 LeanAsm-Translate 解压目录运行 Windows 的 Win7-Test.cmd 或 Linux 的 sh Linux.sh。完整 Lean 示例另见 169 版编译包。离线页面只做计算和证据查询，不会调用本机程序。</p>
+<p>独立示例使用只填充减法槽位的专用字典，先做 x − a，再调用平方。每组检查一次减法、一次平方和三次分配释放，结束时堆上没有存活对象。一般的加法交换群需要完整字典。</p>
+<p>两个操作数的绝对值不超过 23170，差的绝对值最多 46340，平方最多 2147395600，仍在 32 位有符号整数范围内。Lean 定理对全体整数成立。范围限制来自这份独立程序的小整数实现。</p>
+<p>528 行来自 14 组命令，其中有 196 对边界组合和 324 对伪随机输入。重复输入保留原次序。每组都比较两种系统、三种运行方式的输出字节与退出码。缺参或非法输入应返回 2，之前有效的行仍会打印。</p>
+<p>Windows 7 SP1 x64 仅对独立包做静态兼容检查并提供自测，尚无 Windows 7 实机记录。PE 显示相对映像基址的地址，Linux 完整版显示装载前地址。</p>
+</details>
+</section>
+<footer>LeanAsm 169　·　x86-64　·　Lean 4.39　·　Mathlib.Algebra.Group.Translate</footer>
+</main>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+@@JS@@
+</script>
+</body>
+</html>

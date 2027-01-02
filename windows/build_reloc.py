@@ -19,7 +19,8 @@ def gnu_link(folder, prefix, output, *units):
 
 
 def build(folder, prefix, tools, compressed=False, library=False, symbol=False, table=False,
-          fields=False, fieldlib=False, fieldview=False):
+          fields=False, fieldlib=False, fieldview=False, front_elf=False):
+    require(not front_elf or fieldview, "--front-elf requires --fieldview")
     folder.mkdir(parents=True)
     units = {}
     require(sum((compressed, library, symbol, table, fields, fieldlib, fieldview)) <= 1, "select one object profile")
@@ -43,6 +44,8 @@ def build(folder, prefix, tools, compressed=False, library=False, symbol=False, 
             extra += ["--defsym", "PAYLOAD_TEXT=1"]
         if fieldview and k == stem:
             extra += ["--defsym", "FIELD_VIEW=1"]
+            if front_elf:
+                extra += ["--defsym", "FRONT_ELF=1"]
         if (library or fieldlib) and k == stem:
             extra += ["--defsym", "RELOC_LIBRARY=1"]
         if k in ("sha256", "inflate"):
@@ -98,6 +101,7 @@ if __name__ == "__main__":
     p.add_argument("--table", action="store_true", help="build lean-table for object metadata")
     p.add_argument("--fieldlib", action="store_true", help="build lean-fieldlib for .field64 archives")
     p.add_argument("--fieldview", action="store_true", help="build lean-fieldview for annotated listings")
+    p.add_argument("--front-elf", action="store_true", help="also accept the section table immediately after the ELF header")
     a = p.parse_args()
     build(a.out.resolve(), a.prefix, a.tools.resolve(strict=True) if a.tools else None, a.compressed, a.library, a.symbol, a.table,
-          a.fields, a.fieldlib, a.fieldview)
+          a.fields, a.fieldlib, a.fieldview, a.front_elf)

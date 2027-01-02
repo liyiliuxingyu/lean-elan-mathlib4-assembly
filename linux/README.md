@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 169 阶段把 9,663 个闭包调用函数放进完整静态库。在 Linux x86-64 musl 包中运行 `sh Test.sh --verify` 再运行 `bin/Shift 3 13 -4 7`。独立版使用 `sh Linux.sh`。构建支持前置 ELF 节头表的查看器可用 `make -C linux front-fieldview`。[实测数据与复验方法](../lean4/TRANSLATE.md)
+
 第 168 阶段的[独立汇编运行时](../lean4/BOXED.md)提供静态 x86-64 ELF。解压后运行 `sh Linux.sh`，或用 `./Linux/Object 1516` 检查大参数回调。完整复建和共享地址空间测试已在隔离 Linux 环境通过。
 
 第 167 阶段运行 `make -C linux -j2 apply-fields` 构建 lean-c-apply。解压本地离线包后运行 `sh Linux.sh`，可自动重建两个平台的工具、执行 96,630 次试验并核对两种目标格式。[闭包调用说明](../tools/C-APPLY.md) · [验证数据](../tests/apply/results.json)

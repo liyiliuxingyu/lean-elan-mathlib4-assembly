@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 168 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 169 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 169 阶段　用完整 Mathlib 计算平移后的平方
+
+输入 `3 13` 得到 `100`，输入 `-4 7` 得到 `121`。[Lean 示例](examples/TranslatedSquare.lean)用 `translate_apply` 证明公式。用 [平移函数说明](lean4/TRANSLATE.md)可定位原始 C、生成的目标文件、可再汇编的文本及最终的两条 CALL。完整程序从静态库调用 Mathlib 的 `lp_mathlib_translate___redArg`，独立程序由 x86-64 汇编运行时执行同一个函数。
+
+两个静态库各纳入 9,663 个新目标。链接后，Windows 平移示例实际保留其中 5,886 个，Linux 保留 988 个。另有专用程序逐一调用全部 9,663 个。编译器已直接处理的 C 定义总数仍为 328,591 个，共 517,741 个。[三份离线包和逐项核对结果](tests/translate/results.json)记录了文件摘要。
 
 ## 第 168 阶段　独立汇编闭包运行时
 

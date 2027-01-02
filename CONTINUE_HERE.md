@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第 168 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 169 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 169 阶段的复验
+
+先读[平移函数和完整库](lean4/TRANSLATE.md)，用 `tests/translate/verify_release.py` 复核已有的包。在完整 SDK 中运行 `Test-Translate.cmd --batch`，在 Linux 包中运行 `sh Test.sh --verify`。检查编号 3290 是平移示例多链接的唯一一个闭包包装函数。保留完整库的测试和独立运行时两套记录。下一个编译目标应从尚未直接处理的 189,150 个 C 定义中按名字去重，并检查静态符号的可见性。证明检查器的全库结果需单列严格模式和附加公理。
 
 ## 第 168 阶段的复验
 

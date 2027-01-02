@@ -443,6 +443,13 @@ $(runtime)/fieldview.o: linux/lean-reloc.s $(reloc_parts) lean4/elf-compressed.i
 	$(AS) --64 $(ASFLAGS) --defsym RELOC_Z=1 --defsym SYMBOL_TEXT=1 --defsym TABLE_TEXT=1 --defsym PAYLOAD_TEXT=1 --defsym FIELD_VIEW=1 -o "$@" "$<"
 $(runtime)/lean-fieldview: $(runtime)/fieldview.o $(runtime)/reloc-inflate.o $(runtime)/pack-sha256.o
 	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
+.PHONY: front-fieldview
+front-fieldview: $(runtime)/front/lean-fieldview
+$(runtime)/front-view.o: linux/lean-reloc.s $(reloc_parts) lean4/elf-compressed.inc lean4/symbol-records.inc lean4/table-records.inc lean4/table-stream.inc lean4/field-view.inc lean4/payload-records.inc lean4/payload-rows.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) --defsym RELOC_Z=1 --defsym SYMBOL_TEXT=1 --defsym TABLE_TEXT=1 --defsym PAYLOAD_TEXT=1 --defsym FIELD_VIEW=1 --defsym FRONT_ELF=1 -o "$@" "$<"
+$(runtime)/front/lean-fieldview: $(runtime)/front-view.o $(runtime)/reloc-inflate.o $(runtime)/pack-sha256.o
+	mkdir -p "$(@D)"
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start $(LDFLAGS) --build-id=none -s -o "$@" $^
 test-fieldview: fieldview
 	python3 -B tests/fieldview/check_view.py "$(runtime)/lean-fieldview"
 

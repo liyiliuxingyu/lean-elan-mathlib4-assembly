@@ -1,5 +1,7 @@
 # Linux x86-64
 
+第 172 阶段的 [Linux 包](global/README.txt) 提供六个使用真实 Lean 运行时的程序及重链接脚本。在 Alpine x86-64 或配套 musl 环境执行 `sh Test.sh --verify`。Linux 端独立重建六个 ELF，整包在离线虚拟机中复验。
+
 第 171 阶段用 `make -C linux c-global` 构建全局对象访问编译器，或用 `make -C linux global-fields` 进行字段往返和链接核对。在便携包中运行 `sh Linux.sh` 可复验 30 批双目标输出和两条运行路径。[全局对象说明](../tools/C-GLOBAL.md)
 
 第 170 阶段用 `make -C linux proof-scan` 构建无 C 运行库的 x86-64 记录核对器。在离线包运行 `sh Linux.sh` 可重建两个目标文件并验证 56 条真实样例。用 `./Linux/lean-proof-scan 386682 < Review.bin` 复核一条历史误拒。[全库复验说明](../tools/PROOF-SCAN.md)

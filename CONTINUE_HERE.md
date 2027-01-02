@@ -1,6 +1,10 @@
 # 接续说明
 
-当前基线是第 171 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+当前基线是第 172 阶段。先确认工作树和远端 main 是否已有后续提交，保留未发布改动。历史验收保存在 [README](README.md) 各阶段记录中。固定版本与验收范围见[上游清单](verification/inventory/README.md)。
+
+## 第 172 阶段
+
+完整包、便携包、两套静态库和程序级检查使用 [sdk_results.json](tests/global/sdk_results.json)。先读 [全局对象与完整编译器](lean4/GLOBAL-SDK.md)。核对当前压缩包时执行 `tests/global/verify_sdk.py`，第 171 阶段原始便携包仍使用原来的验证脚本和清单。继续扩展时保留模块的私有数据、初始化回调和原别名，并在真实 Lean 运行时中验证最终映像。
 
 ## 第 171 阶段的复验
 

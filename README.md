@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 171 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 172 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,12 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 172 阶段 · 两套完整程序使用同一批全局对象
+
+在 Windows x64 和 Linux x86-64 的 `libLeanAsm.a` 中接入 15,011 个全局访问函数。每个函数指向原模块里的存储或回调。两个平台使用各自的 Lean 运行时，顺序访问两遍后，30,022 次调用的结果和首次状态表一致。另有 9,663 个闭包包装函数和 33,402 个初始化标记的回归检查。
+
+从 [完整套件的复验方法](lean4/GLOBAL-SDK.md) 开始。[Windows 离线编译器](windows/global/README.txt) 和 [Linux 程序及重链接工具](linux/global/README.txt) 分目录维护。Windows 7 SP1 x64 的静态检查与自测入口限于便携工具。
 
 ## 第 171 阶段　直接编译全局对象访问
 

@@ -1,0 +1,582 @@
+{
+  "arch": "x86-64",
+  "archives": {
+    "coff": {
+      "aliases": 19523,
+      "archive": "225175a18c9724f9178c3aaf634392fbd7841fdabab732af9413ed97ae9c27c7",
+      "base": "2a67c9058e5508722a0fbe37e386077db41e467e32eec1ed3fcbb5a115da1bee",
+      "counts": {
+        "callbacks": 5226,
+        "modules": 2093,
+        "original_symbols": 549439,
+        "preserved": 6747208,
+        "redirected": 130,
+        "storage": 14297,
+        "unaltered": 53539
+      },
+      "format": "coff",
+      "member_hash": "0c8c882286f04b4e90f445d8298bdd9af3f6a28b638a47a4bdbb6b91bc722974",
+      "replaced": 15011,
+      "retained": 55632,
+      "size": 1115108260,
+      "symbols": 568962
+    },
+    "elf": {
+      "aliases": 19523,
+      "archive": "037238cecb4648c49566090b507a3e28c908ba4b7e812b87b821c5fcd51503f0",
+      "base": "73bc57cd17deb196c975f79d932d9af2f411e6a1b4199ad7e4abcc48322b29c5",
+      "counts": {
+        "callbacks": 5226,
+        "modules": 2093,
+        "original_symbols": 540792,
+        "preserved": 6211223,
+        "redirected": 130,
+        "storage": 14297,
+        "unaltered": 53539
+      },
+      "format": "elf",
+      "member_hash": "86f05bd45b7fe7fa55fd459594eef56d0f7292e07716c49548b90ec910c1d8f6",
+      "replaced": 15011,
+      "retained": 55632,
+      "size": 1583162836,
+      "symbols": 560315
+    }
+  },
+  "checks": {
+    "dispatch": {
+      "callbacks": 24766,
+      "fixture_sha256": "6d523288f2f8f918ed5ad566ef4c73368c08f5cfdc894e5a94206a7216f42958",
+      "functions": 9663,
+      "objects": 109824,
+      "trials": 19326
+    },
+    "fieldview": {
+      "invalid_per_host": 8,
+      "results": {
+        "coff": {
+          "batches": [
+            {
+              "binary": "bcd342d98dc727b927d269efaba2d58f4f18bf551072c9649d8c60b8359ba4fa",
+              "fields": "a5d92ace727217b38241e7751c61e13d81561f870d2c059092d1f86afda490c5",
+              "first": 0,
+              "objects": 5120,
+              "stop": 10,
+              "view": "e63205a07c04737e6a7f6031e21366c5def364a67e61600ab57f88c5050f46c3"
+            },
+            {
+              "binary": "67b4c205bbbb02f96e1799f25f9d836ff319f4101c157b6de48ac7fada50aa3f",
+              "fields": "53dd17cf4d33a38a8b49288f084a4717938667ed8fef3a612c5864bb6782a679",
+              "first": 10,
+              "objects": 5120,
+              "stop": 20,
+              "view": "3462761f6e43d8fb76896532030fea98a743588a7d648cd75f85d0258131f8f8"
+            },
+            {
+              "binary": "6e3ac99ddbe3f7eadc3c9b057c7e29752b9389db8e572815318692ca5ca9e2e2",
+              "fields": "e2053913b75886aa20f099e82a6c35578fd4d9f9005635d3e562a5f57264deca",
+              "first": 20,
+              "objects": 4771,
+              "stop": 30,
+              "view": "f3d602811b5179ffd129f18252eb4a454d4152ca45ca51924c1e174bab736336"
+            }
+          ],
+          "counts": {
+            "bytes": 327097,
+            "fixups": 38012,
+            "instructions": 76024,
+            "objects": 15011,
+            "sections": 15011
+          }
+        },
+        "elf": {
+          "batches": [
+            {
+              "binary": "43eecff1b9023d728ad823a57138ecf26b00bc9ebd6eb85dc74b53ce059425ea",
+              "fields": "e6494bea2154ae57260e74921e3b721d2b21ea0c877ee56822a3b83abee6f750",
+              "first": 0,
+              "objects": 5120,
+              "stop": 10,
+              "view": "60567adfe3e1816d4e2082a2e5a8b297bf9479edbd39e893980e7c3b12278661"
+            },
+            {
+              "binary": "f72aeff60850ea022020a28e1a6ff50bd5361b29aac6fca02f206a2636f46d1c",
+              "fields": "50fe877e2c3915aa98cae14df9d9f78939dfef2009c32aa34de6d6f5d3673345",
+              "first": 10,
+              "objects": 5120,
+              "stop": 20,
+              "view": "de378eb8ff655d80375489708a05c184efbc60f2408a88c05a7247a7e9bce0cb"
+            },
+            {
+              "binary": "965709c1e2774882113bd2e804394d02fb5ee73a86f0f55a162b240a77da3bff",
+              "fields": "2d0b439599c097a9320c6ca3e4b67614eeb9a229806ebc4ee3ac52ebb4d33000",
+              "first": 20,
+              "objects": 4771,
+              "stop": 30,
+              "view": "4b63867bf9ed5e343fd3f1ed8c8990941150967a5a100cdd75e65358c3e4a318"
+            }
+          ],
+          "counts": {
+            "bytes": 327097,
+            "fixups": 38012,
+            "instructions": 76024,
+            "objects": 15011,
+            "rejected": 8,
+            "sections": 15011
+          }
+        }
+      },
+      "sha256": "e0f0462aa1787527420e69082e594c32aa87622543a774b31d7067ba6ff432e0",
+      "windows_and_linux": true
+    },
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "live": {
+      "before": {
+        "address": 7265,
+        "cold": 4830,
+        "load": 79,
+        "warm": 2837
+      },
+      "calls": 30022,
+      "functions": 15011,
+      "table_sha256": "3c01148c1e9f0aac114a30b73a944946c3ff162d61ccabeaf84f85c680ca44f2"
+    },
+    "windows": "10.0.26200.9168 x64",
+    "windows7_portable": {
+      "imports": 55,
+      "programs": 39,
+      "report_sha256": "aae60a832f5404c00765b16c09036e2779fcf60047c8325e60d694b45ad672cd",
+      "system_dlls": 3
+    },
+    "windows7_x64_execution": false,
+    "windows_everything": "f6bd17e05875914e13ed367dd68450f8fcfcc5eacb17a9b038a1a2a9367a4608",
+    "windows_globals": "f819d91dd187a01734cf57f0d768f50ab6797d2c672c8f2435e3d78bffae3473",
+    "windows_portable": "0ce035f7c41846d6c6cedb5e9cff47c5f22b1b5ddec422c217b35fab0312736d",
+    "windows_rows": "ae6420ce25a7a3533180d53a9650980f2d1de895a0bb1780b2680f78e13a4e80",
+    "windows_shift": "5b39baf774317ab6db221f740fedbddecf905cf801f80aee9c247785f1db3d1b",
+    "windows_smoke": "4e0fedf814144c0761d64e1d329fa9a55a63db602a63bc404226aff005eba66e",
+    "windows_win7": "f830d04c761e77c1e53286398599cfb8862a819e113b3dbb618baff22692e2b6"
+  },
+  "definition_coverage": {
+    "additional": 0,
+    "lowered": 343602,
+    "remaining": 174139,
+    "total": 517741
+  },
+  "history": {
+    "additional": 954,
+    "coff": "e55938c6e10310e55792480f341cb395f798cbacf1ac66a3d983240f592a7db0",
+    "counts": [
+      0,
+      6994,
+      6994,
+      33402,
+      33402
+    ],
+    "elf": "43a5cb50f018644ba0abef715e86ba0d11b70f48f21c9b101ae40e650d358afd",
+    "from_graph": 32448,
+    "missing": 0,
+    "sha256": "6cb7bc255e8607af59ed78e15683ca0df1e9e5d88f7a75a3d6a142af6be1bbd5",
+    "table_sha256": "0fa27f3734401d77822e306c41ad19cc4be2ca313f566c37d968c50e074bd71a"
+  },
+  "images": {
+    "coff": {
+      "Binomial": {
+        "closure_wrappers": {
+          "bytes": 1109374,
+          "calls": 10319,
+          "functions": 5885,
+          "unwind": 5885
+        },
+        "counts": {
+          "bytes": 180007,
+          "functions": 8039,
+          "load": 38,
+          "once": 4285,
+          "relocations": 20894,
+          "value": 3716
+        },
+        "executable": "a77563f14bf0d3138d591a90eba992d54434eec3cf18bfff9eebbf8ad487e8ba",
+        "format": "coff",
+        "initializers": {
+          "code_bytes": 9091427,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646,
+          "unwind": 33402
+        },
+        "table": "fe3f47bd6d0d74f0c2b5a34f57dd8f5016b071a5db953ced4dc3c3c25889397d"
+      },
+      "Dispatch": {
+        "closure_wrappers": {
+          "bytes": 1686385,
+          "calls": 17197,
+          "functions": 9663,
+          "unwind": 9663
+        },
+        "counts": {
+          "bytes": 1926,
+          "functions": 153,
+          "once": 26,
+          "relocations": 231,
+          "value": 127
+        },
+        "executable": "704c00283988b39d477ab276438eebb9ed49a2c0136a40f29959f801f3bfdc96",
+        "format": "coff",
+        "table": "922ea8468e6440b454200a42e316034e9e4f4688b121b26c39f770e85001a4f4"
+      },
+      "Live": {
+        "counts": {
+          "bytes": 327097,
+          "functions": 15011,
+          "load": 79,
+          "once": 7667,
+          "relocations": 38012,
+          "value": 7265
+        },
+        "executable": "d48ed7880b26ee41478e112668aba11c6e71b40b912d2630d4a24eb0b30c2dff",
+        "format": "coff",
+        "table": "5ca0050f11dcf0f1b94e96e67c7750b2706cabf64a9c911d16357cfc5b5ef5f1"
+      },
+      "Mathlib": {
+        "closure_wrappers": {
+          "bytes": 1109374,
+          "calls": 10319,
+          "functions": 5885,
+          "unwind": 5885
+        },
+        "counts": {
+          "bytes": 180007,
+          "functions": 8039,
+          "load": 38,
+          "once": 4285,
+          "relocations": 20894,
+          "value": 3716
+        },
+        "executable": "ef41bd8f49eb880dc8a6c1adaf5829ac339f94d05b01912ca3de9832de6ceb6a",
+        "format": "coff",
+        "initializers": {
+          "code_bytes": 9091427,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646,
+          "unwind": 33402
+        },
+        "table": "ac67f9424265c584bd5c915d86b7ef46f71a1ca194de90907df0e09738186e2b"
+      },
+      "SDK-All": {
+        "closure_wrappers": {
+          "bytes": 1109374,
+          "calls": 10319,
+          "functions": 5885,
+          "unwind": 5885
+        },
+        "counts": {
+          "bytes": 180007,
+          "functions": 8039,
+          "load": 38,
+          "once": 4285,
+          "relocations": 20894,
+          "value": 3716
+        },
+        "executable": "0366ad68796e27bd5fa616e013c7217e08cb7da45fe236178ca8a212a2fb991b",
+        "format": "coff",
+        "initializers": {
+          "code_bytes": 9091427,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646,
+          "unwind": 33402
+        },
+        "table": "7f56ad6cf0f822cd80098a8190ea53085b9cfa6552ca8665489136161f3c2a43"
+      },
+      "SDK-Basic": {
+        "closure_wrappers": {
+          "bytes": 401809,
+          "calls": 2261,
+          "functions": 1746,
+          "unwind": 1746
+        },
+        "counts": {
+          "bytes": 51054,
+          "functions": 2001,
+          "load": 15,
+          "once": 1298,
+          "relocations": 5895,
+          "value": 688
+        },
+        "executable": "2c85a9ed996a4f38978ec4113442a095b70681fceec8d3a5fe9663739b6646dd",
+        "format": "coff",
+        "initializers": {
+          "code_bytes": 1755678,
+          "functions": 7333,
+          "guards": 7333,
+          "targets": 8529,
+          "text_relocations": 77472,
+          "unwind": 7333
+        },
+        "table": "a24cc436ee53678eaeb4c0cb3b548ac39676749848ab1968bc964ba988f75994"
+      },
+      "SDK-Live": {
+        "counts": {
+          "bytes": 327097,
+          "functions": 15011,
+          "load": 79,
+          "once": 7667,
+          "relocations": 38012,
+          "value": 7265
+        },
+        "executable": "cd613f5ff71cbeea564270441eb5897f792a2ca82a1d324a292c79a151d00af5",
+        "format": "coff",
+        "table": "4497ea394d6a34b941ef63b249d02275bca8356ba4dc10d5aa05f6afb921b220"
+      },
+      "SDK-Rows": {
+        "closure_wrappers": {
+          "bytes": 1109374,
+          "calls": 10319,
+          "functions": 5885,
+          "unwind": 5885
+        },
+        "counts": {
+          "bytes": 180007,
+          "functions": 8039,
+          "load": 38,
+          "once": 4285,
+          "relocations": 20894,
+          "value": 3716
+        },
+        "executable": "a0163e3aea398b98d1a81aec929ebd823621c1762e0525f0cbe16a4dfc69eb7c",
+        "format": "coff",
+        "initializers": {
+          "code_bytes": 9091427,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646,
+          "unwind": 33402
+        },
+        "table": "3236bb036ede2481d048e780070fa51698248158f1825c7c85ce83bcda4f7923"
+      },
+      "SDK-Shift": {
+        "closure_wrappers": {
+          "bytes": 1109582,
+          "calls": 10322,
+          "functions": 5886,
+          "unwind": 5886
+        },
+        "counts": {
+          "bytes": 180007,
+          "functions": 8039,
+          "load": 38,
+          "once": 4285,
+          "relocations": 20894,
+          "value": 3716
+        },
+        "executable": "f30c14890c9cf6434b5991d278f83a5af01ff15d16c7509bec1cc5f1d7f1a734",
+        "format": "coff",
+        "initializers": {
+          "code_bytes": 9091427,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646,
+          "unwind": 33402
+        },
+        "table": "6b7950560fd88a684900a8671205145f058f788b714136fbf9f8c29e1abd0b89"
+      },
+      "Shift": {
+        "closure_wrappers": {
+          "bytes": 1109582,
+          "calls": 10322,
+          "functions": 5886,
+          "unwind": 5886
+        },
+        "counts": {
+          "bytes": 180007,
+          "functions": 8039,
+          "load": 38,
+          "once": 4285,
+          "relocations": 20894,
+          "value": 3716
+        },
+        "executable": "49472db388d713817836b494ff1ca7b69956bd8dfed0048daa81ecaeb7c7ed93",
+        "format": "coff",
+        "initializers": {
+          "code_bytes": 9091427,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646,
+          "unwind": 33402
+        },
+        "table": "27644c682ed8360c5a05c1539e1c16d1149fc07daae74645dc3b42b319ff88ee"
+      }
+    },
+    "elf": {
+      "Binomial": {
+        "closure_wrappers": {
+          "bytes": 253834,
+          "calls": 1756,
+          "functions": 987
+        },
+        "counts": {
+          "bytes": 3239,
+          "functions": 145,
+          "load": 2,
+          "once": 77,
+          "relocations": 376,
+          "value": 66
+        },
+        "executable": "e32876a2d1bcc15c0d582d9bd5ff3f40cafefc6ff8ba2f638b5c064521ee9170",
+        "format": "elf",
+        "initializers": {
+          "code_bytes": 8943979,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646
+        },
+        "table": "5cf6b1d9ffcce02f7a88d6d19f8a8858bc7be1e2cd05ac415c820688147fcdbc"
+      },
+      "Dispatch": {
+        "closure_wrappers": {
+          "bytes": 1825718,
+          "calls": 17197,
+          "functions": 9663
+        },
+        "counts": {},
+        "executable": "66500ac172d0b3fa5f1202a88b1e3c36fb3d9d2ce19bcd3716c968fc4bcb0f8b",
+        "format": "elf",
+        "table": "2534768acec0359b9f1840c0d016a422b4d43b3d9d1444c8fa5baea26df31fca"
+      },
+      "Live": {
+        "counts": {
+          "bytes": 327097,
+          "functions": 15011,
+          "load": 79,
+          "once": 7667,
+          "relocations": 38012,
+          "value": 7265
+        },
+        "executable": "0d8e83a8f35fc1d2dd2088a65c9f70d029c4f70c61242f29bae28cbc1daed410",
+        "format": "elf",
+        "table": "dc5f009de72912a70da75490d923a0c86c83336341d2013206afb99b1ef0adcd"
+      },
+      "Mathlib": {
+        "closure_wrappers": {
+          "bytes": 253834,
+          "calls": 1756,
+          "functions": 987
+        },
+        "counts": {
+          "bytes": 3239,
+          "functions": 145,
+          "load": 2,
+          "once": 77,
+          "relocations": 376,
+          "value": 66
+        },
+        "executable": "9ae2f8a3ee59e8650da0990d6b08d17c40b916eb31fd10e39d6362b8aaf72c63",
+        "format": "elf",
+        "initializers": {
+          "code_bytes": 8943979,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646
+        },
+        "table": "7f1759954180fd29f2cad1cb9c1e9f2dae58f7a55c72d4afe050920fa7382ad2"
+      },
+      "Shift": {
+        "closure_wrappers": {
+          "bytes": 254058,
+          "calls": 1759,
+          "functions": 988
+        },
+        "counts": {
+          "bytes": 3239,
+          "functions": 145,
+          "load": 2,
+          "once": 77,
+          "relocations": 376,
+          "value": 66
+        },
+        "executable": "c7161fcd17042dfad129791dd8beaf4b757a25bbd1b4ecd16281d477c93d7057",
+        "format": "elf",
+        "initializers": {
+          "code_bytes": 8943979,
+          "functions": 33402,
+          "guards": 33402,
+          "targets": 35814,
+          "text_relocations": 405646
+        },
+        "table": "e178c942caded2d0fe1830e72cc2c1b7f034fa199dbe17955cd461c9d0002d93"
+      }
+    }
+  },
+  "kit": {
+    "bytes": 11569678,
+    "files": 171,
+    "html_sha256": "4d73df161f726a4c5e58fd2f15e766a8685a5bd070d724bd9a0868b83713db73",
+    "manifest_sha256": "6da25c89247acd43c96dd63e406272ee65f532de93fa33ed8e11db4730ec9e43",
+    "name": "LeanAsm-Global.zip",
+    "sha256": "22fcf74e8c09ace05246b48a0bead6e62ad08e107b8d131798e04749aa98d3a3",
+    "unpacked": 50396532
+  },
+  "linux_kit": {
+    "bytes": 644627305,
+    "files": 117,
+    "manifest_sha256": "bdce2df926475d7a066a70bef56f27b737ad3dc8024707b60aed5bc27748ad5e",
+    "name": "LeanAsm-Mathlib-172-x64.tar.gz",
+    "sha256": "1b89447ec71d40dd290046c69bcc53a59a183986ef65832fdfc8cbd83c47842f",
+    "unpacked": 2948870831
+  },
+  "program": "global",
+  "stage": 172,
+  "static_build": {
+    "coff": {
+      "after": "225175a18c9724f9178c3aaf634392fbd7841fdabab732af9413ed97ae9c27c7",
+      "aliases": 19523,
+      "before": "2a67c9058e5508722a0fbe37e386077db41e467e32eec1ed3fcbb5a115da1bee",
+      "format": "coff",
+      "inserted": 15011,
+      "modules": 2093,
+      "originals": 55632,
+      "public_targets": 29,
+      "relocated": {
+        "1": 130
+      },
+      "retired": 15011,
+      "size": 1115108260,
+      "symbols": 568962,
+      "total_relocations": 130
+    },
+    "elf": {
+      "after": "037238cecb4648c49566090b507a3e28c908ba4b7e812b87b821c5fcd51503f0",
+      "aliases": 19523,
+      "before": "73bc57cd17deb196c975f79d932d9af2f411e6a1b4199ad7e4abcc48322b29c5",
+      "format": "elf",
+      "inserted": 15011,
+      "modules": 2093,
+      "originals": 55632,
+      "public_targets": 29,
+      "relocated": {
+        "1": 130
+      },
+      "retired": 15011,
+      "size": 1583162836,
+      "symbols": 560315,
+      "total_relocations": 130
+    }
+  },
+  "windows_kit": {
+    "bytes": 3816134626,
+    "files": 74541,
+    "manifest_sha256": "c8415c51122371822ea573a2d568ce9528507d0fb2ca118515dc2219a8d5f8c8",
+    "name": "LeanAsm-Studio-172-x64.zip",
+    "sha256": "3b92e532f93ce05d18fd0ce61148dd57732903806fff2f2db1d6ef7fa71d0acc",
+    "unpacked": 12740016950
+  }
+}

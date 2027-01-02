@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 172 阶段提供 [完整编译器与全局对象测试](global/README.txt)。在已核对的套件中运行 `Test-Global.cmd` 可从汇编重新生成驱动，链接并调用全部 15,011 个访问函数。`Open-Global.cmd` 打开可离线使用的查询页。Windows 7 SP1 x64 用户请单独核对便携包并运行 `Win7-Full.cmd`。尚无该系统的实机结果。
+
 第 171 阶段可用 `python -B windows/build_global.py --out build/global` 构建全局对象访问编译器。在便携包运行 `Pick.cmd` 选择编号，运行 `Win7-Full.cmd` 验证所有 30 批双目标输出。Windows 7 x64 已做静态检查，尚待实机确认。[全局对象说明](../tools/C-GLOBAL.md)
 
 第 170 阶段运行 `python -B tests/v5/scan/build.py Build` 可构建汇编报告核对器。解压离线包后双击 `Win7-Test.cmd`，或在 cmd 中执行 `Windows\lean-proof-scan.exe 386682 < Review.bin`。自测还会对 56 条声明运行真实汇编内核。Windows 7 SP1 x64 只完成静态筛查。[全库复验说明](../tools/PROOF-SCAN.md)

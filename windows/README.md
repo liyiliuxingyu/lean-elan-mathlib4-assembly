@@ -1,5 +1,7 @@
 # LeanAsm · Windows x64
 
+第 170 阶段运行 `python -B tests/v5/scan/build.py Build` 可构建汇编报告核对器。解压离线包后双击 `Win7-Test.cmd`，或在 cmd 中执行 `Windows\lean-proof-scan.exe 386682 < Review.bin`。自测还会对 56 条声明运行真实汇编内核。Windows 7 SP1 x64 只完成静态筛查。[全库复验说明](../tools/PROOF-SCAN.md)
+
 第 169 阶段把 9,663 个闭包调用函数放进完整静态库。在解压的 Windows 套件中双击 `Open-Translate.cmd` 可编辑 [Lean 示例](../examples/TranslatedSquare.lean)，运行 `Test-Translate.cmd --batch` 会编译两次并核对结果。Windows 7 SP1 x64 使用 `Test-Portable.cmd` 单独自测。完整套件面向现代 Windows。[实测数据与复验方法](../lean4/TRANSLATE.md)
 
 第 168 阶段的[独立汇编运行时](../lean4/BOXED.md)自带 Win64 回调、对象计数和内存分配。解压后执行 `Win7-Test.cmd` 或在包目录运行 `.\Windows\Object.exe 3290`。四个核心程序只依赖 kernel32.dll。整包已在 Windows 11 x64 实测，Windows 7 SP1 x64 完成静态检查。

@@ -1,0 +1,131 @@
+{
+  "arch": "x86-64",
+  "archive": {
+    "bytes": 108506937,
+    "files": 26,
+    "name": "LeanAsm-Proof-Tables-170.zip",
+    "sha256": "45da1010916649ab6b24d0c9a9bbf13a3dcde4420e869898b8992adaf0a503ed",
+    "unpacked": 1110286993
+  },
+  "authoritative_comparison": {
+    "differences": 0,
+    "hits": {
+      "Lake": 16076,
+      "LeanChecker": 13964,
+      "LeanExport": 15947,
+      "LeanIR": 12287,
+      "Leanc": 10869,
+      "Mathlib": 69622
+    },
+    "matched": 69935,
+    "missing": 0,
+    "scope": "accepted only"
+  },
+  "binaries": {
+    "linux": {
+      "bytes": 9136,
+      "name": "lean-proof-scan",
+      "sha256": "8dae0b105457387fb059ff873c2f26af571835af0bce2eaf75495568f31e2c8d"
+    },
+    "windows": {
+      "bytes": 6656,
+      "name": "lean-proof-scan.exe",
+      "sha256": "7174f6eb093e45aadecd1722e4c00f3488db922f415c2378e2fbb06fe959814a"
+    }
+  },
+  "checks": {
+    "linux": "6.12.123-0-virt x86_64 offline QEMU",
+    "page": {
+      "assertions_per_width": 2369,
+      "widths": [
+        320,
+        390,
+        834,
+        1190,
+        1270
+      ]
+    },
+    "reader": {
+      "arguments_or_range": 7,
+      "malformed": 53,
+      "negative_cases_return_no_rows": true,
+      "valid": 6
+    },
+    "static_all": {
+      "dlls": 3,
+      "imports": 55,
+      "programs": 4
+    },
+    "static_reader": {
+      "dlls": 2,
+      "imports": 8,
+      "programs": 1
+    },
+    "windows": "10.0.26200.9168 x64",
+    "windows7_x64_execution": false
+  },
+  "corpus": {
+    "declarations": 585804,
+    "modules": 12120,
+    "version": "Lean 4.39.0-nightly-2026-12-19"
+  },
+  "definition_coverage": {
+    "additional": 0,
+    "lowered": 328591,
+    "remaining": 189150,
+    "total": 517741
+  },
+  "earlier_rejections_closed": 7,
+  "history_sha256": "911ae858fb330501739173884508639778031ce6b078ff037a12bdfd8bcb3a1a",
+  "individually_checked_additions": 41985,
+  "kit": {
+    "bytes": 25487221,
+    "files": 54,
+    "html_sha256": "545771ef80686d77bee115db92c190e55a7d426a5503c4c203c706c3346741e6",
+    "name": "LeanAsm-Proof-Scan.zip",
+    "sha256": "17adfdfc540129fb405e5d02f3878859616ccbed35ee4d4a0a43148a8e4abd73",
+    "unpacked": 156772236
+  },
+  "program": "lean-proof-scan",
+  "real_proofs": {
+    "checked": 12,
+    "conditional_propext": 2,
+    "exit_in_both_policies": 1,
+    "kernels": {
+      "linux": {
+        "bytes": 101080,
+        "name": "lean-v5-depth",
+        "sha256": "c4d55ccc05bc42696f74ecf0cc197e07c3ad63072cb73629e34a3dc664c5b516"
+      },
+      "windows": {
+        "bytes": 116224,
+        "name": "lean-v5-depth.exe",
+        "sha256": "ff833b325b6ecd2e93f91164730224ed1bf769817ed929bef3aa7ad0e761a3c3"
+      }
+    },
+    "modules_with_imports": 55,
+    "roots": [
+      "Init.BinderNameHint",
+      "Init.ByCases",
+      "Init.Classical"
+    ],
+    "stream": {
+      "bytes": 40059465,
+      "name": "Examples.bin",
+      "sha256": "1873515587d7a3d6ff8eb31324caf0b455928d0974055d0c3da90021984863e4"
+    },
+    "total": 56,
+    "unsupported": 42
+  },
+  "review": {
+    "bytes": 109872297,
+    "name": "Review.bin",
+    "sha256": "bc5c39b4f059ef66a4ff9236726aac7b88451987a58f6d5f806735265ce3d0b8"
+  },
+  "stage": 170,
+  "status": {
+    "checked": 38077,
+    "conditional-propext": 31858,
+    "unsupported": 515869
+  }
+}

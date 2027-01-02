@@ -1,6 +1,6 @@
 # Lean 4、Elan、Mathlib4 汇编移植
 
-当前为第 169 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
+当前为第 170 阶段。便携版命令、内核和目标文件生成器用 GNU 汇编实现。构建和对照测试还会用到 Make、shell、Python、C 与官方 Lean。这里实现了上游的部分功能，[接续说明](CONTINUE_HERE.md)列出了验证范围和优先缺口。
 
 | 平台 | 目录和构建入口 | 目标格式 |
 | --- | --- | --- |
@@ -8,6 +8,14 @@
 | Windows x64 | [windows/](windows/README.md) · `python -B windows/build.py --tests` | PE32+、AMD64 COFF、Win64 |
 
 两边共用 [Lean 前端](lean/frontend/)、[Lean 4 内核和运行时](lean4/)、[Elan](elan/)、[Mathlib4](mathlib4/)、[示例](examples/) 与[回归样例](tests/)。Windows 7 x64 已做静态检查并附自测，仍待实机验证。
+
+## 第 170 阶段　五版汇编检查器的全库结果
+
+[全库复验说明](tools/PROOF-SCAN.md) · [x86-64 记录核对程序](lean4/lean-proof-scan.s) · [历史数据](tests/v5/scan/history.json) · [自测结果](tests/v5/scan/results.json)
+
+固定输入来自 12,120 个模块，共 585,804 条声明。第 164 阶段的检查器在严格模式下通过 38,077 条。显式允许命题外延性后另通过 31,858 条。两组分别与官方 Lean 导出的无公理依赖和仅依赖 `propext` 的结果一致。其余 515,869 条暂不支持，旧版的 7 条误拒已经修正。完整结果用五个检查点对照，逐条验证了基线之后新增的 41,985 条。
+
+离线页可按模块、声明或编号检索。Windows 和 Linux 的自测还会用汇编内核重新检查 3 个真实模块中的 56 条声明。用编号 `386682` 看一次误拒的修正。本次工作不改变 C 编译器的覆盖数。
 
 ## 第 169 阶段　用完整 Mathlib 计算平移后的平方
 

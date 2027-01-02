@@ -1,0 +1,594 @@
+{
+  "archive": {
+    "bytes": 108506937,
+    "files": 26,
+    "name": "LeanAsm-Proof-Tables-170.zip",
+    "sha256": "45da1010916649ab6b24d0c9a9bbf13a3dcde4420e869898b8992adaf0a503ed",
+    "unpacked": 1110286993
+  },
+  "corpus": {
+    "declarations": 585804,
+    "modules": 12120,
+    "version": "Lean 4.39.0-nightly-2026-12-19"
+  },
+  "history": {
+    "155": {
+      "gains": 27950,
+      "groups": {
+        "LeanSDK": {
+          "checked": 5609,
+          "conditional-propext": 3028,
+          "unsupported": 91243
+        },
+        "LeanSearchClient": {
+          "unsupported": 19
+        },
+        "Mathlib": {
+          "checked": 8969,
+          "conditional-propext": 9475,
+          "unsupported": 459745
+        },
+        "Qq": {
+          "unsupported": 36
+        },
+        "aesop": {
+          "checked": 23,
+          "conditional-propext": 1,
+          "unsupported": 756
+        },
+        "batteries": {
+          "checked": 549,
+          "conditional-propext": 282,
+          "unsupported": 5535
+        },
+        "importGraph": {
+          "checked": 5,
+          "unsupported": 277
+        },
+        "plausible": {
+          "checked": 6,
+          "conditional-propext": 1,
+          "unsupported": 80
+        },
+        "proofwidgets": {
+          "checked": 2,
+          "unsupported": 163
+        }
+      },
+      "limits": {
+        "ambiguous": 17,
+        "arguments": 248,
+        "axiom": 4135,
+        "constructor": 144,
+        "expression-limit": 11524,
+        "inductive": 536017,
+        "kernel-limit": 679,
+        "literal": 593,
+        "metadata": 3,
+        "opaque": 340,
+        "quotient": 3641,
+        "recursor": 513
+      },
+      "rejected": [],
+      "status": {
+        "checked": 15163,
+        "conditional-propext": 12787,
+        "unsupported": 557854
+      },
+      "strict_status": {
+        "checked": 15163,
+        "unsupported": 570641
+      },
+      "transition": {}
+    },
+    "157": {
+      "checker": "44ca9b6075596a5b38f6567eaa7738b9d0682d2304a7fc9dc3fdcf882e79e9ee",
+      "gains": 19118,
+      "groups": {
+        "LeanSDK": {
+          "checked": 7495,
+          "conditional-propext": 7019,
+          "unsupported": 85366
+        },
+        "LeanSearchClient": {
+          "unsupported": 19
+        },
+        "Mathlib": {
+          "checked": 15539,
+          "conditional-propext": 15814,
+          "unsupported": 446836
+        },
+        "Qq": {
+          "checked": 1,
+          "conditional-propext": 1,
+          "unsupported": 34
+        },
+        "aesop": {
+          "checked": 36,
+          "conditional-propext": 1,
+          "unsupported": 743
+        },
+        "batteries": {
+          "checked": 737,
+          "conditional-propext": 406,
+          "unsupported": 5223
+        },
+        "importGraph": {
+          "checked": 9,
+          "unsupported": 273
+        },
+        "plausible": {
+          "checked": 6,
+          "conditional-propext": 2,
+          "unsupported": 79
+        },
+        "proofwidgets": {
+          "checked": 2,
+          "unsupported": 163
+        }
+      },
+      "limits": {
+        "ambiguous": 70,
+        "arguments": 321,
+        "axiom": 7290,
+        "constructor": 207,
+        "environment-limit": 89,
+        "expression-limit": 20221,
+        "inductive": 453108,
+        "kernel-limit": 380,
+        "literal": 2658,
+        "metadata": 10,
+        "opaque": 3416,
+        "quotient": 38868,
+        "recursor": 12098
+      },
+      "rejected": [],
+      "status": {
+        "checked": 23825,
+        "conditional-propext": 23243,
+        "unsupported": 538736
+      },
+      "strict_status": {
+        "checked": 23825,
+        "unsupported": 561979
+      },
+      "transition": {
+        "checked->checked": 15163,
+        "conditional-propext->conditional-propext": 12787,
+        "unsupported->checked": 8662,
+        "unsupported->conditional-propext": 10456,
+        "unsupported->unsupported": 538736
+      }
+    },
+    "158": {
+      "checker": "97ece1e99a451c559647eaa14b969b55d2df181f46ac27464d3b4a7d9f704bbf",
+      "gains": 3858,
+      "groups": {
+        "LeanSDK": {
+          "checked": 8221,
+          "conditional-propext": 7696,
+          "unsupported": 83963
+        },
+        "LeanSearchClient": {
+          "unsupported": 19
+        },
+        "Mathlib": {
+          "checked": 17291,
+          "conditional-propext": 16354,
+          "rejected": 3,
+          "unsupported": 444541
+        },
+        "Qq": {
+          "checked": 1,
+          "conditional-propext": 1,
+          "unsupported": 34
+        },
+        "aesop": {
+          "checked": 74,
+          "conditional-propext": 17,
+          "unsupported": 689
+        },
+        "batteries": {
+          "checked": 774,
+          "conditional-propext": 442,
+          "unsupported": 5150
+        },
+        "importGraph": {
+          "checked": 29,
+          "conditional-propext": 10,
+          "unsupported": 243
+        },
+        "plausible": {
+          "checked": 10,
+          "conditional-propext": 4,
+          "unsupported": 73
+        },
+        "proofwidgets": {
+          "checked": 2,
+          "unsupported": 163
+        }
+      },
+      "limits": {
+        "ambiguous": 70,
+        "arguments": 448,
+        "axiom": 7681,
+        "constructor": 271,
+        "environment-limit": 89,
+        "expression-limit": 24091,
+        "inductive": 454864,
+        "kernel": 3,
+        "kernel-limit": 686,
+        "literal": 2678,
+        "metadata": 10,
+        "opaque": 3421,
+        "quotient": 39781,
+        "recursor": 782
+      },
+      "rejected": [
+        [
+          "Mathlib.GroupTheory.GroupAction.Hom",
+          "MulActionHom.mk.inj"
+        ],
+        [
+          "Mathlib.GroupTheory.GroupAction.Hom",
+          "AddActionHom.mk.inj"
+        ],
+        [
+          "Mathlib.Topology.ShrinkingLemma",
+          "ShrinkingLemma.PartialRefinement.mk.inj"
+        ]
+      ],
+      "status": {
+        "checked": 26402,
+        "conditional-propext": 24524,
+        "rejected": 3,
+        "unsupported": 534875
+      },
+      "strict_status": {
+        "checked": 26402,
+        "rejected": 3,
+        "unsupported": 559399
+      },
+      "transition": {
+        "checked->checked": 23825,
+        "conditional-propext->conditional-propext": 23243,
+        "unsupported->checked": 2577,
+        "unsupported->conditional-propext": 1281,
+        "unsupported->rejected": 3,
+        "unsupported->unsupported": 534875
+      }
+    },
+    "159": {
+      "checker": "4de3e7bbde8ff9f375bd1f564ec56c22f96555210e552e845f600a0f7748b7e7",
+      "gains": 18988,
+      "groups": {
+        "LeanSDK": {
+          "checked": 8269,
+          "conditional-propext": 7804,
+          "unsupported": 83807
+        },
+        "LeanSearchClient": {
+          "unsupported": 19
+        },
+        "Mathlib": {
+          "checked": 28860,
+          "conditional-propext": 23564,
+          "rejected": 7,
+          "unsupported": 425758
+        },
+        "Qq": {
+          "checked": 1,
+          "conditional-propext": 1,
+          "unsupported": 34
+        },
+        "aesop": {
+          "checked": 74,
+          "conditional-propext": 17,
+          "unsupported": 689
+        },
+        "batteries": {
+          "checked": 801,
+          "conditional-propext": 444,
+          "unsupported": 5121
+        },
+        "importGraph": {
+          "checked": 48,
+          "conditional-propext": 15,
+          "unsupported": 219
+        },
+        "plausible": {
+          "checked": 10,
+          "conditional-propext": 4,
+          "unsupported": 73
+        },
+        "proofwidgets": {
+          "checked": 2,
+          "unsupported": 163
+        }
+      },
+      "limits": {
+        "ambiguous": 79,
+        "arguments": 5165,
+        "axiom": 44171,
+        "constructor": 1001,
+        "default-data": 1738,
+        "default-domain": 962,
+        "environment-limit": 9900,
+        "expression-limit": 104813,
+        "inductive": 202186,
+        "kernel": 30,
+        "kernel-limit": 23523,
+        "literal": 5836,
+        "metadata": 37,
+        "opaque": 3421,
+        "quotient": 111262,
+        "recursor": 1759
+      },
+      "rejected": [
+        [
+          "Mathlib.CategoryTheory.EffectiveEpi.Enough",
+          "CategoryTheory.Functor.EffectivePresentation.mk.inj"
+        ],
+        [
+          "Mathlib.CategoryTheory.Inserter.Basic",
+          "CategoryTheory.Inserter.mk.inj"
+        ],
+        [
+          "Mathlib.GroupTheory.GroupAction.Hom",
+          "MulActionHom.mk.inj"
+        ],
+        [
+          "Mathlib.GroupTheory.GroupAction.Hom",
+          "AddActionHom.mk.inj"
+        ],
+        [
+          "Mathlib.Order.GaloisConnection.Defs",
+          "GaloisInsertion.mk.inj"
+        ],
+        [
+          "Mathlib.Order.GaloisConnection.Defs",
+          "GaloisCoinsertion.mk.inj"
+        ],
+        [
+          "Mathlib.Topology.ShrinkingLemma",
+          "ShrinkingLemma.PartialRefinement.mk.inj"
+        ]
+      ],
+      "status": {
+        "checked": 38065,
+        "conditional-propext": 31849,
+        "rejected": 7,
+        "unsupported": 515883
+      },
+      "strict_status": {
+        "checked": 38065,
+        "rejected": 7,
+        "unsupported": 547732
+      },
+      "transition": {
+        "checked->checked": 26402,
+        "conditional-propext->conditional-propext": 24524,
+        "rejected->rejected": 3,
+        "unsupported->checked": 11663,
+        "unsupported->conditional-propext": 7325,
+        "unsupported->rejected": 4,
+        "unsupported->unsupported": 515883
+      }
+    },
+    "164": {
+      "checker": "ff833b325b6ecd2e93f91164730224ed1bf769817ed929bef3aa7ad0e761a3c3",
+      "gains": 21,
+      "groups": {
+        "LeanSDK": {
+          "checked": 8272,
+          "conditional-propext": 7804,
+          "unsupported": 83804
+        },
+        "LeanSearchClient": {
+          "unsupported": 19
+        },
+        "Mathlib": {
+          "checked": 28869,
+          "conditional-propext": 23573,
+          "unsupported": 425747
+        },
+        "Qq": {
+          "checked": 1,
+          "conditional-propext": 1,
+          "unsupported": 34
+        },
+        "aesop": {
+          "checked": 74,
+          "conditional-propext": 17,
+          "unsupported": 689
+        },
+        "batteries": {
+          "checked": 801,
+          "conditional-propext": 444,
+          "unsupported": 5121
+        },
+        "importGraph": {
+          "checked": 48,
+          "conditional-propext": 15,
+          "unsupported": 219
+        },
+        "plausible": {
+          "checked": 10,
+          "conditional-propext": 4,
+          "unsupported": 73
+        },
+        "proofwidgets": {
+          "checked": 2,
+          "unsupported": 163
+        }
+      },
+      "limits": {
+        "ambiguous": 79,
+        "arguments": 5165,
+        "axiom": 44171,
+        "constructor": 1001,
+        "default-data": 1739,
+        "default-domain": 962,
+        "environment-limit": 9900,
+        "expression-limit": 104812,
+        "inductive": 202186,
+        "kernel": 2,
+        "kernel-limit": 23537,
+        "literal": 5836,
+        "metadata": 37,
+        "opaque": 3421,
+        "quotient": 111262,
+        "recursor": 1759
+      },
+      "rejected": [],
+      "status": {
+        "checked": 38077,
+        "conditional-propext": 31858,
+        "unsupported": 515869
+      },
+      "strict_status": {
+        "checked": 38077,
+        "unsupported": 547727
+      },
+      "transition": {
+        "checked->checked": 38065,
+        "conditional-propext->conditional-propext": 31849,
+        "rejected->checked": 7,
+        "unsupported->checked": 5,
+        "unsupported->conditional-propext": 9,
+        "unsupported->unsupported": 515869
+      }
+    }
+  },
+  "official": {
+    "bytes": 7477573,
+    "name": "Official.tsv",
+    "sha256": "2c2c2099a37802a4d2e39eb87780f98d8aa57500e5d25593c39c0d37cf17eb3b"
+  },
+  "pins": {
+    "155/Direct.tsv": [
+      51641304,
+      "7607c56e0c7d7c960561936604125b0cda342158ee436f5a35a6d0b0e51539f7"
+    ],
+    "155/Packed.tsv": [
+      51641304,
+      "7607c56e0c7d7c960561936604125b0cda342158ee436f5a35a6d0b0e51539f7"
+    ],
+    "155/Strict.tsv": [
+      51680941,
+      "6fb99aca16b229a75a64fc73da3058416171e0c6851c76715047c511cee730fc"
+    ],
+    "157/Direct.tsv": [
+      50200187,
+      "e777f7d4cb3b542ce3a44b6766a185206ed414120411f5b9a0dbe0e64a670a1b"
+    ],
+    "157/Named.tsv": [
+      3479620,
+      "5c554e39908c99895bcd6a4f1c1d2fe2d374a0dc9bd17b2921a27b2ee843d0a7"
+    ],
+    "157/Packed.tsv": [
+      50200187,
+      "e777f7d4cb3b542ce3a44b6766a185206ed414120411f5b9a0dbe0e64a670a1b"
+    ],
+    "157/Strict.tsv": [
+      50287124,
+      "3e9233219b1fbeea97697aecfa67c62045f141adae719da1b4c64a85a4560243"
+    ],
+    "158/Direct.tsv": [
+      50064340,
+      "ea7689865cd1cbf86f51e7dbf1fc7d21e4956e0b74361b60e2d303a221946e3c"
+    ],
+    "158/Named.tsv": [
+      502509,
+      "73a9fd74a56b78d8ae7c39b99a3f22f2579d6e28e5343c75c41d869a31f41d20"
+    ],
+    "158/Packed.tsv": [
+      50064340,
+      "ea7689865cd1cbf86f51e7dbf1fc7d21e4956e0b74361b60e2d303a221946e3c"
+    ],
+    "158/Strict.tsv": [
+      50126637,
+      "0b9342b4bc9f1ea9616fbce48cb3831b4c9ac0695acfc2c8746a8f7b596f7dd5"
+    ],
+    "159/Direct.tsv": [
+      51652835,
+      "546ac51c35f28c50d49046b52a582105a9671265a4ca01c968bba6f6d892350b"
+    ],
+    "159/Named.tsv": [
+      2931644,
+      "7ffd7bf9f5982d38bff8c6439fd04a0ed92e17d94f5915a19ae87445ac13ab87"
+    ],
+    "159/Packed.tsv": [
+      51652835,
+      "546ac51c35f28c50d49046b52a582105a9671265a4ca01c968bba6f6d892350b"
+    ],
+    "159/Strict.tsv": [
+      50743200,
+      "8bdfd4c8bc9095a89f7eba41bc2c72dac3535563e7b3458e2ec023a06d37ec67"
+    ],
+    "164/Direct.tsv": [
+      51652033,
+      "eef4d2f7fc9252e09934b0ae0e07b10f7382b3267193f4c2724a5cfa11050c43"
+    ],
+    "164/Named.tsv": [
+      2404,
+      "d9e382436eca6ca7cf567ef0707aee62d56437e2d5b43b7a72169036111eaec5"
+    ],
+    "164/Packed.tsv": [
+      51652033,
+      "eef4d2f7fc9252e09934b0ae0e07b10f7382b3267193f4c2724a5cfa11050c43"
+    ],
+    "164/Strict.tsv": [
+      50742675,
+      "c3a5e833107e72bd6460b3bb8d1e634337dc3411687a88f6d2c1386e80209886"
+    ],
+    "Lean/Lake.tsv": [
+      27006508,
+      "db9e54667cdb5bda6227f110d460014243f9dbf69fea55d6c3d25255b82faca6"
+    ],
+    "Lean/LeanChecker.tsv": [
+      20599068,
+      "05dea314e5ada1814d44c54e49c68af1ff0c3ecc20a6b6a7dcb5f62a7c830cc3"
+    ],
+    "Lean/LeanExport.tsv": [
+      26596601,
+      "c5c73834ff54d375238cbeeade2b5a240f4f9adae38093acc29476e306c7ee9b"
+    ],
+    "Lean/LeanIR.tsv": [
+      15972313,
+      "d7469e50de9ed36a8e442c62353a2fab6361d8f4937511750a6f8d00893846cc"
+    ],
+    "Lean/Leanc.tsv": [
+      12933036,
+      "db24ed184a088d1d99a5843282dcbb5e2ea0256f73595b2ad65a9ff7805702b3"
+    ],
+    "Lean/Mathlib.tsv": [
+      235713110,
+      "3677882272200785ee649177d5ce790b5c1199a0d912458a5fb122a0778e7670"
+    ],
+    "Modules.tsv": [
+      548205,
+      "0a6fb9d7c5564f4eedd20519e87ddf6261caeba97ef75897814f97a63394d502"
+    ]
+  },
+  "reference": {
+    "differences": 0,
+    "hits": {
+      "Lake": 16076,
+      "LeanChecker": 13964,
+      "LeanExport": 15947,
+      "LeanIR": 12287,
+      "Leanc": 10869,
+      "Mathlib": 69622
+    },
+    "matched": 69935,
+    "missing": 0,
+    "scope": "accepted only"
+  },
+  "review": {
+    "bytes": 109872297,
+    "name": "Review.bin",
+    "sha256": "bc5c39b4f059ef66a4ff9236726aac7b88451987a58f6d5f806735265ce3d0b8"
+  },
+  "stage": 170
+}

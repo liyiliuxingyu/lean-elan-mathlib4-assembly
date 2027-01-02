@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LeanAsm · 证明检查记录</title>
+<style>
+/* STYLE */
+</style>
+</head>
+<body>
+<header>
+  <div class="nav wrap">
+    <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#174e44"/><path d="M10 9h5l9 18h4M17.5 15 11 27H7" stroke="#fff" stroke-width="3.1" fill="none" stroke-linejoin="round"/><circle cx="25" cy="10" r="3" fill="#e9c783"/></svg>LeanAsm</div>
+    <span class="line"></span><span>第 170 阶段</span>
+    <span class="grow"></span><span class="offline"><i></i>本地离线 · x86-64</span>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div><h1>证明检查记录</h1><p>Lean 4.39　·　12,120 个模块　·　585,804 条声明</p></div>
+    <button id="about" aria-expanded="false" aria-controls="help">如何读这份结果 <span>＋</span></button>
+  </section>
+  <div id="help" hidden>
+    <p>这里列出第 164 阶段汇编内核的全库结果，并回看第 155、157、158、159 阶段。编号从 0 开始。点击汇总数字可筛选，点击任意一行查看详情。</p>
+    <p>严格模式通过的声明在官方 Lean 导出记录中没有公理依赖。允许命题外延性后，另外一批只依赖 <code>propext</code>。暂不支持表示检查遇到了未覆盖的结构或资源限制，不能由此判断命题真假。</p>
+    <p>页面读取已保存的记录，命令行工具会重新核对两种检查策略、每个模块的计数和通过项的公理依赖。重新验证证明需要相应的 <code>.olean</code> 和检查器。所有搜索都在本机进行。</p>
+  </div>
+  <section class="overview" aria-label="按结果筛选">
+    <div class="rail" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="totals">
+      <button data-status="0" aria-pressed="false"><span class="swatch ok"></span><span>严格通过</span><strong>38,077</strong><small>6.50%</small></button>
+      <button data-status="1" aria-pressed="false"><span class="swatch ax"></span><span>仅需 propext</span><strong>31,858</strong><small>5.44%</small></button>
+      <button data-status="2" aria-pressed="false"><span class="swatch wait"></span><span>暂不支持</span><strong>515,869</strong><small>88.06%</small></button>
+    </div>
+  </section>
+  <section class="surface">
+    <div class="filters" aria-label="搜索条件">
+      <label class="search"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 6 6" stroke="currentColor" stroke-width="2"/></svg><input type="search" placeholder="搜索声明、模块或编号" id="query" aria-label="搜索声明、模块或编号" maxlength="280" disabled></label>
+      <select id="source" aria-label="筛选来源" disabled><option value="">全部来源</option></select>
+      <select id="stage" aria-label="筛选阶段" disabled><option value="">全部阶段</option><option value="repair">曾误拒的 7 条</option><option value="164">第 164 阶段新增</option><option value="159">第 159 阶段新增</option><option value="158">第 158 阶段新增</option><option value="157">第 157 阶段新增</option><option value="155">基线已通过</option><option value="0">仍未支持</option></select>
+      <select id="reason" aria-label="限制原因" disabled><option value="">全部原因</option></select>
+      <button id="reset" disabled>重置</button>
+    </div>
+    <div class="examples" aria-label="快速筛选">
+      <span>试一试</span>
+      <button data-example="repair">7 条误拒修正</button>
+      <button data-example="1">命题外延性</button>
+      <button data-example="10">选择公理</button>
+      <button data-example="386682">群作用同态</button>
+    </div>
+    <div id="message" role="status">正在读取本地检查记录…</div>
+    <div class="split" id="reader" hidden>
+      <div class="left">
+        <div class="count"><b id="matches"></b><span id="range"></span></div>
+        <div id="rows" aria-label="声明列表"></div>
+        <nav class="pager" aria-label="结果翻页"><button id="prev">上一页</button><span id="pages"></span><button id="next">下一页</button></nav>
+      </div>
+      <article id="detail" aria-label="当前声明">
+        <div class="eyebrow"><span id="id"></span><span id="tag"></span></div>
+        <h2 id="theorem"></h2>
+        <div id="path"></div>
+        <div class="note" id="note"></div>
+        <div class="sub">各阶段检查结果</div>
+        <div id="journey" class="journey"></div>
+        <div class="sub">检查依据</div><dl id="evidence"></dl>
+        <div class="sub">在本机复核这条记录</div>
+        <div class="cmdhead"><button id="win" aria-pressed="true">Windows · cmd</button><button id="elf" aria-pressed="false">Linux · sh</button><button id="copy">复制</button></div>
+        <pre id="command"></pre>
+        <p class="tip" id="tip">在解压后的 LeanAsm-Proof-Scan 目录执行。程序会核对整张表，再输出选中的声明。</p>
+      </article>
+    </div>
+    <div id="empty" hidden>没有符合这些条件的声明。可以清空关键词，或点击重置。</div>
+  </section>
+  <footer>两种策略逐条对照　·　69,935 条通过项已核对官方公理记录　·　0 条未解决的拒绝</footer>
+</main>
+<script type="application/octet-stream" id="packed">/* BASE64 */</script>
+<script>
+/* APP */
+</script>
+</body>
+</html>

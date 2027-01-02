@@ -494,3 +494,10 @@ $(runtime)/lean-link-elan: $(runtime)/elan-link.o $(runtime)/pack-sha256.o
 .PHONY: test-elan-elf
 test-elan-elf: elan-elf
 	python3 -B tests/elanelf/check.py "$(runtime)/lean-elan-view" "$(runtime)/lean-elfar" "$(runtime)/lean-link-elan"
+
+.PHONY: proof-scan
+proof-scan: $(runtime)/lean-proof-scan
+$(runtime)/proof-scan.o: lean4/lean-proof-scan.s lean4/proof-scan.inc | $(runtime)
+	$(AS) --64 $(ASFLAGS) -o "$@" "$<"
+$(runtime)/lean-proof-scan: $(runtime)/proof-scan.o
+	$(LD) -m elf_x86_64 -static --no-undefined -e _start --build-id=none -s $(LDFLAGS) -o "$@" $^
